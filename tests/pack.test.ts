@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest'
+import { zipSync } from 'fflate'
+import { createPack } from '../src/core/pack/create.ts'
+import { checkPath, kindOf, manifestOf, Pack, raiseVersion } from '../src/core/pack/pack.ts'
+import { findPacks, subFiles, unzip, zipPack } from '../src/core/pack/zip.ts'
+
+const bytes = (s: string) => new TextEncoder().encode(s)
+
+describe('pack', () => {
+  it('creates a pack the game accepts', () => {
+    const pack = createPack('Test', 'A test')
+    expect(manifestOf(pack)).toMatchObject({ name: 'Test', version: '1.0.0', uuid: expect.stringMatching(/^[0-9a-f-]{36}$/) })
+    const m = pack.json('manifest.json') as { header: { uuid: string }; modules: { uuid: string }[] }
+    expect(m.modules[0]!.uuid).not.toBe(m.header.uuid)
+    expect(pack.bitmap('pack_icon.png')!.width).toBe(64)
+  })
+  it('survives a trip through a .mcpack', async () => {
+    const pack = createPack('Test', '')
+    pack.write('.hidden', bytes('x'))
+    pack.write('ui/a.json', bytes('{}'))
+    const files = await unzip(await zipPack(pack))
+    expect([...files.keys()].sort()).toEqual(['manifest.json', 'pack_icon.png', 'ui/a.json'])
+    expect(files.get('manifest.json')).toEqual(pack.bytes('manifest.json'))
+  })
+  it('finds the pack inside an addon', async () => {
+    const resources = bytes('{"modules":[{"type": "resources"}]}'), data = bytes('{"modules":[{"type": "data"}]}')
+    const files = await unzip(zipSync({ 'bp/manifest.json': data, 'rp/manifest.json': resources, 'rp/ui/x.json': bytes('{}'), 'rp/subpacks/a/manifest.json': resources }))
+    expect(findPacks(files)).toEqual(['rp/', 'rp/subpacks/a/'])
+    expect([...subFiles(files, 'rp/').keys()]).toContain('ui/x.json')
+  })
+  it('never takes paths that lead outside', async () => {
+    const files = await unzip(zipSync({ '../evil.txt': bytes('x'), 'a/../../b': bytes('x'), 'ok.txt': bytes('x') }))
+    expect([...files.keys()]).toEqual(['ok.txt'])
+    for (const p of ['', '/a', 'a//b', '..', 'a\\b', 'C:x']) expect(() => checkPath(p)).toThrow()
+    await expect(unzip(bytes('hello world, not a zip'))).rejects.toThrow('not a zip')
+  })
+  it('undoes text changes, also of new and deleted files', () => {
+    const pack = new Pack([['a.json', bytes('1')]])
+    pack.editText('a.json', 'Edit', '2')
+    pack.editText('b.json', 'New file', '{}')
+    pack.editText('a.json', 'Delete', null)
+    expect(pack.paths()).toEqual(['b.json'])
+    pack.undo()
+    pack.undo()
+    expect([pack.text('a.json'), pack.has('b.json')]).toEqual(['2', false])
+    pack.redo()
+    expect(pack.paths()).toEqual(['a.json', 'b.json'])
+    pack.undo()
+    pack.undo()
+    expect([pack.text('a.json'), pack.canUndo]).toEqual(['1', false])
+  })
+  it('joins the steps of one drag', () => {
+    const pack = new Pack([['a', bytes('0')]])
+    for (const n of '123') pack.editText('a', 'Move', n, null, true)
+    pack.undo()
+    expect(pack.text('a')).toBe('0')
+    pack.redo()
+    expect(pack.text('a')).toBe('3')
+  })
+  it('raises the version, but not a placeholder', () => {
+    const pack = createPack('T', '')
+    expect(raiseVersion(pack)).toBe(true)
+    expect(pack.json('manifest.json')).toMatchObject({ header: { version: [1, 0, 1] }, modules: [{ version: [1, 0, 1] }] })
+    expect(raiseVersion(new Pack([['manifest.json', bytes('{"header": {"version": "@VERSION@"}}')]]))).toBe(false)
+  })
+  it('knows kinds of files', () => {
+    const has = (p: string) => p === 'textures/ui/a.png'
+    expect(['ui/a.json', 'textures/ui/a.json', 'textures/item_texture.json', 'font/glyph_E1.png', 'textures/x.tga', 'texts/en_US.lang'].map((p) => kindOf(p, has))).toEqual(['ui', 'nineslice', 'json', 'glyphs', 'texture', 'lang'])
+  })
+})
