@@ -57,9 +57,9 @@ function Look() {
   const { theme, lang } = general.use(), { attempt } = useVoice()
   return (
     <>
-      <Setting name={tr('Colors')}><Switcher label={tr('Colors')} value={theme} options={[['auto', tr('Like the system')], ['light', tr('Light')], ['dark', tr('Dark')]]} onChange={setTheme} /></Setting>
+      <Setting name={tr('Colors')}><Switcher label={tr('Colors')} value={theme} options={[['auto', tr('System')], ['light', tr('Light')], ['dark', tr('Dark')]]} onChange={setTheme} /></Setting>
       <Setting name={tr('Language')} note={tr('Sponge opens again in the new language')}>
-        <Switcher label={tr('Language')} value={lang} options={[['auto', tr('Like the browser')], ['en', 'English'], ['th', 'ไทย']]} onChange={(l) => l !== lang && (general.set({ lang: l }), void attempt(() => ws.restart()))} />
+        <Switcher label={tr('Language')} value={lang} options={[['auto', tr('Browser')], ['en', 'English'], ['th', 'ไทย']]} onChange={(l) => l !== lang && (general.set({ lang: l }), void attempt(() => ws.restart()))} />
       </Setting>
     </>
   )
