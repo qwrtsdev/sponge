@@ -1,0 +1,40 @@
+# How Sponge is built
+
+React and Vite for the page, plain TypeScript for everything else, no state library. The text of the files is the truth: every visual edit is a small change to the JSON text, so comments, order and formatting survive, and one undo gives back the exact old file.
+
+    src/core/       No browser, no React. Runs in Node, so it is tested there
+      json.ts         edits JSON with comments: set, insert, remove, rename, move
+      pack/           a pack in memory with undo, zip, new packs, manifest
+      pixel/          bitmaps, PNG, shapes, layers and history
+      ui/             the engine for JSON UI, see below
+      templates/      ready-made menus and the code for the server
+    src/storage/    IndexedDB, folders, the bridge, the game's files
+    src/app/        the page
+      workspace.ts    the open pack and everything derived from it, one object
+      prefs.ts        choices of the person, shared by toolbar and settings
+      ui/             menu editor: stage (canvas), tree, inspector, scenes
+      pixel/          pixel editor
+    bridge/         small local server for folders and deploying
+    tests/          Vitest for core and bridge, tests/browser for Playwright
+
+## From files to a picture
+
+1. `library.ts` merges all UI files into definitions: inheritance with `@`, changes to the game's files, path keys.
+2. `build.ts` turns one screen into elements: variables, conditions, factories, collections. Every element remembers which text it came from, which is how an edit finds its line.
+3. `layout.ts` and `size.ts` compute boxes.
+4. `paint.ts` sorts by layer and draws on a canvas.
+5. `check.ts` looks for mistakes: unknown names, missing pictures, wrong types.
+
+Dragging only repeats what changed. Measured on a laptop with the game's files loaded: a menu of 973 elements builds in 13 ms, the HUD with 1,758 elements in 21 ms, painting takes under 1 ms, and dragging, zooming and drawing stay at 60 frames per second.
+
+## Rules
+
+- Mojang's files are never in this repository and never in an export. The browser of the user loads them from Mojang's GitHub page after agreeing to the EULA, at a fixed commit (`src/storage/vanilla.ts`).
+- Packs come from strangers. Paths are checked in one place (`checkPath`), zips have limits, and the built page has a content policy that allows no foreign scripts.
+- The bridge listens on 127.0.0.1, compares the `Host` header, needs the secret for every call, refuses links that leave the folder, and only starts the command it was given.
+
+## Checks
+
+    npm run check          types
+    npm test               core and bridge
+    npm run test:browser   real browser. BROWSER=/path/to/brave uses an installed one

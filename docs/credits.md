@@ -1,0 +1,17 @@
+# Credits
+
+| What | By | License |
+|---|---|---|
+| Pixelarticons | Gerrit Halfmann | MIT |
+| Pixelify Sans | Stefie Justprince | SIL OFL 1.1 |
+| Atkinson Hyperlegible Next and Mono | Braille Institute | SIL OFL 1.1 |
+| React | Meta | MIT |
+| CodeMirror | Marijn Haverbeke and others | MIT |
+| fflate | Arjun Barrett | MIT |
+| jsonc-parser | Microsoft | MIT |
+
+What is known about JSON UI comes from the [Bedrock Wiki](https://wiki.bedrock.dev), [Microsoft's documentation](https://learn.microsoft.com/minecraft/creator/) and our own measurements. No code was taken from other editors.
+
+Icons in `public/kits/`, the menu art and the stand-ins for the game's pictures were made for this project.
+
+Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft. Minecraft is a trademark of Microsoft.
