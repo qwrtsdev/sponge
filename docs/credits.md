@@ -1,5 +1,7 @@
 # Credits
 
+Sponge itself is under the AGPL-3.0, see [NOTICE.md](../NOTICE.md).
+
 | What | By | License |
 |---|---|---|
 | Pixelarticons | Gerrit Halfmann | MIT |

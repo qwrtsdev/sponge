@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, copyFileSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import react from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
@@ -26,6 +26,10 @@ function finish(): Plugin {
     configResolved: (c) => void (out = join(c.root, c.build.outDir)),
     transformIndexHtml: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: POLICY }, injectTo: 'head-prepend' }],
     closeBundle() {
+      for (const f of ['LICENSE', 'NOTICE.md']) copyFileSync(f, join(out, f))
+      // Vite lists the libraries, fonts are missing there
+      const fonts = 'node_modules/@fontsource-variable'
+      for (const f of readdirSync(fonts)) appendFileSync(join(out, 'licenses.md'), `\n## ${f} (OFL-1.1)\n\n${readFileSync(join(fonts, f, 'LICENSE'), 'utf8')}`)
       const files = readdirSync(out, { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && f.name !== 'sw.js').map((f) => join(f.parentPath, f.name)).sort(), hash = createHash('sha256')
       for (const f of files) hash.update(f.slice(out.length)).update(readFileSync(f))
       const list = files.map((f) => `.${f.slice(out.length).replaceAll('\\', '/')}`)
@@ -37,6 +41,6 @@ function finish(): Plugin {
 export default defineConfig({
   plugins: [react(), finish()],
   base: './',
-  build: { target: 'es2024', chunkSizeWarningLimit: 700 },
+  build: { target: 'es2024', license: { fileName: 'licenses.md' }, chunkSizeWarningLimit: 700 },
   test: { include: ['tests/**/*.test.ts'] },
 })

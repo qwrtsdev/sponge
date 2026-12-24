@@ -72,7 +72,7 @@ export function Start({ settings }: { settings: () => void }) {
             <p>This browser cannot save into a folder by itself. {'brave' in navigator ? <>Brave can: open <span className="mono">brave://flags/#file-system-access-api</span>, choose Enabled and restart it. Until then, save</> : 'Save'} here and export the pack, or use the bridge from the project’s guide to work in the folder directly.</p>
           </div>
         )}
-        <p className="legal small muted">Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
+        <p className="legal small muted">Free software under the <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noreferrer">AGPL-3.0</a>. Packs you make with it are yours. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
       </section>
       <section>
         {projects && projects.length > 0 && (
