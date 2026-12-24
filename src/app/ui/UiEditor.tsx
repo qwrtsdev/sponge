@@ -126,6 +126,7 @@ export function UiEditor({ path }: { path: string }) {
       else if (mod && (e.key === '0' || e.key === '1')) e.key === '0' ? s.fit() : s.setZoom(1)
       else if (arrows[e.key] && ws.selected.length && !t.closest('[role=tree]')) void attempt(() => s.nudge(...arrows[e.key]!))
       else if (!mod && !e.altKey && e.key === 'p') setPlay((p) => !p)
+      else if (!mod && !e.altKey && (e.key === 'l' || e.key === 'h') && ws.selected.length) ws.toggleMark(e.key === 'l' ? 'locked' : 'hidden', ws.selected)
       else if (!mod && { r: 'panel', t: 'label', i: 'image', s: 'stack', b: 'button' }[e.key]) draw({ r: 'panel', t: 'label', i: 'image', s: 'stack', b: 'button' }[e.key]!)
       else if (e.key === ' ') void 0
       else return
@@ -151,6 +152,9 @@ export function UiEditor({ path }: { path: string }) {
     { label: tr('In front of the others'), icon: 'arrow-up', run: () => act.layer(1) },
     { label: tr('Behind the others'), icon: 'arrow-down', run: () => act.layer(-1) },
     ...(ws.selected.length > 1 ? [null, { label: tr('Align left'), icon: 'text-align-left', run: () => act.align('x', 0) }, { label: tr('Align top'), icon: 'arrow-up', run: () => act.align('y', 0) }, { label: tr('Center on each other'), icon: 'arrows-horizontal', run: () => act.align('x', 0.5) }] : []),
+    null,
+    { label: ws.locked.has(el.id) ? tr('Unlock') : tr('Lock'), icon: ws.locked.has(el.id) ? 'unlock' : 'lock', keys: 'L', run: () => ws.toggleMark('locked', ws.selected) },
+    { label: ws.hidden.has(el.id) ? tr('Show again') : tr('Hide while editing'), icon: ws.hidden.has(el.id) ? 'eye' : 'eye-off', keys: 'H', run: () => ws.toggleMark('hidden', ws.selected) },
     null,
     { label: tr('Delete'), icon: 'trash', keys: 'Del', bad: true, run: act.remove },
   ]
@@ -249,7 +253,8 @@ function actions(get: () => Stage | null, attempt: Attempt) {
       else throw new Error(tr('This element belongs to the game, so your pack has no code for it yet'))
     }),
     remove: () => run((_, s) => {
-      const edits = new Map<string, string>(), next = s.chosen[0]!.parent
+      const edits = new Map<string, string>(), next = s.chosen[0]!.parent, fixed = s.chosen.find((e) => ws.isMarked('locked', e))
+      if (fixed) throw new Error(tr('"{0}" is locked', fixed.name))
       // the last ones first, so that the places of the others stay right
       for (const e of [...s.chosen].sort((a, b) => s.screen!.all.indexOf(b) - s.screen!.all.indexOf(a))) removeEl(ws.pack!, ws.library, e, edits)
       ws.apply('Delete', edits)

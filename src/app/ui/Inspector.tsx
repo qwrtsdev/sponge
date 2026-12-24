@@ -115,7 +115,7 @@ function Panel({ el, count, stage, change }: { el: El; count: number; stage: Sta
             <summary>{tr(g)}</summary>
             <div className="props">
               {some.map((p) => {
-                const v = own[p.name] ?? el.props[p.name], set = (x: Json | undefined, join = false) => change({ [p.name]: x }, join ? `~${p.name}` : `Change ${p.name}`, join)
+                const v = own[p.name] ?? el.props[p.name], set = (x: Json | undefined, join = false) => change({ [p.name]: x }, tr('Change {0}', p.name.replaceAll('_', ' ')), join)
                 return (
                   <PropRow key={p.name} name={p.name} label={p.name.replaceAll('_', ' ')} help={tr(p.help)} own={own[p.name]} value={v} from={own[p.name] === undefined ? sourceOf(el, p.name)?.id ?? null : null} onChange={set} tall={p.editor.kind === 'json' || p.editor.kind === 'anchor' || p.editor.kind === 'text'}>
                     <Field p={p} v={v} el={el} set={set} />

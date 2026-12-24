@@ -1042,4 +1042,8 @@ export const TH: Record<string, string> = {
   'Add screen texts': 'เพิ่มข้อความบนจอ',
   'Save by itself': 'บันทึกอัตโนมัติ',
   'A moment after each change. The history can still take everything back': 'หลังแก้ไขครู่หนึ่ง และยังย้อนกลับทุกอย่างได้จากประวัติ',
+  'Show again': 'แสดงอีกครั้ง',
+  'Hide while editing': 'ซ่อนระหว่างแก้ไข',
+  '"{0}" is locked': '"{0}" ถูกล็อกอยู่',
+  'Lock, hide while editing': 'ล็อก ซ่อนระหว่างแก้ไข',
 }

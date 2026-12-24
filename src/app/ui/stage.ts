@@ -121,7 +121,7 @@ export class Stage {
     on('dblclick', (e) => {
       if (this.view.play || this.drawing || e.shiftKey) return
       // the topmost picture under the pointer, so a text on a button leads to the button's picture
-      const p = this.point(e), under = this.items.findLast(({ el, box: b }) => p.x >= b.x && p.y >= b.y && p.x < b.x + b.w && p.y < b.y + b.h && this.reallyShown(el) && pictureOf(el))
+      const p = this.point(e), under = this.items.findLast(({ el, box: b }) => p.x >= b.x && p.y >= b.y && p.x < b.x + b.w && p.y < b.y + b.h && this.reallyShown(el) && this.free(el) && pictureOf(el))
       if (under) this.onPicture(pictureOf(under.el)!)
     })
     on('contextmenu', (e) => {
@@ -182,7 +182,7 @@ export class Stage {
       layout.run(this.screen.root)
       this.screen = { ...this.screen, layout }
     }
-    if ((d.build || d.layout) && this.screen?.root) this.items = drawList(this.screen.root, this.screen.layout)
+    if ((d.build || d.layout) && this.screen?.root) this.items = drawList(this.screen.root, this.screen.layout).filter((i) => !this.away(i.el))
     if (!this.view.play && this.uncover()) return this.ask()
     if (d.build || d.layout || d.paint) this.paint()
     this.paintOver()
@@ -448,7 +448,12 @@ export class Stage {
     return { x: (e.clientX - r.left - this.pan.x) / this.zoom, y: (e.clientY - r.top - this.pan.y) / this.zoom }
   }
 
+  /** Hidden while editing, by the person. In "Try it" everything is there. */
+  private away = (el: El): boolean => !this.view.play && ws.isMarked('hidden', el)
+  private free = (el: El): boolean => this.view.play || !ws.isMarked('locked', el)
+
   private reallyShown(el: El): boolean {
+    if (this.away(el)) return false
     for (let at: El | null = el; at; at = at.parent) if (!at.visible || at.offState) return false
     return true
   }
@@ -456,9 +461,9 @@ export class Stage {
   /** What is drawn on top at this place. Boxes without a picture only count if nothing else is there. */
   private hit(e: MouseEvent): El | null {
     const p = this.point(e), on = (b: Box | undefined) => !!b && p.x >= b.x && p.y >= b.y && p.x < b.x + b.w && p.y < b.y + b.h && (!b.clip || (p.x >= b.clip.x && p.y >= b.clip.y && p.x < b.clip.x + b.clip.w && p.y < b.clip.y + b.clip.h))
-    for (let i = this.items.length - 1; i >= 0; i--) if (on(this.items[i]!.box)) return this.items[i]!.el
+    for (let i = this.items.length - 1; i >= 0; i--) if (on(this.items[i]!.box) && this.free(this.items[i]!.el)) return this.items[i]!.el
     let best: El | null = null
-    for (const el of this.screen?.all ?? []) if (el.parent && on(this.boxOf(el)) && this.reallyShown(el) && (!best || el.depth >= best.depth)) best = el
+    for (const el of this.screen?.all ?? []) if (el.parent && on(this.boxOf(el)) && this.reallyShown(el) && this.free(el) && (!best || el.depth >= best.depth)) best = el
     return best
   }
 
@@ -469,7 +474,7 @@ export class Stage {
     return HANDLES.find(([hx, hy]) => !((!hx && w < 30) || (!hy && h < 30)) && Math.abs(mx - (x + ((hx + 1) / 2) * w)) <= reach && Math.abs(my - (y + ((hy + 1) / 2) * h)) <= reach) ?? null
   }
 
-  private canSize = (el: El): boolean => !!ws.pack && !!targetOf(ws.pack, el) && !(typeof el.props.size === 'string' && el.props.size.startsWith('@'))
+  private canSize = (el: El): boolean => !!ws.pack && this.free(el) && !!targetOf(ws.pack, el) && !(typeof el.props.size === 'string' && el.props.size.startsWith('@'))
 
   private setHover(el: El | null): void {
     if (this.hover === el) return
@@ -568,7 +573,7 @@ export class Stage {
   private inStack = (el: El): boolean => el.parent?.type === 'stack_panel' && el.parent.props.use_child_anchors !== true
 
   private grab(els: El[]): Drag['els'] {
-    return els.filter((el) => this.boxOf(el) && targetOf(ws.pack!, el)).map((el) => ({ el, box: { ...this.boxOf(el)! }, offset: ownValue(ws.pack!, el, 'offset') ?? el.props.offset, size: ownValue(ws.pack!, el, 'size') ?? el.props.size }))
+    return els.filter((el) => this.boxOf(el) && this.free(el) && targetOf(ws.pack!, el)).map((el) => ({ el, box: { ...this.boxOf(el)! }, offset: ownValue(ws.pack!, el, 'offset') ?? el.props.offset, size: ownValue(ws.pack!, el, 'size') ?? el.props.size }))
   }
 
   private move(e: PointerEvent): void {
@@ -606,7 +611,7 @@ export class Stage {
     d.dy = my / this.zoom
     if (d.kind === 'draw') return this.overlay()
     if (d.kind === 'box') {
-      d.found = this.screen?.root ? inBox(this.screen.root, this.screen.layout.boxes, this.drawn(d)) : []
+      d.found = this.screen?.root ? inBox(this.screen.root, this.screen.layout.boxes, this.drawn(d), (el) => ws.hidden.has(el.id) || ws.locked.has(el.id)) : []
       return this.overlay()
     }
     if (d.kind === 'sort') return this.sort(d, e)
@@ -781,7 +786,7 @@ export class Stage {
 
   /** Moves the selection by whole pixels, for the arrow keys. */
   nudge(dx: number, dy: number): void {
-    const edits = new Map<string, string>(), els = this.chosen
+    const edits = new Map<string, string>(), els = this.chosen.filter(this.free)
     if (els.length === 1 && this.inStack(els[0]!)) {
       const el = els[0]!, parent = el.parent!, i = parent.children.indexOf(el), by = stackAxis(parent) === 0 ? dx : dy, to = by < 0 ? i - 1 : i + 2
       if (by && to >= 0 && to <= parent.children.length) ws.apply('Sort', moveEl(ws.pack!, el, parent, to))

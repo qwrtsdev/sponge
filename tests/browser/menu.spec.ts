@@ -324,3 +324,40 @@ test('the history shows every step and goes to any of them', async ({ page }) =>
   await page.getByRole('button', { name: 'History' }).click()
   await expect(steps.nth(1).getByTitle('Saved')).toBeVisible()
 })
+
+test('locked elements let clicks through, hidden ones are not drawn while editing', async ({ page }) => {
+  const at = (id: string) => page.evaluate((id) => {
+    const { stage } = window, b = stage.boxOf(stage.find(id)), r = document.querySelector('.stage')!.getBoundingClientRect()
+    return { x: r.x + stage.pan.x + (b.x + 4) * stage.zoom, y: r.y + stage.pan.y + (b.y + 4) * stage.zoom }
+  }, id)
+  const click = async (id: string) => {
+    const p = await at(id)
+    await page.mouse.click(p.x, p.y)
+    return page.evaluate(() => window.ws.selected.at(-1) as string | undefined)
+  }
+  const id = `${GRID}/bar`, drawn = () => page.evaluate((id) => window.stage.items.some((i: Any) => i.el.id === id), id)
+  expect(await click(id)).toBe(id)
+  await key(page, 'l')
+  expect(await click(id)).not.toBe(id)
+  // the list on the left can still pick it, but it does not move and cannot be deleted
+  await page.evaluate((id) => window.ws.select([id]), id)
+  const before = await text(page)
+  await key(page, 'ArrowRight')
+  await key(page, 'Delete')
+  await expect(page.getByText('"bar" is locked')).toBeVisible()
+  expect(await text(page)).toBe(before)
+  await page.getByRole('button', { name: 'Unlock: bar' }).click()
+  await key(page, 'ArrowRight')
+  expect((await bar(page)).offset).toEqual([1, 4])
+
+  await key(page, 'h')
+  await expect.poll(drawn).toBe(false)
+  await page.getByRole('button', { name: 'Try it' }).click()
+  await expect.poll(drawn).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect.poll(drawn).toBe(false)
+  await page.getByRole('button', { name: 'Show again: bar' }).click()
+  await expect.poll(drawn).toBe(true)
+  // the pack does not know about any of it
+  expect(await text(page)).not.toContain('locked')
+})

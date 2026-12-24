@@ -119,7 +119,13 @@ dialog form, .stack { display: grid; gap: 14px; }
 .node .icon { color: var(--muted); }
 .node[aria-selected='true'] { background: var(--accent-soft); }
 .node[aria-selected='true'] .icon { color: var(--accent-ink); }
-.node.off { opacity: 0.5; }
+.node.off > :not(.marks) { opacity: 0.5; }
+/* lock and eye: at the edge of the panel, also when the names are scrolled sideways. Only where they matter */
+.marks { position: sticky; right: 0; display: flex; margin-inline-start: auto; }
+.marks .tool:not([aria-pressed='true']) { display: none; }
+.node[aria-selected='true'] .marks .tool { display: inline-grid; }
+.marks .tool[aria-pressed='true'] { background: none; box-shadow: none; }
+@media (hover: hover) and (pointer: fine) { .node:hover .marks .tool { display: inline-grid; } }
 .node.into { box-shadow: inset 0 0 0 2px var(--accent-edge); }
 .node.before { box-shadow: 0 -2px 0 var(--accent-edge); }
 .node .more { opacity: 0; }

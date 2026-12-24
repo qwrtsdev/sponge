@@ -13,11 +13,11 @@ const WRAPPERS = new Set(['panel', 'stack_panel', 'grid', 'collection_panel', 'f
 
 /**
  * The elements that somebody means who draws a box around them. A row that only holds three buttons is not seen, so its buttons are
- * meant; a window with a background is one thing, so the window is.
+ * meant; a window with a background is one thing, so the window is. {@link skip} leaves elements out with everything in them.
  */
-export function inBox(root: El, boxes: ReadonlyMap<El, Box>, r: Rect): El[] {
+export function inBox(root: El, boxes: ReadonlyMap<El, Box>, r: Rect, skip: (el: El) => boolean = () => false): El[] {
   const out: El[] = []
-  const shown = (el: El): boolean => el.visible && !el.offState
+  const shown = (el: El): boolean => el.visible && !el.offState && !skip(el)
   const seen = (el: El): Rect | null => {
     const b = boxes.get(el)
     if (!b || b.w <= 0 || b.h <= 0) return null

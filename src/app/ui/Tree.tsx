@@ -137,7 +137,7 @@ export function Tree({ screen, onMenu }: { screen: Screen | null; onMenu: (el: E
               aria-selected={selected.includes(el.id)}
               aria-level={depth + 1}
               {...(el.children.length ? { 'aria-expanded': open.has(el.id) } : {})}
-              className={`node ${shown(el) ? '' : 'off'} ${drop?.id === el.id ? drop.how : ''}`}
+              className={`node ${shown(el) && !ws.isMarked('hidden', el) ? '' : 'off'} ${drop?.id === el.id ? drop.how : ''}`}
               style={{ position: 'absolute', top: (first + i) * ROW, left: 4, right: 4, height: ROW, paddingInlineStart: 4 + depth * 11 }}
               title={`${el.name}, ${el.type}`}
               onPointerDown={(e) => {
@@ -162,6 +162,12 @@ export function Tree({ screen, onMenu }: { screen: Screen | null; onMenu: (el: E
               <Icon name={iconOf(el)} size={12} />
               <span className="cut">{el.name}</span>
               <span className="cut grow muted small">{note(el)}</span>
+              <span className="marks">
+                {([['locked', 'unlock', tr('Lock'), 'lock', tr('Unlock')], ['hidden', 'eye', tr('Hide while editing'), 'eye-off', tr('Show again')]] as const).map(([mark, icon, label, iconOn, labelOn]) => {
+                  const on = ws[mark].has(el.id)
+                  return <Tool key={mark} tiny icon={on ? iconOn : icon} label={`${on ? labelOn : label}: ${el.name}`} on={on} onClick={() => ws.toggleMark(mark, selected.includes(el.id) ? selected : [el.id])} />
+                })}
+              </span>
             </div>
           ))}
         </div>

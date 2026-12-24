@@ -9,6 +9,7 @@ import { PixelDoc } from '../core/pixel/doc.ts'
 import { checkFiles } from '../core/pack/check.ts'
 import { checkPack, type Finding } from '../core/ui/check.ts'
 import { isVanillaFile } from '../core/ui/data/vanilla.ts'
+import type { El } from '../core/ui/build.ts'
 import type { Edits } from '../core/ui/edit.ts'
 import { Library } from '../core/ui/library.ts'
 import type { Pictures, Texture } from '../core/ui/paint.ts'
@@ -43,6 +44,8 @@ interface Place {
   selected: string[]
   scene: number
   looks: [string, Look][]
+  locked: string[]
+  hidden: string[]
 }
 
 /**
@@ -67,6 +70,9 @@ class Workspace {
 
   /** By the path of a picture, or "" for the menu preview. Only what was zoomed or moved by hand. */
   readonly looks = new Map<string, Look>()
+  /** Ids of elements that cannot be picked in the preview, or are not drawn while editing. The pack does not know about it. */
+  readonly locked = new Set<string>()
+  readonly hidden = new Set<string>()
   private placeTimer = 0
 
   private listeners = new Set<() => void>()
@@ -100,11 +106,22 @@ class Workspace {
     else if (!this.looks.delete(of)) return
     this.keepPlace()
   }
+  /** Locks or hides elements, or takes that back when all of them are already. */
+  toggleMark(mark: 'locked' | 'hidden', ids: string[]): void {
+    const set = this[mark], on = !ids.every((id) => set.has(id))
+    for (const id of ids) on ? set.add(id) : set.delete(id)
+    this.changed()
+  }
+  /** Whether an element or something around it is locked or hidden. */
+  isMarked(mark: 'locked' | 'hidden', el: El | null): boolean {
+    if (this[mark].size) for (let at = el; at; at = at.parent) if (this[mark].has(at.id)) return true
+    return false
+  }
   private keepPlace(): void {
     clearTimeout(this.placeTimer)
     this.placeTimer = window.setTimeout(() => {
       if (!this.project) return
-      const place: Place = { tabs: this.tabs, active: this.active, selected: this.selected, scene: this.scene, looks: [...this.looks] }
+      const place: Place = { tabs: this.tabs, active: this.active, selected: this.selected, scene: this.scene, looks: [...this.looks], locked: [...this.locked], hidden: [...this.hidden] }
       localStorage.setItem(placeOf(this.project.id), JSON.stringify(place))
     }, 300)
   }
@@ -118,6 +135,8 @@ class Workspace {
       this.selected = p.selected
       this.scene = Math.min(p.scene, this.scenes.length - 1)
       for (const [of, look] of p.looks) this.looks.set(of, look)
+      for (const id of p.locked ?? []) this.locked.add(id)
+      for (const id of p.hidden ?? []) this.hidden.add(id)
       return true
     } catch {
       return false // from an older version, so it begins like the first time
@@ -219,6 +238,8 @@ class Workspace {
     this.docs.clear()
     this.textures.clear()
     this.looks.clear()
+    this.locked.clear()
+    this.hidden.clear()
     clearTimeout(this.placeTimer)
     this.tabs = []
     this.active = null
