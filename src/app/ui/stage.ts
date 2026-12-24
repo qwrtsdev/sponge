@@ -197,6 +197,16 @@ export class Stage {
     }
     return null
   }
+  /** The list under the pointer, also where it is over a gap between two lines. */
+  private listUnder(e: MouseEvent): El | null {
+    const p = this.point(e)
+    let found: El | null = null
+    for (const [el, s] of this.screen?.layout.scrolls ?? []) {
+      const b = this.boxOf(el)
+      if (b && s.content > s.view && p.x >= b.x && p.y >= b.y && p.x < b.x + b.w && p.y < b.y + b.h && this.reallyShown(el) && (!found || el.depth > found.depth)) found = el
+    }
+    return found
+  }
   private scrollTo(list: El, to: number): void {
     const s = this.screen!.layout.scrolls.get(list)!
     this.scroll.set(list.id, Math.max(0, Math.min(s.content - s.view, to)))
@@ -469,7 +479,7 @@ export class Stage {
       return
     }
     if (this.view.play) {
-      const el = this.hit(e), list = this.listAt(el)
+      const el = this.hit(e), list = this.listUnder(e)
       // the bar is narrow, so a little beside it counts too. A press above or below its handle jumps there
       const bar = list && this.screen!.all.find((x) => x.name === String(list.props.scrollbar_box) && isAbove(list, x)), box = bar && this.boxOf(bar), p = this.point(e), handle = !!box && Math.abs(p.x - box.x - box.w / 2) < 7
       if (list && (handle || e.pointerType === 'touch')) {
@@ -697,7 +707,7 @@ export class Stage {
     e.preventDefault()
     const r = this.host.getBoundingClientRect(), at = { x: e.clientX - r.left, y: e.clientY - r.top }
     if (!e.ctrlKey && !e.metaKey) {
-      const list = this.view.play || e.altKey ? this.listAt(this.hit(e)) : null
+      const list = this.view.play || e.altKey ? this.listUnder(e) : null
       if (list) return this.scrollTo(list, (this.scroll.get(list.id) ?? 0) + e.deltaY / 4)
       if (e.shiftKey || Math.abs(e.deltaX) > 0) {
         this.touched = true
