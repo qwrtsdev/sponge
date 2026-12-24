@@ -135,7 +135,7 @@ const turn = calm ? 0 : window.setTimeout(() => show(true), 1400)
 function show(withPack: boolean): void {
   clearTimeout(turn)
   ;(withPack ? packBox : $<HTMLInputElement>('plain')).checked = true
-  heard.textContent = withPack ? tr('The same form with your pack. Your server gets the same answers.') : tr('What players see today: one gray list for everything.')
+  heard.textContent = withPack ? tr('With your pack. The answers stay the same.') : tr('Without a pack: one gray list.')
   dissolve()
 }
 for (const b of [packBox, $('plain')]) b.addEventListener('change', () => show(packBox.checked))

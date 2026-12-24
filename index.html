@@ -38,7 +38,7 @@
         <div class="wide sky">
           <div class="say">
             <h1>Bring your server to life, menu by menu</h1>
-            <p>Sponge is a free menu editor for Minecraft Bedrock. It turns the plain gray forms your server sends into menus with your own layout, icons and colors.</p>
+            <p>A free menu editor for Minecraft Bedrock. Turn your server’s gray forms into menus with your own layout, icons and colors.</p>
             <p class="aside">No account, nothing to install.</p>
             <div class="go">
               <a class="btn main big" href="./app/">Open the editor</a>
@@ -59,7 +59,7 @@
               <button type="button" value="list" aria-pressed="false"><img src="/kits/profile.png" width="32" height="32" alt="" />Teams</button>
               <button type="button" value="question" aria-pressed="false"><img src="/kits/back.png" width="32" height="32" alt="" />Question</button>
             </div>
-            <p id="heard" role="status">What players see today: one gray list for everything.</p>
+            <p id="heard" role="status">Without a pack: one gray list.</p>
           </div>
         </div>
       </section>
@@ -71,14 +71,14 @@
           <div class="two">
             <ol class="steps">
               <li><h3>Pick a start</h3><p>A ready menu with its icons, an empty pack, or the .mcpack you already have.</p></li>
-              <li><h3>Change what you see</h3><p>Move, resize and write on the menu itself. Double click a picture to paint it. Then try the menu like a player, on phone, tablet and PC sizes.</p></li>
-              <li><h3>Give it to your players</h3><p>Export a .mcpack, or save straight into the pack folder of your server. Sponge also writes the code that opens the menu.</p></li>
+              <li><h3>Change what you see</h3><p>Move, resize and write on the menu itself. Double click a picture to paint it, then try it like a player.</p></li>
+              <li><h3>Give it to your players</h3><p>Export a .mcpack or save into your server’s pack folder. Sponge also writes the code that opens the menu.</p></li>
             </ol>
             <dl class="facts" aria-label="Facts">
-              <div><dt>Runs in</dt><dd>A current browser on a computer, tablet or phone</dd></div>
+              <div><dt>Runs in</dt><dd>Any current browser, also on phones</dd></div>
               <div><dt>Opens</dt><dd>.mcpack, .zip and pack folders</dd></div>
               <div><dt>Saves</dt><dd>.mcpack, or into a folder with Chrome and Edge</dd></div>
-              <div><dt>Your packs</dt><dd>Stay on your device. The editor works offline after the first visit</dd></div>
+              <div><dt>Your packs</dt><dd>On your device. Works offline after the first visit</dd></div>
               <div><dt>Servers</dt><dd>Code for PowerNukkitX and the Script API</dd></div>
               <div><dt>Languages</dt><dd>English and Thai</dd></div>
             </dl>
@@ -90,7 +90,7 @@
         <div class="wide two">
           <div class="say">
             <h2>Move things by hand, keep your code clean</h2>
-            <p>A Bedrock menu is a JSON file. Sponge shows it the way the game does and writes back only what you changed. Comments and order stay, and undo gives back the exact old file.</p>
+            <p>A Bedrock menu is a JSON file. Sponge writes back only what you changed. Comments and order stay.</p>
             <pre class="diff"><del>"offset": [11, 9],</del><ins>"offset": [125.5, 8.5],</ins></pre>
             <ul>
               <li>Titles, scoreboard and hotbar too, not only forms</li>
@@ -108,7 +108,7 @@
         <div class="wide two turned">
           <div class="say">
             <h2>Paint an icon, see it in the menu</h2>
-            <p>Pencil, fill, layers, palettes, selections: a full pixel editor that saves into the same pack. The menu beside it changes as you draw.</p>
+            <p>Pencil, fill, layers, palettes and selections, saved into the same pack. The menu changes as you draw.</p>
             <ul>
               <li>Borders that keep their size, for panels and buttons</li>
               <li>Frames for animated textures</li>
@@ -126,7 +126,7 @@
         <div class="wide two">
           <div class="say">
             <h2>Catch mistakes before your players do</h2>
-            <p>Every file of a pack opens as text too. Sponge reads it the way the game does, and tells you what the game would ignore without a word.</p>
+            <p>Sponge reads every file the way the game does and shows what the game would silently ignore.</p>
             <ul>
               <li>Most mistakes come with a solution to click</li>
               <li>The line you are on shows what else fits there</li>
@@ -142,8 +142,8 @@
         <div class="wide two broad">
           <div class="say">
             <h2>Your server barely has to change</h2>
-            <p>It keeps sending plain forms, and the pack looks at the title. One that begins with <code id="mark">ui:grid:</code> gets your layout, every other form stays as it is.</p>
-            <p>On a live server, the bridge that comes with Sponge saves into your pack folder and starts your own deploy command.</p>
+            <p>It keeps sending plain forms. A title that begins with <code id="mark">ui:grid:</code> gets your layout, other forms stay as they are.</p>
+            <p>On a live server, the bridge saves into your pack folder and runs your deploy command.</p>
           </div>
           <div class="code">
             <div class="tabs">
@@ -165,11 +165,11 @@
           <h2>Before you start</h2>
           <dl>
             <div><dt>May I sell what I make?</dt><dd>Yes. Packs you make with Sponge are yours.</dd></div>
-            <div><dt>Must players install something?</dt><dd>No. Your server offers the pack when they join. Who declines sees the plain forms, and they work the same.</dd></div>
-            <div><dt>What if I clear my browser?</dt><dd>Packs that were only kept there are gone. Export the ones that matter.</dd></div>
-            <div><dt>Do I need to know JSON?</dt><dd>Not for moving, writing and painting. The code is one click away when you want more.</dd></div>
-            <div><dt>Is the preview exactly the game?</dt><dd>Close, but it is a rebuild. Look at a finished menu once in Minecraft.</dd></div>
-            <div><dt>Can it change every menu?</dt><dd>Forms and the texts on the screen, yes. Not the new CustomForm of the Script API, which the game draws without JSON.</dd></div>
+            <div><dt>Must players install something?</dt><dd>No. Your server offers the pack when they join. Without it they see the plain forms.</dd></div>
+            <div><dt>What if I clear my browser?</dt><dd>Packs kept only there are gone. Export the ones that matter.</dd></div>
+            <div><dt>Do I need to know JSON?</dt><dd>Not for moving, writing and painting.</dd></div>
+            <div><dt>Is the preview exactly the game?</dt><dd>Close, but look at a finished menu once in Minecraft.</dd></div>
+            <div><dt>Can it change every menu?</dt><dd>Forms and the texts on the screen, yes. Not the new CustomForm of the Script API.</dd></div>
           </dl>
           <a class="btn main big" href="./app/">Open the editor</a>
           <footer>

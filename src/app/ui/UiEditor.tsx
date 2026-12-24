@@ -206,7 +206,6 @@ export function UiEditor({ path }: { path: string }) {
     tell(copy ? tr('Picture copied') : tr('Saved to your downloads'))
   })
   const more: (MenuItem | null)[] = [
-    { label: tr('All screen sizes'), icon: 'computer', run: () => setScreens(true) },
     { label: tr('Reference picture…'), icon: 'layers', run: () => {
       const i = document.createElement('input')
       i.type = 'file'
@@ -244,11 +243,13 @@ export function UiEditor({ path }: { path: string }) {
           </Pop>
           {o.mode !== 'code' && (
             <>
-              <div className="hide-small" style={{ width: 176, flex: 'none' }}><Choice label={tr('Screen size')} value={o.device} options={DEVICES.map((d) => [d[0], d[1]] as const)} onChange={(d) => option({ device: d })} /></div>
-              <div className="hide-small" style={{ width: 98, flex: 'none' }}><Choice label={tr('State of the button')} value={state} options={[['default', tr('Normal')], ['hover', tr('Hovered')], ['pressed', tr('Pressed')]]} onChange={setState} /></div>
-              <Tool icon="grid-3x3" label={tr('Outline all elements')} on={o.outlines} onClick={() => option({ outlines: !o.outlines })} />
-              <Pop menu button={(b) => <Tool icon="sun" label={tr('Background')} {...b} />}>
-                {(close) => <MenuList close={close} items={BACKDROPS.map(([id, label]) => ({ label, on: o.backdrop === id, run: () => option({ backdrop: id }) }))} />}
+              <Pop menu button={(b) => <Tool icon="eye" label={tr('View')} on={state !== 'default' || o.outlines} {...b} />}>
+                {(close) => <MenuList close={close} items={[
+                  { label: tr('Screen size'), icon: 'computer', items: [...DEVICES.map((d) => ({ label: d[1], on: o.device === d[0], run: () => option({ device: d[0] }) })), null, { label: tr('All screen sizes'), run: () => setScreens(true) }] },
+                  { label: tr('Button state'), icon: 'button', items: ([['default', tr('Normal')], ['hover', tr('Hovered')], ['pressed', tr('Pressed')]] as const).map(([id, label]) => ({ label, on: state === id, run: () => setState(id) })) },
+                  { label: tr('Background'), icon: 'sun', items: BACKDROPS.map(([id, label]) => ({ label, on: o.backdrop === id, run: () => option({ backdrop: id }) })) },
+                  { label: tr('Outlines'), icon: 'grid-3x3', on: o.outlines, run: () => option({ outlines: !o.outlines }) },
+                ]} />}
               </Pop>
               {screen?.all.some((e) => e.motions.length > 0) && <Tool icon="sparkles" label={tr('Play animations')} disabled={play} onClick={() => stage.current?.playAnimations()} />}
               <Pop menu button={(b) => <Tool icon="more-vertical" label={tr('More')} {...b} />}>{(close) => <MenuList close={close} items={more} />}</Pop>

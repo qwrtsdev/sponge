@@ -23,12 +23,12 @@ export function checkFiles(pack: Pack): Finding[] {
     const lower = file.toLowerCase()
     if (/(^|\/)(thumbs\.db|\.ds_store|desktop\.ini)$/.test(lower)) say('warning', file, [], tr('This file does not belong into a pack'), tr('Your system made it. Delete it'))
     if (file.includes('$')) say('error', file, [], tr('A path must not contain "$"'))
-    else if (/^textures\/.*[ A-Z].*\.(png|tga|jpg)$/.test(file)) say('info', file, [], tr('Capital letters or spaces are in the path'), tr('Some devices tell them apart and others do not. Small letters and _ are safe'))
+    else if (/^textures\/.*[ A-Z].*\.(png|tga|jpg)$/.test(file)) say('info', file, [], tr('Capital letters or spaces are in the path'), tr('Use small letters and _, some devices tell them apart'))
     const wanted = PLACES.find((p) => p !== file && p.split('/').pop()!.replace(/s?\.json$/, '') === lower.split('/').pop()!.replace(/s?\.json$/, '') && /^(textures?|sounds?|texts?)\//.test(lower) && lower.split('/').length === 2)
     if (wanted && !pack.has(wanted)) say('error', file, [], tr('The game does not look for this name'), tr('It has to be {0}', wanted))
     if (!lower.endsWith('.json') || /^ui\//.test(lower)) continue
     const text = pack.text(file) ?? ''
-    if (text.startsWith('\uFEFF')) say('error', file, [], tr('An invisible mark stands at the beginning, so the game cannot read the file'), undefined, { label: tr('Remove it'), safe: true, make: (p) => new Map([[file, p.text(file)!.replace(/^\uFEFF/, '')]]) })
+    if (text.startsWith('\uFEFF')) say('error', file, [], tr('An invisible mark at the start breaks this file'), undefined, { label: tr('Remove it'), safe: true, make: (p) => new Map([[file, p.text(file)!.replace(/^\uFEFF/, '')]]) })
     for (const p of parse(text.replace(/^\uFEFF/, ' ')).problems) say('error', file, { from: p.from, to: p.to }, p.message)
   }
 
@@ -45,7 +45,7 @@ const adding = (file: string, path: Path, value: Json): Fix => setting(file, pat
 
 function manifest(pack: Pack, say: Say): void {
   const file = 'manifest.json', m = pack.json(file)
-  if (!pack.has(file)) return say('error', file, [], tr('The pack has no manifest.json, so the game does not see it'))
+  if (!pack.has(file)) return say('error', file, [], tr('Without manifest.json the game does not see the pack'))
   if (!isObject(m)) return
   const format = m.format_version, header = isObject(m.header) ? m.header : null, modules = Array.isArray(m.modules) ? m.modules : []
   if (format !== 1 && format !== 2 && format !== 3) say('error', file, ['format_version'], tr('"format_version" must be 2 or 3'), undefined, setting(file, ['format_version'], 2))
@@ -58,7 +58,7 @@ function manifest(pack: Pack, say: Say): void {
     if (v === undefined || isPlaceholder(v)) return
     const list = Array.isArray(v) && v.length === 3 && v.every((n) => Number.isInteger(n) && (n as number) >= 0), text = typeof v === 'string' && SEMVER.test(v)
     const numbers = String(Array.isArray(v) ? v.join('.') : v).match(/\d+/g)?.slice(0, 3).map(Number) ?? [1, 0, 0], whole = [...numbers, 0, 0].slice(0, 3)
-    if (format === 3 && !text) say('error', file, path, tr('With "format_version" 3 a version is a text, such as "1.0.0"'), undefined, setting(file, path, whole.join('.'), list))
+    if (format === 3 && !text) say('error', file, path, tr('"format_version" 3 needs a text such as "1.0.0"'), undefined, setting(file, path, whole.join('.'), list))
     else if (!list && !text) say('error', file, path, tr('A version has three numbers, such as [1, 0, 0]'), undefined, setting(file, path, whole))
   }
   version(header.version, ['header', 'version'])
@@ -68,12 +68,12 @@ function manifest(pack: Pack, say: Say): void {
   const id = (v: Json | undefined, path: Path): void => {
     if (v === undefined || isPlaceholder(v)) return
     const other = ids.get(String(v).toLowerCase())
-    if (typeof v !== 'string' || !UUID.test(v)) say('error', file, path, tr('This is not a valid uuid, so the pack does not show up'), undefined, setting(file, path, newId(), false, tr('Make a new one')))
+    if (typeof v !== 'string' || !UUID.test(v)) say('error', file, path, tr('Invalid uuid: the pack does not show up'), undefined, setting(file, path, newId(), false, tr('Make a new one')))
     else if (other) say('error', file, path, tr('Two parts of the manifest have the same uuid'), tr('The game then reports a duplicate pack'), setting(file, path, newId(), true, tr('Make a new one')))
     else ids.set(v.toLowerCase(), path)
   }
   id(header.uuid, ['header', 'uuid'])
-  if (!modules.length) say('error', file, [], tr('The manifest needs "modules" with one of the type "resources"'), undefined, adding(file, ['modules'], [{ type: 'resources', uuid: newId(), version: header.version ?? [1, 0, 0] }]))
+  if (!modules.length) say('error', file, [], tr('A module of type "resources" is missing'), undefined, adding(file, ['modules'], [{ type: 'resources', uuid: newId(), version: header.version ?? [1, 0, 0] }]))
   const types = modules.map((x) => (isObject(x) ? x.type : undefined))
   modules.forEach((x, i) => {
     if (!isObject(x)) return
@@ -82,7 +82,7 @@ function manifest(pack: Pack, say: Say): void {
     for (const k of ['type', 'uuid', 'version'] as const) if (x[k] === undefined) say('error', file, ['modules', i], tr('A module needs "{0}"', k), undefined, adding(file, ['modules', i, k], k === 'type' ? 'resources' : k === 'uuid' ? newId() : (header.version ?? [1, 0, 0])))
     if (x.type !== undefined && x.type !== 'resources' && types.includes('resources')) say('error', file, ['modules', i, 'type'], tr('"resources" and "{0}" cannot be in one pack', String(x.type)), tr('Make two packs of it'))
   })
-  if (format === 3 && !(isObject(m.metadata) && Array.isArray(m.metadata.authors) && m.metadata.authors.length)) say('error', file, isObject(m.metadata) ? ['metadata'] : [], tr('With "format_version" 3 the pack only loads with "authors" in "metadata"'), undefined, adding(file, ['metadata', ...(isObject(m.metadata) ? ['authors'] : [])], isObject(m.metadata) ? [''] : { authors: [''] }))
+  if (format === 3 && !(isObject(m.metadata) && Array.isArray(m.metadata.authors) && m.metadata.authors.length)) say('error', file, isObject(m.metadata) ? ['metadata'] : [], tr('"format_version" 3 needs "authors" in "metadata"'), undefined, adding(file, ['metadata', ...(isObject(m.metadata) ? ['authors'] : [])], isObject(m.metadata) ? [''] : { authors: [''] }))
   if (format !== 3 && m.settings !== undefined) say('warning', file, ['settings'], tr('The game only reads "settings" with "format_version" 3'))
   if (header.pack_scope !== undefined && !['global', 'world', 'any'].includes(String(header.pack_scope))) say('error', file, ['header', 'pack_scope'], tr('"pack_scope" is global, world or any'), undefined, setting(file, ['header', 'pack_scope'], 'any'))
   if (Array.isArray(m.subpacks)) {
@@ -98,14 +98,14 @@ function manifest(pack: Pack, say: Say): void {
 
 function languages(pack: Pack, paths: string[], say: Say): void {
   const file = 'texts/languages.json', there = paths.filter((p) => /^texts\/\w+\.lang$/.test(p)).map((p) => p.slice(6, -5)), list = pack.json(file)
-  if (there.length && !pack.has(file)) say('warning', `texts/${there[0]!}.lang`, [], tr('Without texts/languages.json the game may not use this file'), undefined, { label: tr('Make it'), safe: true, make: () => new Map([[file, `${JSON.stringify([...new Set(['en_US', ...there])], null, 2)}\n`]]) })
+  if (there.length && !pack.has(file)) say('warning', `texts/${there[0]!}.lang`, [], tr('Not used without texts/languages.json'), undefined, { label: tr('Make it'), safe: true, make: () => new Map([[file, `${JSON.stringify([...new Set(['en_US', ...there])], null, 2)}\n`]]) })
   if (Array.isArray(list)) {
     if (!list.includes('en_US')) say('warning', file, [], tr('"en_US" is missing. The game falls back to it'), undefined, { label: tr('Add {0}', '"en_US"'), safe: false, make: (p) => new Map([[file, set(p.text(file)!, [], ['en_US', ...(p.json(file) as Json[])])]]) })
     list.forEach((code, i) => typeof code === 'string' && !there.includes(code) && say('warning', file, [i], tr('There is no file texts/{0}.lang', code), undefined, dropping(file, [i])))
     const named = pack.json('texts/language_names.json')
     for (const code of there) {
-      if (!list.includes(code)) say('warning', file, [], tr('texts/{0}.lang is not listed, so the game does not use it', code), undefined, { label: tr('Add {0}', `"${code}"`), safe: true, make: (p) => new Map([[file, set(p.text(file)!, [(p.json(file) as Json[]).length], code)]]) })
-      else if (!LANGUAGES.has(code) && !(Array.isArray(named) && named.some((n) => Array.isArray(n) && n[0] === code))) say('warning', file, [list.indexOf(code)], tr('The game does not know the language {0}. Give it a name in texts/language_names.json', code))
+      if (!list.includes(code)) say('warning', file, [], tr('texts/{0}.lang is not listed and not used', code), undefined, { label: tr('Add {0}', `"${code}"`), safe: true, make: (p) => new Map([[file, set(p.text(file)!, [(p.json(file) as Json[]).length], code)]]) })
+      else if (!LANGUAGES.has(code) && !(Array.isArray(named) && named.some((n) => Array.isArray(n) && n[0] === code))) say('warning', file, [list.indexOf(code)], tr('Unknown language {0}. Name it in texts/language_names.json', code))
     }
   }
   for (const code of there) {
@@ -155,7 +155,7 @@ function textures(pack: Pack, paths: string[], say: Say): void {
     if (typeof b.replicate === 'number' && b.replicate <= 0) say('error', flip, [i, 'replicate'], tr('Zero or less breaks the animation'), undefined, dropping(flip, [i, 'replicate'], true))
     if (typeof b.atlas_tile === 'string' && isObject(terrain) && isObject(terrain.texture_data) && terrain.texture_data[b.atlas_tile] === undefined) say('info', flip, [i, 'atlas_tile'], tr('terrain_texture.json of the pack has no "{0}"', b.atlas_tile), tr('Fine if it is one of the game'))
     const own = typeof b.flipbook_texture === 'string' ? pack.texturePath(b.flipbook_texture) : null, size = own && sizeOf(pack.bytes(own))
-    if (size && size.h % size.w) say('warning', flip, [i, 'flipbook_texture'], tr('Its height ({0}) is not a multiple of its width ({1}), so the frames do not fit', size.h, size.w))
+    if (size && size.h % size.w) say('warning', flip, [i, 'flipbook_texture'], tr('Frames do not fit: height {0}, width {1}', size.h, size.w))
   })
   const list = pack.json('textures/textures_list.json'), listed = 'textures/textures_list.json'
   if (Array.isArray(list)) list.forEach((v, i) => {
@@ -193,7 +193,7 @@ function sounds(pack: Pack, say: Say): void {
       if (/\.(ogg|wav|fsb)$/i.test(name)) return say('warning', file, at, tr('Write the path of a sound without its ending'), undefined, setting(file, at, name.replace(/\.\w+$/, ''), true))
       const own = ['.ogg', '.wav', '.fsb'].map((e) => name + e).find((p) => pack.has(p))
       if (!own) say('info', file, at, tr('The pack has no sound "{0}"', name), tr('Fine if it is one of the game'))
-      else if ((pack.bytes(own)?.length ?? 0) > 500_000 && !(isObject(x) && x.stream === true)) say('info', file, [...root, id, 'sounds', i], tr('This sound is big. "stream" keeps it out of the memory'), undefined, setting(file, [...root, id, 'sounds', i], { ...(isObject(x) ? (x as JsonObject) : { name }), stream: true }, true, tr('Add {0}', '"stream": true')))
+      else if ((pack.bytes(own)?.length ?? 0) > 500_000 && !(isObject(x) && x.stream === true)) say('info', file, [...root, id, 'sounds', i], tr('Big sound: use "stream" to save memory'), undefined, setting(file, [...root, id, 'sounds', i], { ...(isObject(x) ? (x as JsonObject) : { name }), stream: true }, true, tr('Add {0}', '"stream": true')))
     })
   }
 }
@@ -206,14 +206,14 @@ export function sizeOf(bytes: Uint8Array | undefined): { w: number; h: number } 
 }
 
 function pictures(pack: Pack, paths: string[], say: Say): void {
-  if (!pack.has('pack_icon.png')) say('info', 'manifest.json', [], tr('The pack has no pack_icon.png, so the game shows a gray picture'))
+  if (!pack.has('pack_icon.png')) say('info', 'manifest.json', [], tr('No pack_icon.png: the game shows a gray picture'))
   for (const file of paths) {
     if (!file.endsWith('.png')) continue
     const size = sizeOf(pack.bytes(file))
     if (!size) say('error', file, [], tr('This is not a PNG file, whatever its name says'))
-    else if (/^font\/glyph_[0-9A-F]{2}\.png$/i.test(file) && (size.w !== size.h || size.w % 16)) say('error', file, [], tr('A glyph sheet has 16 by 16 fields: it must be square, and its side a multiple of 16'))
+    else if (/^font\/glyph_[0-9A-F]{2}\.png$/i.test(file) && (size.w !== size.h || size.w % 16)) say('error', file, [], tr('Glyph sheets must be square, with a side divisible by 16'))
     else if (file === 'pack_icon.png' && size.w !== size.h) say('warning', file, [], tr('The icon of a pack should be square'))
-    else if (Math.max(size.w, size.h) > 4096) say('warning', file, [], tr('{0} x {1} is too big for many devices. Stay below 4096', size.w, size.h))
+    else if (Math.max(size.w, size.h) > 4096) say('warning', file, [], tr('{0} x {1} is too big for many devices (4096 at most)', size.w, size.h))
   }
 }
 

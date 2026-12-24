@@ -72,7 +72,7 @@ function Editors() {
       <h3>{tr('Menu preview')}</h3>
       <Setting name={tr('Screen size')}><Choice label={tr('Screen size')} value={v.device} options={DEVICES.map((x) => [x[0], x[1]] as const)} onChange={(device) => viewing.set({ device })} /></Setting>
       <Setting name={tr('Behind the menu')}><Choice label={tr('Behind the menu')} value={v.backdrop} options={BACKDROPS} onChange={(backdrop) => viewing.set({ backdrop })} /></Setting>
-      <Check name={tr('Outline all elements')} on={v.outlines} set={(outlines) => viewing.set({ outlines })} />
+      <Check name={tr('Outlines')} on={v.outlines} set={(outlines) => viewing.set({ outlines })} />
       <h3>{tr('Drawing')}</h3>
       <Check name={tr('Pixel grid')} on={d.grid} set={(grid) => drawing.set({ grid })} />
       <Check name={tr('Show the frame before')} note={tr('Faint, for drawing animations')} on={d.onion} set={(onion) => drawing.set({ onion })} />

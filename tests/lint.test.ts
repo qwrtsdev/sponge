@@ -40,10 +40,10 @@ describe('fixes in menus', () => {
     ['a base with a typing mistake', el({}, { 'y@a.xx': {}, xy: { type: 'panel' } }), /no element/, /"y@a\.(x|xy)"/],
     ['a number without unit', el({ size: ['20', 10] }), /without a unit/, /20,/],
     ['an anchor in the wrong order', el({ anchor_from: 'middle_left', anchor_to: 'left_middle' }), /no anchor/, /"left_middle"/],
-    ['a color in hex', ui({ x: { type: 'label', text: '', color: '#ff8000' } }), /know this color/, /1,\s+0\.502,\s+0/],
-    ['a color up to 255', ui({ x: { type: 'label', text: '', color: [255, 0, 0] } }), /know this color/, /1,\s+0,\s+0/],
+    ['a color in hex', ui({ x: { type: 'label', text: '', color: '#ff8000' } }), /Unknown color/, /1,\s+0\.502,\s+0/],
+    ['a color up to 255', ui({ x: { type: 'label', text: '', color: [255, 0, 0] } }), /Unknown color/, /1,\s+0,\s+0/],
     ['a picture with its ending', ui({ x: { type: 'image', texture: 'textures/ui/White.png' } }), /without its ending/, /"textures\/ui\/White"/],
-    ['a variable inside a text', ui({ x: { type: 'image', $n: 'a', texture: 'textures/ui/$n' } }), /stands alone/, /\('textures\/ui\/' \+ \$n\)/],
+    ['a variable inside a text', ui({ x: { type: 'image', $n: 'a', texture: 'textures/ui/$n' } }), /only work alone/, /\('textures\/ui\/' \+ \$n\)/],
     ['hidden instead of ignored', el({ visible: false }), /cost time/, /"ignored": true/],
     ['an animation without a known kind', ui({ x: { anim_type: 'alfa', from: 0, to: 1 } }), /know the animation/, /"alpha"/],
     ['two with one name', el({ controls: [{ b: { type: 'panel' } }, { b: { type: 'panel' } }] }), /side by side/, /"b2"/],
@@ -65,7 +65,7 @@ describe('other files', () => {
     ['a version as one number', manifest({ version: '1.2' }), /three numbers/, 'manifest.json', /1,\s+2,\s+0/],
     ['no name', manifest({ name: undefined }), /needs "name"/, 'manifest.json', /"name": "Pack"/],
     ['a language that is not listed', pack({ 'texts/languages.json': ['en_US'], 'texts/en_US.lang': 'a=b', 'texts/th_TH.lang': 'a=c' }), /th_TH.lang is not listed/, 'texts/languages.json', /"th_TH"/],
-    ['no list of languages', pack({ 'texts/en_US.lang': 'a=b' }), /Without texts\/languages.json/, 'texts/languages.json', /"en_US"/],
+    ['no list of languages', pack({ 'texts/en_US.lang': 'a=b' }), /Not used without texts/, 'texts/languages.json', /"en_US"/],
     ['a listed picture with ending', pack({ 'textures/item_texture.json': { texture_data: { a: { textures: 'pack_icon.png' } } } }), /without its ending/, 'textures/item_texture.json', /"pack_icon"/],
     ['a sound with ending', pack({ 'sounds/sound_definitions.json': { format_version: '1.14.0', sound_definitions: { a: { sounds: ['sounds/x.ogg'] } } } }), /sound without/, 'sounds/sound_definitions.json', /"sounds\/x"/],
     ['an animation that never moves', pack({ 'textures/flipbook_textures.json': [{ flipbook_texture: 'pack_icon', atlas_tile: 'a', replicate: 0 }] }), /breaks the animation/, 'textures/flipbook_textures.json', /atlas_tile/],
@@ -87,7 +87,7 @@ describe('other files', () => {
   it('sees glyph sheets that do not fit', () => {
     const p = pack({})
     p.writeBitmap('font/glyph_E1.png', createBitmap(100, 100))
-    expect(checkFiles(p).map((f) => f.message).join()).toContain('16 by 16')
+    expect(checkFiles(p).map((f) => f.message).join()).toContain('divisible by 16')
   })
   it('has nothing to say about our own packs', () => {
     const p = createPack('T', '')

@@ -239,7 +239,7 @@ export class Builder {
 
   private element(key: string, body: JsonObject | null, where: Where | null, namespace: string, outer: Scope, parent: El | null, indices: Indices, suffix: string, vars?: JsonObject): El | null {
     if (this.all.length >= MOST_ELEMENTS || (parent?.depth ?? 0) >= MOST_DEPTH) {
-      this.note('error', this.all.length >= MOST_ELEMENTS ? tr('This screen has more than 20,000 elements, the rest is left out') : tr('Elements are nested too deep. Does one contain itself?'), where)
+      this.note('error', this.all.length >= MOST_ELEMENTS ? tr('More than 20,000 elements, the rest is left out') : tr('Nested too deep. Does one contain itself?'), where)
       return null
     }
     const scope = new Scope(outer)
@@ -250,7 +250,7 @@ export class Builder {
       this.addVariables(scope, own)
       const v = scope.get(base)
       if (typeof v !== 'string' || !v) {
-        this.note('error', tr('The variable {0} has no value, so "{1}" has nothing to inherit from', base, parts.name), where)
+        this.note('error', tr('{0} has no value, so "{1}" inherits nothing', base, parts.name), where)
         return null
       }
       base = v.replace(/^@/, '')

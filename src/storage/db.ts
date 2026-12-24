@@ -16,7 +16,7 @@ function open(): Promise<IDBDatabase> {
     }
     r.onerror = () => {
       opening = null
-      fail(new Error(tr('This browser does not let the page store anything. Private windows often do that.')))
+      fail(new Error(tr('This browser blocks storage, as private windows often do.')))
     }
   }))
 }

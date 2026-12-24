@@ -528,7 +528,8 @@ test('changes since the last save are shown line by line and can be taken back o
 
 test('all screen sizes can be seen at once, and tell where something is cut off', async ({ page }) => {
   const open = async () => {
-    await page.locator('.bar').getByRole('button', { name: 'More' }).click()
+    await page.locator('.bar').getByRole('button', { name: 'View', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Screen size', exact: true }).click()
     await page.getByRole('menuitem', { name: 'All screen sizes' }).click()
   }
   await open()
@@ -546,7 +547,7 @@ test('all screen sizes can be seen at once, and tell where something is cut off'
   await expect(page.getByRole('button', { name: /^Smallest phone/ })).toContainText('1 thing reaches over the edge')
   await expect(page.getByRole('button', { name: /^Computer/ })).toContainText('480 x 270')
   await page.getByRole('button', { name: /^Smallest phone/ }).click()
-  await expect(page.getByLabel('Screen size')).toHaveValue('tiny')
+  await expect.poll(() => page.evaluate(() => [window.stage.view.width, window.stage.view.height])).toEqual([320, 210])
 })
 
 test('in Try it, a button can open another menu and lead back', async ({ page }) => {

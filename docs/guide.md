@@ -57,7 +57,7 @@ In the preview:
 - Lock an element with `L`, and clicks in the preview go through it, which helps with big backgrounds. `H` hides one while you edit. Both also have a sign in the list of elements, and neither changes the pack.
 - Right click an element and choose **Reuse**, **Save as component** to keep it with everything it is made from. The blocks above the preview put it into the selected element, in any pack.
 - To rebuild a menu you have seen, choose **More**, **Reference picture** and take a screenshot in the shape of the screen. The bar below sets how strong it is, or shows only what differs. The picture stays in your browser and never goes into the pack.
-- **More**, **All screen sizes** shows the menu on phones, tablets and computers side by side, and says where something reaches over the edge.
+- **View**, **Screen size**, **All screen sizes** shows the menu on phones, tablets and computers side by side, and says where something reaches over the edge.
 - **More**, **Save as picture** saves the whole screen in the size of the chosen device, or only the menu without anything behind it. **Copy picture** copies it for a chat.
 - **Examples from server code**, below the examples, takes pasted Java or JavaScript and fills in the forms that it sends.
 - A button gets a sound with the property `sound_name`: choose one of the game or add an `.ogg`, `.wav` or `.mp3` file, which also makes it known to the game. **Try it** plays the ones of your pack; the game's own can only be heard in the game.

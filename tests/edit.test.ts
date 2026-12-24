@@ -115,7 +115,7 @@ describe('looking for mistakes', () => {
     expect(messages({ type: 'panel', visible: '(#a > 0.5)' })[0]).toContain('reads 0.5 as 0')
     expect(messages({ type: 'panel', bindings: [{ binding_type: 'view', source_property_name: '#a' }] })[0]).toContain('target_property_name')
     expect(messages({ type: 'panel', modifications: [] })[0]).toContain('only work')
-    expect(messages({ type: 'stack_panel', controls: [{ a: { type: 'panel', offset: [1, 1] } }] })[0]).toContain('does nothing here')
+    expect(messages({ type: 'stack_panel', controls: [{ a: { type: 'panel', offset: [1, 1] } }] })[0]).toContain('does nothing inside a stack')
     expect(messages({ type: 'panel', controls: [{ 'a@t.rot': {} }] })[0]).toContain('no element "t.rot"')
   })
 })

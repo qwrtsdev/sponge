@@ -19,7 +19,7 @@ export async function openBridge(address: string): Promise<Store & { info: Bridg
       if (signal?.aborted) throw e
       throw new Error(tr('The bridge does not answer. Is it still running?'))
     })
-    if (response.status === 401) throw new Error(tr('The bridge was started again. Open the new address it printed.'))
+    if (response.status === 401) throw new Error(tr('The bridge restarted. Open its new address.'))
     if (!response.ok) throw new Error((await response.text()) || tr('The bridge answered {0}', response.status))
     return response
   }
