@@ -5,6 +5,7 @@ import { freeNumber, PIECES } from '../src/core/templates/pieces.ts'
 import { putComponent } from '../src/core/ui/components.ts'
 import { checkPack } from '../src/core/ui/check.ts'
 import { isVanillaFile } from '../src/core/ui/data/vanilla.ts'
+import { addTab, insideOf, setInside, tabsOf } from '../src/core/ui/inside.ts'
 import { Library } from '../src/core/ui/library.ts'
 import { builtinLibrary, findEl, openScreen, packSources, type Screen } from '../src/core/ui/screen.ts'
 
@@ -49,5 +50,35 @@ describe('pieces', () => {
     const el = findEl(open(pack).root, 'switch1')!
     expect(el.children.map((c) => c.offState)).toEqual([true, false])
     expect(findEl(open(pack, new Map([[el.id, 1]])).root, 'switch1')!.children.map((c) => c.offState)).toEqual([false, true])
+  })
+  it('equal texts of a button are one, and change together', () => {
+    const pack = start()
+    add(pack, 'text_button')
+    const el = findEl(open(pack).root, 'button1')!, found = insideOf(pack, el).filter((g) => g.kind === 'text')
+    expect(found.map((g) => [g.value, g.places.length])).toEqual([['Button', 3]])
+    pack.editTexts('x', [...setInside(pack, library(pack), found[0]!, 'Play')])
+    expect(insideOf(pack, findEl(open(pack).root, 'button1')!).filter((g) => g.kind === 'text').map((g) => g.value)).toEqual(['Play'])
+  })
+  it('names of tabs are found although they are variables, and a third tab works', () => {
+    const pack = start(), names = () => insideOf(pack, findEl(open(pack).root, 'tabs1')!).filter((g) => g.kind === 'text').map((g) => g.value)
+    add(pack, 'tabs')
+    expect(names()).toEqual(['First', 'Second', 'First page', 'Second page'])
+    const first = insideOf(pack, findEl(open(pack).root, 'tabs1')!)[0]!
+    pack.editTexts('x', [...setInside(pack, library(pack), first, 'Shop')])
+    const before = pack.history.done
+    // from anywhere in it, also from one tab
+    addTab(pack, library(pack), tabsOf(pack, findEl(open(pack).root, 'tabs1_0')!)!, 'Third')
+    expect(pack.history.done).toBe(before + 1)
+    expect(names().slice(0, 3)).toEqual(['Shop', 'Second', 'Third'])
+    const s = open(pack, new Map([['tabs1', 2]]))
+    expect(s.notes).toEqual([])
+    expect(['page0', 'page1', 'page2'].map((n) => findEl(s.root, n)!.visible)).toEqual([false, false, true])
+    expect([0, 1, 2].map((i) => Math.round(s.layout.boxes.get(findEl(s.root, `tabs1_${i}`)!)!.w))).toEqual([60, 60, 60])
+    expect(tabsOf(pack, findEl(open(pack).root, 'root') ?? open(pack).root!)?.tabs).toHaveLength(3)
+  })
+  it('the fill of a bar is found', () => {
+    const pack = start()
+    add(pack, 'progress')
+    expect(insideOf(pack, findEl(open(pack).root, 'progress1')!).map((g) => [g.kind, g.value])).toEqual([['clip_ratio', 0.3]])
   })
 })

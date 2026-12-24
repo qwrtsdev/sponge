@@ -6,6 +6,7 @@ import type { El } from '../../core/ui/build.ts'
 import { BINDING_RECIPES } from '../../core/ui/data/recipes.ts'
 import { ANCHORS, BINDINGS, propertiesFor, propertyOf, TYPES, type Property } from '../../core/ui/data/schema.ts'
 import { renameEl, setProps, sourceOf, targetOf } from '../../core/ui/edit.ts'
+import { addTab, insideOf, setInside, tabsOf, type Inside } from '../../core/ui/inside.ts'
 import { parseExpr } from '../../core/ui/expr.ts'
 import { isObject, splitKey } from '../../core/ui/library.ts'
 import type { Screen } from '../../core/ui/screen.ts'
@@ -24,7 +25,7 @@ const ALWAYS: Record<string, string[]> = {
   stack_panel: ['orientation'],
   grid: ['grid_dimensions', 'grid_item_template', 'collection_name'],
   button: ['sound_name'],
-  toggle: ['sound_name'],
+  toggle: ['toggle_default_state', 'sound_name'],
 }
 const BASIC = ['size', 'offset', 'anchor_from', 'anchor_to', 'layer', 'visible', 'alpha']
 const GROUPS: Property['group'][] = ['Layout', 'Text', 'Picture', 'Look', 'List', 'Behavior', 'Input', 'Advanced']
@@ -65,6 +66,7 @@ function Panel({ el, count, stage, change, onArrange }: { el: El; count: number;
     const set = new Set([...BASIC, ...(ALWAYS[el.type] ?? [])])
     for (const k of Object.keys(el.props)) if (propertyOf.has(k)) set.add(k)
     for (const k of Object.keys(own)) if (propertyOf.has(k)) set.add(k)
+    if (el.props.renderer === 'gradient_renderer') for (const k of ['color1', 'color2', 'gradient_direction']) set.add(k)
     for (const k of ['bindings', 'variables', 'modifications']) set.delete(k)
     return set
   }, [el, own])
@@ -100,6 +102,13 @@ function Panel({ el, count, stage, change, onArrange }: { el: El; count: number;
             </Row>
           )}
         </div>
+        {el.props.renderer === 'inventory_item_renderer' && isObject(own.property_bag) && (
+          <div className="props" style={{ marginTop: 6 }}>
+            <Row name="item" label={tr('Item')}>
+              <Text label={tr('Item')} mono value={asText(own.property_bag['#item_name']).replace(/^minecraft:/, '')} check={(v) => /^([a-z\d_.-]+:)?[a-z\d_.-]+$/.test(v)} onChange={(v) => change({ property_bag: { ...(own.property_bag as JsonObject), '#item_name': v.includes(':') ? v : `minecraft:${v}` } }, tr('Change {0}', tr('Item')))} />
+            </Row>
+          </div>
+        )}
         {!target && <p className="note small" style={{ marginTop: 10 }}>{tr('Made by the game, cannot be changed here.')}</p>}
         {target?.borrowed && <p className="note small" style={{ marginTop: 10 }}>{tr('From the game. Your changes go into {0}.', target.file)}</p>}
         {!el.where && el.chain.length > 0 && !target?.borrowed && <p className="note small" style={{ marginTop: 10 }}>{tr('Repeated by the game. Changes show on every copy.')}</p>}
@@ -110,6 +119,8 @@ function Panel({ el, count, stage, change, onArrange }: { el: El; count: number;
           </p>
         )}
       </div>
+
+      <Contents el={el} />
 
       {template.length > 0 && (
         <details className="section" open>
@@ -209,6 +220,28 @@ function Row({ label, children }: { name: string; label: string; children: React
       <span className="key">{label}</span>
       {children}
     </div>
+  )
+}
+
+/** Texts and pictures of everything in the element, so that nobody has to look for them in the tree. */
+function Contents({ el }: { el: El }) {
+  const { attempt } = useVoice(), found = useMemo(() => insideOf(ws.pack!, el), [ws.version, el]), tabs = useMemo(() => tabsOf(ws.pack!, el), [ws.version, el])
+  if (!found.length && !tabs) return null
+  const set = (g: Inside, v: string | number, join = false) => v !== '' && void attempt(() => ws.apply(tr('Change {0}', nameOf(g.kind)), setInside(ws.pack!, ws.library, g, v), join))
+  return (
+    <details className="section" open>
+      <summary>{tr('In it')}</summary>
+      <div className="props">
+        {found.map((g, i) => (
+          <div key={`${g.kind}${i}`} className="prop" data-own="true">
+            <span className="key">{typeof g.value === 'number' ? tr('Fill level') : nameOf(g.kind)}</span>
+            {typeof g.value === 'number' ? <input type="range" aria-label={tr('Fill level')} title={`${Math.round((1 - g.value) * 100)} %`} min={0} max={1} step={0.01} value={1 - g.value} onChange={(e) => set(g, Math.round((1 - Number(e.target.value)) * 100) / 100, true)} />
+              : g.kind === 'text' ? <Text label={tr('Text: {0}', g.value)} value={g.value} onChange={(v) => set(g, v)} /> : <TexturePicker value={g.value} onChange={(v) => set(g, v)} />}
+          </div>
+        ))}
+      </div>
+      {tabs && <Button icon="plus" style={{ marginTop: 8 }} onClick={() => void attempt(() => addTab(ws.pack!, ws.library, tabs, tr('Tab {0}', tabs.tabs.length + 1)))}>{tr('Add a tab')}</Button>}
+    </details>
   )
 }
 
@@ -317,11 +350,13 @@ function Pair({ v, names, set, label, check }: { v: Json | undefined; names: [st
 const hex = (c: Json | undefined): string => (Array.isArray(c) ? '#' + c.slice(0, 3).map((n) => Math.round(Math.max(0, Math.min(1, Number(n) || 0)) * 255).toString(16).padStart(2, '0')).join('') : c === 'black' ? '#000000' : '#ffffff')
 
 function Color({ v, set, label }: { v: Json | undefined; set: (v: Json, join?: boolean) => void; label: string }) {
-  const parts = (h: string) => [1, 3, 5].map((i) => Math.round((parseInt(h.slice(i, i + 2), 16) / 255) * 1000) / 1000)
+  const solid = Array.isArray(v) && typeof v[3] === 'number' ? v[3] : null, rgb = (h: string) => [1, 3, 5].map((i) => Math.round((parseInt(h.slice(i, i + 2), 16) / 255) * 1000) / 1000)
+  const parts = (h: string) => (solid === null ? rgb(h) : [...rgb(h), solid])
   return (
     <div className="row" style={{ gap: 6 }}>
       <input type="color" aria-label={label} value={hex(v)} onChange={(e) => set(parts(e.target.value), true)} />
       <Text label={tr('{0} as hex', label)} mono value={Array.isArray(v) ? hex(v) : asText(v)} check={(t) => /^#?[0-9a-f]{6}$/i.test(t) || /^[a-z$@][\w.]*$/i.test(t)} onChange={(t) => set(/^#?[0-9a-f]{6}$/i.test(t) ? parts(t.startsWith('#') ? t : `#${t}`) : t)} />
+      {solid !== null && Array.isArray(v) && <input type="range" aria-label={tr('How solid {0} is', label)} title={`${Math.round(solid * 100)} %`} style={{ width: 54 }} min={0} max={1} step={0.05} value={solid} onChange={(e) => set([...v.slice(0, 3), Number(e.target.value)], true)} />}
     </div>
   )
 }

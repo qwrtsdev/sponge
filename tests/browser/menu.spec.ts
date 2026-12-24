@@ -727,3 +727,28 @@ test('pieces are found, clicked or dragged into the menu, and work in Try it', a
   await page.mouse.up()
   expect(await text(page)).toBe(before)
 })
+
+test('texts, tabs and the fill of a piece are changed in one place', async ({ page }) => {
+  const add = async (name: string) => {
+    await page.evaluate((g) => window.ws.select([`${g}/body/content`]), GRID)
+    await page.locator('.bar').getByRole('button', { name: 'Add', exact: true }).click()
+    await page.locator('.library').getByRole('button', { name, exact: true }).last().click()
+  }
+  const type = async (label: string, value: string) => { await page.getByLabel(label, { exact: true }).fill(value); await page.getByLabel(label, { exact: true }).press('Enter') }
+  await add('Add text button')
+  // once for the person, three times in the file: normal, under the mouse, pressed
+  await type('Text: Button', 'Play now')
+  await expect.poll(async () => (await text(page)).match(/Play now/g)?.length).toBe(3)
+  await add('Add tabs')
+  await type('Text: First', 'Shop')
+  await page.getByRole('button', { name: 'Add a tab' }).click()
+  await expect(page.getByLabel('Text: Tab 3', { exact: true })).toBeVisible()
+  expect(await page.evaluate(() => { const { stage, ws } = window, id = ws.selected[0] as string; return stage.find(`${id}/bar`).children.map((t: Any) => Math.round(stage.boxOf(t).w)) })).toEqual([60, 60, 60])
+  await key(page, 'Control+z')
+  await expect(page.getByLabel('Text: Tab 3', { exact: true })).toHaveCount(0)
+  await expect(page.getByLabel('Text: Shop', { exact: true })).toBeVisible()
+  await add('Add progress bar')
+  await page.getByLabel('Fill level').fill('0.25')
+  await expect.poll(async () => /"clip_ratio": ([\d.]+)/.exec(await text(page))?.[1]).toBe('0.75')
+  await expect(page.locator('footer')).toContainText('No mistakes found')
+})
