@@ -81,7 +81,7 @@ function complete(c: CompletionContext): CompletionResult | null {
     return { from: at, options: [...ws.library.defs.keys()].map((label) => ({ label, detail: ws.library.defs.get(label)!.parts.at(-1)!.origin === 'pack' ? tr('your pack') : tr('the game') })), validFor: /^[\w.]*$/ }
   }
   if (isKey) return list(PROPERTIES.map((p) => p.name), (n) => tr(propertyOf.get(n)?.help ?? ''))
-  if (text.startsWith('#')) return list(Object.keys(BINDINGS), (n) => BINDINGS[n])
+  if (text.startsWith('#')) return list(Object.keys(BINDINGS), (n) => tr(BINDINGS[n]!))
   if (key === 'type') return list(Object.keys(TYPES), (n) => tr(TYPES[n]!))
   if (key === 'texture') return list(ws.pack!.paths().filter((p) => kindOf(p) === 'texture').map((p) => p.replace(/\.\w+$/, '')))
   if (/^anchor_/.test(key)) return list(ANCHORS)

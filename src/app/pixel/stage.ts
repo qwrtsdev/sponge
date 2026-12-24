@@ -56,6 +56,8 @@ export class PixelStage {
   private size = { w: 0, h: 0 }
   private frame = 0
   private fitted = false
+  /** Zoomed or moved by hand. Until then the view fits itself again whenever the room changes. */
+  private touched = false
   /** Steps in the history when the button went down. */
   private before = Infinity
   private stroke: { button: number; path: Point[]; started: boolean; pan?: { x: number; y: number }; slice?: number; lift?: { bitmap: Bitmap; x: number; y: number; mask: Uint8Array | null; copy: boolean }; touched?: Set<number>; from: Point; keep?: Uint8Array | null } | null = null
@@ -144,11 +146,12 @@ export class PixelStage {
     this.size = { w, h }
     this.view.width = Math.round(w * dpr)
     this.view.height = Math.round(h * dpr)
-    if (!this.fitted) this.fit()
+    if (!this.fitted || !this.touched) this.fit()
     this.ask()
   }
 
   fit(): void {
+    this.touched = false
     const a = this.area, k = Math.min((this.size.w - 48) / a.w, (this.size.h - 48) / a.h) / (this.options.tiled ? 3 : 1)
     this.zoom = Math.max(0.5, Math.min(MOST_ZOOM, k >= 1 ? Math.floor(k) : k))
     this.pan = { x: Math.round((this.size.w - a.w * this.zoom) / 2), y: Math.round((this.size.h - a.h * this.zoom) / 2) }
@@ -158,6 +161,7 @@ export class PixelStage {
   }
 
   setZoom(z: number, at = { x: this.size.w / 2, y: this.size.h / 2 }): void {
+    this.touched = true
     const next = Math.max(0.5, Math.min(MOST_ZOOM, z)), k = next / this.zoom
     this.pan = { x: at.x - (at.x - this.pan.x) * k, y: at.y - (at.y - this.pan.y) * k }
     this.zoom = next
@@ -383,6 +387,7 @@ export class PixelStage {
     } else if (s && !s.pan) return
     if (!s) return
     if (s.pan) {
+      this.touched = true
       this.pan = { x: e.clientX - s.pan.x, y: e.clientY - s.pan.y }
       return this.ask()
     }
@@ -508,6 +513,7 @@ export class PixelStage {
     e.preventDefault()
     const r = this.host.getBoundingClientRect(), at = { x: e.clientX - r.left, y: e.clientY - r.top }
     if (e.shiftKey || (Math.abs(e.deltaX) > 0 && !e.ctrlKey)) {
+      this.touched = true
       this.pan = { x: this.pan.x - (e.deltaX || e.deltaY), y: this.pan.y - (e.shiftKey ? 0 : e.deltaY) }
       return this.ask()
     }

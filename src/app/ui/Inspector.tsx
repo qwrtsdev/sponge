@@ -311,9 +311,9 @@ function Words({ v, set }: { v: string; set: (v: string) => void }) {
   return (
     <div style={{ display: 'grid', gap: 4 }}>
       <Text label="text" area value={v} onChange={set} />
-      <div className="row" style={{ gap: 4 }}>
+      <div className="row" style={{ gap: '2px 8px', flexWrap: 'wrap' }}>
         <Pop width={300} button={(b) => <Button plain {...b}><Icon name="server" size={12} />{tr('Server value')}</Button>}>
-          {(close) => <Picker placeholder={tr('Find value')} options={Object.entries(BINDINGS).map(([id, note]) => ({ id, note }))} onPick={(id) => (close(), set(id))} />}
+          {(close) => <Picker placeholder={tr('Find value')} options={Object.entries(BINDINGS).map(([id, note]) => ({ id, note: tr(note) }))} onPick={(id) => (close(), set(id))} />}
         </Pop>
         <span className="muted small">{tr('{0} to {1}, §a … color it', `§${SECTION[0]}`, `§${SECTION[5]}`)}</span>
       </div>

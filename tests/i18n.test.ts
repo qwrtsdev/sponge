@@ -3,7 +3,7 @@ import { parseAst } from 'rolldown/parseAst'
 import { describe, expect, it } from 'vitest'
 import { fill } from '../src/core/i18n.ts'
 import { TH } from '../src/core/th.ts'
-import { ANIMATIONS, PROPERTIES, TYPES } from '../src/core/ui/data/schema.ts'
+import { ANIMATIONS, BINDINGS, PROPERTIES, TYPES } from '../src/core/ui/data/schema.ts'
 import { PALETTES } from '../src/core/pixel/palette.ts'
 
 type Node = { type: string; [k: string]: unknown }
@@ -28,7 +28,7 @@ function texts(): { asked: Set<string>; all: Set<string> } {
     for (const k in node) if (k !== 'type') visit(node[k], inside)
   }
   for (const f of readdirSync('src', { recursive: true, withFileTypes: true })) if (f.isFile() && /\.tsx?$/.test(f.name) && f.name !== 'th.ts') visit(parseAst(readFileSync(`${f.parentPath}/${f.name}`, 'utf8'), { lang: f.name.endsWith('x') ? 'tsx' : 'ts' }).body, false)
-  for (const t of [...Object.values(TYPES), ...Object.values(ANIMATIONS), ...PROPERTIES.flatMap((p) => [p.help, p.group]), ...PALETTES.map((p) => p.name).filter((n) => !/\d/.test(n))]) asked.add(t)
+  for (const t of [...Object.values(TYPES), ...Object.values(BINDINGS), ...Object.values(ANIMATIONS), ...PROPERTIES.flatMap((p) => [p.help, p.group]), ...PALETTES.map((p) => p.name).filter((n) => !/\d/.test(n))]) asked.add(t)
   return { asked, all }
 }
 

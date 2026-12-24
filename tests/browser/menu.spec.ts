@@ -94,3 +94,15 @@ test('the elements are still listed after the files were closed and opened', asy
   await files.click()
   await expect(page.locator('.tree').nth(1)).toContainText('menus_factory')
 })
+
+test('the preview fits itself again beside the code, unless it was zoomed by hand', async ({ page }) => {
+  const seen = () => page.locator('.stage canvas').first().evaluate((c: HTMLCanvasElement) => {
+    // the landscape behind the menu: is there an empty edge on both sides of it?
+    const p = c.getContext('2d')!, y = Math.round(c.height / 2), at = (x: number) => [...p.getImageData(x, y, 1, 1).data].join()
+    return at(2) === at(c.width - 3)
+  })
+  await expect.poll(seen).toBe(true)
+  await page.getByRole('button', { name: 'Preview and code' }).click()
+  await expect(page.locator('.cm-content')).toBeVisible()
+  await expect.poll(seen).toBe(true)
+})

@@ -65,6 +65,8 @@ export class Stage {
   private pan = { x: 0, y: 0 }
   private size = { w: 0, h: 0 }
   private fitted = false
+  /** Zoomed or moved by hand. Until then the view fits itself again whenever the room changes. */
+  private touched = false
   private hover: El | null = null
   private pressed: El | null = null
   private drag: Drag | null = null
@@ -203,11 +205,12 @@ export class Stage {
       c.width = Math.round(w * dpr)
       c.height = Math.round(h * dpr)
     }
-    if (!this.fitted) this.fit()
+    if (!this.fitted || !this.touched) this.fit()
     this.redraw()
   }
 
   fit(): void {
+    this.touched = false
     const { w, h } = this.size, room = 28
     this.zoom = Math.max(0.25, Math.min(8, Math.min((w - room) / this.view.width, (h - room) / this.view.height)))
     if (this.zoom > 1) this.zoom = Math.floor(this.zoom * 4) / 4
@@ -218,6 +221,7 @@ export class Stage {
   }
 
   setZoom(z: number, at = { x: this.size.w / 2, y: this.size.h / 2 }): void {
+    this.touched = true
     const next = Math.max(0.25, Math.min(16, z)), k = next / this.zoom
     this.pan = { x: at.x - (at.x - this.pan.x) * k, y: at.y - (at.y - this.pan.y) * k }
     this.zoom = next
@@ -481,6 +485,7 @@ export class Stage {
     if (!d.moved && Math.hypot(mx, my) < 4) return
     d.moved = true
     if (d.kind === 'pan') {
+      this.touched = true
       this.pan = { x: this.pan.x + mx, y: this.pan.y + my }
       d.x = e.clientX
       d.y = e.clientY
@@ -652,6 +657,7 @@ export class Stage {
         return this.ask()
       }
       if (e.shiftKey || Math.abs(e.deltaX) > 0) {
+        this.touched = true
         this.pan = { x: this.pan.x - (e.deltaX || e.deltaY), y: this.pan.y - (e.shiftKey ? 0 : e.deltaY) }
         return this.redraw()
       }

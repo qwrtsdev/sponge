@@ -647,6 +647,28 @@ export const TH: Record<string, string> = {
   'Pictures from a strip': 'ภาพจากแถบรูป',
   'Pictures from an Aseprite file': 'ภาพจากไฟล์ Aseprite',
 
+  // ---- values from the server ----
+  'Title of the form': 'ชื่อของฟอร์ม',
+  'Text of the form': 'ข้อความของฟอร์ม',
+  'Text of a button (list form_buttons)': 'ข้อความของปุ่ม (รายการ form_buttons)',
+  'Picture of a button (list form_buttons)': 'รูปของปุ่ม (รายการ form_buttons)',
+  'How many buttons there are': 'จำนวนปุ่ม',
+  'Title on the screen': 'ข้อความใหญ่กลางจอ',
+  'Subtitle on the screen': 'ข้อความรองกลางจอ',
+  'Title of the scoreboard': 'ชื่อของสกอร์บอร์ด',
+  'Line of the scoreboard': 'บรรทัดของสกอร์บอร์ด',
+  'Number of the scoreboard': 'ตัวเลขของสกอร์บอร์ด',
+  'Shows or hides it': 'แสดงหรือซ่อน',
+  'Can be used or not': 'ใช้งานได้หรือไม่',
+  'Path of the picture': 'ที่อยู่ของรูป',
+  'How solid': 'ความทึบ',
+  'How much of a bar is cut away': 'ตัดแถบออกเท่าไร',
+  'How many entries a list has': 'จำนวนลำดับในรายการ',
+  'Number of the entry': 'เลขลำดับ',
+  'Text in a form with inputs (list custom_form)': 'ข้อความในฟอร์มที่มีช่องกรอก (รายการ custom_form)',
+  'Text of the send button': 'ข้อความของปุ่มส่ง',
+  'Name of the player': 'ชื่อผู้เล่น',
+
   // ---- properties ----
   'Width and height. 100% is the parent, 100%c all children together, fill the rest of a stack': 'กว้างและสูง 100% คือเท่าตัวที่ครอบ 100%c คือทุกอย่างข้างในรวมกัน fill คือที่เหลือของสแตก',
   'Moves it right and down from its anchor': 'ขยับไปขวาและลงจากจุดยึด',
