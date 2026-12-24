@@ -113,6 +113,12 @@ export default function Code({ path, chosen = null }: { path: string; chosen?: C
   const [at, setAt] = useState(0), { fits } = viewing.use()
   const host = useRef<HTMLDivElement>(null), view = useRef<EditorView | null>(null), { version, reveal } = useWorkspace(), isJson = ['ui', 'json', 'nineslice', 'manifest'].includes(kindOf(path, ws.pack!.has))
 
+  // what is typed without a longer pause is one step
+  const last = useRef(0), typed = (text: string) => {
+    const now = Date.now()
+    ws.apply('Typing', new Map([[path, text]]), now - last.current < 1_200)
+    last.current = now
+  }
   useEffect(() => {
     const text = ws.pack!.text(path) ?? ''
     const v = new EditorView({
@@ -130,7 +136,7 @@ export default function Code({ path, chosen = null }: { path: string; chosen?: C
           ...codeHelp(path, isJson),
           EditorView.updateListener.of((u) => {
             if (u.selectionSet || u.docChanged) setAt(u.state.selection.main.head)
-            if (u.docChanged && !u.transactions.some((t) => t.annotation(fromOutside))) ws.apply('~Typing', new Map([[path, u.state.doc.toString()]]), true)
+            if (u.docChanged && !u.transactions.some((t) => t.annotation(fromOutside))) typed(u.state.doc.toString())
           }),
         ],
       }),

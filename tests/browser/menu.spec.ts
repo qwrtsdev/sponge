@@ -300,3 +300,27 @@ test('the right panel can be pulled wider in both editors, and keeps its width',
   const bar = (await page.locator('.center > .bar').boundingBox())!, last = (await page.getByRole('button', { name: 'Code', exact: true }).boundingBox())!
   expect(last.x + last.width).toBeLessThanOrEqual(bar.x + bar.width)
 })
+
+test('the history shows every step and goes to any of them', async ({ page }) => {
+  const before = await text(page)
+  await key(page, 'ArrowRight')
+  await key(page, 'Control+d')
+  await key(page, 'Delete')
+  await page.getByRole('button', { name: 'History' }).click()
+  const steps = page.locator('.step')
+  await expect(steps).toHaveText([/^Delete/, /^Duplicate/, /^Move with the arrow keys/, 'How it was opened'])
+  await expect(steps.first()).toHaveAttribute('aria-current', 'step')
+  await steps.nth(2).click()
+  expect((await controls(page)).some((c) => c.bar2)).toBe(false)
+  expect((await bar(page)).offset).toEqual([1, 4])
+  await steps.last().click()
+  expect(await text(page)).toBe(before)
+  await steps.nth(1).click()
+  expect((await controls(page)).some((c) => c.bar2)).toBe(true)
+  // the step that is on the disk has a mark
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Control+s')
+  await expect(page.getByText('Everything is saved')).toBeVisible()
+  await page.getByRole('button', { name: 'History' }).click()
+  await expect(steps.nth(1).getByTitle('Saved')).toBeVisible()
+})

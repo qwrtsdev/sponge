@@ -150,7 +150,7 @@ describe('document', () => {
     dot(doc, 0, 0)
     dot(doc, 3, 3, RED, true)
     dot(doc, 0, 0, BLUE, true)
-    expect(doc.history.labels).toEqual(['Pencil'])
+    expect(doc.history.steps.map((s) => s.label)).toEqual(['Pencil'])
     doc.undo()
     expect(doc.flatten().px.every((c) => c === 0)).toBe(true)
     doc.redo()

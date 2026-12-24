@@ -147,7 +147,8 @@ export function Files() {
 }
 
 /** A new UI file is useless until _ui_defs.json names it, so both happen together. */
-export function newUiFile(path: string, content?: object): void {
+export const newUiFile = (path: string, content?: object): void => ws.pack!.together('New UI file', () => putUiFile(path, content))
+function putUiFile(path: string, content?: object): void {
   const pack = ws.pack!, name = path.split('/').pop()!.replace(/\.json$/, '').replace(/\W+/g, '_')
   pack.editText(path, 'New UI file', `${stringify((content ?? { namespace: name, root: { type: 'panel', size: [200, 140], controls: [{ back: { type: 'image', texture: 'textures/ui/White', color: [0.1, 0.1, 0.13], alpha: 0.85, keep_ratio: false } }, { title: { type: 'label', text: '#title_text', shadow: true, layer: 1, anchor_from: 'top_middle', anchor_to: 'top_middle', offset: [0, 8], bindings: [{ binding_name: '#title_text' }] } }] } }) as Json)}\n`)
   const text = pack.text('ui/_ui_defs.json') ?? '{\n  "ui_defs": []\n}\n', defs = (parse(text).value as { ui_defs?: string[] } | undefined)?.ui_defs ?? []
@@ -160,10 +161,11 @@ function followTexture(from: string, to: string, tell: (t: string) => void): voi
   const pack = ws.pack!, a = from.replace(/\.\w+$/, ''), b = to.replace(/\.\w+$/, '')
   if (pack.has(`${a}.json`) && !pack.has(`${b}.json`)) pack.rename(`${a}.json`, `${b}.json`)
   let n = 0
+  const edits = new Map<string, string>()
   for (const p of pack.paths()) {
     if (!p.endsWith('.json')) continue
-    const text = pack.text(p)!, next = text.replaceAll(`"${a}"`, () => (n++, `"${b}"`))
-    if (next !== text) pack.editText(p, 'Rename picture', next)
+    edits.set(p, pack.text(p)!.replaceAll(`"${a}"`, () => (n++, `"${b}"`)))
   }
+  pack.editTexts('Rename picture', edits)
   if (n) tell(tr(n === 1 ? tr('Changed in {0} place') : tr('Changed in {0} places'), n))
 }

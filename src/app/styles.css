@@ -84,6 +84,10 @@ dialog form, .stack { display: grid; gap: 14px; }
 .recent { display: grid; gap: 1px; max-width: 720px; }
 .recent > div { display: flex; align-items: center; }
 .recent .item { min-height: 44px; }
+.steps { max-height: 420px; }
+.step { min-height: 40px; }
+.step.undone { opacity: 0.55; }
+.step[aria-current] { background: var(--accent-soft); }
 .drop { position: fixed; inset: 10px; z-index: 40; display: grid; place-items: center; border: 3px dashed var(--accent-edge); border-radius: 8px; background: color-mix(in oklch, var(--accent), transparent 72%); font: 600 26px var(--pixel); pointer-events: none; }
 .maker { display: grid; justify-items: start; margin-top: auto; }
 .maker a { display: flex; align-items: center; gap: 8px; min-height: 40px; color: var(--ink); font-size: 16px; font-weight: 500; text-decoration: none; }

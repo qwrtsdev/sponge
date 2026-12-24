@@ -28,7 +28,7 @@ export function Inspector({ stage, screen, version }: { stage: Stage | null; scr
   const { attempt } = useVoice(), els = stage?.chosen ?? [], el = els.at(-1)
   void version
   if (!screen || !el || !stage) return <Nothing screen={screen} />
-  const change = (props: Record<string, Json | undefined>, label = 'Change', join = false) =>
+  const change = (props: Record<string, Json | undefined>, label = tr('Change {0}', Object.keys(props).map((k) => k.replaceAll('_', ' ')).join(', ')), join = false) =>
     void attempt(() => {
       const edits = new Map<string, string>()
       for (const e of els) if (e.type === el.type || Object.keys(props).every((k) => !propertyOf.get(k)?.on)) setProps(ws.pack!, ws.library, e, props, edits)

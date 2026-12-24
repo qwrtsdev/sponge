@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { tr } from '../core/i18n.ts'
 import { kindOf, manifestOf } from '../core/pack/pack.ts'
 import { fileIcon, Files } from './Files.tsx'
+import { History } from './History.tsx'
 import { Button, Dialog, Edge, Icon, MenuList, middle, Picker, Pop, Tool, useVoice, type MenuItem } from './kit.tsx'
 import { viewing } from './prefs.ts'
 import { SITE } from './site.ts'
@@ -97,6 +98,7 @@ export function App({ settings }: { settings: () => void }) {
         <Tool icon="gear" className="hide-small" label={tr('Settings')} keys="Ctrl ," onClick={settings} />
         <Tool icon="undo" label={tr('Undo')} keys="Ctrl Z" onClick={undo} />
         <Tool icon="redo" label={tr('Redo')} keys="Ctrl Shift Z" onClick={redo} />
+        <History />
         {w.store?.deploy && <Button icon="deploy" onClick={() => setDeploying(true)}><span className="hide-small">{tr('Send to server')}</span></Button>}
         <Button main icon="save" disabled={w.saving || !unsaved} onClick={() => void save()}>{w.saving ? tr('Saving') : tr('Save')}</Button>
       </header>

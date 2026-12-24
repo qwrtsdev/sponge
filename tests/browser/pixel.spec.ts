@@ -37,7 +37,7 @@ test('drawing, filling and undo', async ({ page }) => {
   await drag(page, at(12, 12), at(20, 20))
   await key(page, 'g')
   await page.mouse.click(...at(16, 16))
-  expect(await doc(page, 'd.history.labels.join()')).toBe('Pencil,Rectangle,Fill')
+  expect(await doc(page, 'd.history.steps.map((s) => s.label).join()')).toBe('Pencil,Rectangle,Fill')
   const after = await sum(page)
   for (let i = 0; i < 3; i++) await key(page, 'Control+z')
   expect(await sum(page)).toBe(before)

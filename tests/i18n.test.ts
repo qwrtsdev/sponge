@@ -8,7 +8,10 @@ import { ANIMATION, BINDING, FIELDS, SIDECAR } from '../src/core/suggest.ts'
 import { PALETTES } from '../src/core/pixel/palette.ts'
 
 type Node = { type: string; [k: string]: unknown }
-/** Every text that the code hands to tr() or mix(), and every text at all. */
+/** Calls that name an undo step, and which argument is the name. The history shows it. */
+const STEPS: Record<string, number> = { apply: 0, editTexts: 0, edit: 0, restructure: 0, transformAll: 0, inArea: 0, rebuildFrames: 0, editText: 1, together: 0, change: 1, changeVersion: 1 }
+
+/** Every text that the code hands to tr() or mix(), every name of an undo step, and every text at all. */
 function texts(): { asked: Set<string>; all: Set<string> } {
   const asked = new Set<string>(), all = new Set<string>()
   const visit = (n: unknown, inside: boolean): void => {
@@ -25,6 +28,10 @@ function texts(): { asked: Set<string>; all: Set<string> } {
       const pick = (x: Node): void => (x.type === 'ConditionalExpression' ? (pick(x.consequent as Node), pick(x.alternate as Node)) : x.type === 'Literal' ? visit(x, true) : visit(x, false))
       pick(first!)
       return visit(rest, false)
+    }
+    if (node.type === 'CallExpression') {
+      const callee = node.callee as Node, name = String(callee.name ?? (callee.property as Node | undefined)?.name), label = (node.arguments as Node[])[STEPS[name] ?? -1]
+      for (const l of label?.type === 'ConditionalExpression' ? [label.consequent, label.alternate] as Node[] : [label]) if (l?.type === 'Literal' && typeof l.value === 'string' && /^[A-Z]/.test(l.value)) asked.add(l.value)
     }
     for (const k in node) if (k !== 'type') visit(node[k], inside)
   }

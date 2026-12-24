@@ -232,7 +232,7 @@ function create(s: Stage, kind: string, parent: El, box: { x: number; y: number;
     Object.assign(body, { $pressed_button_name: 'button.form_button_click', controls: [{ default: face([0.25, 0.25, 0.3]) }, { hover: face([0.4, 0.4, 0.48]) }, { pressed: face([0.18, 0.18, 0.22]) }] })
   }
   const r = addChild(ws.pack!, ws.library, parent, key, body)
-  ws.apply(`Add ${NEW[kind]!.label.toLowerCase()}`, r.edits)
+  ws.apply(tr('Add {0}', NEW[kind]!.label.toLowerCase()), r.edits)
   ws.select([`${parent.id}/${key.split('@')[0]}`])
 }
 

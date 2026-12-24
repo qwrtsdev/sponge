@@ -367,8 +367,14 @@ export class PixelDoc {
     return this.done < this.steps.length
   }
 
-  get history(): { labels: string[]; done: number } {
-    return { labels: this.steps.map((s) => s.label), done: this.done }
+  get history(): { steps: { label: string }[]; done: number } {
+    return { steps: this.steps.map((s) => ({ label: s.label })), done: this.done }
+  }
+
+  /** Goes back or forward until this many steps count. */
+  stepTo(count: number): void {
+    while (this.done > count && this.canUndo) this.undo()
+    while (this.done < count && this.canRedo) this.redo()
   }
 
   undo(): void {

@@ -155,7 +155,8 @@ function art(name: string): { bitmap: Bitmap; slices: number } {
 // ---- putting it into a pack ----
 
 /** Adds a layout. What is there already stays, so several layouts can be added one after the other. */
-export function addMenu(pack: Pack, id: LayoutId): void {
+export const addMenu = (pack: Pack, id: LayoutId): void => pack.together('Add menu', () => putMenu(pack, id))
+function putMenu(pack: Pack, id: LayoutId): void {
   const label = 'Add menu'
   let text = pack.text(FILE) ?? `{\n  // Menus for forms whose title begins with "${MARK}". Made with Sponge, change what you like.\n  "namespace": "${NS}"\n}\n`
   if (!nodeAt(parse(text).root, ['menus_root'])) text = set(text, ['menus_root'], { type: 'panel', bindings: [{ binding_name: '#title_text' }], controls: [] })
@@ -194,7 +195,8 @@ function hookForms(pack: Pack, label: string): void {
 }
 
 /** Quieter texts on the screen: a framed line above the hotbar and a scoreboard without the red numbers. */
-export function addHud(pack: Pack): void {
+export const addHud = (pack: Pack): void => pack.together('Add screen texts', () => putHud(pack))
+function putHud(pack: Pack): void {
   const label = 'Add screen texts'
   const put = (file: string, namespace: string, changes: JsonObject) => {
     let text = pack.text(file) ?? `{\n  "namespace": "${namespace}"\n}\n`

@@ -777,7 +777,7 @@ export class Stage {
       const o = ownValue(ws.pack!, el, 'offset') ?? el.props.offset
       setProps(ws.pack!, ws.library, el, { offset: [addPixels(at(o, 0), dx), addPixels(at(o, 1), dy)] }, edits)
     }
-    ws.apply('~Move', edits, true)
+    ws.apply(tr('Move with the arrow keys'), edits, true)
   }
 
   /** A picture of the whole screen, for showing it to others. */

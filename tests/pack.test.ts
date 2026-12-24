@@ -50,6 +50,38 @@ describe('pack', () => {
     pack.undo()
     expect([pack.text('a.json'), pack.canUndo]).toEqual(['1', false])
   })
+  it('counts a change of several files as one step, and knows which step was saved', () => {
+    const pack = new Pack([['a', bytes('0')], ['b', bytes('0')]]), both = () => [pack.text('a'), pack.text('b')]
+    expect(pack.history).toEqual({ steps: [], done: 0, savedAtStart: true })
+    pack.editTexts('Move', [['a', '1'], ['b', '1']])
+    pack.markSaved(['a', 'b'])
+    pack.editTexts('Move', [['b', '2']], null, true) // does not join a step that is on the disk
+    expect(pack.history.steps.map((s) => [s.label, s.paths, s.saved])).toEqual([['Move', ['a', 'b'], true], ['Move', ['b'], false]])
+    pack.undo()
+    expect(both()).toEqual(['1', '1'])
+    pack.undo()
+    expect([both(), pack.history.done, pack.history.savedAtStart]).toEqual([['0', '0'], 0, false])
+    pack.redo()
+    expect(both()).toEqual(['1', '1'])
+    pack.editText('a', 'Edit', '3')
+    expect(pack.history.steps.map((s) => s.label)).toEqual(['Move', 'Edit'])
+  })
+  it('makes one step of a bigger work', () => {
+    const pack = new Pack([['a', bytes('0')]])
+    pack.editText('a', 'Edit', '1')
+    pack.together('Add menu', () => {
+      pack.editText('a', 'x', '2')
+      pack.editText('b', 'y', 'new')
+      pack.editText('a', 'z', '3')
+    })
+    expect(pack.history.steps.map((s) => [s.label, s.paths])).toEqual([['Edit', ['a']], ['Add menu', ['a', 'b']]])
+    pack.undo()
+    expect([pack.text('a'), pack.has('b')]).toEqual(['1', false])
+    pack.redo()
+    expect([pack.text('a'), pack.text('b')]).toEqual(['3', 'new'])
+    pack.forgetSteps()
+    expect([pack.canUndo, pack.history.savedAtStart]).toEqual([false, true])
+  })
   it('joins the steps of one drag', () => {
     const pack = new Pack([['a', bytes('0')]])
     for (const n of '123') pack.editText('a', 'Move', n, null, true)

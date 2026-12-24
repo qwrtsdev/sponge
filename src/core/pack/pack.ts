@@ -7,13 +7,21 @@ import { parse, set, type Json, type JsonObject } from '../json.ts'
 export type Files = Map<string, Uint8Array>
 
 interface TextStep {
-  path: string
   label: string
-  /** Null: the file did not exist. */
-  before: string | null
-  after: string | null
+  /** When it was made, in milliseconds. */
+  at: number
+  /** What the files said before and after. Null: the file did not exist. */
+  files: Map<string, { before: string | null; after: string | null }>
   /** What was selected, so that undo can show it again. */
   mark: unknown
+}
+/** One line of the history. */
+export interface PastStep {
+  label: string
+  at?: number
+  paths?: string[]
+  /** The files on the disk are like after this step. */
+  saved?: boolean
 }
 
 const decoder = new TextDecoder(), encoder = new TextEncoder()
@@ -30,6 +38,8 @@ export class Pack {
   private listeners = new Set<(paths: ReadonlySet<string>) => void>()
   private steps: TextStep[] = []
   private done = 0
+  /** The last step before the last save. Null: saved before the first one. */
+  private savedAt: TextStep | null | undefined = null
   /** Changed or deleted since the last save. */
   readonly unsaved = new Set<string>()
   version = 0
@@ -139,6 +149,7 @@ export class Pack {
 
   markSaved(paths: Iterable<string>): void {
     for (const p of paths) this.unsaved.delete(p)
+    this.savedAt = this.steps[this.done - 1] ?? null
     this.version++
     for (const l of this.listeners) l(new Set())
   }
@@ -146,29 +157,58 @@ export class Pack {
   // ---- text with undo ----
 
   /**
-   * Changes a text file as one undo step. Steps with the same {@link label} that begin with "~" join, so that dragging a box is one step.
+   * Changes a text file as one undo step. With {@link join} it becomes part of the last step if that has the same {@link label}, so that
+   * dragging a box is one step.
    */
   editText(path: string, label: string, text: string | null, mark: unknown = null, join = false): void {
-    const before = this.text(path) ?? null
-    if (before === text) return
-    const last = this.steps[this.done - 1]
-    if (join && last && last.path === path && last.label === label) {
-      last.after = text
-      this.steps.length = this.done
-    } else {
-      this.steps.length = this.done
-      this.steps.push({ path, label, before, after: text, mark })
-      if (this.steps.length > MOST_STEPS) this.steps.shift()
-      this.done = this.steps.length
-    }
-    this.putText(path, text)
+    this.editTexts(label, [[path, text]], mark, join)
   }
 
-  private putText(path: string, text: string | null): void {
-    if (text === null) this.files.delete(path)
-    else this.files.set(checkPath(path), encoder.encode(text))
-    this.changed([path])
-    if (text !== null) this.texts.set(path, text)
+  /** Changes several files as one undo step. */
+  editTexts(label: string, texts: Iterable<readonly [string, string | null]>, mark: unknown = null, join = false): void {
+    const files: TextStep['files'] = new Map()
+    for (const [path, after] of texts) {
+      const before = this.text(path) ?? null
+      if (before !== after) files.set(checkPath(path), { before, after })
+    }
+    if (!files.size) return
+    const last = this.steps[this.done - 1]
+    this.steps.length = this.done
+    if (join && last?.label === label && last !== this.savedAt && [...files.keys()].every((p) => last.files.has(p))) {
+      for (const [path, f] of files) last.files.get(path)!.after = f.after
+      last.at = Date.now()
+    } else {
+      this.steps.push({ label, at: Date.now(), files, mark })
+      if (this.steps.length > MOST_STEPS && this.steps.shift() === this.savedAt) this.savedAt = null
+      this.done = this.steps.length
+    }
+    this.putTexts(files, 'after')
+  }
+
+  /** Makes one step of everything that {@link work} does. */
+  together(label: string, work: () => void): void {
+    const from = this.done
+    work()
+    const made = this.steps.splice(Math.min(from, this.steps.length)), files: TextStep['files'] = new Map()
+    for (const s of made) for (const [path, f] of s.files) files.set(path, { before: files.has(path) ? files.get(path)!.before : f.before, after: f.after })
+    if (files.size) this.steps.push({ label, at: Date.now(), files, mark: made[0]!.mark })
+    this.done = this.steps.length
+  }
+
+  /** From here on nothing before can be undone, for a pack that was just made or opened. */
+  forgetSteps(): void {
+    this.steps = []
+    this.done = 0
+    this.savedAt = null
+  }
+
+  private putTexts(files: TextStep['files'], side: 'before' | 'after'): void {
+    for (const [path, f] of files) {
+      if (f[side] === null) this.files.delete(path)
+      else this.files.set(path, encoder.encode(f[side]))
+    }
+    this.changed(files.keys())
+    for (const [path, f] of files) if (f[side] !== null) this.texts.set(path, f[side])
   }
 
   get canUndo(): boolean {
@@ -183,16 +223,21 @@ export class Pack {
     const s = this.steps[this.done - 1]
     if (!s) return null
     this.done--
-    this.putText(s.path, s.before)
-    return s
+    this.putTexts(s.files, 'before')
+    return { ...s, path: s.files.keys().next().value! }
   }
 
   redo(): { path: string; label: string; mark: unknown } | null {
     const s = this.steps[this.done]
     if (!s) return null
     this.done++
-    this.putText(s.path, s.after)
-    return s
+    this.putTexts(s.files, 'after')
+    return { ...s, path: s.files.keys().next().value! }
+  }
+
+  /** Everything that undo and redo know. {@link done} is how many of the steps count at the moment. */
+  get history(): { steps: PastStep[]; done: number; savedAtStart: boolean } {
+    return { steps: this.steps.map((s) => ({ label: s.label, at: s.at, paths: [...s.files.keys()], saved: s === this.savedAt })), done: this.done, savedAtStart: this.savedAt === null }
   }
 }
 
@@ -243,7 +288,7 @@ function translated(pack: Pack, key: string): string {
 
 /** Changes what players read in their pack list. A name that stands for a line in the language file is changed there. */
 export function describePack(pack: Pack, field: 'name' | 'description', value: string): void {
-  const raw = (pack.json('manifest.json') as { header?: JsonObject } | undefined)?.header?.[field], lang = pack.text('texts/en_US.lang'), label = `Change ${field}`
+  const raw = (pack.json('manifest.json') as { header?: JsonObject } | undefined)?.header?.[field], lang = pack.text('texts/en_US.lang'), label = field === 'name' ? 'Change name' : 'Change description'
   const line = typeof raw === 'string' && /^pack\.\w+$/.test(raw) ? new RegExp(`^${raw.replace('.', '\\.')}=.*$`, 'm') : null
   if (line && lang && line.test(lang)) pack.editText('texts/en_US.lang', label, lang.replace(line, () => `${raw as string}=${value}`))
   else pack.editText('manifest.json', label, set(pack.text('manifest.json')!, ['header', field], value))

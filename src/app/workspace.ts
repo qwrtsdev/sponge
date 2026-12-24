@@ -82,6 +82,7 @@ class Workspace {
     this.pack = pack
     this.uiVersion++
     this.packVersion++
+    pack.forgetSteps()
     if (isNew) for (const p of pack.paths()) pack.unsaved.add(p)
     else for (const d of await loadDrafts(project.id)) d.bytes ? pack.write(d.path, d.bytes) : pack.delete(d.path)
     this.stopListening = pack.subscribe((paths) => {
@@ -353,7 +354,6 @@ class Workspace {
 
   // ---- changing and saving ----
 
-  /** One undo step for one or several files. */
   /** Does what a finding suggests. */
   fix(f: Finding): void {
     if (f.fix) this.apply(f.fix.label, f.fix.make(this.pack!))
@@ -371,8 +371,9 @@ class Workspace {
     return n
   }
 
+  /** One undo step for one or several files. */
   apply(label: string, edits: Edits, join = false): void {
-    for (const [path, text] of edits) this.pack!.editText(path, label, text, { file: path, selected: this.selected }, join)
+    this.pack!.editTexts(label, edits, { selected: this.selected }, join)
   }
 
   undo(): void {
@@ -382,6 +383,19 @@ class Workspace {
   redo(): void {
     const s = this.pack?.redo()
     if (s) this.back(s)
+  }
+  /** Goes back or forward until this many steps count: in the open picture, or in the texts of the pack. */
+  stepTo(count: number): void {
+    const doc = this.drawing
+    if (doc) return doc.stepTo(count)
+    let last: ReturnType<Pack['undo']> = null
+    while (this.pack!.history.done > count) last = this.pack!.undo()
+    while (this.pack!.history.done < count) last = this.pack!.redo()
+    if (last) this.back(last)
+  }
+  /** The picture that is open right now. It has a history of its own. */
+  get drawing(): PixelDoc | null {
+    return (this.active && this.docs.get(this.active)?.doc) || null
   }
   private back(s: { path: string; mark: unknown }): void {
     const mark = s.mark as { selected?: string[] } | null
