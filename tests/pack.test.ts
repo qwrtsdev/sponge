@@ -66,6 +66,15 @@ describe('pack', () => {
     pack.editText('a', 'Edit', '3')
     expect(pack.history.steps.map((s) => s.label)).toEqual(['Move', 'Edit'])
   })
+  it('undoes changes of pictures and deleted files too', () => {
+    const pack = new Pack([['a.png', bytes('old')], ['b.png', bytes('b')], ['t.txt', bytes('text')]]), read = (p: string) => pack.has(p) ? new TextDecoder().decode(pack.bytes(p)) : null
+    pack.editTexts('Recolor', [['a.png', bytes('new')], ['b.png', null], ['c.png', bytes('c')], ['t.txt', null]])
+    expect(['a.png', 'b.png', 'c.png', 't.txt'].map(read)).toEqual(['new', null, 'c', null])
+    pack.undo()
+    expect(['a.png', 'b.png', 'c.png', 't.txt'].map(read)).toEqual(['old', 'b', null, 'text'])
+    pack.redo()
+    expect(['a.png', 'b.png', 'c.png', 't.txt'].map(read)).toEqual(['new', null, 'c', null])
+  })
   it('makes one step of a bigger work', () => {
     const pack = new Pack([['a', bytes('0')]])
     pack.editText('a', 'Edit', '1')

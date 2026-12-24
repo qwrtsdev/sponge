@@ -180,6 +180,8 @@ class Workspace {
     else for (const d of await loadDrafts(project.id)) d.bytes ? pack.write(d.path, d.bytes) : pack.delete(d.path)
     this.stopListening = pack.subscribe((paths) => {
       for (const p of paths) {
+        // a picture changed, but not by drawing in it: what is open is out of date
+        if (p !== this.flushing && this.docs.delete(p)) this.redrawn.set(p, (this.redrawn.get(p) ?? 0) + 1)
         if (/^ui\//.test(p)) this.uiVersion++
         this.packVersion++
         this.textures.delete(p.replace(/\.\w+$/, ''))
@@ -444,6 +446,15 @@ class Workspace {
     return doc
   }
   private artTimer = 0
+  private flushing: string | null = null
+  /** Goes up when an open picture was replaced, so that the editor opens it again. */
+  readonly redrawn = new Map<string, number>()
+
+  /** Which of these pictures have layers that a change from outside would lose. */
+  async layered(paths: string[]): Promise<string[]> {
+    const kept = await Promise.all(paths.map((p) => db.get<KeptArt>('art', [this.project!.id, p]).catch(() => undefined)))
+    return paths.filter((p, i) => (this.docs.get(p)?.doc.layers.length ?? (kept[i] && same(kept[i].flat, bytesOf(this.pack!.bitmap(p) ?? { width: 0, height: 0, px: new Uint32Array() })) ? kept[i].layers.length : 1)) > 1)
+  }
 
   /** Writes an open drawing into the pack. */
   flush(path: string): void {
@@ -451,7 +462,12 @@ class Workspace {
     if (!open || !this.pack || open.saved === open.doc.version) return
     open.saved = open.doc.version
     const { doc } = open, flat = doc.flatten()
-    this.pack.writeBitmap(path.replace(/\.(tga|jpe?g)$/i, '.png'), flat)
+    this.flushing = path
+    try {
+      this.pack.writeBitmap(path.replace(/\.(tga|jpe?g)$/i, '.png'), flat)
+    } finally {
+      this.flushing = null
+    }
     const kept: KeptArt = { width: doc.width, height: doc.height, flat: new Uint8Array(bytesOf(flat).slice()), cells: doc.cells, layers: doc.layers.map((l) => ({ name: l.name, visible: l.visible, locked: l.locked, opacity: l.opacity, px: l.bitmap.px.slice() })) }
     void db.put('art', [this.project!.id, path], kept).catch(() => {})
   }
@@ -501,9 +517,11 @@ class Workspace {
   get drawing(): PixelDoc | null {
     return (this.active && this.docs.get(this.active)?.doc) || null
   }
-  private back(s: { path: string; mark: unknown }): void {
+  private back(s: { paths: string[]; mark: unknown }): void {
     const mark = s.mark as { selected?: string[] } | null
-    if (this.pack!.has(s.path) && this.active !== s.path && !this.tabs.some((t) => t === this.active && kindOf(t) === 'ui')) this.open(s.path)
+    // shows what changed, unless it is in sight already. Menus show changes of any file
+    const other = this.active && (s.paths.includes(this.active) || kindOf(this.active) === 'ui') ? undefined : s.paths.find(this.pack!.has)
+    if (other) this.open(other)
     if (mark?.selected) this.selected = mark.selected
     this.changed()
   }

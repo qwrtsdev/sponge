@@ -80,6 +80,7 @@ Open any picture. Besides the usual tools there are layers, palettes, dithering,
 
 - Below the color are darker and lighter steps of it, and the colors you drew with lately. The right mouse button takes one as second color.
 - The text tool (`T`) writes with the letters of the game: type in the bar above, see it under the pointer, click to place it. `\n` begins a new line, `§c` colors what follows. It knows Latin letters only.
+- To recolor many pictures, right click a folder and choose **Recolor pictures**. Pick a color that is in them and what it becomes, such as gold to diamond. Shading stays, pictures can be left out, and undo takes the whole folder back.
 
 - **Borders keep their size** writes the nine-slice file for panels and buttons.
 - **Add frames** makes an animation. **Use in a menu** writes the matching `ui/animations.json`.

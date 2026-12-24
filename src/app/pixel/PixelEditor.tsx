@@ -132,7 +132,9 @@ function Editor({ doc, path }: { doc: PixelDoc; path: string }) {
       if (file) void attempt(async () => act.current.pasteIn(await readPicture(file, decodePng)))
       else if (clip) act.current.pasteIn(clip)
     }
-    const undo = (e: Event) => (e.preventDefault(), doc.undo()), redo = (e: Event) => (e.preventDefault(), doc.redo())
+    // a change to the whole file, such as recoloring a folder, belongs to the pack
+    const ofPack = (i: number) => ws.pack!.history.steps[ws.pack!.history.done + i]?.paths!.includes(path)
+    const undo = (e: Event) => (doc.canUndo || !ofPack(-1)) && (e.preventDefault(), doc.undo()), redo = (e: Event) => (doc.canRedo || !ofPack(0)) && (e.preventDefault(), doc.redo())
     addEventListener('keydown', down)
     addEventListener('keyup', up)
     addEventListener('paste', onPaste)

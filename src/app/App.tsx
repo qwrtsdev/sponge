@@ -123,7 +123,7 @@ export function App({ settings }: { settings: () => void }) {
         ) : kind === 'ui' && !/_(ui_defs|global_variables)\.json$/.test(active) ? (
           <UiEditor key="ui" path={active} />
         ) : kind === 'texture' || kind === 'glyphs' ? (
-          <Suspense fallback={<div />}><PixelEditor key={active} path={active} /></Suspense>
+          <Suspense fallback={<div />}><PixelEditor key={`${active} ${w.redrawn.get(active) ?? 0}`} path={active} /></Suspense>
         ) : kind === 'sound' || kind === 'other' ? (
           <div className="empty"><p>{tr('Sponge cannot show this kind of file. It stays in the pack as it is.')}</p></div>
         ) : (

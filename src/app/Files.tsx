@@ -7,6 +7,7 @@ import { encodePng } from '../core/pixel/png.ts'
 import { Floating, Icon, MenuList, Pop, Tool, useVoice, type MenuItem } from './kit.tsx'
 import { fillKit, LAYOUT_NAMES, sceneFor } from './kits.ts'
 import { markOf, type LayoutId } from '../core/templates/menus.ts'
+import { Recolor } from './Recolor.tsx'
 import { Thumb } from './ui/TexturePicker.tsx'
 import { useWorkspace, ws } from './workspace.ts'
 
@@ -15,7 +16,7 @@ export const fileIcon = (path: string): string => KIND_ICONS[kindOf(path, ws.pac
 
 export function Files() {
   const w = useWorkspace(), pack = w.pack!, { ask, attempt, tell } = useVoice()
-  const [find, setFind] = useState(''), [closed, setClosed] = useState<ReadonlySet<string>>(new Set()), [menu, setMenu] = useState<{ path: string; x: number; y: number } | null>(null)
+  const [find, setFind] = useState(''), [closed, setClosed] = useState<ReadonlySet<string>>(new Set()), [menu, setMenu] = useState<{ path: string; folder: boolean; x: number; y: number } | null>(null), [recolor, setRecolor] = useState<string | null>(null)
   const rows = useMemo(() => {
     const words = find.trim().toLowerCase(), out: { path: string; name: string; depth: number; folder: boolean }[] = [], seen = new Set<string>()
     for (const path of pack.paths()) {
@@ -66,6 +67,9 @@ export function Files() {
     }
     return pack.has(v) ? tr('This file exists already') : end && !v.endsWith(end) ? tr('The name must end with {0}', end) : null
   }
+  const folderItems = (folder: string): (MenuItem | null)[] => [
+    { label: tr('Recolor pictures…'), icon: 'colors-swatch', off: !pack.paths().some((p) => p.startsWith(`${folder}/`) && ['texture', 'glyphs'].includes(kindOf(p))), run: () => setRecolor(folder) },
+  ]
   const items = (path: string): (MenuItem | null)[] => [
     { label: tr('Open'), icon: 'file', run: () => ws.open(path) },
     { label: tr('Rename'), icon: 'pencil', run: () => void ask({ title: tr('Rename file'), yes: tr('Rename'), field: { label: tr('New path'), value: path, check: (v) => (v === path ? tr('This is the old name') : badName(v, '')) } }).then(async (to) => {
@@ -82,7 +86,7 @@ export function Files() {
     }) },
     { label: tr('Copy path'), icon: 'link', run: () => void navigator.clipboard.writeText(kindOf(path) === 'texture' ? path.replace(/\.\w+$/, '') : path).then(() => tell(tr('Path copied'))) },
     null,
-    { label: tr('Delete'), icon: 'trash', bad: true, run: () => void ask({ title: tr('Delete {0}?', path.split('/').pop()), text: tr('It is gone from the pack after the next save.'), yes: tr('Delete file'), bad: true }).then((y) => y !== null && (ws.closeTab(path), pack.delete(path), ws.changed())) },
+    { label: tr('Delete'), icon: 'trash', bad: true, run: () => void ask({ title: tr('Delete {0}?', path.split('/').pop()), text: tr('Undo brings it back.'), yes: tr('Delete file'), bad: true }).then((y) => y !== null && (ws.closeTab(path), pack.editTexts(tr('Delete file'), [[path, null]]))) },
   ]
 
   return (
@@ -109,9 +113,8 @@ export function Files() {
               draggable={kind === 'texture'}
               onDragStart={(e) => e.dataTransfer.setData('text/sponge-texture', r.path.replace(/\.\w+$/, ''))}
               onContextMenu={(e) => {
-                if (r.folder) return
                 e.preventDefault()
-                setMenu({ path: r.path, x: e.clientX, y: e.clientY })
+                setMenu({ path: r.path, folder: r.folder, x: e.clientX, y: e.clientY })
               }}
             >
               <button
@@ -132,16 +135,17 @@ export function Files() {
                 <span className="cut">{r.name}</span>
                 {pack.unsaved.has(r.path) && <span className="dot" title={tr('Not saved')} />}
               </button>
-              {!r.folder && <Tool tiny className="more" icon="more-vertical" label={tr('More for {0}', r.name)} onClick={(e) => {
+              <Tool tiny className="more" icon="more-vertical" label={tr('More for {0}', r.name)} onClick={(e) => {
                 const b = e.currentTarget.getBoundingClientRect()
-                setMenu({ path: r.path, x: b.left, y: b.bottom })
-              }} />}
+                setMenu({ path: r.path, folder: r.folder, x: b.left, y: b.bottom })
+              }} />
             </div>
           )
         })}
         {!rows.length && <p className="empty">{tr('Nothing found')}</p>}
       </div>
-      {menu && <Floating menu at={() => menu} onClose={() => setMenu(null)}><MenuList items={items(menu.path)} close={() => setMenu(null)} /></Floating>}
+      {menu && <Floating menu at={() => menu} onClose={() => setMenu(null)}><MenuList items={menu.folder ? folderItems(menu.path) : items(menu.path)} close={() => setMenu(null)} /></Floating>}
+      {recolor && <Recolor folder={recolor} onClose={() => setRecolor(null)} />}
     </>
   )
 }

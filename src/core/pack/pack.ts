@@ -6,12 +6,15 @@ import { parse, set, type Json, type JsonObject } from '../json.ts'
 /** Unlike a folder: paths are always written with "/", relative to manifest.json. */
 export type Files = Map<string, Uint8Array>
 
+/** What a file holds: text, or bytes for everything else. Null: there is no such file. */
+export type Content = string | Uint8Array | null
+
 interface TextStep {
   label: string
   /** When it was made, in milliseconds. */
   at: number
   /** What the files said before and after. Null: the file did not exist. */
-  files: Map<string, { before: string | null; after: string | null }>
+  files: Map<string, { before: Content; after: Content }>
   /** What was selected, so that undo can show it again. */
   mark: unknown
 }
@@ -164,11 +167,11 @@ export class Pack {
     this.editTexts(label, [[path, text]], mark, join)
   }
 
-  /** Changes several files as one undo step. */
-  editTexts(label: string, texts: Iterable<readonly [string, string | null]>, mark: unknown = null, join = false): void {
+  /** Changes several files as one undo step: texts, or bytes for pictures and the like. */
+  editTexts(label: string, texts: Iterable<readonly [string, Content]>, mark: unknown = null, join = false): void {
     const files: TextStep['files'] = new Map()
     for (const [path, after] of texts) {
-      const before = this.text(path) ?? null
+      const before = typeof after === 'string' || (after === null && isText(path)) ? (this.text(path) ?? null) : (this.files.get(path) ?? null)
       if (before !== after) files.set(checkPath(path), { before, after })
     }
     if (!files.size) return
@@ -204,11 +207,15 @@ export class Pack {
 
   private putTexts(files: TextStep['files'], side: 'before' | 'after'): void {
     for (const [path, f] of files) {
-      if (f[side] === null) this.files.delete(path)
-      else this.files.set(path, encoder.encode(f[side]))
+      const now = f[side]
+      if (now === null) this.files.delete(path)
+      else this.files.set(path, typeof now === 'string' ? encoder.encode(now) : now)
     }
     this.changed(files.keys())
-    for (const [path, f] of files) if (f[side] !== null) this.texts.set(path, f[side])
+    for (const [path, f] of files) {
+      const now = f[side]
+      if (typeof now === 'string') this.texts.set(path, now)
+    }
   }
 
   get canUndo(): boolean {
@@ -219,20 +226,20 @@ export class Pack {
   }
 
   /** Returns what changed, for showing it. */
-  undo(): { path: string; label: string; mark: unknown } | null {
+  undo(): { paths: string[]; label: string; mark: unknown } | null {
     const s = this.steps[this.done - 1]
     if (!s) return null
     this.done--
     this.putTexts(s.files, 'before')
-    return { ...s, path: s.files.keys().next().value! }
+    return { ...s, paths: [...s.files.keys()] }
   }
 
-  redo(): { path: string; label: string; mark: unknown } | null {
+  redo(): { paths: string[]; label: string; mark: unknown } | null {
     const s = this.steps[this.done]
     if (!s) return null
     this.done++
     this.putTexts(s.files, 'after')
-    return { ...s, path: s.files.keys().next().value! }
+    return { ...s, paths: [...s.files.keys()] }
   }
 
   /** Everything that undo and redo know. {@link done} is how many of the steps count at the moment. */
@@ -248,6 +255,8 @@ export function checkPath(path: string): string {
 }
 
 // ---- kinds of files ----
+
+const isText = (path: string): boolean => !['texture', 'glyphs', 'sound', 'other'].includes(kindOf(path))
 
 export type Kind = 'ui' | 'texture' | 'nineslice' | 'glyphs' | 'manifest' | 'lang' | 'json' | 'text' | 'sound' | 'other'
 
