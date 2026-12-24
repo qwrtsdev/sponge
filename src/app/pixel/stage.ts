@@ -8,7 +8,7 @@ import { textBitmap } from '../../core/pixel/letters.ts'
 import { FONT_HEIGHT, LINE_HEIGHT } from '../../core/ui/font.ts'
 import { onPinch } from '../pinch.ts'
 
-export type ToolName = 'pencil' | 'eraser' | 'fill' | 'line' | 'rect' | 'ellipse' | 'pick' | 'select' | 'lasso' | 'wand' | 'move' | 'shade' | 'text'
+export type ToolName = 'pencil' | 'eraser' | 'fill' | 'line' | 'rect' | 'ellipse' | 'pick' | 'select' | 'lasso' | 'wand' | 'move' | 'shade' | 'text' | 'hand'
 
 /** Where the letters of the game stand beside a glyph, in pixels from the top of its field. One pixel of the sheet is one of the game's. */
 export const letterTop = (cell: number): number => (cell - LINE_HEIGHT) / 2 + 1
@@ -50,7 +50,7 @@ export interface PixelOptions {
   letters: number
 }
 
-const NAMES: Record<ToolName, string> = { pencil: tr('Pencil'), eraser: tr('Eraser'), fill: tr('Fill'), line: tr('Line'), rect: tr('Rectangle'), ellipse: tr('Ellipse'), pick: 'Pick', select: tr('Select'), lasso: tr('Select'), wand: tr('Select'), move: tr('Move'), shade: 'Shade', text: tr('Text') }
+const NAMES: Record<ToolName, string> = { hand: tr('Hand: move the view'), pencil: tr('Pencil'), eraser: tr('Eraser'), fill: tr('Fill'), line: tr('Line'), rect: tr('Rectangle'), ellipse: tr('Ellipse'), pick: 'Pick', select: tr('Select'), lasso: tr('Select'), wand: tr('Select'), move: tr('Move'), shade: 'Shade', text: tr('Text') }
 const MOST_ZOOM = 64
 
 const tiles = new Map<boolean, HTMLCanvasElement>()
@@ -427,10 +427,14 @@ export class PixelStage {
 
   // ---- mouse ----
 
+  /** The view is moved, and nothing is drawn or selected. */
+  private get holds(): boolean {
+    return this.space || this.options.tool === 'hand'
+  }
   key(e: KeyboardEvent, down: boolean): void {
     if (e.key !== ' ') return
     this.space = down
-    this.host.style.cursor = down ? 'grab' : ''
+    this.host.style.cursor = this.holds ? 'grab' : ''
   }
 
   private point(e: MouseEvent): Point {
@@ -460,7 +464,8 @@ export class PixelStage {
     this.before = this.doc.history.done
     this.host.setPointerCapture(e.pointerId)
     const p = this.point(e), base = { button: e.button, path: [p], started: false, from: p }
-    if (e.button === 1 || this.space) {
+    if (e.button === 1 || this.holds) {
+      this.host.style.cursor = 'grabbing'
       this.stroke = { ...base, pan: { x: e.clientX - this.pan.x, y: e.clientY - this.pan.y } }
       return
     }
@@ -530,7 +535,7 @@ export class PixelStage {
     const p = this.point(e), s = this.stroke
     if (!s) {
       const slice = this.sliceAt(e)
-      this.host.style.cursor = this.space ? 'grab' : slice < 0 ? '' : slice % 2 ? 'ns-resize' : 'ew-resize'
+      this.host.style.cursor = this.holds ? 'grab' : slice < 0 ? '' : slice % 2 ? 'ns-resize' : 'ew-resize'
     }
     if (this.at?.x !== p.x || this.at.y !== p.y) {
       this.at = p

@@ -58,7 +58,7 @@ let clipboard: { name: string; key: string; body: Json } | null = null
 export function UiEditor({ path }: { path: string }) {
   const w = useWorkspace(), { attempt, tell, ask } = useVoice()
   const o = viewing.use(), option = viewing.set
-  const [play, setPlay] = useState(false), [state, setState] = useState<View['state']>('default'), [tick, setTick] = useState(0)
+  const [play, setPlay] = useState(false), [hand, setHand] = useState(false), [state, setState] = useState<View['state']>('default'), [tick, setTick] = useState(0)
   const [menu, setMenu] = useState<{ el: El; x: number; y: number } | null>(null), [drawing, setDrawing] = useState<string | null>(null), [coding, setCoding] = useState(false), [screens, setScreens] = useState(false)
   const host = useRef<HTMLDivElement>(null), stage = useRef<Stage | null>(null), [slot, setSlot] = useState<HTMLElement | null>(null)
   // the panel on the left can be closed and opened at any time
@@ -103,6 +103,10 @@ export function UiEditor({ path }: { path: string }) {
   useEffect(() => stage.current?.set(view), [view, o.mode])
   useEffect(() => stage.current?.rebuild(), [w.version])
 
+  useEffect(() => stage.current?.setHand(hand), [hand, o.mode])
+  // buttons are to be pressed there
+  useEffect(() => void (play && setHand(false)), [play])
+
   // the examples that were gone through in "Try it". Afterwards the first one is there again
   const way = useRef<number[]>([])
   useEffect(() => {
@@ -122,6 +126,7 @@ export function UiEditor({ path }: { path: string }) {
   const draw = useCallback((kind: string) => {
     const s = stage.current
     if (!s) return
+    setHand(false)
     setDrawing(kind)
     s.drawing = (box, parent) => {
       setDrawing(null)
@@ -139,6 +144,7 @@ export function UiEditor({ path }: { path: string }) {
       const arrows: Record<string, [number, number]> = { ArrowLeft: [-far, 0], ArrowRight: [far, 0], ArrowUp: [0, -far], ArrowDown: [0, far] }
       if (e.key === 'Escape') {
         if (drawing) s.cancel(), setDrawing(null)
+        else if (hand) setHand(false)
         else if (play) setPlay(false)
         else act.parent()
       } else if (e.key === 'Enter' && !t.closest('button, summary, a')) {
@@ -153,7 +159,9 @@ export function UiEditor({ path }: { path: string }) {
       else if (mod && (e.key === '0' || e.key === '1')) e.key === '0' ? s.fit() : s.setZoom(1)
       else if (arrows[e.key] && ws.selected.length && !t.closest('[role=tree]')) void attempt(() => s.nudge(...arrows[e.key]!))
       else if (!mod && !e.altKey && e.key === 'p') setPlay((p) => !p)
-      else if (!mod && !e.altKey && (e.key === 'l' || e.key === 'h') && ws.selected.length) ws.toggleMark(e.key === 'l' ? 'locked' : 'hidden', ws.selected)
+      else if (!mod && !e.altKey && (e.key === 'l' || e.key === 'H') && ws.selected.length) ws.toggleMark(e.key === 'l' ? 'locked' : 'hidden', ws.selected)
+      else if (!mod && !e.altKey && e.key === 'h') setHand((h) => !h)
+      else if (!mod && !e.altKey && e.key === 'v') setHand(false)
       else if (!mod && { r: 'panel', t: 'label', i: 'image', s: 'stack', b: 'button' }[e.key]) draw({ r: 'panel', t: 'label', i: 'image', s: 'stack', b: 'button' }[e.key]!)
       else if (e.key === ' ') void 0
       else return
@@ -163,7 +171,7 @@ export function UiEditor({ path }: { path: string }) {
     addEventListener('keydown', down)
     addEventListener('keyup', up)
     return () => (removeEventListener('keydown', down), removeEventListener('keyup', up))
-  }, [act, attempt, draw, drawing, play])
+  }, [act, attempt, draw, drawing, hand, play])
 
   const saveComponent = (el: El) => attempt(async () => {
     const name = await ask({ title: tr('Save as component'), text: tr('With its parts and pictures, for any pack.'), yes: tr('Save'), field: { label: tr('Name'), value: el.name, check: (v) => (v.trim() ? null : tr('Write a name')) } })
@@ -192,7 +200,7 @@ export function UiEditor({ path }: { path: string }) {
     ] },
     null,
     { label: ws.locked.has(el.id) ? tr('Unlock') : tr('Lock'), icon: ws.locked.has(el.id) ? 'unlock' : 'lock', keys: 'L', run: () => ws.toggleMark('locked', ws.selected) },
-    { label: ws.hidden.has(el.id) ? tr('Show') : tr('Hide'), icon: ws.hidden.has(el.id) ? 'eye' : 'eye-off', keys: 'H', run: () => ws.toggleMark('hidden', ws.selected) },
+    { label: ws.hidden.has(el.id) ? tr('Show') : tr('Hide'), icon: ws.hidden.has(el.id) ? 'eye' : 'eye-off', keys: 'Shift H', run: () => ws.toggleMark('hidden', ws.selected) },
     null,
     { label: tr('Delete'), icon: 'trash', keys: 'Del', bad: true, run: act.remove },
   ]
@@ -235,6 +243,7 @@ export function UiEditor({ path }: { path: string }) {
               </Pop>
             )}
           </div>
+            {o.mode !== 'code' && <Tool icon="hand" label={tr('Hand: move the view')} keys="H" on={hand} onClick={() => setHand(!hand)} />}
           {o.mode !== 'code' && <span className="sep" />}
           <Pop width={350} button={(b) => <button type="button" className="btn plain" {...b}><span className="cut" style={{ maxWidth: 150 }}>{scene.name}</span></button>}>
             {() => (

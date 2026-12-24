@@ -133,7 +133,7 @@ export class Stage {
     on('pointerleave', () => !this.drag && this.setHover(null))
     on('wheel', (e) => this.wheel(e), { passive: false })
     on('dblclick', (e) => {
-      if (this.view.play || this.drawing || e.shiftKey) return
+      if (this.view.play || this.drawing || this.holds || e.shiftKey) return
       // the topmost picture under the pointer, so a text on a button leads to the button's picture
       const p = this.point(e), under = this.items.findLast(({ el, box: b }) => p.x >= b.x && p.y >= b.y && p.x < b.x + b.w && p.y < b.y + b.h && this.reallyShown(el) && this.free(el) && pictureOf(el))
       if (under) this.onPicture(pictureOf(under.el)!)
@@ -141,7 +141,7 @@ export class Stage {
     on('contextmenu', (e) => {
       e.preventDefault()
       const el = this.hit(e)
-      if (!el || this.view.play) return
+      if (!el || this.view.play || this.holds) return
       if (!ws.selected.includes(el.id)) ws.select([el.id])
       this.onMenu(el, e.clientX, e.clientY)
     })
@@ -537,10 +537,20 @@ export class Stage {
   }
 
   private space = false
+  /** The hand: every press moves the view, and nothing is selected, moved or pressed. */
+  private hand = false
+  setHand(on: boolean): void {
+    this.hand = on
+    this.setHover(null)
+    this.host.style.cursor = on ? 'grab' : ''
+  }
+  private get holds(): boolean {
+    return this.space || this.hand
+  }
   key(e: KeyboardEvent, down: boolean): void {
     if (e.key === ' ') {
       this.space = down
-      this.host.style.cursor = down ? 'grab' : ''
+      this.host.style.cursor = this.holds ? 'grab' : ''
     }
   }
 
@@ -549,7 +559,8 @@ export class Stage {
     if (e.button === 2) return
     this.host.setPointerCapture(e.pointerId)
     const start = { x: e.clientX, y: e.clientY, moved: false, els: [], dx: 0, dy: 0, dw: 0, dh: 0 }
-    if (e.button === 1 || this.space) {
+    if (e.button === 1 || this.holds) {
+      this.host.style.cursor = 'grabbing'
       this.drag = { ...start, kind: 'pan' }
       return
     }
@@ -613,9 +624,9 @@ export class Stage {
       return this.scrollTo(list, pull.from + by * pull.per)
     }
     if (!d) {
-      const handle = this.view.play || this.drawing ? null : this.handleAt(e)
-      this.host.style.cursor = this.space ? 'grab' : this.drawing ? 'crosshair' : handle ? cursorOf(handle) : ''
-      this.setHover(handle ? null : this.hit(e))
+      const handle = this.view.play || this.drawing || this.holds ? null : this.handleAt(e)
+      this.host.style.cursor = this.holds ? 'grab' : this.drawing ? 'crosshair' : handle ? cursorOf(handle) : ''
+      this.setHover(handle || this.holds ? null : this.hit(e))
       return
     }
     const mx = e.clientX - d.x, my = e.clientY - d.y

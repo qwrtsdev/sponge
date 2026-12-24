@@ -21,7 +21,7 @@ import { inkIn, lettering, letterTop, PixelStage, readPicture, stamp, type Pixel
 const TOOLS: [ToolName, string, string, string][] = [
   ['pencil', 'pencil', tr('Pencil'), 'B'], ['eraser', 'eraser', tr('Eraser'), 'E'], ['fill', 'bucket', tr('Fill'), 'G'], ['pick', 'pick', tr('Pick color'), 'I'],
   ['line', 'line', tr('Line'), 'L'], ['rect', 'square', tr('Rectangle'), 'U'], ['ellipse', 'circle', tr('Ellipse'), 'O'], ['shade', 'shade', tr('Lighten, right button darkens'), 'D'], ['text', 'label', tr('Text'), 'T'],
-  ['select', 'marquee', tr('Select'), 'M'], ['lasso', 'lasso', tr('Select freely'), 'Q'], ['wand', 'wand', tr('Select a color'), 'W'], ['move', 'move', tr('Move'), 'V'],
+  ['select', 'marquee', tr('Select'), 'M'], ['lasso', 'lasso', tr('Select freely'), 'Q'], ['wand', 'wand', tr('Select a color'), 'W'], ['hand', 'hand', tr('Hand: move the view'), 'H'], ['move', 'move', tr('Move'), 'V'],
 ]
 let clip: Bitmap | null = null
 

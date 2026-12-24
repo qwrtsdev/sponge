@@ -213,3 +213,17 @@ test('a glyph sheet begins with letters, takes several pictures, and another she
   await expect(page.getByText('0 of 256 used')).toBeVisible()
   await expect(page.locator('footer')).toContainText('No mistakes found')
 })
+
+test('the hand moves a picture without drawing on it', async ({ page }) => {
+  const before = await sum(page), box = (await page.locator('.canvas, .stage').first().boundingBox())!, at = [box.x + box.width / 2, box.y + box.height / 2] as const
+  const place = () => page.evaluate(() => [...document.querySelectorAll('canvas')].map((c) => c.toDataURL().length).join())
+  await key(page, 'h')
+  await expect(page.getByRole('button', { name: 'Hand: move the view' })).toHaveAttribute('aria-pressed', 'true')
+  const seen = await place()
+  await page.mouse.move(...at)
+  await page.mouse.down()
+  await page.mouse.move(at[0] + 70, at[1] + 20, { steps: 5 })
+  await page.mouse.up()
+  await expect.poll(place).not.toBe(seen)
+  expect(await sum(page)).toBe(before)
+})

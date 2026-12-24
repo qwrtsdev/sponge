@@ -354,7 +354,7 @@ test('locked elements let clicks through, hidden ones are not drawn while editin
   await key(page, 'ArrowRight')
   expect((await bar(page)).offset).toEqual([1, 4])
 
-  await key(page, 'h')
+  await key(page, 'Shift+H')
   await expect.poll(drawn).toBe(false)
   await page.getByRole('button', { name: 'Try it' }).click()
   await expect.poll(drawn).toBe(true)
@@ -791,4 +791,37 @@ test('menus can look like the game, and a picture of the game becomes my own', a
   expect(await text(page)).toBe(before.replaceAll('"textures/ui/button_borderless_light"', '"textures/ui/my/button_borderless_light"'))
   await page.evaluate(() => window.ws.pack.undo())
   expect([await text(page), await pictures()]).toEqual([before, []])
+})
+
+test('the hand moves the view and touches nothing', async ({ page }) => {
+  const before = await text(page), box = (await page.locator('.stage').boundingBox())!, middle = [box.x + box.width / 2, box.y + box.height / 2] as const
+  const state = () => page.evaluate(() => ({ pan: { ...window.stage.pan }, selected: window.ws.selected as string[] }))
+  await key(page, 'h')
+  const hand = page.getByRole('button', { name: 'Hand: move the view' })
+  await expect(hand).toHaveAttribute('aria-pressed', 'true')
+  const start = await state()
+  // right on a button of the menu, which would otherwise be selected and dragged
+  await page.mouse.move(...middle)
+  await expect(page.locator('.stage')).toHaveCSS('cursor', 'grab')
+  await page.mouse.down()
+  await page.mouse.move(middle[0] + 60, middle[1] + 35, { steps: 5 })
+  await page.mouse.up()
+  const after = await state()
+  expect([after.pan.x - start.pan.x, after.pan.y - start.pan.y]).toEqual([60, 35])
+  // no click, double click or right click reaches an element
+  await page.mouse.click(...middle)
+  await page.mouse.dblclick(...middle)
+  await page.mouse.click(...middle, { button: 'right' })
+  expect((await state()).selected).toEqual(start.selected)
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(await text(page)).toBe(before)
+  // back with V, or by beginning to try the menu
+  await key(page, 'v')
+  await expect(hand).toHaveAttribute('aria-pressed', 'false')
+  await page.mouse.click(...middle)
+  await expect.poll(async () => (await state()).selected).not.toEqual(start.selected)
+  await key(page, 'h')
+  await page.getByRole('button', { name: 'Try it' }).click()
+  await expect(hand).toHaveAttribute('aria-pressed', 'false')
 })

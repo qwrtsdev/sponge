@@ -216,7 +216,7 @@ export const TH: Record<string, string> = {
   'When you open Sponge': 'เมื่อเปิด Sponge',
   'Shortcuts': 'ปุ่มลัด',
   'Move the view': 'เลื่อนมุมมอง',
-  'Space and drag': 'Space แล้วลาก',
+  'H, or Space and drag': 'H หรือ Space แล้วลาก',
   'Show everything': 'แสดงทั้งหมด',
   'Menus': 'เมนู',
   'Add panel, text, picture, stack, button': 'เพิ่มพาเนล ข้อความ รูป สแตก ปุ่ม',
@@ -1377,4 +1377,5 @@ export const TH: Record<string, string> = {
   'In the whole game': 'ทั้งเกม',
   'The game’s picture': 'รูปของเกม',
   'To begin with the game’s picture, load the game’s files in Settings, Storage.': 'ถ้าอยากเริ่มจากรูปของเกม ให้โหลดไฟล์ของเกมใน ตั้งค่า ที่เก็บข้อมูล',
+  'Hand: move the view': 'มือ: เลื่อนมุมมอง',
 }
