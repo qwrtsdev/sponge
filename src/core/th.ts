@@ -1391,4 +1391,5 @@ export const TH: Record<string, string> = {
   'Titles that begin with {0} show it now': 'ไตเติลที่ขึ้นต้นด้วย {0} จะแสดงชิ้นนี้',
   'Sends the title of “{0}”.': 'ส่งไตเติลของ “{0}”',
   'Add to the screen': 'เพิ่มบนจอ',
+  'What is new': 'มีอะไรใหม่',
 }

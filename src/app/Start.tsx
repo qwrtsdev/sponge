@@ -85,7 +85,7 @@ export function Start({ settings }: { settings: () => void }) {
           <a href="https://github.com/qwrtsdev" target="_blank" rel="noreferrer">{mix('Made by {0}', <b><img src={`${SITE}qwrtsdev.webp`} width="28" height="28" alt="" />qwrtsdev</b>)}</a>
           <a href="https://github.com/qwrtsdev/sponge" target="_blank" rel="noreferrer"><Icon name="github" />{tr('Source code')}</a>
         </div>
-        <p className="legal small muted">{mix('Free software under the {0}. Packs you make with it are yours. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.', <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noreferrer">AGPL-3.0</a>)}</p>
+        <p className="legal small muted">{`Sponge ${import.meta.env.SPONGE_VERSION as string}. `}{mix('Free software under the {0}. Packs you make with it are yours. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.', <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noreferrer">AGPL-3.0</a>)}</p>
       </section>
       <section>
         {projects && projects.length > 0 && (

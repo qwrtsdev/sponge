@@ -1,0 +1,16 @@
+# Changes
+
+The number has three parts. The last one goes up when mistakes are fixed, the middle one when something new is added, and the first one when old packs or habits stop working. It is set in `package.json`, and Sponge shows it in the settings under **Help**.
+
+## 1.0.0 (2026-12-25)
+
+The first numbered version.
+
+- Menu editor that shows server forms, screen texts and the scoreboard as the game does, on phone, tablet and computer sizes
+- Four ready-made menus in two looks: Sponge, and Minecraft, the same as the game to the pixel
+- Library of pieces: windows, scroll areas, tabs, switches, buttons, bars, items, and pieces for the screen while playing
+- Code for the server for Geyser, the Script API, PocketMine, PowerNukkitX, Endstone, Nukkit, LeviLamina and Dragonfly, and a reader for pasted code
+- Pixel editor with layers, animations, stretchable borders and glyph sheets with up to 6,400 characters
+- Code editor with suggestions, checks and fixes, and a table for texts in all languages
+- History, drafts, comparison with the last save, and search in all files
+- English and Thai, works offline, and nothing leaves the device

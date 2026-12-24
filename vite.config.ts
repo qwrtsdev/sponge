@@ -47,6 +47,8 @@ function folders(): Plugin {
 }
 
 export default defineConfig({
+  // the one place for the number is package.json
+  define: { 'import.meta.env.SPONGE_VERSION': JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version) },
   plugins: [react(), folders(), finish()],
   appType: 'mpa',
   base: './',

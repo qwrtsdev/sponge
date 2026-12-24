@@ -135,6 +135,7 @@ It only answers your own computer, and only with the secret in the address it pr
 ## Documentation
 
 - [Guide](docs/guide.md): everything the editor can do
+- [Changes](CHANGELOG.md): what is new in each version
 - [Architecture](docs/architecture.md): how it is built, for people who want to change it
 
 <details>

@@ -130,6 +130,7 @@ const KEYS: [string, [string, string][]][] = [
 function Help({ onTour }: { onTour: () => void }) {
   return (
     <>
+      <Setting name={`Sponge ${import.meta.env.SPONGE_VERSION as string}`}><a href="https://github.com/qwrtsdev/sponge/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer">{tr('What is new')}</a></Setting>
       <Setting name={tr('Tour')} note={tr('The basics on an example pack')}><Button onClick={onTour}>{tr('Start the tour')}</Button></Setting>
       <Check name={tr('Welcome window')} note={tr('When you open Sponge')} on={general.use().welcome} set={(welcome) => general.set({ welcome })} />
       {KEYS.map(([group, keys]) => (
