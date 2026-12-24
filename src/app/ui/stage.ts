@@ -1,0 +1,708 @@
+import type { Json } from '../../core/json.ts'
+import type { El } from '../../core/ui/build.ts'
+import { addPixels, listTarget, moveEl, ownValue, setProps, targetOf } from '../../core/ui/edit.ts'
+import { Layout, stackAxis, type Box } from '../../core/ui/layout.ts'
+import { drawList, newSurface, Painter, type Item, type Surface } from '../../core/ui/paint.ts'
+import { openScreen, type Screen } from '../../core/ui/screen.ts'
+import type { Sample } from '../../core/ui/build.ts'
+import { ws } from '../workspace.ts'
+
+export interface View {
+  /** Size of the pretended game screen, in its own pixels. */
+  width: number
+  height: number
+  root: string
+  sample: Sample
+  /** Behaves like in the game instead of editing. */
+  play: boolean
+  outlines: boolean
+  backdrop: 'world' | 'dark' | 'light' | 'none'
+  state: 'default' | 'hover' | 'pressed'
+}
+
+type Handle = readonly [-1 | 0 | 1, -1 | 0 | 1]
+const HANDLES: Handle[] = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]]
+interface Drag {
+  kind: 'move' | 'size' | 'pan' | 'sort' | 'draw'
+  x: number
+  y: number
+  moved: boolean
+  handle?: Handle
+  els: { el: El; box: Box; offset: Json | undefined; size: Json | undefined }[]
+  dx: number
+  dy: number
+  dw: number
+  dh: number
+  /** Sorting in a stack: where it would land. */
+  into?: { parent: El; index: number; line: Box }
+}
+
+const SNAP = 5
+
+/**
+ * The preview. Draws the screen and reacts to mouse and keys without React, so that dragging runs at the speed of the display. While
+ * something is dragged only its numbers change and the layout runs again; the file is written once, at the end.
+ */
+export class Stage {
+  screen: Screen | null = null
+  zoom = 2
+  view: View
+  /** Drawing a new element with the mouse instead of selecting. */
+  drawing: ((box: { x: number; y: number; w: number; h: number }, parent: El) => void) | null = null
+  onChange: () => void = () => {}
+  onMenu: (el: El, x: number, y: number) => void = () => {}
+  onPlay: (text: string) => void = () => {}
+  /** Milliseconds of the last full rebuild, for the status line. */
+  took = 0
+
+  private readonly content: HTMLCanvasElement
+  private readonly over: HTMLCanvasElement
+  private readonly painter = new Painter(ws.pictures)
+  private pan = { x: 0, y: 0 }
+  private size = { w: 0, h: 0 }
+  private fitted = false
+  private hover: El | null = null
+  private pressed: El | null = null
+  private drag: Drag | null = null
+  private scroll = new Map<string, number>()
+  private items: Item[] = []
+  private dirty = { build: true, layout: true, paint: true, over: true }
+  private frame = 0
+  private guides: { x?: number; y?: number }[] = []
+  private world: Surface | null = null
+  private readonly stops: (() => void)[] = []
+  private readonly host: HTMLElement
+
+  constructor(host: HTMLElement, view: View) {
+    this.host = host
+    this.view = view
+    this.content = host.appendChild(document.createElement('canvas'))
+    this.over = host.appendChild(document.createElement('canvas'))
+    const watch = new ResizeObserver(() => this.resize())
+    watch.observe(host)
+    const picture = () => this.redraw()
+    ws.onPicture.add(picture)
+    const on = <K extends keyof HTMLElementEventMap>(name: K, f: (e: HTMLElementEventMap[K]) => void, o?: AddEventListenerOptions) => {
+      host.addEventListener(name, f, o)
+      this.stops.push(() => host.removeEventListener(name, f, o))
+    }
+    on('pointerdown', (e) => this.down(e))
+    on('pointermove', (e) => this.move(e))
+    on('pointerup', (e) => this.up(e))
+    on('pointercancel', () => this.cancel())
+    on('pointerleave', () => !this.drag && this.setHover(null))
+    on('wheel', (e) => this.wheel(e), { passive: false })
+    on('contextmenu', (e) => {
+      e.preventDefault()
+      const el = this.hit(e)
+      if (!el || this.view.play) return
+      if (!ws.selected.includes(el.id)) ws.select([el.id])
+      this.onMenu(el, e.clientX, e.clientY)
+    })
+    this.stops.push(() => watch.disconnect(), () => ws.onPicture.delete(picture), () => cancelAnimationFrame(this.frame))
+    this.resize()
+  }
+
+  destroy(): void {
+    for (const s of this.stops) s()
+    this.content.remove()
+    this.over.remove()
+  }
+
+  // ---- when to draw ----
+
+  set(view: View): void {
+    const old = this.view
+    this.view = view
+    if (old.width !== view.width || old.height !== view.height) this.fitted = false
+    if (old.play !== view.play) {
+      this.scroll.clear()
+      this.pressed = this.hover = null
+    }
+    this.rebuild()
+  }
+  rebuild(): void {
+    if (this.drag?.moved && this.drag.kind !== 'pan') return
+    this.dirty.build = true
+    this.ask()
+  }
+  redraw(): void {
+    this.dirty.paint = true
+    this.ask()
+  }
+  overlay(): void {
+    this.dirty.over = true
+    this.ask()
+  }
+  private ask(): void {
+    if (!this.frame) this.frame = requestAnimationFrame(() => this.run())
+  }
+
+  private run(): void {
+    this.frame = 0
+    const d = this.dirty
+    this.dirty = { build: false, layout: false, paint: false, over: false }
+    if (d.build) this.build()
+    else if (d.layout && this.screen?.root) {
+      const layout = new Layout(this.screen.builder, this.options())
+      layout.run(this.screen.root)
+      this.screen = { ...this.screen, layout }
+    }
+    if ((d.build || d.layout) && this.screen?.root) this.items = drawList(this.screen.root, this.screen.layout)
+    if (d.build || d.layout || d.paint) this.paint()
+    this.paintOver()
+    if (d.build) this.onChange()
+  }
+
+  private options() {
+    const pack = ws.pack!, lang = pack.text('texts/en_US.lang')
+    return { width: this.view.width, height: this.view.height, sample: this.view.sample, scroll: this.scroll, translate: (key: string) => (lang && key ? langLine(lang, key) : undefined) }
+  }
+
+  private build(): void {
+    if (!ws.pack) return
+    const start = performance.now(), main = this.view.play ? null : ws.selected.at(-1), state = this.view.state
+    // the state of the selected button can be looked at while editing
+    const button = this.view.play ? this.buttonOf(this.hover) : state !== 'default' && main ? this.buttonOf(this.find(main)) : null
+    const id = button?.id ?? null
+    this.screen = openScreen(ws.library, this.view.root, { ...this.options(), hover: this.view.play || state === 'hover' ? id : null, pressed: this.view.play ? (this.pressed?.id ?? null) : state === 'pressed' ? id : null })
+    this.took = performance.now() - start
+    if (!this.screen.root) this.items = []
+    if (this.hover) this.hover = this.find(this.hover.id)
+  }
+
+  private buttonOf(el: El | null): El | null {
+    for (let at = el; at; at = at.parent) if (at.type === 'button' || at.type === 'toggle') return at
+    return null
+  }
+
+  find = (id: string): El | null => this.screen?.all.find((e) => e.id === id) ?? null
+  get chosen(): El[] {
+    return ws.selected.map(this.find).filter((e): e is El => !!e)
+  }
+  boxOf = (el: El): Box | undefined => this.screen?.layout.boxes.get(el)
+
+  // ---- drawing ----
+
+  private resize(): void {
+    const w = this.host.clientWidth, h = this.host.clientHeight, dpr = devicePixelRatio || 1
+    if (!w || !h) return
+    this.size = { w, h }
+    for (const c of [this.content, this.over]) {
+      c.width = Math.round(w * dpr)
+      c.height = Math.round(h * dpr)
+    }
+    if (!this.fitted) this.fit()
+    this.redraw()
+  }
+
+  fit(): void {
+    const { w, h } = this.size, room = 28
+    this.zoom = Math.max(0.25, Math.min(8, Math.min((w - room) / this.view.width, (h - room) / this.view.height)))
+    if (this.zoom > 1) this.zoom = Math.floor(this.zoom * 4) / 4
+    this.pan = { x: (w - this.view.width * this.zoom) / 2, y: (h - this.view.height * this.zoom) / 2 }
+    this.fitted = w > 0
+    this.redraw()
+    this.onChange()
+  }
+
+  setZoom(z: number, at = { x: this.size.w / 2, y: this.size.h / 2 }): void {
+    const next = Math.max(0.25, Math.min(16, z)), k = next / this.zoom
+    this.pan = { x: at.x - (at.x - this.pan.x) * k, y: at.y - (at.y - this.pan.y) * k }
+    this.zoom = next
+    this.redraw()
+    this.onChange()
+  }
+
+  private pen(c: HTMLCanvasElement): CanvasRenderingContext2D {
+    const pen = c.getContext('2d')!, dpr = devicePixelRatio || 1
+    pen.setTransform(1, 0, 0, 1, 0, 0)
+    pen.clearRect(0, 0, c.width, c.height)
+    pen.setTransform(dpr, 0, 0, dpr, 0, 0)
+    return pen
+  }
+
+  private paint(): void {
+    const pen = this.pen(this.content), dpr = devicePixelRatio || 1, { width, height } = this.view, z = this.zoom * dpr
+    pen.setTransform(z, 0, 0, z, Math.round(this.pan.x * dpr), Math.round(this.pan.y * dpr))
+    this.backdrop(pen)
+    if (!this.screen?.root) return
+    pen.save()
+    pen.beginPath()
+    pen.rect(0, 0, width, height)
+    if (this.view.root !== '' && !this.drag) pen.clip()
+    this.painter.paint(pen, this.items, this.screen.builder)
+    pen.restore()
+  }
+
+  /** Something to look at behind menus that are half transparent. Drawn here, so no picture of the game is needed. */
+  private backdrop(pen: CanvasRenderingContext2D): void {
+    const { width: w, height: h, backdrop } = this.view
+    if (backdrop === 'none') {
+      pen.fillStyle = pen.createPattern(checker(), 'repeat')!
+      pen.fillRect(0, 0, w, h)
+      return
+    }
+    if (backdrop !== 'world') {
+      pen.fillStyle = backdrop === 'dark' ? '#17181c' : '#e9e7e0'
+      pen.fillRect(0, 0, w, h)
+      return
+    }
+    if (!this.world || this.world.width !== w || this.world.height !== h) this.world = drawWorld(w, h)
+    pen.imageSmoothingEnabled = false
+    pen.drawImage(this.world, 0, 0)
+  }
+
+  private onScreen(b: { x: number; y: number; w: number; h: number }): [number, number, number, number] {
+    return [Math.round(b.x * this.zoom + this.pan.x) + 0.5, Math.round(b.y * this.zoom + this.pan.y) + 0.5, Math.round(b.w * this.zoom), Math.round(b.h * this.zoom)]
+  }
+
+  private paintOver(): void {
+    const pen = this.pen(this.over), s = this.screen
+    if (!s?.root || this.view.play) return
+    const accent = getComputedStyle(this.host).getPropertyValue('--accent') || '#e8cf4f'
+    pen.lineWidth = 1
+    if (this.view.outlines) {
+      pen.strokeStyle = 'rgb(120 190 255 / 0.4)'
+      for (const el of s.all) {
+        const b = this.boxOf(el)
+        if (b && this.reallyShown(el) && b.w > 0 && b.h > 0) pen.strokeRect(...this.onScreen(b))
+      }
+    }
+    if (this.hover && !this.drag) {
+      const b = this.boxOf(this.hover)
+      if (b) {
+        pen.strokeStyle = accent
+        pen.setLineDash([4, 3])
+        pen.strokeRect(...this.onScreen(b))
+        pen.setLineDash([])
+      }
+    }
+    const chosen = this.chosen
+    chosen.forEach((el, i) => {
+      const b = this.boxOf(el)
+      if (!b) return
+      const [x, y, w, h] = this.onScreen(b)
+      pen.strokeStyle = '#000a'
+      pen.lineWidth = 3
+      pen.strokeRect(x, y, w, h)
+      pen.strokeStyle = accent
+      pen.lineWidth = 1.5
+      pen.strokeRect(x, y, w, h)
+      if (i < chosen.length - 1 || chosen.length > 1 || this.drag?.kind === 'move') return
+      if (!this.canSize(el)) return
+      for (const [hx, hy] of HANDLES) {
+        if ((!hx && w < 30) || (!hy && h < 30)) continue
+        const cx = x + ((hx + 1) / 2) * w, cy = y + ((hy + 1) / 2) * h
+        pen.fillStyle = '#1b1a16'
+        pen.fillRect(cx - 5, cy - 5, 10, 10)
+        pen.fillStyle = accent
+        pen.fillRect(cx - 3.5, cy - 3.5, 7, 7)
+      }
+    })
+    pen.strokeStyle = '#ff5b8a'
+    pen.lineWidth = 1
+    for (const g of this.guides) {
+      pen.beginPath()
+      if (g.x !== undefined) {
+        const x = Math.round(g.x * this.zoom + this.pan.x) + 0.5
+        pen.moveTo(x, 0)
+        pen.lineTo(x, this.size.h)
+      }
+      if (g.y !== undefined) {
+        const y = Math.round(g.y * this.zoom + this.pan.y) + 0.5
+        pen.moveTo(0, y)
+        pen.lineTo(this.size.w, y)
+      }
+      pen.stroke()
+    }
+    const d = this.drag
+    if (d?.into) {
+      const [x, y, w, h] = this.onScreen(d.into.line)
+      pen.fillStyle = accent
+      pen.fillRect(x - 1.5, y - 1.5, Math.max(3, w), Math.max(3, h))
+    }
+    if (d?.kind === 'draw' && d.moved) {
+      pen.strokeStyle = accent
+      pen.strokeRect(...this.onScreen(this.drawn(d)))
+    }
+    const main = d?.moved && d.els[0] ? this.boxOf(d.els[0].el) : null
+    if (main && (d!.kind === 'size' || d!.kind === 'move')) {
+      const n = (v: number) => String(Math.round(v * 10) / 10), text = d!.kind === 'size' ? `${n(main.w)} x ${n(main.h)}` : `${d!.dx > 0 ? '+' : ''}${n(d!.dx)}, ${d!.dy > 0 ? '+' : ''}${n(d!.dy)}`
+      const [x, y, w, h] = this.onScreen(main)
+      pen.font = '600 12px "Atkinson Hyperlegible Next Variable", sans-serif'
+      const tw = pen.measureText(text).width + 12
+      pen.fillStyle = accent
+      pen.fillRect(x + w / 2 - tw / 2, y + h + 8, tw, 20)
+      pen.fillStyle = '#3a2f10'
+      pen.fillText(text, x + w / 2 - tw / 2 + 6, y + h + 22)
+    }
+  }
+
+  // ---- finding things ----
+
+  private point(e: MouseEvent): { x: number; y: number } {
+    const r = this.host.getBoundingClientRect()
+    return { x: (e.clientX - r.left - this.pan.x) / this.zoom, y: (e.clientY - r.top - this.pan.y) / this.zoom }
+  }
+
+  private reallyShown(el: El): boolean {
+    for (let at: El | null = el; at; at = at.parent) if (!at.visible || at.offState) return false
+    return true
+  }
+
+  /** What is drawn on top at this place. Boxes without a picture only count if nothing else is there. */
+  private hit(e: MouseEvent): El | null {
+    const p = this.point(e), on = (b: Box | undefined) => !!b && p.x >= b.x && p.y >= b.y && p.x < b.x + b.w && p.y < b.y + b.h && (!b.clip || (p.x >= b.clip.x && p.y >= b.clip.y && p.x < b.clip.x + b.clip.w && p.y < b.clip.y + b.clip.h))
+    for (let i = this.items.length - 1; i >= 0; i--) if (on(this.items[i]!.box)) return this.items[i]!.el
+    let best: El | null = null
+    for (const el of this.screen?.all ?? []) if (el.parent && on(this.boxOf(el)) && this.reallyShown(el) && (!best || el.depth >= best.depth)) best = el
+    return best
+  }
+
+  private handleAt(e: MouseEvent): Handle | null {
+    const el = this.chosen.length === 1 ? this.chosen[0]! : null, b = el && this.boxOf(el)
+    if (!b || !this.canSize(el!)) return null
+    const r = this.host.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, [x, y, w, h] = this.onScreen(b), reach = (e as PointerEvent).pointerType === 'touch' ? 20 : 8
+    return HANDLES.find(([hx, hy]) => !((!hx && w < 30) || (!hy && h < 30)) && Math.abs(mx - (x + ((hx + 1) / 2) * w)) <= reach && Math.abs(my - (y + ((hy + 1) / 2) * h)) <= reach) ?? null
+  }
+
+  private canSize = (el: El): boolean => !!ws.pack && !!targetOf(ws.pack, el) && !(typeof el.props.size === 'string' && el.props.size.startsWith('@'))
+
+  private setHover(el: El | null): void {
+    if (this.hover === el) return
+    const before = this.buttonOf(this.hover)
+    this.hover = el
+    if (this.view.play && before !== this.buttonOf(el)) this.rebuild()
+    this.overlay()
+  }
+
+  // ---- mouse ----
+
+  private space = false
+  key(e: KeyboardEvent, down: boolean): void {
+    if (e.key === ' ') {
+      this.space = down
+      this.host.style.cursor = down ? 'grab' : ''
+    }
+  }
+
+  private down(e: PointerEvent): void {
+    this.host.focus({ preventScroll: true })
+    if (e.button === 2) return
+    this.host.setPointerCapture(e.pointerId)
+    const start = { x: e.clientX, y: e.clientY, moved: false, els: [], dx: 0, dy: 0, dw: 0, dh: 0 }
+    if (e.button === 1 || this.space) {
+      this.drag = { ...start, kind: 'pan' }
+      return
+    }
+    if (this.view.play) {
+      this.pressed = this.buttonOf(this.hit(e))
+      if (this.pressed) this.rebuild()
+      return
+    }
+    if (this.drawing) {
+      this.drag = { ...start, kind: 'draw' }
+      return
+    }
+    const handle = this.handleAt(e)
+    if (handle) {
+      this.drag = { ...start, kind: 'size', handle, els: this.grab(this.chosen) }
+      return
+    }
+    const el = this.hit(e)
+    if (!el) {
+      ws.select([])
+      this.drag = { ...start, kind: 'pan' }
+      return
+    }
+    // a click inside the selection keeps it, so that a parent can be dragged by its children
+    const within = this.chosen.some((c) => el === c || isAbove(c, el))
+    if (e.shiftKey) ws.select(ws.selected.includes(el.id) ? ws.selected.filter((i) => i !== el.id) : [...ws.selected, el.id])
+    else if (!within) ws.select([el.id])
+    const main = this.chosen.at(-1)
+    if (!main) return
+    this.drag = { ...start, kind: this.inStack(main) ? 'sort' : 'move', els: this.grab(this.chosen) }
+  }
+
+  private inStack = (el: El): boolean => el.parent?.type === 'stack_panel' && el.parent.props.use_child_anchors !== true
+
+  private grab(els: El[]): Drag['els'] {
+    return els.filter((el) => this.boxOf(el) && targetOf(ws.pack!, el)).map((el) => ({ el, box: { ...this.boxOf(el)! }, offset: ownValue(ws.pack!, el, 'offset') ?? el.props.offset, size: ownValue(ws.pack!, el, 'size') ?? el.props.size }))
+  }
+
+  private move(e: PointerEvent): void {
+    const d = this.drag
+    if (!d) {
+      const handle = this.view.play || this.drawing ? null : this.handleAt(e)
+      this.host.style.cursor = this.space ? 'grab' : this.drawing ? 'crosshair' : handle ? cursorOf(handle) : ''
+      this.setHover(handle ? null : this.hit(e))
+      return
+    }
+    const mx = e.clientX - d.x, my = e.clientY - d.y
+    if (!d.moved && Math.hypot(mx, my) < 4) return
+    d.moved = true
+    if (d.kind === 'pan') {
+      this.pan = { x: this.pan.x + mx, y: this.pan.y + my }
+      d.x = e.clientX
+      d.y = e.clientY
+      this.redraw()
+      return
+    }
+    d.dx = mx / this.zoom
+    d.dy = my / this.zoom
+    if (d.kind === 'draw') return this.overlay()
+    if (d.kind === 'sort') return this.sort(d, e)
+    const free = e.altKey
+    if (!free) {
+      d.dx = Math.round(d.dx)
+      d.dy = Math.round(d.dy)
+    }
+    this.guides = []
+    if (d.kind === 'move') {
+      if (e.shiftKey) Math.abs(d.dx) > Math.abs(d.dy) ? (d.dy = 0) : (d.dx = 0)
+      if (!free) this.snap(d, null)
+      for (const g of d.els) g.el.props.offset = [addPixels(at(g.offset, 0), d.dx), addPixels(at(g.offset, 1), d.dy)]
+    } else this.sizing(d, e, free)
+    this.dirty.layout = true
+    this.ask()
+  }
+
+  private sizing(d: Drag, e: PointerEvent, free: boolean): void {
+    const g = d.els[0]
+    if (!g) return
+    const [hx, hy] = d.handle!
+    if (!free) this.snap(d, d.handle!)
+    let dw = Math.max(-g.box.w, hx * d.dx), dh = Math.max(-g.box.h, hy * d.dy)
+    if (e.shiftKey && hx && hy && g.box.h) {
+      // keeps the shape
+      const k = Math.max((g.box.w + dw) / g.box.w, (g.box.h + dh) / g.box.h)
+      dw = Math.round(g.box.w * k - g.box.w)
+      dh = Math.round(g.box.h * k - g.box.h)
+    }
+    d.dw = dw
+    d.dh = dh
+    g.el.props.size = [hx ? addPixels(at(g.size, 0) ?? 'default', dw, g.box.w) : (at(g.size, 0) ?? 'default'), hy ? addPixels(at(g.size, 1) ?? 'default', dh, g.box.h) : (at(g.size, 1) ?? 'default')]
+    if (this.inStack(g.el)) return
+    // the opposite side stays where it is, whatever the anchors are
+    const to = anchorOf(g.el.props.anchor_to)
+    const [ox, oy] = [hx ? to[0] * dw - (hx < 0 ? dw : 0) : 0, hy ? to[1] * dh - (hy < 0 ? dh : 0) : 0]
+    if (ox || oy || ownValue(ws.pack!, g.el, 'offset') !== undefined) g.el.props.offset = [addPixels(at(g.offset, 0), ox), addPixels(at(g.offset, 1), oy)]
+  }
+
+  /** Edges and middles of the parent and of the elements beside it attract. */
+  private snap(d: Drag, handle: Handle | null): void {
+    const main = d.els.at(-1)
+    if (!main?.el.parent) return
+    const near = SNAP / this.zoom, others = [main.el.parent, ...main.el.parent.children.filter((c) => !d.els.some((g) => g.el === c) && this.reallyShown(c))]
+    for (const axis of ['x', 'y'] as const) {
+      const side = axis === 'x' ? 'w' : 'h', delta = axis === 'x' ? 'dx' : 'dy', h = handle?.[axis === 'x' ? 0 : 1]
+      if (handle && !h) continue
+      const lines = others.flatMap((o) => {
+        const b = this.boxOf(o)
+        return b && b[side] > 0 ? [b[axis], b[axis] + b[side] / 2, b[axis] + b[side]] : []
+      })
+      const mine = handle ? [h! < 0 ? main.box[axis] : main.box[axis] + main.box[side]] : [main.box[axis], main.box[axis] + main.box[side] / 2, main.box[axis] + main.box[side]]
+      let best = near, by: number | null = null, line = 0
+      for (const m of mine) for (const l of lines) {
+        const off = l - (m + d[delta])
+        if (Math.abs(off) < best) {
+          best = Math.abs(off)
+          by = off
+          line = l
+        }
+      }
+      if (by === null) continue
+      d[delta] += by
+      this.guides.push({ [axis]: line })
+    }
+  }
+
+  private sort(d: Drag, e: PointerEvent): void {
+    const el = d.els[0]?.el, parent = el?.parent
+    delete d.into
+    if (el && parent) {
+      const p = this.point(e), axis = stackAxis(parent), list = parent.children.filter((c) => this.reallyShown(c)), pb = this.boxOf(parent)!
+      let index = list.length
+      for (let i = 0; i < list.length; i++) {
+        const b = this.boxOf(list[i]!)!
+        if (axis === 0 ? p.x < b.x + b.w / 2 : p.y < b.y + b.h / 2) {
+          index = i
+          break
+        }
+      }
+      const next = list[index], b = next ? this.boxOf(next)! : null, last = list.at(-1) ? this.boxOf(list.at(-1)!)! : pb
+      const line = axis === 0 ? { ...pb, x: b ? b.x : last.x + last.w, w: 0 } : { ...pb, y: b ? b.y : last.y + last.h, h: 0 }
+      d.into = { parent, index: next ? parent.children.indexOf(next) : parent.children.length, line }
+    }
+    this.overlay()
+  }
+
+  private drawn(d: Drag): { x: number; y: number; w: number; h: number } {
+    const r = this.host.getBoundingClientRect(), x = (d.x - r.left - this.pan.x) / this.zoom, y = (d.y - r.top - this.pan.y) / this.zoom
+    return { x: Math.round(Math.min(x, x + d.dx)), y: Math.round(Math.min(y, y + d.dy)), w: Math.round(Math.abs(d.dx)), h: Math.round(Math.abs(d.dy)) }
+  }
+
+  private up(e: PointerEvent): void {
+    const d = this.drag
+    this.drag = null
+    this.guides = []
+    if (this.view.play) {
+      const b = this.pressed
+      this.pressed = null
+      if (b) {
+        if (b === this.buttonOf(this.hit(e)) || b.id === this.buttonOf(this.hit(e))?.id) this.report(b)
+        this.rebuild()
+      }
+      return
+    }
+    if (!d) return
+    try {
+      if (d.kind === 'draw') {
+        const draw = this.drawing!, box = d.moved ? this.drawn(d) : { ...this.drawn(d), w: 0, h: 0 }
+        this.drawing = null
+        const parent = this.containerAt(e)
+        if (parent) draw(box, parent)
+      } else if (d.moved && d.kind === 'sort' && d.into) ws.apply('Sort', moveEl(ws.pack!, d.els[0]!.el, d.into.parent, d.into.index))
+      else if (d.moved && (d.kind === 'move' || d.kind === 'size')) {
+        const edits = new Map<string, string>()
+        for (const g of d.els) setProps(ws.pack!, ws.library, g.el, d.kind === 'move' ? { offset: g.el.props.offset! } : { size: g.el.props.size!, ...(changed(g.el.props.offset, g.offset) ? { offset: g.el.props.offset! } : {}) }, edits)
+        ws.apply(d.kind === 'move' ? 'Move' : 'Resize', edits)
+      } else if (!d.moved && d.kind !== 'pan' && !e.shiftKey) {
+        const el = this.hit(e)
+        if (el) ws.select([el.id])
+      }
+    } catch (error) {
+      this.onPlay(error instanceof Error ? error.message : String(error))
+    }
+    this.rebuild()
+    this.onChange()
+  }
+
+  cancel(): void {
+    this.drag = null
+    this.drawing = null
+    this.guides = []
+    this.rebuild()
+    this.onChange()
+  }
+
+  /** The innermost box at this place that children can be put into. */
+  private containerAt(e: MouseEvent): El | null {
+    let el = this.hit(e) ?? this.screen?.root ?? null
+    while (el && (!CONTAINERS.has(el.type) || !listTarget(ws.pack!, el))) el = el.parent
+    return el
+  }
+
+  private report(b: El): void {
+    const maps = Array.isArray(b.props.button_mappings) ? b.props.button_mappings : [], action = maps.map((m) => (m as { to_button_id?: string }).to_button_id).find((t) => t)
+    const i = this.screen!.builder.value(b, '#collection_index')
+    this.onPlay(`Pressed "${b.name}": ${action ?? 'does nothing'}${typeof i === 'number' ? `, button ${i}` : ''}`)
+  }
+
+  private wheel(e: WheelEvent): void {
+    e.preventDefault()
+    const r = this.host.getBoundingClientRect(), at = { x: e.clientX - r.left, y: e.clientY - r.top }
+    if (!e.ctrlKey && !e.metaKey) {
+      let el = this.hit(e)
+      while (el && !this.screen!.layout.scrolls.has(el)) el = el.parent
+      const s = el && this.screen!.layout.scrolls.get(el)
+      if (el && s && s.content > s.view && (this.view.play || e.altKey)) {
+        this.scroll.set(el.id, Math.max(0, Math.min(s.content - s.view, (this.scroll.get(el.id) ?? 0) + e.deltaY / 4)))
+        this.dirty.layout = true
+        return this.ask()
+      }
+      if (e.shiftKey || Math.abs(e.deltaX) > 0) {
+        this.pan = { x: this.pan.x - (e.deltaX || e.deltaY), y: this.pan.y - (e.shiftKey ? 0 : e.deltaY) }
+        return this.redraw()
+      }
+    }
+    this.setZoom(this.zoom * Math.exp(-e.deltaY * (e.ctrlKey && Math.abs(e.deltaY) < 20 ? 0.012 : 0.0016)), at)
+  }
+
+  /** Moves the selection by whole pixels, for the arrow keys. */
+  nudge(dx: number, dy: number): void {
+    const edits = new Map<string, string>(), els = this.chosen
+    if (els.length === 1 && this.inStack(els[0]!)) {
+      const el = els[0]!, parent = el.parent!, i = parent.children.indexOf(el), by = stackAxis(parent) === 0 ? dx : dy, to = by < 0 ? i - 1 : i + 2
+      if (by && to >= 0 && to <= parent.children.length) ws.apply('Sort', moveEl(ws.pack!, el, parent, to))
+      return
+    }
+    for (const el of els) {
+      const o = ownValue(ws.pack!, el, 'offset') ?? el.props.offset
+      setProps(ws.pack!, ws.library, el, { offset: [addPixels(at(o, 0), dx), addPixels(at(o, 1), dy)] }, edits)
+    }
+    ws.apply('~Move', edits, true)
+  }
+
+  /** A picture of the whole screen, for showing it to others. */
+  async picture(scale: number): Promise<Blob> {
+    const s = newSurface(this.view.width * scale, this.view.height * scale), pen = s.getContext('2d') as OffscreenCanvasRenderingContext2D
+    pen.setTransform(scale, 0, 0, scale, 0, 0)
+    this.backdrop(pen as unknown as CanvasRenderingContext2D)
+    if (this.screen?.root) this.painter.paint(pen, this.items, this.screen.builder)
+    return s instanceof OffscreenCanvas ? s.convertToBlob({ type: 'image/png' }) : new Promise((done) => s.toBlob((b) => done(b!)))
+  }
+}
+
+export const CONTAINERS = new Set(['panel', 'stack_panel', 'image', 'button', 'input_panel', 'collection_panel', 'grid', 'screen', 'toggle', 'custom'])
+const at = (v: Json | undefined, i: number): Json | undefined => (Array.isArray(v) ? v[i] : undefined)
+const changed = (a: Json | undefined, b: Json | undefined): boolean => JSON.stringify(a) !== JSON.stringify(b)
+const isAbove = (a: El, el: El): boolean => {
+  for (let p = el.parent; p; p = p.parent) if (p === a) return true
+  return false
+}
+const cursorOf = ([x, y]: Handle): string => (x && y ? (x === y ? 'nwse-resize' : 'nesw-resize') : x ? 'ew-resize' : 'ns-resize')
+function anchorOf(v: Json | undefined): [number, number] {
+  const s = String(v ?? 'center')
+  return [s.includes('left') ? 0 : s.includes('right') ? 1 : 0.5, s.includes('top') ? 0 : s.includes('bottom') ? 1 : 0.5]
+}
+
+let known: { text: string; lines: Map<string, string> } | null = null
+function langLine(text: string, key: string): string | undefined {
+  if (known?.text !== text) known = { text, lines: new Map(text.split(/\r?\n/).filter((l) => l.includes('=') && !l.startsWith('#')).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).replace(/\t+##.*$/, '')])) }
+  return known.lines.get(key)
+}
+
+let checks: Surface | null = null
+function checker(): Surface {
+  if (!checks) {
+    checks = newSurface(8, 8)
+    const p = checks.getContext('2d') as OffscreenCanvasRenderingContext2D
+    p.fillStyle = '#777'
+    p.fillRect(0, 0, 8, 8)
+    p.fillStyle = '#888'
+    p.fillRect(0, 0, 4, 4)
+    p.fillRect(4, 4, 4, 4)
+  }
+  return checks
+}
+
+/** A small landscape of blocks. */
+function drawWorld(w: number, h: number): Surface {
+  const s = newSurface(w, h), p = s.getContext('2d') as OffscreenCanvasRenderingContext2D, block = 12
+  const noise = (x: number, y: number) => {
+    const n = Math.sin(x * 127.1 + y * 311.7) * 43_758.5453
+    return n - Math.floor(n)
+  }
+  const tone = (c: readonly number[], k: number) => `rgb(${c.map((v) => Math.round(v * k)).join(' ')})`
+  for (let y = 0; y < h; y += 4) {
+    p.fillStyle = tone([124, 171, 232], 0.86 + (0.22 * y) / h)
+    p.fillRect(0, y, w, 4)
+  }
+  p.fillStyle = 'rgb(255 255 255 / 0.75)'
+  for (const [cx, cy, cw] of [[0.1, 0.14, 7], [0.55, 0.08, 9], [0.82, 0.22, 5]] as const) for (let i = 0; i < cw; i++) p.fillRect(Math.round(cx * w) + i * 8, Math.round(cy * h) - (noise(i, cw) > 0.5 ? 4 : 0), 8, 8)
+  const GRASS = [104, 158, 66], DIRT = [134, 96, 67], STONE = [126, 126, 126]
+  for (let bx = 0; bx < w / block + 1; bx++) {
+    const top = Math.round((h * (0.6 + 0.09 * Math.sin(bx * 0.42) + 0.05 * Math.sin(bx * 0.17 + 2))) / block)
+    for (let by = top; by < h / block + 1; by++) {
+      const c = by === top ? GRASS : by < top + 3 ? DIRT : STONE
+      for (let i = 0; i < 9; i++) {
+        p.fillStyle = tone(by === top && Math.floor(i / 3) === 2 ? DIRT : c, 0.86 + noise(bx * 9 + i, by) * 0.24)
+        p.fillRect(bx * block + (i % 3) * 4, by * block + Math.floor(i / 3) * 4, 4, 4)
+      }
+    }
+  }
+  return s
+}
+

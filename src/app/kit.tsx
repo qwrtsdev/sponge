@@ -1,0 +1,356 @@
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
+import { ICONS } from './icons.ts'
+
+/** The icons are drawn on a grid of 12, so 12 and 24 are the sizes at which they are sharp. */
+export function Icon({ name, size = 24 }: { name: string; size?: 12 | 24 }) {
+  return <svg className="icon" width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden dangerouslySetInnerHTML={{ __html: ICONS[name] ?? '' }} />
+}
+
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement>
+
+export function Button({ icon, main, plain, bad, className = '', children, ...rest }: ButtonProps & { icon?: string; main?: boolean; plain?: boolean; bad?: boolean }) {
+  return (
+    <button type="button" className={`btn ${main ? 'main' : ''} ${plain ? 'plain' : ''} ${bad ? 'bad' : ''} ${className}`} {...rest}>
+      {icon && <Icon name={icon} />}
+      {children}
+    </button>
+  )
+}
+
+/** A button that is only an icon. The label is its name for everyone who cannot see it, and its note while hovered. */
+export function Tool({ icon, label, keys, on, tiny, className = '', ...rest }: ButtonProps & { icon: string; label: string; keys?: string; on?: boolean; tiny?: boolean }) {
+  return (
+    <button type="button" className={`tool ${tiny ? 'tiny' : ''} ${className}`} aria-label={label} title={keys ? `${label} (${keys})` : label} {...(on === undefined ? {} : { 'aria-pressed': on })} {...rest}>
+      <Icon name={icon} size={tiny ? 12 : 24} />
+    </button>
+  )
+}
+
+// ---- things that open ----
+
+/** Puts a surface next to what opened it, on the side with more room, and lets it grow from there. */
+function place(pop: HTMLElement, at: DOMRect | { x: number; y: number }): void {
+  const box = 'width' in at ? at : new DOMRect(at.x, at.y, 0, 0), gap = 5, w = pop.offsetWidth, h = pop.offsetHeight
+  const below = innerHeight - box.bottom - gap >= h || innerHeight - box.bottom > box.top
+  const x = Math.max(8, Math.min(innerWidth - w - 8, box.left)), y = below ? Math.min(box.bottom + gap, innerHeight - h - 8) : Math.max(8, box.top - gap - h)
+  pop.style.left = `${x}px`
+  pop.style.top = `${y}px`
+  pop.style.transformOrigin = `${box.left + box.width / 2 - x}px ${below ? 'top' : 'bottom'}`
+}
+
+export interface PopHandle {
+  close: () => void
+}
+
+/** Opens next to the button. {@link children} gets a function that closes it. */
+export function Pop({ button, children, width, menu = false }: { button: (p: { ref: RefObject<HTMLButtonElement | null>; onClick: () => void; 'aria-expanded': boolean; 'aria-haspopup': 'menu' | 'dialog' }) => ReactNode; children: (close: () => void) => ReactNode; width?: number; menu?: boolean }) {
+  const [open, setOpen] = useState(false), trigger = useRef<HTMLButtonElement>(null)
+  return (
+    <>
+      {button({ ref: trigger, onClick: () => setOpen((o) => !o), 'aria-expanded': open, 'aria-haspopup': menu ? 'menu' : 'dialog' })}
+      {open && (
+        <Floating at={() => trigger.current!.getBoundingClientRect()} onClose={() => setOpen(false)} ignore={trigger} {...(width ? { width } : {})} menu={menu}>
+          {children(() => setOpen(false))}
+        </Floating>
+      )}
+    </>
+  )
+}
+
+export function Floating({ at, onClose, children, width, ignore, menu = false }: { at: () => DOMRect | { x: number; y: number }; onClose: () => void; children: ReactNode; width?: number; ignore?: RefObject<HTMLElement | null>; menu?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null), closing = useRef(onClose), before = useRef<Element | null>(null)
+  closing.current = onClose
+  useLayoutEffect(() => {
+    const pop = ref.current!
+    before.current = document.activeElement
+    pop.showPopover()
+    place(pop, at())
+    pop.querySelector<HTMLElement>('[autofocus], [role=menuitem]:not(:disabled), input, button')?.focus({ preventScroll: true })
+    const outside = (e: PointerEvent) => {
+      const t = e.target as Node
+      if (!pop.contains(t) && !ignore?.current?.contains(t) && !(t as Element).closest?.('.pop')) closing.current()
+    }
+    addEventListener('pointerdown', outside, true)
+    return () => {
+      removeEventListener('pointerdown', outside, true)
+      if (pop.contains(document.activeElement)) (before.current as HTMLElement | null)?.focus?.({ preventScroll: true })
+    }
+  }, [])
+  return createPortal(
+    <div
+      ref={ref}
+      className="pop"
+      popover="manual"
+      role={menu ? 'menu' : 'dialog'}
+      style={width ? { width } : undefined}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') closing.current()
+        else if (menu && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+          const all = [...ref.current!.querySelectorAll<HTMLElement>('button:not(:disabled)')], i = all.indexOf(document.activeElement as HTMLElement)
+          all[(i + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length]?.focus()
+          e.preventDefault()
+        } else return
+        e.stopPropagation()
+      }}
+    >
+      {children}
+    </div>,
+    document.body,
+  )
+}
+
+export interface MenuItem {
+  label: string
+  icon?: string
+  keys?: string
+  bad?: boolean
+  off?: boolean
+  on?: boolean
+  run: () => void
+}
+
+export function MenuList({ items, close }: { items: (MenuItem | null)[]; close: () => void }) {
+  return items.map((m, i) =>
+    m ? (
+      <button
+        key={m.label}
+        type="button"
+        role="menuitem"
+        className={`item ${m.bad ? 'bad' : ''}`}
+        disabled={m.off}
+        aria-checked={m.on}
+        onClick={() => {
+          close()
+          m.run()
+        }}
+      >
+        {m.icon && <Icon name={m.icon} />}
+        {m.label}
+        {m.keys && <kbd>{m.keys}</kbd>}
+      </button>
+    ) : (
+      <hr key={i} />
+    ),
+  )
+}
+
+export function Dialog({ title, onClose, children, className = '' }: { title: string; onClose: () => void; children: ReactNode; className?: string }) {
+  const ref = useRef<HTMLDialogElement>(null), id = useId()
+  useEffect(() => {
+    const d = ref.current!
+    if (!d.open) d.showModal()
+    return () => d.close()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      className={className}
+      aria-labelledby={id}
+      onCancel={(e) => {
+        e.preventDefault()
+        onClose()
+      }}
+      onPointerDown={(e) => e.target === ref.current && isOutside(e.nativeEvent, ref.current) && onClose()}
+    >
+      <div className="stack">
+        <h2 id={id}>{title}</h2>
+        {children}
+      </div>
+    </dialog>
+  )
+}
+function isOutside(e: PointerEvent, el: Element): boolean {
+  const r = el.getBoundingClientRect()
+  return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom
+}
+
+// ---- asking and telling, from anywhere ----
+
+interface Ask {
+  title: string
+  text?: string
+  /** What the button does, such as "Delete file". */
+  yes: string
+  bad?: boolean
+  /** Asks for a text too. */
+  field?: { label: string; value: string; check?: (v: string) => string | null }
+}
+interface Voice {
+  tell: (text: string, bad?: boolean) => void
+  /** The text, "" for a plain yes, or null. */
+  ask: (a: Ask) => Promise<string | null>
+  /** Runs something and shows its error, if there is one. */
+  attempt: <T>(work: () => T | Promise<T>) => Promise<T | undefined>
+}
+const VoiceContext = createContext<Voice | null>(null)
+export const useVoice = (): Voice => useContext(VoiceContext)!
+
+export function Voices({ children }: { children: ReactNode }) {
+  const [toast, setToast] = useState<{ text: string; bad: boolean; n: number } | null>(null)
+  const [asking, setAsking] = useState<(Ask & { done: (v: string | null) => void }) | null>(null)
+  const tell = useCallback((text: string, bad = false) => setToast((t) => ({ text, bad, n: (t?.n ?? 0) + 1 })), [])
+  const ask = useCallback((a: Ask) => new Promise<string | null>((done) => setAsking({ ...a, done })), [])
+  const attempt = useCallback(
+    async <T,>(work: () => T | Promise<T>): Promise<T | undefined> => {
+      try {
+        return await work()
+      } catch (e) {
+        tell(e instanceof Error ? e.message : String(e), true)
+        return undefined
+      }
+    },
+    [tell],
+  )
+  useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => setToast(null), toast.bad ? 7_000 : 3_000)
+    return () => clearTimeout(t)
+  }, [toast])
+  const voice = useRef<Voice>({ tell, ask, attempt })
+  return (
+    <VoiceContext value={voice.current}>
+      {children}
+      {asking && <Question {...asking} onDone={(v) => (asking.done(v), setAsking(null))} />}
+      <div role="status" aria-live="polite">
+        {toast && (
+          <div key={toast.n} className={`toast ${toast.bad ? 'bad' : ''}`}>
+            {toast.text}
+          </div>
+        )}
+      </div>
+    </VoiceContext>
+  )
+}
+
+function Question({ title, text, yes, bad, field, onDone }: Ask & { onDone: (v: string | null) => void }) {
+  const [value, setValue] = useState(field?.value ?? ''), wrong = field?.check?.(value) ?? null
+  return (
+    <Dialog title={title} onClose={() => onDone(null)}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!wrong) onDone(value)
+        }}
+      >
+        {text && <p>{text}</p>}
+        {field && (
+          <label className="label">
+            <span>{field.label}</span>
+            <input className="field" autoFocus value={value} aria-invalid={!!wrong && value !== field.value} onChange={(e) => setValue(e.target.value)} spellCheck={false} />
+            {wrong && value !== field.value && <span className="bad small">{wrong}</span>}
+          </label>
+        )}
+        <div className="ends">
+          <Button onClick={() => onDone(null)}>Cancel</Button>
+          <Button type="submit" main={!bad} bad={!!bad} disabled={!!wrong}>
+            {yes}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+  )
+}
+
+// ---- fields ----
+
+/** A field that only reports finished values: on Enter, on leaving, and for each step of the arrow keys. */
+export function Text({ value, onChange, placeholder, mono, label, check, area }: { value: string; onChange: (v: string) => void; placeholder?: string; mono?: boolean; label: string; check?: (v: string) => boolean; area?: boolean }) {
+  const [draft, setDraft] = useState<string | null>(null), shown = draft ?? value, bad = draft !== null && check ? !check(draft) : false
+  const done = () => {
+    if (draft !== null && draft !== value && !bad) onChange(draft)
+    setDraft(null)
+  }
+  const common = { 'aria-label': label, 'aria-invalid': bad, className: `field ${mono ? 'mono' : ''}`, placeholder, value: shown, spellCheck: false, onBlur: done }
+  if (area) return <textarea {...common} rows={Math.min(8, Math.max(2, shown.split('\n').length))} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => (e.key === 'Escape' ? setDraft(null) : e.key === 'Enter' && (e.ctrlKey || e.metaKey) ? done() : undefined)} />
+  return (
+    <input
+      {...common}
+      onChange={(e) => setDraft(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') done()
+        else if (e.key === 'Escape') setDraft(null)
+        else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+          // changes the last number, so that "100% - 4px" can be tuned too
+          const next = shown.replace(/(-?\d+(?:\.\d+)?)(?!.*\d)/, (n) => String(Math.round((Number(n) + (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 10 : 1)) * 100) / 100))
+          if (next === shown || (check && !check(next))) return
+          e.preventDefault()
+          setDraft(null)
+          onChange(next)
+        }
+      }}
+    />
+  )
+}
+
+export function Choice<T extends string>({ value, options, onChange, label }: { value: T | ''; options: readonly (T | readonly [T, string])[]; onChange: (v: T) => void; label: string }) {
+  return (
+    <select className="field" aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)}>
+      {options.map((o) => {
+        const [v, name] = typeof o === 'string' ? [o, o] : o
+        return (
+          <option key={v} value={v}>
+            {name}
+          </option>
+        )
+      })}
+    </select>
+  )
+}
+
+/** A long list that can be searched while typing. */
+export function Picker({ options, onPick, placeholder, empty }: { options: { id: string; label?: string; note?: string | undefined; picture?: ReactNode }[]; onPick: (id: string) => void; placeholder: string; empty?: (typed: string) => ReactNode }) {
+  const [typed, setTyped] = useState(''), [at, setAt] = useState(0), list = useRef<HTMLDivElement>(null)
+  const words = typed.toLowerCase().split(/\s+/).filter(Boolean)
+  const found = options.filter((o) => words.every((w) => o.id.toLowerCase().includes(w) || o.label?.toLowerCase().includes(w) || o.note?.toLowerCase().includes(w))).slice(0, 200)
+  useEffect(() => list.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' }), [at, typed])
+  return (
+    <>
+      <input
+        className="field"
+        role="combobox"
+        aria-expanded
+        aria-label={placeholder}
+        autoFocus
+        placeholder={placeholder}
+        value={typed}
+        spellCheck={false}
+        onChange={(e) => (setTyped(e.target.value), setAt(0))}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            setAt((i) => Math.max(0, Math.min(found.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1))))
+            e.preventDefault()
+          } else if (e.key === 'Enter' && found[at]) {
+            e.preventDefault()
+            onPick(found[at].id)
+          }
+        }}
+      />
+      <div ref={list} className="list scroll" role="listbox" style={{ maxHeight: 340, marginTop: 5 }}>
+        {found.map((o, i) => (
+          <button key={o.id} type="button" role="option" aria-selected={i === at} className="item" onClick={() => onPick(o.id)} onPointerMove={() => i !== at && setAt(i)}>
+            {o.picture}
+            <span className="grow">
+              <span className="cut" style={{ display: 'block' }}>
+                {o.label ?? o.id}
+              </span>
+              {o.note && (
+                <span className="cut muted small" style={{ display: 'block' }}>
+                  {o.note}
+                </span>
+              )}
+            </span>
+          </button>
+        ))}
+        {!found.length && <div className="muted small" style={{ padding: 10 }}>{empty?.(typed) ?? 'Nothing found'}</div>}
+      </div>
+    </>
+  )
+}
+
+/** Keeps the start and the end of a path, because the end says most. */
+export function middle(text: string, most = 34): string {
+  if (text.length <= most) return text
+  const end = Math.ceil((most - 1) * 0.62)
+  return `${text.slice(0, most - 1 - end)}…${text.slice(-end)}`
+}

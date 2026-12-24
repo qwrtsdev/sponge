@@ -85,6 +85,16 @@ export class PixelDoc {
     return { id: this.nextId++, name, visible: true, locked: false, opacity: 1, bitmap }
   }
 
+  /** Puts back layers and cells that were kept from an earlier visit. Not an undo step. */
+  restore(layers: Omit<Layer, 'id'>[] | null, cells: Cells | null): void {
+    this.cells = cells
+    if (layers?.length) {
+      this.layers = layers.map((l) => ({ ...l, id: this.nextId++ }))
+      this.active = this.layers.at(-1)!.id
+      this.flat = null
+    }
+  }
+
   // ---- looking ----
 
   /** All visible layers as one picture. Kept up to date with every change, so asking often costs nothing. Do not change it. */
@@ -188,7 +198,7 @@ export class PixelDoc {
     this.changed(null)
   }
 
-  private restore(s: Snapshot): void {
+  private goTo(s: Snapshot): void {
     if (s.width !== this.width || s.height !== this.height) this.selection = null
     this.width = s.width
     this.height = s.height
@@ -376,7 +386,7 @@ export class PixelDoc {
 
   private apply(step: Step, side: 'before' | 'after'): void {
     if (step.kind === 'structure') {
-      this.restore(step[side])
+      this.goTo(step[side])
       this.changed(null)
       return
     }

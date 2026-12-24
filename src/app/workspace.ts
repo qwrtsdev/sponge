@@ -1,0 +1,412 @@
+import { useSyncExternalStore } from 'react'
+import { parse, type Json, type JsonObject, type Path } from '../core/json.ts'
+import { createPack } from '../core/pack/create.ts'
+import { kindOf, manifestOf, Pack, raiseVersion, type Files } from '../core/pack/pack.ts'
+import { findPacks, subFiles, unzip, zipPack } from '../core/pack/zip.ts'
+import { bytesOf, type Bitmap } from '../core/pixel/image.ts'
+import { PixelDoc } from '../core/pixel/doc.ts'
+import { checkPack, type Finding } from '../core/ui/check.ts'
+import { standIn, unknownPicture } from '../core/ui/data/pictures.ts'
+import { isVanillaFile } from '../core/ui/data/vanilla.ts'
+import type { Edits } from '../core/ui/edit.ts'
+import { isObject, Library } from '../core/ui/library.ts'
+import { newSurface, sliceOf, type Pictures, type Texture } from '../core/ui/paint.ts'
+import { builtinLibrary, packSources } from '../core/ui/screen.ts'
+import { db } from '../storage/db.ts'
+import { bridgeProject, browserStore, changesOf, dropDrafts, keepDrafts, loadDrafts, projectOfFolder, protectStorage, rememberProject, storeOf, type Project } from '../storage/projects.ts'
+import { mayWrite } from '../storage/folder.ts'
+import type { Store } from '../storage/store.ts'
+import { gameFilesAllowed, gameSidecar, gameTexture, loadGameUi } from '../storage/vanilla.ts'
+import { loadScenes, type Scene } from './scenes.ts'
+
+/** Layers and frames of a picture, kept in the browser because a PNG cannot hold them. */
+interface KeptArt {
+  flat: Uint8Array
+  width: number
+  height: number
+  cells: PixelDoc['cells']
+  layers: { name: string; visible: boolean; locked: boolean; opacity: number; px: Uint32Array }[]
+}
+
+/**
+ * Everything that is open. There is one of it; the interface reads from it and redraws when {@link version} changes. Fast things,
+ * such as dragging, happen in the canvas and only arrive here when they are finished.
+ */
+class Workspace {
+  version = 0
+  project: Project | null = null
+  store: Store | null = null
+  pack: Pack | null = null
+  tabs: string[] = []
+  active: string | null = null
+  /** Ids of the selected elements in the preview, the main one last. */
+  selected: string[] = []
+  scenes: Scene[] = []
+  scene = 0
+  /** Where the code view should show something. */
+  reveal: { file: string; path: Path; at?: number; n: number } | null = null
+  saving = false
+  game: { state: 'off' | 'loading' | 'on' | 'failed'; done: number; all: number } = { state: 'off', done: 0, all: 0 }
+
+  private listeners = new Set<() => void>()
+  private gameLibrary: Library | null = null
+  private library_: { version: number; library: Library } | null = null
+  private findings_: { version: number; game: Library | null; findings: Finding[] } | null = null
+  private uiVersion = 0
+  private docs = new Map<string, { doc: PixelDoc; saved: number }>()
+  private stopWatching: (() => void) | null = null
+  private stopListening: (() => void) | null = null
+  private draftTimer = 0
+
+  subscribe = (l: () => void): (() => void) => {
+    this.listeners.add(l)
+    return () => this.listeners.delete(l)
+  }
+
+  changed(): void {
+    this.version++
+    for (const l of this.listeners) l()
+  }
+
+  // ---- opening ----
+
+  async start(pack: Pack, project: Project, store: Store, isNew: boolean): Promise<void> {
+    this.close()
+    this.project = project
+    this.store = store
+    this.pack = pack
+    this.uiVersion++
+    if (isNew) for (const p of pack.paths()) pack.unsaved.add(p)
+    else for (const d of await loadDrafts(project.id)) d.bytes ? pack.write(d.path, d.bytes) : pack.delete(d.path)
+    this.stopListening = pack.subscribe((paths) => {
+      for (const p of paths) {
+        if (/^ui\//.test(p)) this.uiVersion++
+        this.textures.delete(p.replace(/\.\w+$/, ''))
+      }
+      this.selected = this.selected.slice()
+      clearTimeout(this.draftTimer)
+      // unsaved work must survive a closed tab
+      this.draftTimer = window.setTimeout(() => void keepDrafts(project.id, pack).catch(() => {}), 400)
+      this.changed()
+    })
+    this.stopWatching = store.watch?.((changes) => this.takeOver(changes)) ?? null
+    this.scenes = loadScenes(project.id, pack, this.library)
+    this.scene = 0
+    const first = pack.paths().find((p) => kindOf(p) === 'ui' && !p.endsWith('_ui_defs.json') && !p.endsWith('server_form.json')) ?? pack.paths().find((p) => kindOf(p) === 'ui' && !p.endsWith('_ui_defs.json')) ?? pack.paths().find((p) => p.startsWith('textures/') && p.endsWith('.png'))
+    if (first) this.open(first)
+    await rememberProject({ ...project, opened: Date.now() })
+    if (store.kind === 'browser') void protectStorage()
+    if (gameFilesAllowed()) void this.loadGame()
+    this.changed()
+  }
+
+  async create(name: string, description: string, fill?: (pack: Pack) => void): Promise<void> {
+    const pack = createPack(name, description), id = crypto.randomUUID()
+    fill?.(pack)
+    const store = browserStore(id, name)
+    await store.save(changesOf(new Map(pack.entries())))
+    await this.start(pack, { id, name, kind: 'browser', opened: Date.now() }, store, false)
+  }
+
+  /** A pack from a file. It becomes a copy in the browser; the file itself is not touched. */
+  async import(name: string, all: Files): Promise<void> {
+    const roots = findPacks(all)
+    if (!roots.length) throw new Error('There is no resource pack in it. A pack has a manifest.json with a module of type "resources"')
+    const files = subFiles(all, roots[0]!), pack = new Pack(files), id = crypto.randomUUID()
+    const title = manifestOf(pack)?.name || name.replace(/\.\w+$/, ''), store = browserStore(id, title)
+    await store.save(changesOf(files))
+    await this.start(pack, { id, name: title, kind: 'browser', opened: Date.now() }, store, false)
+  }
+
+  importZip = async (name: string, zip: Uint8Array): Promise<void> => this.import(name, await unzip(zip))
+
+  async openFolder(folder: FileSystemDirectoryHandle): Promise<void> {
+    if (!(await mayWrite(folder))) throw new Error('The browser did not allow the folder')
+    const project = await projectOfFolder(folder), store = await storeOf(project)
+    await this.openStore(project, store)
+  }
+
+  async openBridge(address: string): Promise<void> {
+    const { project, store } = await bridgeProject(address)
+    await this.openStore(project, store)
+  }
+
+  async reopen(p: Project): Promise<void> {
+    if (p.kind === 'folder' && p.folder && !(await mayWrite(p.folder))) throw new Error('The browser did not allow the folder')
+    await this.openStore(p, await storeOf(p))
+  }
+
+  private async openStore(project: Project, store: Store): Promise<void> {
+    const files = await store.load()
+    if (!files.has('manifest.json')) {
+      const roots = findPacks(files)
+      throw new Error(roots.length ? `The pack is one folder deeper: open "${roots[0]!.replace(/\/$/, '')}"` : files.size ? 'There is no manifest.json in this folder, so it is not a resource pack' : 'The folder is empty. Make a new pack and export it into the folder')
+    }
+    await this.start(new Pack(files), project, store, false)
+  }
+
+  close(): void {
+    this.stopWatching?.()
+    this.stopListening?.()
+    this.docs.clear()
+    this.textures.clear()
+    this.tabs = []
+    this.active = null
+    this.selected = []
+    this.pack = this.project = this.store = null
+    this.library_ = this.findings_ = null
+    this.changed()
+  }
+
+  /** Files that changed outside. A file with unsaved changes here is kept, and the user is told. */
+  conflicts: string[] = []
+  private takeOver(changes: { path: string; bytes: Uint8Array | null }[]): void {
+    const pack = this.pack!
+    for (const c of changes) {
+      const mine = pack.bytes(c.path)
+      if (mine && c.bytes && mine.length === c.bytes.length && mine.every((v, i) => v === c.bytes![i])) continue
+      if (pack.unsaved.has(c.path)) {
+        if (!this.conflicts.includes(c.path)) this.conflicts = [...this.conflicts, c.path]
+        continue
+      }
+      this.docs.delete(c.path)
+      pack.takeOver(c.path, c.bytes)
+    }
+    this.changed()
+  }
+  forgetConflicts(): void {
+    this.conflicts = []
+    this.changed()
+  }
+
+  // ---- tabs ----
+
+  open(path: string): void {
+    if (!this.tabs.includes(path)) this.tabs = [...this.tabs, path]
+    if (this.active !== path) this.selected = []
+    this.active = path
+    this.changed()
+  }
+
+  closeTab(path: string): void {
+    const i = this.tabs.indexOf(path)
+    this.flush(path)
+    this.tabs = this.tabs.filter((t) => t !== path)
+    if (this.active === path) this.active = this.tabs[Math.min(i, this.tabs.length - 1)] ?? null
+    this.changed()
+  }
+
+  renamed(from: string, to: string): void {
+    this.tabs = this.tabs.map((t) => (t === from ? to : t))
+    if (this.active === from) this.active = to
+    this.docs.delete(from)
+    this.changed()
+  }
+
+  select(ids: string[]): void {
+    this.selected = ids
+    this.changed()
+  }
+
+  show(file: string, path: Path, at?: number): void {
+    this.reveal = { file, path, n: (this.reveal?.n ?? 0) + 1, ...(at === undefined ? {} : { at }) }
+    this.open(file)
+  }
+
+  // ---- the screen ----
+
+  get library(): Library {
+    if (this.library_?.version !== this.uiVersion) this.library_ = { version: this.uiVersion, library: new Library(this.pack ? packSources(this.pack) : [], this.gameLibrary ?? builtinLibrary()) }
+    return this.library_.library
+  }
+
+  get findings(): Finding[] {
+    if (!this.pack) return []
+    if (this.findings_?.version !== this.uiVersion || this.findings_.game !== this.gameLibrary) this.findings_ = { version: this.uiVersion, game: this.gameLibrary, findings: checkPack(this.pack, this.library, isVanillaFile, !!this.gameLibrary) }
+    return this.findings_.findings
+  }
+
+  get currentScene(): Scene {
+    return this.scenes[this.scene] ?? this.scenes[0]!
+  }
+
+  setScenes(scenes: Scene[], at = this.scene): void {
+    this.scenes = scenes
+    this.scene = Math.max(0, Math.min(scenes.length - 1, at))
+    if (this.project) localStorage.setItem(`sponge:scenes:${this.project.id}`, JSON.stringify(scenes))
+    this.changed()
+  }
+
+  loadGame = async (): Promise<void> => {
+    if (this.game.state === 'loading' || this.game.state === 'on') return
+    this.game = { state: 'loading', done: 0, all: 1 }
+    this.changed()
+    try {
+      const files = await loadGameUi((done, all) => {
+        this.game = { state: 'loading', done, all }
+        if (done % 20 === 0) this.changed()
+      })
+      this.gameLibrary = new Library(files)
+      this.library_ = null
+      this.textures.clear()
+      this.game = { state: 'on', done: 1, all: 1 }
+    } catch {
+      this.game = { state: 'failed', done: 0, all: 1 }
+    }
+    this.changed()
+  }
+  dropGame(): void {
+    this.gameLibrary = this.library_ = null
+    this.textures.clear()
+    this.game = { state: 'off', done: 0, all: 0 }
+    this.changed()
+  }
+
+  // ---- pictures for the preview ----
+
+  private textures = new Map<string, Texture | null>()
+  /** Called when a picture arrived later. */
+  onPicture = new Set<() => void>()
+
+  readonly pictures: Pictures = {
+    texture: (name) => {
+      const known = this.textures.get(name)
+      if (known !== undefined) return known
+      const pack = this.pack
+      if (!pack) return null
+      const path = pack.texturePath(name), open = path && this.docs.get(path)?.doc
+      if (path) {
+        const bitmap = open ? open.flatten() : pack.bitmap(path)
+        const t = bitmap && textureOf(bitmap, pack.text(path.replace(/\.\w+$/, '.json')))
+        this.textures.set(name, t)
+        return t
+      }
+      if (this.game.state !== 'on' || name.startsWith('font/')) {
+        const stand = standIn(name), guess = /^textures\/(ui|items|blocks|gui|misc|entity|map|particle)\//.test(name)
+        const t = stand ? { ...textureOf(stand.bitmap, undefined), slices: sliceOf(stand.slices) } : guess ? textureOf(unknownPicture(), undefined) : null
+        this.textures.set(name, t)
+        return t
+      }
+      void Promise.all([gameTexture(name), name.startsWith('textures/ui/') ? gameSidecar(name) : null]).then(([bitmap, sidecar]) => {
+        this.textures.set(name, bitmap && textureOf(bitmap, sidecar ?? undefined))
+        for (const l of this.onPicture) l()
+      })
+      return undefined
+    },
+  }
+
+  // ---- drawings ----
+
+  /** The open drawing of a picture. Comes with its layers if the file is still the one they were saved with. */
+  async doc(path: string): Promise<PixelDoc | null> {
+    const known = this.docs.get(path)
+    if (known) return known.doc
+    const pack = this.pack!, bitmap = pack.bitmap(path)
+    if (!bitmap) return null
+    const doc = new PixelDoc({ ...bitmap, px: bitmap.px.slice() })
+    const kept = await db.get<KeptArt>('art', [this.project!.id, path]).catch(() => undefined)
+    if (kept && kept.width === bitmap.width && kept.height === bitmap.height && same(kept.flat, bytesOf(bitmap))) {
+      doc.restore(kept.layers.map((l) => ({ ...l, bitmap: { width: kept.width, height: kept.height, px: l.px } })), kept.cells)
+    } else if (kindOf(path) === 'glyphs') doc.restore(null, { kind: 'glyphs', w: bitmap.width / 16, h: bitmap.height / 16 })
+    if (this.docs.has(path)) return this.docs.get(path)!.doc
+    this.docs.set(path, { doc, saved: doc.version })
+    doc.subscribe(() => {
+      this.textures.delete(path.replace(/\.\w+$/, ''))
+      for (const l of this.onPicture) l()
+      if (doc.version !== this.docs.get(path)?.saved && !pack.unsaved.has(path)) {
+        pack.unsaved.add(path)
+        this.changed()
+      }
+      clearTimeout(this.artTimer)
+      this.artTimer = window.setTimeout(() => this.flush(path), 700)
+    })
+    return doc
+  }
+  private artTimer = 0
+
+  /** Writes an open drawing into the pack. */
+  flush(path: string): void {
+    const open = this.docs.get(path)
+    if (!open || !this.pack || open.saved === open.doc.version) return
+    open.saved = open.doc.version
+    const { doc } = open, flat = doc.flatten()
+    this.pack.writeBitmap(path.replace(/\.(tga|jpe?g)$/i, '.png'), flat)
+    const kept: KeptArt = { width: doc.width, height: doc.height, flat: new Uint8Array(bytesOf(flat).slice()), cells: doc.cells, layers: doc.layers.map((l) => ({ name: l.name, visible: l.visible, locked: l.locked, opacity: l.opacity, px: l.bitmap.px.slice() })) }
+    void db.put('art', [this.project!.id, path], kept).catch(() => {})
+  }
+
+  // ---- changing and saving ----
+
+  /** One undo step for one or several files. */
+  apply(label: string, edits: Edits, join = false): void {
+    for (const [path, text] of edits) this.pack!.editText(path, label, text, { file: path, selected: this.selected }, join)
+  }
+
+  undo(): void {
+    const s = this.pack?.undo()
+    if (s) this.back(s)
+  }
+  redo(): void {
+    const s = this.pack?.redo()
+    if (s) this.back(s)
+  }
+  private back(s: { path: string; mark: unknown }): void {
+    const mark = s.mark as { selected?: string[] } | null
+    if (this.pack!.has(s.path) && this.active !== s.path && !this.tabs.some((t) => t === this.active && kindOf(t) === 'ui')) this.open(s.path)
+    if (mark?.selected) this.selected = mark.selected
+    this.changed()
+  }
+
+  flushAll(): void {
+    for (const p of this.docs.keys()) this.flush(p)
+  }
+
+  async save(): Promise<void> {
+    const { pack, store, project } = this
+    if (!pack || !store || !project || this.saving) return
+    this.flushAll()
+    const paths = [...pack.unsaved]
+    if (!paths.length) return
+    this.saving = true
+    this.changed()
+    try {
+      const before = new Map(paths.map((p) => [p, pack.bytes(p)]))
+      await store.save(paths.map((path) => ({ path, bytes: pack.bytes(path) ?? null })))
+      // what changed again meanwhile stays unsaved
+      const done = paths.filter((p) => pack.bytes(p) === before.get(p))
+      await dropDrafts(project.id, done)
+      pack.markSaved(done)
+    } finally {
+      this.saving = false
+      this.changed()
+    }
+  }
+
+  async export(raise: boolean): Promise<{ name: string; bytes: Uint8Array<ArrayBuffer> }> {
+    this.flushAll()
+    if (raise) raiseVersion(this.pack!)
+    const m = manifestOf(this.pack!)
+    return { name: `${(m?.name || this.project!.name).replace(/[^\w.-]+/g, '-')}${m?.version && /^\d/.test(m.version) ? `-${m.version}` : ''}.mcpack`, bytes: await zipPack(this.pack!) }
+  }
+}
+
+const same = (a: ArrayLike<number>, b: ArrayLike<number>): boolean => {
+  if (a.length !== b.length) return false
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false
+  return true
+}
+
+function textureOf(b: Bitmap, sidecar: string | undefined): Texture {
+  const image = newSurface(b.width, b.height), side = sidecar ? (parse(sidecar).value as Json) : null, s: JsonObject = isObject(side ?? undefined) ? (side as JsonObject) : {}
+  ;(image.getContext('2d') as OffscreenCanvasRenderingContext2D).putImageData(new ImageData(bytesOf(b) as Uint8ClampedArray<ArrayBuffer>, b.width, b.height), 0, 0)
+  const base = Array.isArray(s.base_size) ? ([Number(s.base_size[0]) || b.width, Number(s.base_size[1]) || b.height] as const) : ([b.width, b.height] as const)
+  return { image, width: b.width, height: b.height, slices: sliceOf(s.nineslice_size), base }
+}
+
+export const ws = new Workspace()
+
+/** Draws the component again when something in the workspace changed. */
+export function useWorkspace(): Workspace {
+  useSyncExternalStore(ws.subscribe, () => ws.version)
+  return ws
+}

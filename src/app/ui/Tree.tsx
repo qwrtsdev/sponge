@@ -1,0 +1,172 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as Down } from 'react'
+import type { El } from '../../core/ui/build.ts'
+import { moveEl, targetOf } from '../../core/ui/edit.ts'
+import type { Screen } from '../../core/ui/screen.ts'
+import { Icon, Tool, useVoice } from '../kit.tsx'
+import { useWorkspace, ws } from '../workspace.ts'
+import { CONTAINERS } from './stage.ts'
+
+const ROW = matchMedia('(pointer: coarse)').matches ? 40 : 26
+export const TYPE_ICONS: Record<string, string> = { panel: 'panel', image: 'image', label: 'label', button: 'button', grid: 'grid-3x3', factory: 'server', scroll_view: 'arrows-vertical', custom: 'user', toggle: 'switch', edit_box: 'text-cursor', input_panel: 'mouse', slider: 'sliders', dropdown: 'chevron-down', screen: 'tablet' }
+export const iconOf = (el: El): string => (el.type === 'stack_panel' ? (el.props.orientation === 'horizontal' ? 'columns' : 'rows') : (TYPE_ICONS[el.type] ?? 'panel'))
+
+/** All elements of the shown screen. Only the rows that can be seen exist, so thousands of elements cost nothing. */
+export function Tree({ screen, onMenu }: { screen: Screen | null; onMenu: (el: El, x: number, y: number) => void }) {
+  const { selected } = useWorkspace(), { attempt } = useVoice()
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set()), [find, setFind] = useState(''), [all, setAll] = useState(false)
+  const box = useRef<HTMLDivElement>(null), [scroll, setScroll] = useState(0), [height, setHeight] = useState(400)
+  const [drop, setDrop] = useState<{ id: string; how: 'before' | 'into' } | null>(null), dragged = useRef<El | null>(null)
+
+  const main = selected.at(-1)
+  useEffect(() => {
+    // the way to the selected element opens by itself
+    const el = main && screen?.all.find((e) => e.id === main)
+    if (!el) return
+    setOpen((o) => {
+      const next = new Set(o)
+      for (let p = el.parent; p; p = p.parent) next.add(p.id)
+      return next.size === o.size ? o : next
+    })
+  }, [main, screen])
+
+  const rows = useMemo(() => {
+    const out: { el: El; depth: number }[] = []
+    if (!screen?.root) return out
+    const words = find.trim().toLowerCase()
+    if (words) return screen.all.filter((e) => (all || shown(e)) && (e.name.toLowerCase().includes(words) || e.type.includes(words) || String(e.props.text ?? '').toLowerCase().includes(words))).slice(0, 2_000).map((el) => ({ el, depth: 0 }))
+    const visit = (el: El, depth: number) => {
+      if (!all && !(el.visible && !el.offState) && !selected.includes(el.id)) return
+      out.push({ el, depth })
+      if (open.has(el.id) || depth < 1) for (const c of el.children) visit(c, depth + 1)
+    }
+    visit(screen.root, 0)
+    return out
+  }, [screen, open, find, all, selected])
+
+  useLayoutEffect(() => {
+    const b = box.current!, watch = new ResizeObserver(() => setHeight(b.clientHeight))
+    watch.observe(b)
+    return () => watch.disconnect()
+  }, [])
+  const at = rows.findIndex((r) => r.el.id === main)
+  useEffect(() => {
+    const b = box.current!
+    if (at < 0) return
+    if (at * ROW < b.scrollTop) b.scrollTop = at * ROW - ROW
+    else if ((at + 1) * ROW > b.scrollTop + b.clientHeight) b.scrollTop = (at + 2) * ROW - b.clientHeight
+  }, [at, main])
+
+  const toggle = (id: string) =>
+    setOpen((o) => {
+      const next = new Set(o)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
+  const keys = (e: KeyboardEvent) => {
+    const row = rows[at]
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const next = rows[Math.max(0, Math.min(rows.length - 1, at + (e.key === 'ArrowDown' ? 1 : -1)))]
+      if (next) ws.select([next.el.id])
+    } else if (e.key === 'ArrowRight' && row) row.el.children.length && !open.has(row.el.id) ? toggle(row.el.id) : row.el.children[0] && ws.select([row.el.children[0].id])
+    else if (e.key === 'ArrowLeft' && row) open.has(row.el.id) ? toggle(row.el.id) : row.el.parent && ws.select([row.el.parent.id])
+    else return
+    e.preventDefault()
+    e.stopPropagation()
+  }
+
+  /** Dragging a row onto another one, or between two. */
+  const grab = (e: Down, el: El) => {
+    if (e.button || !el.parent || e.pointerType === 'touch') return
+    const y0 = e.clientY
+    const over = (m: globalThis.PointerEvent) => {
+      if (!dragged.current && Math.abs(m.clientY - y0) < 5) return
+      dragged.current = el
+      const b = box.current!.getBoundingClientRect(), y = m.clientY - b.top + box.current!.scrollTop, row = rows[Math.floor(y / ROW)]
+      if (!row || row.el === el || inside(row.el, el)) return setDrop(null)
+      const into = CONTAINERS.has(row.el.type) && (y % ROW) / ROW > 0.3
+      setDrop({ id: row.el.id, how: into ? 'into' : 'before' })
+      last = { el: row.el, how: into ? 'into' : 'before' }
+    }
+    let last: { el: El; how: 'before' | 'into' } | null = null
+    const end = () => {
+      removeEventListener('pointermove', over)
+      removeEventListener('pointerup', end)
+      setDrop(null)
+      const from = dragged.current
+      dragged.current = null
+      if (!from || !last) return
+      const { el: to, how } = last
+      void attempt(() => (how === 'into' ? ws.apply('Move', moveEl(ws.pack!, from, to, to.children.length)) : to.parent && ws.apply('Move', moveEl(ws.pack!, from, to.parent, to.parent.children.indexOf(to)))))
+    }
+    addEventListener('pointermove', over)
+    addEventListener('pointerup', end)
+  }
+
+  const first = Math.max(0, Math.floor(scroll / ROW) - 4), some = rows.slice(first, first + Math.ceil(height / ROW) + 8)
+  return (
+    <>
+      <div className="head">
+        <h3>Elements</h3>
+        <span className="small muted num">{screen?.all.length ?? 0}</span>
+        <Tool tiny icon={all ? 'eye-off' : 'eye'} label={all ? 'Hide invisible elements' : 'Show invisible elements'} on={all} onClick={() => setAll(!all)} />
+      </div>
+      <div style={{ padding: '0 8px 6px' }}>
+        <input className="field" type="search" placeholder="Find element" aria-label="Find element" value={find} onChange={(e) => setFind(e.target.value)} />
+      </div>
+      <div ref={box} className="tree scroll" role="tree" tabIndex={0} aria-label="Elements" onKeyDown={keys} onScroll={(e) => setScroll(e.currentTarget.scrollTop)}>
+        <div style={{ height: rows.length * ROW, position: 'relative' }}>
+          {some.map(({ el, depth }, i) => (
+            <div
+              key={el.id}
+              role="treeitem"
+              aria-selected={selected.includes(el.id)}
+              aria-level={depth + 1}
+              {...(el.children.length ? { 'aria-expanded': open.has(el.id) } : {})}
+              className={`node ${shown(el) ? '' : 'off'} ${drop?.id === el.id ? drop.how : ''}`}
+              style={{ position: 'absolute', top: (first + i) * ROW, left: 4, right: 4, height: ROW, paddingInlineStart: 4 + depth * 11 }}
+              title={`${el.name}, ${el.type}`}
+              onPointerDown={(e) => {
+                if ((e.target as Element).closest('button')) return
+                ws.select(e.shiftKey || e.ctrlKey || e.metaKey ? (selected.includes(el.id) ? selected.filter((s) => s !== el.id) : [...selected, el.id]) : [el.id])
+                grab(e, el)
+              }}
+              onContextMenu={(e) => {
+                e.preventDefault()
+                if (!selected.includes(el.id)) ws.select([el.id])
+                onMenu(el, e.clientX, e.clientY)
+              }}
+              onDoubleClick={() => el.children.length && toggle(el.id)}
+            >
+              {el.children.length ? (
+                <button type="button" className="tool tiny" style={{ rotate: open.has(el.id) || depth < 1 ? '90deg' : '0deg', width: 16 }} aria-label={open.has(el.id) ? 'Close' : 'Open'} onClick={() => toggle(el.id)}>
+                  <Icon name="chevron-right" size={12} />
+                </button>
+              ) : (
+                <span style={{ width: 16, flex: 'none' }} />
+              )}
+              <Icon name={iconOf(el)} size={12} />
+              <span className="cut">{el.name}</span>
+              <span className="cut grow muted small">{note(el)}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </>
+  )
+}
+
+export function shown(el: El): boolean {
+  for (let at: El | null = el; at; at = at.parent) if (!at.visible || at.offState) return false
+  return true
+}
+const inside = (el: El, of: El): boolean => {
+  for (let p: El | null = el; p; p = p.parent) if (p === of) return true
+  return false
+}
+
+function note(el: El): string {
+  if (el.type === 'label') return String(el.props.text ?? '').replace(/§./g, '')
+  if (el.type === 'image') return String(el.props.texture ?? el.bag.get('#texture') ?? '').split('/').pop()!
+  const t = ws.pack && targetOf(ws.pack, el)
+  return t?.borrowed ? 'from the game' : ''
+}

@@ -1,0 +1,290 @@
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { rename, set, type Json, type JsonObject } from '../../core/json.ts'
+import type { El } from '../../core/ui/build.ts'
+import { addChild, duplicateEl, freeName, listTarget, nodeValue, removeEl, setProps, targetOf } from '../../core/ui/edit.ts'
+import { stackAxis } from '../../core/ui/layout.ts'
+import { guiSize, type Screen } from '../../core/ui/screen.ts'
+import { Choice, Floating, MenuList, Pop, Tool, useVoice, type MenuItem } from '../kit.tsx'
+import { sampleOf } from '../scenes.ts'
+import { useWorkspace, ws } from '../workspace.ts'
+import { Inspector } from './Inspector.tsx'
+import { ScenePanel } from './Scenes.tsx'
+import { Stage, type View } from './stage.ts'
+import { Tree } from './Tree.tsx'
+
+const Code = lazy(() => import('../Code.tsx'))
+
+const DEVICES = [
+  ['pc', 'Computer, 1920 x 1080', 1920, 1080, true], ['laptop', 'Laptop, 1366 x 768', 1366, 768, true], ['tv', 'TV, 3840 x 2160', 3840, 2160, true], ['small', 'Smallest computer window', 376, 250, true],
+  ['phone', 'Phone, 2400 x 1080', 2400, 1080, false], ['tablet', 'Tablet, 2048 x 1536', 2048, 1536, false], ['tiny', 'Smallest phone', 320, 210, false],
+] as const
+
+const NEW: Record<string, { icon: string; label: string; body: JsonObject }> = {
+  panel: { icon: 'panel', label: 'Panel', body: { type: 'panel' } },
+  label: { icon: 'label', label: 'Text', body: { type: 'label', text: 'Text', layer: 1 } },
+  image: { icon: 'image', label: 'Picture', body: { type: 'image', texture: '', layer: 1 } },
+  stack: { icon: 'rows', label: 'Stack', body: { type: 'stack_panel', orientation: 'vertical' } },
+  button: { icon: 'button', label: 'Button', body: {} },
+}
+
+const kept = <T,>(key: string, fallback: T): T => {
+  try {
+    return { ...fallback, ...(JSON.parse(localStorage.getItem(key) ?? '{}') as T) }
+  } catch {
+    return fallback
+  }
+}
+let clipboard: { name: string; key: string; body: Json } | null = null
+
+export function UiEditor({ path }: { path: string }) {
+  const w = useWorkspace(), { attempt, tell } = useVoice()
+  const [o, setO] = useState(() => kept('sponge:view', { device: 'pc', mode: 'design' as 'design' | 'split' | 'code', outlines: false, backdrop: 'world' as View['backdrop'] }))
+  const [play, setPlay] = useState(false), [state, setState] = useState<View['state']>('default'), [tick, setTick] = useState(0)
+  const [menu, setMenu] = useState<{ el: El; x: number; y: number } | null>(null), [drawing, setDrawing] = useState<string | null>(null)
+  const host = useRef<HTMLDivElement>(null), stage = useRef<Stage | null>(null), slot = document.getElementById('side-slot')
+  const option = (more: Partial<typeof o>) => setO((old) => {
+    const next = { ...old, ...more }
+    localStorage.setItem('sponge:view', JSON.stringify(next))
+    return next
+  })
+
+  const scene = w.currentScene, device = DEVICES.find((d) => d[0] === o.device) ?? DEVICES[0]
+  const view = useMemo((): View => {
+    const { w: width, h: height } = guiSize(device[2], device[3], device[4]), { sample, root } = sampleOf(scene, device[4] ? {} : { $touch: true, $desktop_screen: false, $pocket_screen: true })
+    // one element alone: the chosen one, or the first of this file
+    const own = root || [...ws.library.defs.values()].find((d) => d.parts.at(-1)?.file === path && d.parts.at(-1)?.body.anim_type === undefined)?.id || ''
+    return { width, height, sample, root: own, play, state, outlines: o.outlines, backdrop: o.backdrop }
+  }, [scene, device, play, state, o.outlines, o.backdrop, path])
+
+  useEffect(() => {
+    if (o.mode === 'code' || !host.current) return
+    const s = new Stage(host.current, view)
+    stage.current = s
+    s.onChange = () => setTick((t) => t + 1)
+    s.onPlay = (text) => tell(text)
+    s.onMenu = (el, x, y) => setMenu({ el, x, y })
+    return () => {
+      s.destroy()
+      stage.current = null
+    }
+  }, [o.mode === 'code'])
+  useEffect(() => stage.current?.set(view), [view, o.mode])
+  useEffect(() => stage.current?.rebuild(), [w.version])
+
+  const screen: Screen | null = stage.current?.screen ?? null
+  const draw = useCallback((kind: string) => {
+    const s = stage.current
+    if (!s) return
+    setDrawing(kind)
+    s.drawing = (box, parent) => {
+      setDrawing(null)
+      void attempt(() => create(s, kind, parent, box))
+    }
+  }, [attempt])
+
+  const act = useMemo(() => actions(() => stage.current, attempt), [attempt])
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      const s = stage.current, t = e.target as HTMLElement
+      if (!s || t.closest('input, textarea, select, .cm-editor, dialog, .pop')) return
+      s.key(e, true)
+      const mod = e.ctrlKey || e.metaKey, far = e.shiftKey ? 10 : 1
+      const arrows: Record<string, [number, number]> = { ArrowLeft: [-far, 0], ArrowRight: [far, 0], ArrowUp: [0, -far], ArrowDown: [0, far] }
+      if (e.key === 'Escape') {
+        if (drawing) s.cancel(), setDrawing(null)
+        else if (play) setPlay(false)
+        else act.parent()
+      } else if (e.key === 'Delete' || e.key === 'Backspace') act.remove()
+      else if (mod && e.key === 'd') act.duplicate()
+      else if (mod && e.key === 'c') act.copy()
+      else if (mod && e.key === 'v') act.paste()
+      else if (mod && e.key === 'x') act.copy(), act.remove()
+      else if (mod && (e.key === '0' || e.key === '1')) e.key === '0' ? s.fit() : s.setZoom(1)
+      else if (arrows[e.key] && ws.selected.length && !t.closest('[role=tree]')) void attempt(() => s.nudge(...arrows[e.key]!))
+      else if (!mod && !e.altKey && e.key === 'p') setPlay((p) => !p)
+      else if (!mod && { r: 'panel', t: 'label', i: 'image', s: 'stack', b: 'button' }[e.key]) draw({ r: 'panel', t: 'label', i: 'image', s: 'stack', b: 'button' }[e.key]!)
+      else if (e.key === ' ') void 0
+      else return
+      e.preventDefault()
+    }
+    const up = (e: KeyboardEvent) => stage.current?.key(e, false)
+    addEventListener('keydown', down)
+    addEventListener('keyup', up)
+    return () => (removeEventListener('keydown', down), removeEventListener('keyup', up))
+  }, [act, attempt, draw, drawing, play])
+
+  const items = (el: El): (MenuItem | null)[] => [
+    { label: 'Select parent', icon: 'arrow-up', keys: 'Esc', off: !el.parent, run: act.parent },
+    { label: 'Show in the code', icon: 'code', run: act.code },
+    null,
+    { label: 'Copy', icon: 'copy', keys: 'Ctrl C', run: act.copy },
+    { label: 'Paste into it', icon: 'clipboard', keys: 'Ctrl V', off: !clipboard, run: act.paste },
+    { label: 'Duplicate', icon: 'images', keys: 'Ctrl D', run: act.duplicate },
+    { label: 'Put into a panel', icon: 'frame', run: act.wrap },
+    { label: 'Make it reusable', icon: 'repeat', run: act.extract },
+    null,
+    { label: 'In front of the others', icon: 'arrow-up', run: () => act.layer(1) },
+    { label: 'Behind the others', icon: 'arrow-down', run: () => act.layer(-1) },
+    ...(ws.selected.length > 1 ? [null, { label: 'Align left', icon: 'text-align-left', run: () => act.align('x', 0) }, { label: 'Align top', icon: 'arrow-up', run: () => act.align('y', 0) }, { label: 'Center on each other', icon: 'arrows-horizontal', run: () => act.align('x', 0.5) }] : []),
+    null,
+    { label: 'Delete', icon: 'trash', keys: 'Del', bad: true, run: act.remove },
+  ]
+
+  return (
+    <div className="work" style={o.mode === 'code' ? { gridTemplateColumns: '1fr' } : undefined}>
+      {slot && o.mode !== 'code' && createPortal(<Tree screen={screen} onMenu={(el, x, y) => setMenu({ el, x, y })} />, slot)}
+      <div className="center">
+        <div className="bar">
+          <div className="group">
+            {o.mode !== 'code' && Object.entries(NEW).map(([kind, n]) => <Tool key={kind} icon={n.icon} label={`Add ${n.label.toLowerCase()}`} keys={{ panel: 'R', label: 'T', image: 'I', stack: 'S', button: 'B' }[kind]!} on={drawing === kind} disabled={play} onClick={() => draw(kind)} />)}
+          </div>
+          {o.mode !== 'code' && <span className="sep" />}
+          <Pop width={350} button={(b) => <button type="button" className="btn plain" {...b}><span className="cut" style={{ maxWidth: 150 }}>{scene.name}</span></button>}>
+            {() => (
+              <>
+                <div style={{ padding: '4px 8px 8px' }}>
+                  <Choice label="Example" value={String(w.scene)} options={w.scenes.map((s, i) => [String(i), s.name] as const)} onChange={(i) => ws.setScenes(ws.scenes, Number(i))} />
+                </div>
+                <ScenePanel scene={scene} />
+              </>
+            )}
+          </Pop>
+          {o.mode !== 'code' && (
+            <>
+              <div className="hide-small" style={{ width: 176, flex: 'none' }}><Choice label="Screen size" value={o.device} options={DEVICES.map((d) => [d[0], d[1]] as const)} onChange={(d) => option({ device: d })} /></div>
+              <div className="hide-small" style={{ width: 98, flex: 'none' }}><Choice label="State of the button" value={state} options={[['default', 'Normal'], ['hover', 'Hovered'], ['pressed', 'Pressed']]} onChange={setState} /></div>
+              <Tool icon="grid-3x3" label="Outline all elements" on={o.outlines} onClick={() => option({ outlines: !o.outlines })} />
+              <Pop menu button={(b) => <Tool icon="sun" label="Background" {...b} />}>
+                {(close) => <MenuList close={close} items={([['world', 'Landscape'], ['dark', 'Dark'], ['light', 'Light'], ['none', 'Checkered']] as const).map(([id, label]) => ({ label, on: o.backdrop === id, run: () => option({ backdrop: id }) }))} />}
+              </Pop>
+              <Tool icon={play ? 'pause' : 'play'} label={play ? 'Back to editing' : 'Try it'} keys="P" on={play} onClick={() => setPlay(!play)} />
+            </>
+          )}
+          <span className="grow" />
+          <div className="group" role="group" aria-label="View">
+            {([['design', 'image', 'Preview'], ['split', 'columns', 'Preview and code'], ['code', 'code', 'Code']] as const).map(([m, icon, label]) => <Tool key={m} icon={icon} label={label} on={o.mode === m} onClick={() => option({ mode: m })} />)}
+          </div>
+        </div>
+        <div className={o.mode === 'split' ? 'split' : ''} style={o.mode === 'split' ? undefined : { display: 'flex', flex: 1, minHeight: 0 }}>
+          {o.mode !== 'code' && (
+            <div ref={host} className="stage" style={{ flex: 1 }} tabIndex={0} role="application" aria-label="Preview" onDragOver={(e) => e.dataTransfer.types.includes('text/sponge-texture') && e.preventDefault()} onDrop={(e) => {
+              const texture = e.dataTransfer.getData('text/sponge-texture'), s = stage.current
+              if (texture && s?.screen?.root) void attempt(() => create(s, 'image', s.chosen.at(-1) ?? s.screen!.root!, { x: 0, y: 0, w: 0, h: 0 }, { texture }))
+            }}>
+              {stage.current && !screen?.root && <div className="empty" style={{ position: 'absolute', inset: 0 }}><p>{ws.game.state === 'on' || scene.kind === 'element' ? `There is no element "${view.root}".` : 'This part of the game needs the game’s own files. Turn them on in the menu.'}</p></div>}
+            </div>
+          )}
+          {o.mode !== 'design' && <Suspense fallback={<div className="code" />}><Code path={path} /></Suspense>}
+        </div>
+      </div>
+      {o.mode !== 'code' && <div className="right"><Inspector stage={stage.current} screen={screen} version={tick + w.version} /></div>}
+      {menu && <Floating menu at={() => menu} onClose={() => setMenu(null)}><MenuList items={items(menu.el)} close={() => setMenu(null)} /></Floating>}
+    </div>
+  )
+}
+
+// ---- actions on the selection ----
+
+type Attempt = ReturnType<typeof useVoice>['attempt']
+
+/** Makes a new element inside {@link parent}. A box without a size is a plain click and gets a usual size. */
+function create(s: Stage, kind: string, parent: El, box: { x: number; y: number; w: number; h: number }, more: JsonObject = {}): void {
+  while (parent.parent && !listTarget(ws.pack!, parent)) parent = parent.parent
+  const pb = s.boxOf(parent)!, used = new Set(parent.children.map((c) => c.name)), stacked = parent.type === 'stack_panel', drawn = box.w > 2 && box.h > 2
+  const size = drawn ? [box.w, box.h] : kind === 'label' ? null : kind === 'button' ? [80, 24] : kind === 'image' ? [32, 32] : [100, 60]
+  const body: JsonObject = { ...structuredClone(NEW[kind]!.body), ...more }
+  if (size) body.size = stacked && !drawn && stackAxis(parent) === 1 ? ['100%', size[1]!] : size
+  else if (drawn || kind === 'label') body.size = ['default', 'default']
+  if (!stacked && drawn) Object.assign(body, { anchor_from: 'top_left', anchor_to: 'top_left', offset: [Math.round(box.x - pb.x), Math.round(box.y - pb.y)] })
+  let key = freeName(used, kind === 'label' ? 'text' : kind)
+  if (kind === 'button') {
+    key += '@common.button'
+    const face = (color: number[]) => ({ type: 'panel', controls: [{ back: { type: 'image', texture: 'textures/ui/White', color, keep_ratio: false } }, { text: { type: 'label', text: 'Button', layer: 1 } }] })
+    Object.assign(body, { $pressed_button_name: 'button.form_button_click', controls: [{ default: face([0.25, 0.25, 0.3]) }, { hover: face([0.4, 0.4, 0.48]) }, { pressed: face([0.18, 0.18, 0.22]) }] })
+  }
+  const r = addChild(ws.pack!, ws.library, parent, key, body)
+  ws.apply(`Add ${NEW[kind]!.label.toLowerCase()}`, r.edits)
+  ws.select([`${parent.id}/${key.split('@')[0]}`])
+}
+
+function actions(get: () => Stage | null, attempt: Attempt) {
+  const main = () => get()?.chosen.at(-1), run = (work: (el: El, s: Stage) => void) => {
+    const el = main(), s = get()
+    if (el && s) void attempt(() => work(el, s))
+  }
+  return {
+    parent: () => run((el) => ws.select(el.parent ? [el.parent.id] : [])),
+    code: () => run((el) => {
+      const t = targetOf(ws.pack!, el)
+      if (t && ws.pack!.has(t.file)) ws.show(t.file, t.path)
+      else throw new Error('This element belongs to the game, so your pack has no code for it yet')
+    }),
+    remove: () => run((_, s) => {
+      const edits = new Map<string, string>(), next = s.chosen[0]!.parent
+      // the last ones first, so that the places of the others stay right
+      for (const e of [...s.chosen].sort((a, b) => s.screen!.all.indexOf(b) - s.screen!.all.indexOf(a))) removeEl(ws.pack!, ws.library, e, edits)
+      ws.apply('Delete', edits)
+      ws.select(next ? [next.id] : [])
+    }),
+    duplicate: () => run((el) => {
+      const r = duplicateEl(ws.pack!, el)
+      ws.apply('Duplicate', r.edits)
+      ws.select([`${el.parent!.id}/${String(r.path.at(-1)).split('@')[0]}`])
+    }),
+    copy: () => run((el) => {
+      const t = targetOf(ws.pack!, el)
+      if (!t) return
+      const body = el.where ? valueAt(t.file, t.path) : null
+      clipboard = { name: el.name, key: String(t.path.at(-1)).split('/').pop()!, body: body ?? {} }
+      void navigator.clipboard?.writeText(JSON.stringify({ [clipboard.key]: clipboard.body }, null, 2)).catch(() => {})
+    }),
+    paste: () => run((el) => {
+      if (!clipboard) return
+      const into = listTarget(ws.pack!, el) && !['label', 'image'].includes(el.type) ? el : el.parent!, name = freeName(new Set(into.children.map((c) => c.name)), clipboard.name), base = clipboard.key.split('@')[1]
+      const r = addChild(ws.pack!, ws.library, into, name + (base ? `@${base}` : ''), clipboard.body as JsonObject)
+      ws.apply('Paste', r.edits)
+      ws.select([`${into.id}/${name}`])
+    }),
+    layer: (by: number) => run((el) => {
+      const others = (el.parent?.children ?? []).filter((c) => c !== el).map((c) => Number(c.props.layer) || 0), to = by > 0 ? Math.max(0, ...others) + 1 : Math.min(0, ...others) - 1
+      ws.apply('Change layer', setProps(ws.pack!, ws.library, el, { layer: to }))
+    }),
+    align: (axis: 'x' | 'y', part: number) => run((el, s) => {
+      const to = s.boxOf(el)!, side = axis === 'x' ? 'w' : 'h', i = axis === 'x' ? 0 : 1, edits = new Map<string, string>()
+      for (const e of s.chosen) {
+        const b = s.boxOf(e)!, by = Math.round(to[axis] + to[side] * part - (b[axis] + b[side] * part)), o = Array.isArray(e.props.offset) ? e.props.offset : [0, 0], next = [Number(o[0]) || 0, Number(o[1]) || 0]
+        next[i]! += by
+        if (by) setProps(ws.pack!, ws.library, e, { offset: next }, edits)
+      }
+      ws.apply('Align', edits)
+    }),
+    /** Puts a panel around the element that takes over its place. */
+    wrap: () => run((el) => {
+      const t = targetOf(ws.pack!, el)
+      if (!t || t.borrowed || t.path.length < 3) throw new Error('Only elements of your pack that lie in another one can be put into a panel')
+      const body = valueAt(t.file, t.path) as JsonObject, outer: JsonObject = { type: 'panel', size: body.size ?? el.props.size ?? ['100%', '100%'] }, inner: JsonObject = { ...body, size: ['100%', '100%'] }
+      for (const k of ['anchor_from', 'anchor_to', 'offset', 'layer']) if (body[k] !== undefined) (outer[k] = body[k]!), delete inner[k]
+      const name = freeName(new Set(el.parent!.children.map((c) => c.name)), 'panel')
+      const r = addChild(ws.pack!, ws.library, el.parent!, name, { ...outer, controls: [{ [String(t.path.at(-1))]: inner }] }, el.parent!.children.indexOf(el) + 1)
+      ws.apply('Put into a panel', r.edits)
+      ws.apply('Put into a panel', removeEl(ws.pack!, ws.library, el), true)
+      ws.select([`${el.parent!.id}/${name}`])
+    }),
+    /** Moves the element to the top of the file, so that others can be based on it. */
+    extract: () => run((el) => {
+      const t = targetOf(ws.pack!, el), ns = t && ws.library.namespaces.get(t.file)
+      if (!t || t.borrowed || t.path.length < 3 || !ns) throw new Error('Only elements of your pack that lie in another one can be made reusable')
+      const root = ws.pack!.json(t.file) as JsonObject, name = freeName(new Set(Object.keys(root).map((k) => k.split('@')[0]!)), el.name), body = valueAt(t.file, t.path) as JsonObject, stay: JsonObject = {}
+      for (const k of ['anchor_from', 'anchor_to', 'offset', 'layer']) if (body[k] !== undefined) (stay[k] = body[k]!), delete body[k]
+      const base = String(t.path.at(-1)).split('@')[1], text = ws.pack!.text(t.file)!
+      const next = renameAndSet(text, t.path, `${el.name}@${ns}.${name}`, stay, name + (base ? `@${base}` : ''), body)
+      ws.apply('Make reusable', new Map([[t.file, next]]))
+    }),
+  }
+}
+
+const valueAt = (file: string, path: readonly (string | number)[]): Json => structuredClone(nodeValue(ws.pack!.text(file) ?? '{}', path))
+function renameAndSet(text: string, path: readonly (string | number)[], key: string, stay: JsonObject, name: string, body: JsonObject): string {
+  return set(rename(set(text, path, stay), path, key), [name], body)
+}
