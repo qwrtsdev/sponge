@@ -28,7 +28,7 @@ Checked on the start page, both editors, the search, the settings and the dialog
 
 A dig through a world: sky, grass, dirt, stone, deep stone and, at the end, bedrock. The sky follows day and night of the system. The one thing to remember is the menu in the sky, which is real: the page opens with the plain form a server sends and then puts the pack on. Everything else stays quiet.
 
-Pictures of the editor are in `public/landing/`, taken at 1200 x 780 in both themes. `node tools/landing-art.ts` draws the block textures.
+`node tools/landing-art.ts` draws the block textures. `node tools/video.ts` makes the videos: it plays the real editor frame by frame, in both languages, and adds pointer, camera and landscape. Run it again when the editor looks different.
 
 ### Motion
 
@@ -39,7 +39,7 @@ All of it is own code. Libraries were compared first: none does this better, and
 | One menu turns into the next block by block, 0.4 s | Canvas, 8 pixel blocks in random order. The new menu can be used at once | Changes at once |
 | Depth, from Y 64 down to Y -59 | CSS, tied to scrolling | Not shown without support. Stays with reduced motion, since only a number changes |
 | The logo travels into the editor and back | View transition between both pages | Normal page change |
-| Pictures come into focus from big pixels, once, 0.3 s | Canvas over the picture | Sharp at once |
+| Two videos of the editor, 11 and 12 s | Run while they are seen, with a button to pause | Wait to be started |
 
 ### Checklist
 

@@ -72,9 +72,9 @@ li, dd { hyphens: auto; text-wrap: pretty; }
 .two { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: 32px 64px; }
 .turned > .say { order: 1; }
 .turned { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
-picture { position: relative; }
-picture canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 5px; image-rendering: pixelated; }
-picture img { display: block; width: 100%; height: auto; border-radius: 5px; box-shadow: 0 0 0 1px oklch(1 0 0 / 0.12), 0 2px 3px oklch(0 0 0 / 0.14), 0 10px 20px oklch(0 0 0 / 0.16), 0 28px 48px oklch(0 0 0 / 0.16); }
+.film { position: relative; margin: 0; }
+.film .btn { position: absolute; right: 12px; bottom: 12px; min-height: 44px; }
+video { display: block; width: 100%; height: auto; aspect-ratio: 1440 / 900; background: oklch(0.2 0.006 95); cursor: pointer; border-radius: 5px; box-shadow: 0 0 0 1px oklch(1 0 0 / 0.12), 0 2px 3px oklch(0 0 0 / 0.14), 0 10px 20px oklch(0 0 0 / 0.16), 0 28px 48px oklch(0 0 0 / 0.16); }
 ul { display: grid; gap: 8px; margin: 4px 0 0; padding-inline-start: 20px; }
 li::marker { content: '■  '; font-size: 0.6em; color: var(--accent); }
 

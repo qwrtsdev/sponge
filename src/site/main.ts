@@ -126,30 +126,16 @@ for (const a of document.querySelectorAll('a[href$="app/"]')) a.addEventListener
   if ((kept.lang ?? 'auto') === 'auto' && navigator.language.toLowerCase().startsWith('th') !== (spoken === 'th')) localStorage.setItem('sponge:general', JSON.stringify({ ...kept, lang: spoken }))
 })
 
-/** The pictures of the editor come into focus from big pixels, once, when they are first seen. */
-for (const image of calm ? [] : document.querySelectorAll<HTMLImageElement>('picture img')) {
-  const cover = document.createElement('canvas'), blocks = [48, 24, 12, 6], pens = cover.getContext('2d')!
-  const show = (size: number): void => {
-    cover.width = Math.ceil(image.clientWidth / size)
-    cover.height = Math.ceil(image.clientHeight / size)
-    pens.drawImage(image, 0, 0, cover.width, cover.height)
-  }
-  new IntersectionObserver(async (entries, seen) => {
-    const ratio = Math.max(...entries.map((e) => (e.isIntersecting ? e.intersectionRatio : -1)))
-    if (ratio < 0) return
-    await image.decode().catch(() => {})
-    if (!cover.isConnected && blocks.length === 4) {
-      show(blocks[0]!)
-      image.after(cover)
-    }
-    if (ratio < 0.3) return
-    seen.disconnect()
-    const next = (): void => {
-      blocks.shift()
-      if (!blocks.length) return cover.remove()
-      show(blocks[0]!)
-      setTimeout(next, 80)
-    }
-    next()
-  }, { threshold: [0, 0.3] }).observe(image)
+/** The videos run while they are seen. Who pauses one keeps it paused, and with reduced motion they wait to be started. */
+for (const film of document.querySelectorAll('.film')) {
+  const video = film.querySelector('video')!, button = film.querySelector('button')!
+  let wanted = !calm
+  const say = (): void => void (button.textContent = video.paused ? tr('Play video') : tr('Pause'))
+  const run = (on: boolean): void => void (on ? video.play().catch(() => {}) : video.pause())
+  const turn = (): void => run((wanted = video.paused))
+  video.addEventListener('play', say)
+  video.addEventListener('pause', say)
+  video.addEventListener('click', turn)
+  button.addEventListener('click', turn)
+  new IntersectionObserver((seen) => run(wanted && seen.at(-1)!.isIntersecting), { threshold: 0.35 }).observe(video)
 }

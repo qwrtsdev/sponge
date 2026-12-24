@@ -826,6 +826,8 @@ export const TH: Record<string, string> = {
   'Grays': 'สีเทา',
 
   // ---- landing page, the rest of it is th/index.html ----
+  'Play video': 'เล่นวิดีโอ',
+  'Pause': 'หยุดชั่วคราว',
   'Your server receives: closed': 'เซิร์ฟเวอร์จะได้รับ: ปิดเมนู',
   'Your server receives: button {0}': 'เซิร์ฟเวอร์จะได้รับ: ปุ่ม {0}',
 }
