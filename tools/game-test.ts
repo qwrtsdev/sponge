@@ -10,7 +10,10 @@ import { sceneFor } from '../src/app/kits.ts'
 import { stringify, type Json, type JsonObject } from '../src/core/json.ts'
 import { createPack, spongeIcon } from '../src/core/pack/create.ts'
 import { addMenu, listFile, PLACES, type LayoutId } from '../src/core/templates/menus.ts'
+import { newSheet, sheetPath } from '../src/core/pixel/glyphs.ts'
+import { encodePng } from '../src/core/pixel/png.ts'
 import { PIECES } from '../src/core/templates/pieces.ts'
+import { SKINS } from '../src/core/templates/skins.ts'
 import { checkPack } from '../src/core/ui/check.ts'
 import { putComponent } from '../src/core/ui/components.ts'
 import { isVanillaFile } from '../src/core/ui/data/vanilla.ts'
@@ -62,10 +65,40 @@ const menus = (more: JsonObject): void => {
 PIECES.forEach((p, i) => {
   add('ui/test.json', { [`p_${p.id}`]: { type: 'panel', controls: [] } })
   const lib = library(), root = openScreen(lib, `test.p_${p.id}`, { width: 480, height: 270, sample: { values: {}, collections: {} } }).root!
-  putComponent(pack, lib, root, p.make(i + 1))
+  putComponent(pack, lib, root, p.make(i + 1, SKINS.sponge))
   menus(window(`t_${p.id}`, `test.p_${p.id}`))
   tests.push({ name: `Piece: ${p.name}`, look: LOOKS[p.id] ?? p.help, kind: 'ui', title: `ui:t_${p.id}:${p.name}`, text: '', buttons: [{ text: 'one', picture: '' }] })
 })
+
+// ---- the look of the game: the four menus and the pieces again ----
+
+for (const id of Object.keys(PLACES) as LayoutId[]) {
+  const other = createPack('x', '')
+  addMenu(other, id, 'minecraft')
+  const all = other.json('ui/menus.json') as JsonObject, entry = (all.menus_root as { controls: JsonObject[] }).controls[0]!, [key, body] = Object.entries(entry)[0]!
+  const mine = pack.json('ui/menus.json') as JsonObject
+  pack.editTexts('x', [['ui/menus.json', `${stringify({ ...mine, ...Object.fromEntries(Object.entries(all).filter(([k]) => k.startsWith('mc_'))) })}\n`]])
+  menus({ [`mc${key}`]: { ...(body as JsonObject), $mark: `ui:mc${id}:` } })
+  const s = sceneFor(id, 'minecraft'), buttons = s.buttons.map(({ text, picture }) => ({ text, picture }))
+  while (buttons.length < PLACES[id]) buttons.push({ text: '', picture: '' })
+  tests.push({ name: `Minecraft look: ${id}`, look: 'Gray like the normal menus of the game, dark inside. Buttons get a white edge and white text under the finger or mouse.', kind: 'ui', title: s.title.replace(/^ui:/, 'ui:mc'), text: s.text, buttons })
+}
+{
+  const shown = ['window', 'text_button', 'picture_button', 'switch', 'check', 'tabs', 'progress', 'grid', 'frame', 'line']
+  shown.forEach((id, i) => {
+    const p = PIECES.find((x) => x.id === id)!
+    add('ui/test.json', { [`m_${id}`]: { type: 'panel', controls: [] } })
+    const lib = library(), root = openScreen(lib, `test.m_${id}`, { width: 480, height: 270, sample: { values: {}, collections: {} } }).root!
+    putComponent(pack, lib, root, p.make(50 + i, SKINS.minecraft))
+    menus({ [`m_${id}@menus.mc_window`]: { $mark: `ui:m_${id}:`, $body: `test.m_${id}`, $size: [240, 170] } })
+    tests.push({ name: `Minecraft look: ${p.name}`, look: `${LOOKS[id]?.replace(/yellow/g, 'filled') ?? p.help} In the pictures of the game.`, kind: 'ui', title: `ui:m_${id}:${p.name}`, text: '', buttons: [{ text: 'one', picture: '' }] })
+  })
+}
+
+// ---- own characters in three sizes ----
+
+for (const [page, field] of [[0xe2, 8], [0xe3, 16], [0xe4, 32]] as const) pack.editTexts('x', [[sheetPath(page), encodePng(newSheet(field, true))]])
+tests.push({ name: 'Own characters', look: 'Behind each normal A stands an own one: first as high as the letter, then twice, then four times as high.', kind: 'game', title: 'Own characters', text: 'Normal A, own \ue241\n\nNormal A, own \ue341\n\n\nNormal A, own \ue441\n\n', buttons: [{ text: 'Own \ue250\ue26c\ue261\ue279', picture: '' }] })
 
 // ---- the other way to build tabs: the page lies in the pressed tab ----
 

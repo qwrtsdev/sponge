@@ -1,7 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { tr } from '../../core/i18n.ts'
-import { createBitmap } from '../../core/pixel/image.ts'
 import { rename, set, type Json, type JsonObject } from '../../core/json.ts'
 import type { El } from '../../core/ui/build.ts'
 import { arrange, type Arrange } from '../../core/ui/arrange.ts'
@@ -21,6 +20,7 @@ import { viewing } from '../prefs.ts'
 import { playSound } from '../Sounds.tsx'
 import { Screens } from './Screens.tsx'
 import { AddLibrary, needOf } from './AddLibrary.tsx'
+import { OwnPicture } from '../OwnPicture.tsx'
 import { ServerCode } from './ServerCode.tsx'
 import { pictureOf, Stage, type View } from './stage.ts'
 import { Tree } from './Tree.tsx'
@@ -65,15 +65,11 @@ export function UiEditor({ path }: { path: string }) {
   useLayoutEffect(() => setSlot(document.getElementById('side-slot')))
 
   /** Opens a picture in the pixel editor. One that the pack does not have can be made, which is how packs replace pictures of the game. */
-  const drawOn = (name: string) => attempt(async () => {
-    const pack = ws.pack!, own = pack.texturePath(name)
-    if (own) return ws.open(own)
-    const yes = await ask({ title: tr('Draw your own {0}?', name.split('/').pop()!), text: tr('Your pack does not have this picture yet. A new, empty one replaces the game’s picture everywhere.'), yes: tr('Create picture') })
-    if (yes === null) return
-    const like = ws.pictures.texture(name), size = (n: number | undefined) => Math.max(1, Math.min(256, n ?? 16))
-    pack.writeBitmap(`${name}.png`, createBitmap(size(like?.width), size(like?.height)))
-    ws.open(`${name}.png`)
-  })
+  const [missing, setMissing] = useState<string | null>(null)
+  const drawOn = (name: string) => {
+    const own = ws.pack!.texturePath(name)
+    own ? ws.open(own) : setMissing(name)
+  }
   const draw_ = useRef(drawOn)
   draw_.current = drawOn
 
@@ -97,7 +93,7 @@ export function UiEditor({ path }: { path: string }) {
       ws.setScenes(ws.scenes, next)
       return true
     }
-    s.onPicture = (name) => void draw_.current(name)
+    s.onPicture = (name) => draw_.current(name)
     s.onMenu = (el, x, y) => setMenu({ el, x, y })
     return () => {
       s.destroy()
@@ -148,7 +144,7 @@ export function UiEditor({ path }: { path: string }) {
       } else if (e.key === 'Enter' && !t.closest('button, summary, a')) {
         const el = s.chosen.at(-1), name = el && pictureOf(el)
         if (!name) return
-        void draw_.current(name)
+        draw_.current(name)
       } else if (e.key === 'Delete' || e.key === 'Backspace') act.remove()
       else if (mod && e.key === 'd') act.duplicate()
       else if (mod && e.key === 'c') act.copy()
@@ -180,7 +176,7 @@ export function UiEditor({ path }: { path: string }) {
   const items = (el: El): (MenuItem | null)[] => [
     { label: tr('Select parent'), icon: 'arrow-up', keys: 'Esc', off: !el.parent, run: act.parent },
     { label: tr('Show code'), icon: 'code', run: act.code },
-    { label: tr('Edit picture'), icon: 'brush', keys: 'Enter', off: !pictureOf(el), run: () => void drawOn(pictureOf(el)!) },
+    { label: tr('Edit picture'), icon: 'brush', keys: 'Enter', off: !pictureOf(el), run: () => drawOn(pictureOf(el)!) },
     null,
     { label: tr('Copy'), icon: 'copy', keys: 'Ctrl C', run: act.copy },
     { label: tr('Paste'), icon: 'clipboard', keys: 'Ctrl V', off: !clipboard, run: act.paste },
@@ -286,6 +282,7 @@ export function UiEditor({ path }: { path: string }) {
       {o.mode !== 'code' && <Edge of="dock" />}
       {o.mode !== 'code' && <div className="right"><Inspector stage={stage.current} screen={screen} version={tick + w.version} onArrange={act.arrange} /></div>}
       {screens && <Screens path={path} scene={scene} onClose={() => setScreens(false)} />}
+      {missing && <OwnPicture name={missing} onClose={() => setMissing(null)} />}
       {coding && <ServerCode scene={scene} onClose={() => setCoding(false)} />}
       {menu && <Floating menu at={() => menu} onClose={() => setMenu(null)}><MenuList items={items(menu.el)} close={() => setMenu(null)} /></Floating>}
     </div>

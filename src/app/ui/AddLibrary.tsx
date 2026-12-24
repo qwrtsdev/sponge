@@ -1,16 +1,18 @@
-import { useEffect, useMemo, useState, type PointerEvent as Press } from 'react'
+import { useEffect, useMemo, useReducer, useState, type PointerEvent as Press } from 'react'
 import { tr } from '../../core/i18n.ts'
 import { createPack } from '../../core/pack/create.ts'
 import { freeNumber, GROUPS, PIECES } from '../../core/templates/pieces.ts'
+import { SKINS } from '../../core/templates/skins.ts'
 import { putComponent, type Component } from '../../core/ui/components.ts'
 import { Library } from '../../core/ui/library.ts'
 import { builtinLibrary, openScreen, packSources } from '../../core/ui/screen.ts'
 import { dropComponent, listComponents } from '../../storage/components.ts'
 import { Icon, Tool, useVoice } from '../kit.tsx'
-import { viewing } from '../prefs.ts'
+import { LookSwitch } from '../LookSwitch.tsx'
+import { general, viewing } from '../prefs.ts'
 import { menuPainter } from '../preview.ts'
 import { newScene } from '../scenes.ts'
-import { ws } from '../workspace.ts'
+import { useWorkspace, ws } from '../workspace.ts'
 import type { Need } from './stage.ts'
 
 export interface Basic {
@@ -35,8 +37,8 @@ export const needOf = (c: Component): Need => {
   return { w, h, press: /common\.(button|close_button|scrolling_panel)|"type":"(button|toggle)"/.test(JSON.stringify([c.key, c.body, c.parts])) }
 }
 
-/** Draws a component by itself, as it will look in the menu. */
-function pictureOf(c: Component): string {
+/** Draws a component by itself, as it will look in the menu. Without "done" some pictures of the game are still on their way. */
+function pictureOf(c: Component): { src: string; done: boolean } {
   const pack = createPack('x', '', () => '')
   const need = needOf(c), w = Math.max(48, need.w + 8), h = Math.max(30, need.h + 8)
   pack.editTexts('x', [['ui/own.json', `{ "namespace": "own", "root": { "type": "panel", "size": [${w}, ${h}], "controls": [] } }`], ['ui/_ui_defs.json', '{ "ui_defs": ["ui/own.json"] }']])
@@ -46,8 +48,14 @@ function pictureOf(c: Component): string {
   ;[canvas.width, canvas.height] = [w * 2, h * 2]
   pen.scale(2, 2)
   pen.imageSmoothingEnabled = false
-  menuPainter(pack)(pen, newScene({ kind: 'element', element: 'own.root' }), w, h)
-  return canvas.toDataURL()
+  let done = true
+  menuPainter(pack, (name) => {
+    if (ws.game.state !== 'on') return null
+    const t = ws.pictures.texture(name)
+    if (t === undefined) done = false
+    return t
+  })(pen, newScene({ kind: 'element', element: 'own.root' }), w, h)
+  return { src: canvas.toDataURL(), done }
 }
 const drawn = new Map<string, string>()
 
@@ -60,13 +68,13 @@ export function AddLibrary({ basics, close, onDraw, onPut, onAim }: {
   /** While something is dragged: shows where it would go. Tells whether it can go there. */
   onAim: (at: PointerEvent | null, need: Need) => boolean
 }) {
-  const { attempt } = useVoice(), [typed, setTyped] = useState(''), [own, setOwn] = useState<Component[]>([]), look = () => attempt(async () => setOwn(await listComponents()))
+  const { style } = general.use(), { attempt } = useVoice(), [typed, setTyped] = useState(''), [own, setOwn] = useState<Component[]>([]), look = () => attempt(async () => setOwn(await listComponents()))
   useEffect(() => void look(), [])
   const all = useMemo((): Entry[] => [
     ...basics.map((b) => ({ id: b.kind, group: tr('Basic'), name: b.label, help: b.key, words: b.kind, icon: b.icon })),
     ...own.map((c) => ({ id: `own:${c.name}`, group: tr('My components'), name: c.name, help: '', words: '', make: () => c })),
-    ...PIECES.map((p) => ({ id: p.id, group: tr(GROUPS[p.group]), name: tr(p.name), help: tr(p.help), words: `${p.name} ${p.words ?? ''}`, make: () => p.make(freeNumber(ws.pack!)) })),
-  ], [basics, own])
+    ...PIECES.map((p) => ({ id: p.id, group: tr(GROUPS[p.group]), name: tr(p.name), help: tr(p.help), words: `${p.name} ${p.words ?? ''}`, make: () => p.make(freeNumber(ws.pack!), SKINS[style]) })),
+  ], [basics, own, style])
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean), found = all.filter((e) => words.every((w) => `${e.name} ${e.group} ${e.help} ${e.words}`.toLowerCase().includes(w)))
   const { used } = viewing.use(), last = words.length ? [] : used.flatMap((id) => all.filter((e) => e.id === id && e.make)).slice(0, 4)
   const add = (e: Entry, at?: PointerEvent): void => {
@@ -109,9 +117,9 @@ export function AddLibrary({ basics, close, onDraw, onPut, onAim }: {
     addEventListener('keydown', end, true)
   }
   const tile = (e: Entry) => (
-    <div key={e.id} className="tile">
+    <div key={`${e.id} ${style}`} className="tile">
       <button type="button" title={e.icon ? `${e.name} (${e.help})` : e.help || e.name} aria-label={tr('Add {0}', e.name.toLowerCase())} onPointerDown={(p) => carry(e, p)} onClick={() => add(e)}>
-        <span className="shot">{e.icon ? <Icon name={e.icon} /> : <Shot entry={e} />}</span>
+        <span className="shot">{e.icon ? <Icon name={e.icon} /> : <Shot entry={e} id={`${style} ${e.id}`} />}</span>
         <span className="cut">{e.name}</span>
       </button>
       {e.id.startsWith('own:') && <Tool tiny icon="trash" label={tr('Forget {0}', e.name)} onClick={() => void dropComponent(e.name).then(look)} />}
@@ -121,6 +129,7 @@ export function AddLibrary({ basics, close, onDraw, onPut, onAim }: {
   return (
     <div className="library">
       <input className="field" type="search" autoFocus placeholder={tr('Find something to add')} aria-label={tr('Find something to add')} value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && found[0] && add(found[0])} />
+      <LookSwitch />
       <div className="scroll">
         {last.length > 0 && <section><h4>{tr('Last used')}</h4><div className="tiles">{last.map(tile)}</div></section>}
         {groups.map((g) => <section key={g}><h4>{g}</h4><div className="tiles">{found.filter((e) => e.group === g).map(tile)}</div></section>)}
@@ -131,20 +140,26 @@ export function AddLibrary({ basics, close, onDraw, onPut, onAim }: {
 }
 
 /** Drawn when it is seen for the first time, and then kept. */
-function Shot({ entry }: { entry: Entry }) {
-  const [src, setSrc] = useState(entry.id.startsWith('own:') ? undefined : drawn.get(entry.id))
+function Shot({ entry, id }: { entry: Entry; id: string }) {
+  const { version, game } = useWorkspace(), own = entry.id.startsWith('own:'), key = `${id} ${game.state}`, [shot, setShot] = useState<{ key: string; src: string; done: boolean } | null>(null), [arrived, again] = useReducer((n: number) => n + 1, 0)
+  // pictures of the game come one after the other
   useEffect(() => {
-    if (src) return
+    ws.onPicture.add(again)
+    return () => void ws.onPicture.delete(again)
+  }, [])
+  const src = (own ? null : drawn.get(key)) ?? (shot?.key === key ? shot.src : null)
+  useEffect(() => {
+    if (drawn.has(key) || (shot?.key === key && shot.done)) return
     const wait = setTimeout(() => {
       try {
-        const s = pictureOf(entry.make!())
-        if (!entry.id.startsWith('own:')) drawn.set(entry.id, s)
-        setSrc(s)
+        const now = pictureOf(entry.make!())
+        if (!own && now.done) drawn.set(key, now.src)
+        setShot({ key, ...now })
       } catch {
         // a component that cannot be drawn alone still has its name
       }
     })
     return () => clearTimeout(wait)
-  }, [])
+  }, [key, version, arrived])
   return src ? <img src={src} alt="" draggable={false} /> : null
 }

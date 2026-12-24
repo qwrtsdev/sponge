@@ -12,6 +12,7 @@ import { newSound } from './Sounds.tsx'
 import { Recolor } from './Recolor.tsx'
 import { Thumb } from './ui/TexturePicker.tsx'
 import { useWorkspace, ws } from './workspace.ts'
+import { general } from './prefs.ts'
 
 const KIND_ICONS: Record<Kind, string> = { ui: 'layout', texture: 'image', nineslice: 'slices', glyphs: 'grid-3x3', manifest: 'info-box', lang: 'text-align-left', json: 'brackets', text: 'file-text', sound: 'zap', other: 'file' }
 export const fileIcon = (path: string): string => KIND_ICONS[kindOf(path, ws.pack?.has)]
@@ -55,8 +56,8 @@ export function Files() {
   }
   /** A ready-made menu for the pack that is open. */
   const addLayout = (id: LayoutId) => attempt(async () => {
-    await fillKit(pack, { layouts: [id], hud: false })
-    ws.setScenes([...ws.scenes, sceneFor(id)], ws.scenes.length)
+    await fillKit(pack, { layouts: [id], hud: false }, general.get().style)
+    ws.setScenes([...ws.scenes, sceneFor(id, general.get().style)], ws.scenes.length)
     ws.open('ui/menus.json')
     tell(tr('Added. Titles that begin with {0} show it', markOf(id)))
   })

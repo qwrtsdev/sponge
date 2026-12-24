@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createPack } from '../src/core/pack/create.ts'
 import type { Pack } from '../src/core/pack/pack.ts'
 import { freeNumber, PIECES } from '../src/core/templates/pieces.ts'
+import { SKINS, type SkinId } from '../src/core/templates/skins.ts'
 import { putComponent } from '../src/core/ui/components.ts'
 import { checkPack } from '../src/core/ui/check.ts'
 import { isVanillaFile } from '../src/core/ui/data/vanilla.ts'
@@ -16,11 +17,13 @@ const start = (): Pack => {
 }
 const library = (pack: Pack): Library => new Library(packSources(pack), builtinLibrary())
 const open = (pack: Pack, chosen = new Map<string, number>()): Screen => openScreen(library(pack), 'own.root', { width: 480, height: 270, sample: { values: {}, collections: {} }, chosen })
-const add = (pack: Pack, id: string): string => putComponent(pack, library(pack), open(pack).root!, PIECES.find((p) => p.id === id)!.make(freeNumber(pack)))
+const add = (pack: Pack, id: string, style: SkinId = 'sponge'): string => putComponent(pack, library(pack), open(pack).root!, PIECES.find((p) => p.id === id)!.make(freeNumber(pack), SKINS[style]))
 
 describe('pieces', () => {
-  it.each(PIECES.map((p) => [p.id]))('%s works twice in one pack, without a mistake', (id) => {
-    const pack = start(), names = [add(pack, id), add(pack, id)], s = open(pack)
+  it.each(PIECES.flatMap((p) => [[p.id, 'sponge'], [p.id, 'minecraft']] as [string, SkinId][]))('%s works twice in one pack, without a mistake, as %s', (id, style) => {
+    const pack = start(), names = [add(pack, id, style), add(pack, id, style)], s = open(pack)
+    // the look of the game needs none of our pictures
+    if (style === 'minecraft') expect(pack.paths().filter((p) => p.endsWith('.png') && p !== 'pack_icon.png')).toEqual([])
     expect(new Set(names).size).toBe(2)
     expect(s.notes).toEqual([])
     expect(checkPack(pack, library(pack), isVanillaFile, false).filter((f) => f.level !== 'info').map((f) => f.message)).toEqual([])
@@ -48,8 +51,8 @@ describe('pieces', () => {
     const pack = start()
     add(pack, 'switch')
     const el = findEl(open(pack).root, 'switch1')!
-    expect(el.children.map((c) => c.offState)).toEqual([true, false])
-    expect(findEl(open(pack, new Map([[el.id, 1]])).root, 'switch1')!.children.map((c) => c.offState)).toEqual([false, true])
+    expect(el.children.map((c) => c.offState)).toEqual([true, false, true, true])
+    expect(findEl(open(pack, new Map([[el.id, 1]])).root, 'switch1')!.children.map((c) => c.offState)).toEqual([false, true, true, true])
   })
   it('equal texts of a button are one, and change together', () => {
     const pack = start()

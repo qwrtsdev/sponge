@@ -1,6 +1,7 @@
 import { insert, nodeAt, parse, set, stringify, type Json, type JsonObject } from '../json.ts'
 import type { Pack } from '../pack/pack.ts'
 import { createBitmap, parseHex, type Bitmap } from '../pixel/image.ts'
+import { ART, SKINS, type Skin, type SkinId } from './skins.ts'
 
 /**
  * Ready-made server menus. The server sends an ordinary form whose title begins with a marker such as "ui:grid:". The pack shows one
@@ -14,17 +15,16 @@ export const markOf = (id: LayoutId): string => `${MARK}${id}:`
 /** How many buttons each layout always needs; the server fills up with empty ones. 0: any number. */
 export const PLACES: Record<LayoutId, number> = { grid: 9, list: 0, shop: 17, question: 3 }
 
-const NS = 'menus', FILE = 'ui/menus.json', ART = 'textures/ui/menus/'
+const NS = 'menus', FILE = 'ui/menus.json'
 
 const own = { binding_type: 'collection', binding_collection_name: 'form_buttons' }
 const TEXT: JsonObject = { binding_name: '#form_button_text', ...own }
 /** An element without text belongs to a button the server does not use. */
 const HIDE_EMPTY: JsonObject[] = [TEXT, { binding_type: 'view', source_property_name: "(not (#form_button_text = ''))", target_property_name: '#visible' }, { binding_type: 'view', source_property_name: '(#visible)', target_property_name: '#enabled' }]
 const place = (at: string, x = 0, y = 0): JsonObject => ({ anchor_from: at, anchor_to: at, ...(x || y ? { offset: [x, y] } : {}) })
-const image = (name: string, more: JsonObject = {}): JsonObject => ({ type: 'image', texture: ART + name, ...more })
 const row = (from: number, count: number, height: number, kind: string): JsonObject => ({ type: 'stack_panel', orientation: 'horizontal', size: ['100%', height], collection_name: 'form_buttons', controls: Array.from({ length: count }, (_, i) => ({ [`${kind}${i}@${NS}.${kind}`]: { collection_index: from + i } })) })
 
-const SHARED: JsonObject = {
+const shared = (skin: Skin): JsonObject => ({
   /** The outer size must be fixed, because the element around it in the game's file has the size zero. */
   window: {
     type: 'panel',
@@ -36,31 +36,15 @@ const SHARED: JsonObject = {
       { binding_type: 'view', source_property_name: '(#visible)', target_property_name: '#enabled' },
     ],
     controls: [
-      { back: image('window', { layer: 1 }) },
-      { bar: image('bar', { size: ['100% - 8px', 19], ...place('top_middle', 0, 4), layer: 2 }) },
-      {
-        title: {
-          type: 'label',
-          text: '#menu_title',
-          color: [1, 1, 1],
-          shadow: true,
-          layer: 3,
-          ...place('top_left', 11, 9),
-          bindings: [{ binding_type: 'view', source_control_name: 'menus_root', source_property_name: '(#title_text - $mark)', target_property_name: '#menu_title' }],
-        },
-      },
-      { 'close@common.close_button': { $close_button_offset: [-3, 3], layer: 6 } },
+      ...skin.window({ text: '#menu_title', bindings: [{ binding_type: 'view', source_control_name: 'menus_root', source_property_name: '(#title_text - $mark)', target_property_name: '#menu_title' }] }),
+      { 'close@common.close_button': { ...skin.close, layer: 6 } },
       { body: { type: 'panel', size: ['100% - 16px', '100% - 34px'], ...place('bottom_middle', 0, -8), layer: 3, controls: [{ 'content@$body': {} }] } },
     ],
   },
   'button@common.button': {
     $pressed_button_name: 'button.form_button_click',
     bindings: [{ binding_type: 'collection_details', binding_collection_name: 'form_buttons' }],
-    controls: [
-      { default: image('button', { controls: [{ 'face@$face': { layer: 1 } }] }) },
-      { hover: image('button_hover', { controls: [{ 'face@$face': { layer: 1 } }] }) },
-      { pressed: image('button_pressed', { controls: [{ 'face@$face': { layer: 1, offset: [0, 1] } }] }) },
-    ],
+    controls: skin.press((ink) => ({ 'face@$face': { ...(skin.id === 'sponge' ? {} : { $ink: ink }), layer: 1 } })),
   },
   icon: {
     type: 'image',
@@ -71,16 +55,16 @@ const SHARED: JsonObject = {
       { binding_type: 'view', source_property_name: "(not ((#texture = '') or (#texture = 'loading')))", target_property_name: '#visible' },
     ],
   },
-  button_text: { type: 'label', text: '#form_button_text', color: [1, 1, 1], shadow: true, layer: 1, size: ['100% - 6px', 'default'], text_alignment: 'center', bindings: [TEXT] },
-  form_text: { type: 'label', text: '#form_text', color: [0.86, 0.85, 0.8], size: ['100%', 'default'], bindings: [{ binding_name: '#form_text' }] },
+  button_text: { type: 'label', text: '#form_button_text', color: skin.id === 'sponge' ? [1, 1, 1] : '$ink', ...skin.onButton, layer: 1, size: ['100% - 6px', 'default'], text_alignment: 'center', bindings: [TEXT] },
+  form_text: { type: 'label', text: '#form_text', ...skin.onWindow, size: ['100%', 'default'], bindings: [{ binding_name: '#form_text' }] },
   /** Picture above, text below. */
   tile_face: { type: 'panel', controls: [{ [`icon@${NS}.icon`]: { size: [20, 20], ...place('top_middle', 0, 3) } }, { [`text@${NS}.button_text`]: place('bottom_middle', 0, -4) }] },
   /** Picture on the left, text beside it. */
   line_face: { type: 'panel', controls: [{ [`icon@${NS}.icon`]: { size: [20, 20], ...place('left_middle', 6) } }, { [`text@${NS}.button_text`]: { size: ['100% - 38px', 'default'], text_alignment: 'left', ...place('left_middle', 32) } }] },
   plain_face: { type: 'panel', controls: [{ [`text@${NS}.button_text`]: {} }] },
-}
+})
 
-const PARTS: Record<LayoutId, { window: JsonObject; elements: JsonObject }> = {
+const partsOf = (skin: Skin): Record<LayoutId, { window: JsonObject; elements: JsonObject }> => ({
   grid: {
     window: {},
     elements: {
@@ -96,7 +80,7 @@ const PARTS: Record<LayoutId, { window: JsonObject; elements: JsonObject }> = {
         type: 'panel',
         controls: [
           { 'list@common.scrolling_panel': { size: ['60%', '100%'], ...place('left_middle'), $show_background: false, $scrolling_content: `${NS}.list_content`, $scroll_size: [5, '100% - 2px'], $scrolling_pane_size: ['100% - 4px', '100%'] } },
-          { side: image('slot', { size: ['38%', '100%'], ...place('right_middle'), controls: [{ [`text@${NS}.form_text`]: { size: ['100% - 12px', 'default'], max_size: ['100% - 12px', '100% - 10px'], layer: 1, ...place('top_middle', 0, 6) } }] }) },
+          { side: skin.box({ size: ['38%', '100%'], ...place('right_middle'), controls: [{ [`text@${NS}.form_text`]: { size: ['100% - 12px', 'default'], max_size: ['100% - 12px', '100% - 10px'], layer: 1, ...place('top_middle', 0, 6) } }] }) },
         ],
       },
       list_content: { type: 'stack_panel', size: ['100%', '100%c'], ...place('top_left'), factory: { name: 'buttons', control_ids: { button: `@${NS}.list_line` } }, collection_name: 'form_buttons', bindings: [{ binding_name: '#form_button_contents', binding_name_override: '#collection_length' }] },
@@ -133,7 +117,7 @@ const PARTS: Record<LayoutId, { window: JsonObject; elements: JsonObject }> = {
       answer: { type: 'panel', size: [70, 28], bindings: HIDE_EMPTY, controls: [{ [`press@${NS}.button`]: { size: [66, 26], $face: `${NS}.plain_face` } }] },
     },
   },
-}
+})
 
 // ---- pictures: the edge on top is light, the one below is thick and dark, like a block ----
 
@@ -155,17 +139,21 @@ export function pictureOf([rows, slices]: readonly [string, number]): { bitmap: 
 // ---- putting it into a pack ----
 
 /** Adds a layout. What is there already stays, so several layouts can be added one after the other. */
-export const addMenu = (pack: Pack, id: LayoutId): void => pack.together('Add menu', () => putMenu(pack, id))
-function putMenu(pack: Pack, id: LayoutId): void {
-  const label = 'Add menu'
+export const addMenu = (pack: Pack, id: LayoutId, style: SkinId = 'sponge'): void => pack.together('Add menu', () => putMenu(pack, id, SKINS[style]))
+
+/** Definitions of the second look have names of their own, so that a pack can have menus of both. */
+const renamed = (v: Json, skin: Skin): Json => (skin.id === 'sponge' ? v : (JSON.parse(JSON.stringify(v).replace(/menus\.([a-z_]+)/g, 'menus.mc_$1')) as Json))
+
+function putMenu(pack: Pack, id: LayoutId, skin: Skin): void {
+  const label = 'Add menu', { window, elements } = partsOf(skin)[id], mc = skin.id === 'sponge' ? '' : 'mc_'
   let text = pack.text(FILE) ?? `{\n  // Menus for forms whose title begins with "${MARK}". Made with Sponge, change what you like.\n  "namespace": "${NS}"\n}\n`
   if (!nodeAt(parse(text).root, ['menus_root'])) text = set(text, ['menus_root'], { type: 'panel', bindings: [{ binding_name: '#title_text' }], controls: [] })
-  if (!hasChild(text, id)) text = insert(text, ['menus_root', 'controls'], 99, { [`${id}@${NS}.window`]: { $mark: markOf(id), $body: `${NS}.${id}_body`, ...PARTS[id].window } })
-  for (const [name, body] of Object.entries({ ...PARTS[id].elements, ...SHARED })) if (!nodeAt(parse(text).root, [name]) && !Object.keys(parse(text).value as JsonObject).some((k) => k.split('@')[0] === name.split('@')[0])) text = set(text, [name], body)
+  if (!hasChild(text, id)) text = insert(text, ['menus_root', 'controls'], 99, renamed({ [`${id}@${NS}.window`]: { $mark: markOf(id), $body: `${NS}.${id}_body`, ...window } }, skin) as JsonObject)
+  for (const [name, body] of Object.entries(renamed({ ...elements, ...shared(skin) }, skin) as JsonObject).map(([k, v]) => [mc + k, v] as const)) if (!nodeAt(parse(text).root, [name]) && !Object.keys(parse(text).value as JsonObject).some((k) => k.split('@')[0] === name.split('@')[0])) text = set(text, [name], body)
   pack.editText(FILE, label, text)
   listFile(pack, FILE, label)
   hookForms(pack, label)
-  for (const name of Object.keys(MENU_ART)) {
+  if (skin.id === 'sponge') for (const name of Object.keys(MENU_ART)) {
     if (pack.has(`${ART}${name}.png`)) continue
     const { bitmap, slices } = pictureOf(MENU_ART[name]!)
     pack.writeBitmap(`${ART}${name}.png`, bitmap)

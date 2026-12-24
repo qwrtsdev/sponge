@@ -752,3 +752,43 @@ test('texts, tabs and the fill of a piece are changed in one place', async ({ pa
   await expect.poll(async () => /"clip_ratio": ([\d.]+)/.exec(await text(page))?.[1]).toBe('0.75')
   await expect(page.locator('footer')).toContainText('No mistakes found')
 })
+
+test('menus can look like the game, and a picture of the game becomes my own', async ({ page, context }) => {
+  // a picture of ours stands in for the game's, which are not in this project
+  const red = await page.evaluate(() => { const c = document.createElement('canvas'); [c.width, c.height] = [4, 4]; const p = c.getContext('2d')!; p.fillStyle = '#f00'; p.fillRect(0, 0, 4, 4); return c.toDataURL().split(',')[1]! })
+  await context.route('https://raw.githubusercontent.com/**', (r) => /button_borderless_light\.png$/.test(r.request().url()) ? r.fulfill({ body: Buffer.from(red, 'base64'), headers: { 'access-control-allow-origin': '*' } }) : /button_borderless_light\.json$/.test(r.request().url()) ? r.fulfill({ body: '{ "nineslice_size": 1, "base_size": [4, 4] }', headers: { 'access-control-allow-origin': '*' } }) : r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' } }))
+  await page.evaluate(() => window.ws.close())
+  await page.getByText('Server menus').click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Minecraft', exact: true }).click()
+  await page.getByRole('button', { name: 'Create pack' }).click()
+  await expect(page.locator('.tree').nth(1)).toContainText('menus_factory')
+  // made of the game's pictures by their name, none is copied
+  const before = await text(page), pictures = () => page.evaluate(() => window.ws.pack.paths().filter((p: string) => p.startsWith('textures/ui/') && !p.includes('/icons/')) as string[])
+  expect(before).toContain('textures/ui/dialog_background_hollow_3')
+  expect(before).not.toContain('textures/ui/menus/')
+  expect(await pictures()).toEqual([])
+  await expect(page.locator('footer')).toContainText('No mistakes found')
+  // the choice is kept for the pieces
+  await page.locator('.bar').getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(page.locator('.library').getByRole('button', { name: 'Minecraft', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('Escape')
+  await page.evaluate(() => {
+    const { ws, stage } = window
+    ws.game = { state: 'on', done: 1, all: 1 }
+    ws.textures.clear()
+    ws.changed()
+    ws.select([stage.screen.all.find((e: Any) => e.props.texture === 'textures/ui/button_borderless_light').id])
+  })
+  await key(page, 'Enter')
+  const box = page.getByRole('dialog', { name: 'Draw your own button_borderless_light?' })
+  await expect(box.getByRole('button', { name: 'Only in my menus' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(box.getByRole('button', { name: 'The game’s picture' })).toHaveAttribute('aria-pressed', 'true')
+  await box.getByRole('button', { name: 'Create picture' }).click()
+  await expect.poll(() => page.evaluate(() => window.ws.active)).toBe('textures/ui/my/button_borderless_light.png')
+  expect(await pictures()).toEqual(['textures/ui/my/button_borderless_light.json', 'textures/ui/my/button_borderless_light.png'])
+  expect(await page.evaluate(() => { const b = window.ws.pack.bitmap('textures/ui/my/button_borderless_light.png'); return [b.width, b.px[5].toString(16).replace(/^ff0.0.f.$/, 'red')] })).toEqual([4, 'red']) // Brave changes colors by 1
+  // the menus use the copy now, and nothing else of the game is touched
+  expect(await text(page)).toBe(before.replaceAll('"textures/ui/button_borderless_light"', '"textures/ui/my/button_borderless_light"'))
+  await page.evaluate(() => window.ws.pack.undo())
+  expect([await text(page), await pictures()]).toEqual([before, []])
+})

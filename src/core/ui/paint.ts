@@ -224,8 +224,8 @@ export class Painter {
     const dx = [0, l * fx, b.w - r * fx, b.w], dy = [0, t * fy, b.h - bottom * fy, b.h]
     for (let row = 0; row < 3; row++) {
       for (let col = 0; col < 3; col++) {
-        const pw = xs[col + 1]! - xs[col]!, ph = ys[row + 1]! - ys[row]!, w = dx[col + 1]! - dx[col]!, h = dy[row + 1]! - dy[row]!
-        if (pw > 0 && ph > 0 && w > 0 && h > 0) put(pen, image, sx! + xs[col]!, sy! + ys[row]!, pw, ph, b.x + dx[col]!, b.y + dy[row]!, w, h)
+        const [px, pw] = stretch(xs[col]!, xs[col + 1]!, sw!), [py, ph] = stretch(ys[row]!, ys[row + 1]!, sh!), w = dx[col + 1]! - dx[col]!, h = dy[row + 1]! - dy[row]!
+        if (w > 0 && h > 0) put(pen, image, sx! + px, sy! + py, pw, ph, b.x + dx[col]!, b.y + dy[row]!, w, h)
       }
     }
   }
@@ -344,6 +344,9 @@ export class Painter {
     pen.restore()
   }
 }
+
+/** A part of a picture along one side. One without any size, such as the middle of a 2 x 2 picture with borders of 1, takes the pixel beside it, as in the game. */
+export const stretch = (from: number, to: number, size: number): [at: number, size: number] => (to > from ? [from, to - from] : [Math.max(0, Math.min(size, Math.ceil(from)) - 1), Math.min(1, size)])
 
 /**
  * Moves the edges of a box onto whole pixels of the screen. At most zoom levels they lie between two pixels, and with a graphics card

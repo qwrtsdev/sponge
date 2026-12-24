@@ -45,6 +45,8 @@ Bedrock servers can only send plain forms. A pack can draw a form differently wh
 
 Layouts with a fixed number of places need that many buttons. Fill up with empty ones, which stay invisible. **Code for the server** writes this for Geyser (Java servers), the Script API, PocketMine, PowerNukkitX, Endstone, Nukkit, LeviLamina or Dragonfly, with the title and buttons of the preview. Players without the pack see an ordinary form that still works.
 
+Menus and pieces come in two looks. **Sponge** has pictures of its own, which go into your pack. **Minecraft** looks like the normal menus of the game, to the pixel: it uses the game's pictures by their name, so nothing is copied. For the real pictures in the preview, load the game's files in **Settings**, **Storage**. Double click such a picture to make your own version of it, for your menus only or for the whole game.
+
 Add layouts with a new pack, or later with the plus above the files. They are ordinary files in `ui/menus.json` and `textures/ui/menus/`, so change anything.
 
 In the preview:

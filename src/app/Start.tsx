@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { language, tr } from '../core/i18n.ts'
 import { createPack } from '../core/pack/create.ts'
+import type { SkinId } from '../core/templates/skins.ts'
 import { canOpenFolders, pickFolder, readChosen, readDropped } from '../storage/folder.ts'
 import { forgetProject, listProjects, type Project } from '../storage/projects.ts'
+import { gameFilesAllowed } from '../storage/vanilla.ts'
 import { Button, Dialog, Icon, Tool, useVoice, mix } from './kit.tsx'
-import { fillKit, KITS, type Kit } from './kits.ts'
+import { dressed, fillKit, KITS, type Kit } from './kits.ts'
+import { LookSwitch } from './LookSwitch.tsx'
+import { general } from './prefs.ts'
 import { menuPainter } from './preview.ts'
 import { SITE } from './site.ts'
 import { drawWorld } from './ui/world.ts'
@@ -118,17 +122,24 @@ export function Start({ settings }: { settings: () => void }) {
 }
 
 function NewPack({ kit, onClose }: { kit: Kit; onClose: () => void }) {
-  const { attempt } = useVoice(), [name, setName] = useState(tr('My pack')), [about, setAbout] = useState('')
+  const { attempt } = useVoice(), [name, setName] = useState(tr('My pack')), [about, setAbout] = useState(''), { style } = general.use(), looks = kit.layouts.length > 0
   return (
     <Dialog title={kit.id === 'empty' ? tr('New pack') : tr('New pack: {0}', kit.name.toLowerCase())} onClose={onClose}>
       <form onSubmit={(e) => {
         e.preventDefault()
         void attempt(async () => {
-          await newPack(kit, name.trim(), about.trim())
+          await newPack(kit, name.trim(), about.trim(), looks ? style : 'sponge')
         })
       }}>
         <label className="label"><span>{tr('Name')}</span><input className="field" autoFocus required value={name} onChange={(e) => setName(e.target.value)} /></label>
         <label className="label"><span>{tr('Description, shown in the game')}</span><input className="field" value={about} onChange={(e) => setAbout(e.target.value)} /></label>
+        {looks && (
+          <>
+            <div className="label"><span>{tr('Look')}</span><LookSwitch /></div>
+            <KitPicture kit={kit} style={style} key={style} />
+            {style === 'minecraft' && ws.game.state !== 'on' && !gameFilesAllowed() && <p className="muted small">{tr('Shown with simple stand-ins until you load the game’s files in Settings, Storage. In the game it looks right in any case.')}</p>}
+          </>
+        )}
         <div className="ends"><Button onClick={onClose}>{tr('Cancel')}</Button><Button main type="submit" disabled={!name.trim()}>{tr('Create pack')}</Button></div>
       </form>
     </Dialog>
@@ -136,28 +147,28 @@ function NewPack({ kit, onClose }: { kit: Kit; onClose: () => void }) {
 }
 
 /** Makes a pack from a kit and opens it. */
-export async function newPack(kit: Kit, name: string, about: string): Promise<void> {
-  await ws.create(name, about, (pack) => fillKit(pack, kit))
-  if (kit.scenes.length) ws.setScenes(structuredClone(kit.scenes), 0)
+export async function newPack(kit: Kit, name: string, about: string, style: SkinId = 'sponge'): Promise<void> {
+  await ws.create(name, about, (pack) => fillKit(pack, kit, style))
+  if (kit.scenes.length) ws.setScenes(kit.scenes.map((s) => dressed(s, style)), 0)
   if (kit.open) ws.open(kit.open)
   await ws.save()
 }
 
 /** The card of a kit shows the real thing: the same engine draws the kit's own files. */
-function KitPicture({ kit }: { kit: Kit }) {
+function KitPicture({ kit, style = 'sponge' }: { kit: Kit; style?: SkinId }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     let gone = false
     void (async () => {
       const pack = createPack(tr('Preview'), '', () => '')
-      await fillKit(pack, kit).catch(() => {})
+      await fillKit(pack, kit, style).catch(() => {})
       const pen = ref.current?.getContext('2d'), w = 400, h = 225
       if (gone || !pen) return
       pen.resetTransform()
       pen.imageSmoothingEnabled = false
       pen.scale(2, 2)
       pen.drawImage(drawWorld(w, h), 0, 0)
-      if (kit.scenes[0]) menuPainter(pack)(pen, kit.scenes[0], w, h)
+      if (kit.scenes[0]) menuPainter(pack)(pen, dressed(kit.scenes[0], style), w, h)
     })()
     return () => void (gone = true)
   }, [kit])

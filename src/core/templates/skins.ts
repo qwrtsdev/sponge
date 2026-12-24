@@ -1,0 +1,83 @@
+import type { Json, JsonObject } from '../json.ts'
+
+/**
+ * How menus and pieces look. "sponge" has pictures of its own, which go into the pack. "minecraft" is the normal look of the game to
+ * the pixel: measured in the game's own form, and made from the game's pictures by their name. Every player has those, so nothing
+ * of Mojang's is copied into a pack or into this editor.
+ */
+export type SkinId = 'sponge' | 'minecraft'
+export interface Skin {
+  id: SkinId
+  /** Frame, title bar and title of a window; {@link title} is what the label needs to show the text. */
+  window: (title: JsonObject) => JsonObject[]
+  /** What the close button in a window needs. */
+  close: JsonObject
+  /** A dark box in the window. */
+  box: (more?: JsonObject) => JsonObject
+  /** One field of a grid. */
+  cell: { size: number; field: JsonObject }
+  /** The three looks of a button. {@link face} gets the color of its text. */
+  press: (face: (ink: Json) => JsonObject) => JsonObject[]
+  /** The four looks of a tab: on, off, and both under the mouse. */
+  tab: (face: (ink: Json) => JsonObject) => JsonObject[]
+  /** Text on a button and on the window. */
+  onButton: JsonObject
+  onWindow: JsonObject
+  toggle: { size: [number, number]; on: JsonObject; off: JsonObject; onHover: JsonObject; offHover: JsonObject }
+  tick: { size: [number, number]; on: JsonObject; off: JsonObject; onHover: JsonObject; offHover: JsonObject; ink: Json; quiet: Json }
+  bar: { size: [number, number]; empty: JsonObject; full: JsonObject }
+  line: JsonObject
+  star: JsonObject
+}
+
+export const ART = 'textures/ui/menus/'
+const place = (at: string, x = 0, y = 0): JsonObject => ({ anchor_from: at, anchor_to: at, ...(x || y ? { offset: [x, y] } : {}) })
+const own = (name: string, more: JsonObject = {}): JsonObject => ({ type: 'image', texture: ART + name, ...more })
+const game = (name: string, more: JsonObject = {}): JsonObject => ({ type: 'image', texture: `textures/ui/${name}`, ...more })
+const list = (...all: JsonObject[]): JsonObject[] => all
+const WHITE = [1, 1, 1], LIGHT = [0.8, 0.78, 0.72]
+
+const sponge: Skin = {
+  id: 'sponge',
+  window: (title) => list({ back: own('window', { layer: 1 }) }, { bar: own('bar', { size: ['100% - 8px', 19], ...place('top_middle', 0, 4), layer: 2 }) }, { title: { type: 'label', ...title, color: WHITE, shadow: true, layer: 3, ...place('top_left', 11, 9) } }),
+  close: { $close_button_offset: [-3, 3] },
+  box: (more) => own('slot', more),
+  cell: { size: 32, field: own('slot', { size: [30, 30] }) },
+  press: (face) => list({ default: own('button', { controls: [face(WHITE)] }) }, { hover: own('button_hover', { controls: [face(WHITE)] }) }, { pressed: own('button_pressed', { controls: [moved(face(WHITE))] }) }),
+  tab: (face) => list({ on: own('bar', { controls: [face(WHITE)] }) }, { off: own('button', { controls: [face(LIGHT)] }) }, { on_over: own('bar', { controls: [face(WHITE)] }) }, { off_over: own('button_hover', { controls: [face(WHITE)] }) }),
+  onButton: { shadow: true },
+  onWindow: { color: [0.86, 0.85, 0.8] },
+  toggle: { size: [20, 10], on: own('switch_on'), off: own('switch_off'), onHover: own('switch_on'), offHover: own('switch_off') },
+  tick: { size: [10, 10], on: own('check_on'), off: own('check_off'), onHover: own('check_on'), offHover: own('check_off'), ink: WHITE, quiet: LIGHT },
+  bar: { size: [120, 10], empty: own('slot'), full: { type: 'image', texture: 'textures/ui/White', color: [0.88, 0.75, 0.3], size: ['100% - 4px', '100% - 4px'], keep_ratio: false } },
+  line: { type: 'image', texture: 'textures/ui/White', color: [0.55, 0.52, 0.42], size: ['100% - 8px', 1], keep_ratio: false },
+  star: own('star', { size: [18, 18] }),
+}
+
+/** The text sinks by one pixel with a pressed button. */
+function moved(face: JsonObject): JsonObject {
+  return Object.fromEntries(Object.entries(face).map(([k, v]) => [k, { ...(v as JsonObject), offset: [0, 1] }]))
+}
+
+/** A button of the game: a face one pixel smaller than its border, which is dark and turns white under the mouse. */
+const block = (picture: string, border: Json, inside: JsonObject): JsonObject => ({ type: 'panel', controls: list({ back: game(picture, { size: ['100% - 2px', '100% - 2px'] }) }, { border: game('focus_border_white', { color: border, layer: 1 }) }, ...[inside].map((f) => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, { ...(v as JsonObject), layer: 2 }])))) })
+const EDGE = [0.075, 0.075, 0.075], GRAY = [0.3, 0.3, 0.3], DARK = [0.1216, 0.1216, 0.1216]
+
+const minecraft: Skin = {
+  id: 'minecraft',
+  window: (title) => list({ inside: game('control', { size: ['100% - 8px', '100% - 8px'], alpha: 0.8, layer: 1 }) }, { back: game('dialog_background_hollow_3', { layer: 2 }) }, { title: { type: 'label', ...title, color: GRAY, layer: 3, ...place('top_middle', 0, 9) } }),
+  close: {},
+  box: (more) => game('control', { alpha: 0.8, ...more }),
+  cell: { size: 18, field: game('cell_image') },
+  press: (face) => list({ default: block('button_borderless_light', EDGE, face(GRAY)) }, { hover: block('button_borderless_lighthover', WHITE, face(WHITE)) }, { pressed: block('button_borderless_lightpressed', WHITE, moved(face(WHITE))) }),
+  tab: (face) => list({ on: block('button_borderless_lightpressednohover', EDGE, face(DARK)) }, { off: block('button_borderless_light', EDGE, face(GRAY)) }, { on_over: block('button_borderless_lightpressed', WHITE, face(WHITE)) }, { off_over: block('button_borderless_lighthover', WHITE, face(WHITE)) }),
+  onButton: {},
+  onWindow: { color: WHITE },
+  toggle: { size: [30, 16], on: game('toggle_on'), off: game('toggle_off'), onHover: game('toggle_on_hover'), offHover: game('toggle_off_hover') },
+  tick: { size: [10, 10], on: game('checkbox_check'), off: game('checkbox_space'), onHover: game('checkbox_checkHover'), offHover: game('checkbox_spaceHover'), ink: WHITE, quiet: WHITE },
+  bar: { size: [120, 5], empty: game('experiencebarempty'), full: game('experiencebarfull', { size: ['100%', '100%'] }) },
+  line: game('divider', { size: ['100% - 8px', 1] }),
+  star: game('filledStar', { size: [16, 16] }),
+}
+
+export const SKINS: Record<SkinId, Skin> = { sponge, minecraft }

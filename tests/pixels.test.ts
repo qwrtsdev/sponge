@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { onPixels } from '../src/core/ui/paint.ts'
+import { onPixels, stretch } from '../src/core/ui/paint.ts'
 
 it('parts of a picture meet on whole pixels at every zoom, without a gap', () => {
   for (const zoom of [0.4, 1.3, 3.37, 9.43, 17.29]) {
@@ -11,4 +11,11 @@ it('parts of a picture meet on whole pixels at every zoom, without a gap', () =>
     // nothing disappears, however small
     expect(Math.min(...parts.map((p) => p[2] * zoom))).toBeGreaterThan(0.99)
   }
+})
+
+it('a picture that is nothing but borders still fills its middle', () => {
+  // textures/ui/control of the game, the dark sheet of every form: 2 x 2 pixels with borders of 1
+  expect([[0, 1], [1, 1], [1, 2]].map(([a, b]) => stretch(a!, b!, 2))).toEqual([[0, 1], [0, 1], [1, 1]])
+  expect(stretch(3, 9, 12)).toEqual([3, 6])
+  expect(stretch(0, 0, 4)).toEqual([0, 1])
 })
