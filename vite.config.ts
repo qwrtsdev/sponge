@@ -30,7 +30,7 @@ function finish(): Plugin {
       // Vite lists the libraries, fonts are missing there
       const fonts = 'node_modules/@fontsource-variable'
       for (const f of readdirSync(fonts)) appendFileSync(join(out, 'licenses.md'), `\n## ${f} (OFL-1.1)\n\n${readFileSync(join(fonts, f, 'LICENSE'), 'utf8')}`)
-      const files = readdirSync(out, { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && f.name !== 'sw.js').map((f) => join(f.parentPath, f.name)).filter((f) => f !== join(out, 'index.html') && !f.startsWith(join(out, 'landing'))).sort(), hash = createHash('sha256')
+      const files = readdirSync(out, { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && f.name !== 'sw.js').map((f) => join(f.parentPath, f.name)).filter((f) => ![join(out, 'index.html'), join(out, 'th', 'index.html')].includes(f) && !f.startsWith(join(out, 'landing'))).sort(), hash = createHash('sha256')
       for (const f of files) hash.update(f.slice(out.length)).update(readFileSync(f))
       const list = files.map((f) => `.${f.slice(out.length).replaceAll('\\', '/')}`)
       writeFileSync(join(out, 'sw.js'), `const NAME = 'sponge-app-${hash.digest('hex').slice(0, 12)}', FILES = ${JSON.stringify(list)}\n${readFileSync('src/sw.js', 'utf8')}`)
@@ -38,9 +38,9 @@ function finish(): Plugin {
   }
 }
 
-/** Web servers answer "/app" with "/app/". Vite's own ones need to be told. */
+/** Web servers answer "/app" with "/app/", and "/th" too. Vite's own ones need to be told. */
 function folders(): Plugin {
-  const slash = (server: { middlewares: Connect.Server }) => void server.middlewares.use((request, response, next) => (/^\/app(\?|$)/.test(request.url ?? '') ? void response.writeHead(302, { location: request.url!.replace('/app', '/app/') }).end() : next()))
+  const slash = (server: { middlewares: Connect.Server }) => void server.middlewares.use((request, response, next) => (/^\/(app|th)(\?|$)/.test(request.url ?? '') ? void response.writeHead(302, { location: request.url!.replace(/^\/\w+/, '$&/') }).end() : next()))
   return { name: 'sponge-folders', configureServer: slash, configurePreviewServer: slash }
 }
 
@@ -49,7 +49,7 @@ export default defineConfig({
   appType: 'mpa',
   base: './',
   build: {
-    rolldownOptions: { input: ['index.html', 'app/index.html'] },
+    rolldownOptions: { input: ['index.html', 'th/index.html', 'app/index.html'] },
     target: 'es2024',
     license: { fileName: 'licenses.md' },
     chunkSizeWarningLimit: 700,

@@ -802,4 +802,8 @@ export const TH: Record<string, string> = {
   'Chat colors': 'สีในแชต',
   'Dyes': 'สีย้อม',
   'Grays': 'สีเทา',
+
+  // ---- landing page, the rest of it is th/index.html ----
+  'Your server receives: closed': 'เซิร์ฟเวอร์จะได้รับ: ปิดเมนู',
+  'Your server receives: button {0}': 'เซิร์ฟเวอร์จะได้รับ: ปุ่ม {0}',
 }

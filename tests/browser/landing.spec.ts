@@ -40,3 +40,15 @@ test('the address works without the last slash, and nothing sticks out on a phon
   await page.evaluate(() => scrollTo({ top: 1e6, behavior: 'instant' }))
   await expect.poll(depth).toBe('-59')
 })
+
+test('the Thai page works the same and hands its language on to the editor', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: 'ไทย' }).click()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'th')
+  await page.getByRole('button', { name: 'ร้านค้า' }).click()
+  const b = (await page.locator('#menu').boundingBox())!
+  await page.mouse.click(b.x + b.width * 0.2, b.y + b.height * 0.42)
+  await expect(page.locator('#heard')).toHaveText('เซิร์ฟเวอร์จะได้รับ: ปุ่ม 5')
+  await page.getByRole('link', { name: 'เปิดตัวแก้ไข' }).first().click()
+  await expect(page.getByRole('button', { name: 'สร้างแพ็กใหม่' })).toBeVisible()
+})

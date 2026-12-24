@@ -36,6 +36,10 @@ Dragging only repeats what changed. Measured on a laptop with the game's files l
 - Packs come from strangers. Paths are checked in one place (`checkPath`), zips have limits, and the built page has a content policy that allows no foreign scripts.
 - The bridge listens on 127.0.0.1, compares the `Host` header, needs the secret for every call, refuses links that leave the folder, and only starts the command it was given.
 
+## Languages
+
+`tr('Save')` in `src/core/i18n.ts` gives the text in the language of the person. The English text is the key, `src/core/th.ts` holds the Thai. `mix()` does the same for sentences with links in them. A test fails when a text has no Thai or a translation is no longer used. The landing page exists as a file per language, `index.html` and `th/index.html`.
+
 ## Checks
 
     npm run check          types

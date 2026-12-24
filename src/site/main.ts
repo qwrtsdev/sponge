@@ -1,5 +1,6 @@
 import { fillKit, KITS, sceneFor } from '../app/kits.ts'
 import { menuPainter, type Drawn } from '../app/preview.ts'
+import { language as spoken, tr } from '../core/i18n.ts'
 import { createPack } from '../core/pack/create.ts'
 import { markOf, serverCode, type LayoutId } from '../core/templates/menus.ts'
 import type { El } from '../core/ui/build.ts'
@@ -87,7 +88,7 @@ canvas.addEventListener('pointerup', (e) => {
   const el = buttonAt(e), hit = el && el.id === pressed ? el : null
   if (hit) {
     const i = now!.screen.builder.indexOf(hit, 'form_buttons')
-    heard.textContent = i === undefined ? 'Your server receives: closed' : `Your server receives: button ${i}`
+    heard.textContent = i === undefined ? tr('Your server receives: closed') : tr('Your server receives: button {0}', i)
   }
   change(e.pointerType === 'mouse' ? hover : null, null)
 })
@@ -118,6 +119,12 @@ packBox.checked = calm
 new ResizeObserver(draw).observe(canvas.parentElement!)
 draw()
 write()
+
+/** Whoever reads this page in a language their browser would not have chosen gets the editor in it too. */
+for (const a of document.querySelectorAll('a[href$="app/"]')) a.addEventListener('click', () => {
+  const kept = JSON.parse(localStorage.getItem('sponge:general') ?? '{}') as { lang?: string }
+  if ((kept.lang ?? 'auto') === 'auto' && navigator.language.toLowerCase().startsWith('th') !== (spoken === 'th')) localStorage.setItem('sponge:general', JSON.stringify({ ...kept, lang: spoken }))
+})
 
 /** The pictures of the editor come into focus from big pixels, once, when they are first seen. */
 for (const image of calm ? [] : document.querySelectorAll<HTMLImageElement>('picture img')) {

@@ -7,6 +7,7 @@ Sponge itself is under the AGPL-3.0, see [NOTICE.md](../NOTICE.md).
 | Pixelarticons | Gerrit Halfmann | MIT |
 | Pixelify Sans | Stefie Justprince | SIL OFL 1.1 |
 | Atkinson Hyperlegible Next and Mono | Braille Institute | SIL OFL 1.1 |
+| Noto Sans Thai Looped | Google | SIL OFL 1.1 |
 | React | Meta | MIT |
 | CodeMirror | Marijn Haverbeke and others | MIT |
 | fflate | Arjun Barrett | MIT |
