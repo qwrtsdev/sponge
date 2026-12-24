@@ -2,17 +2,29 @@ import { expect, test } from '@playwright/test'
 
 test('the landing page shows a live menu and leads to the editor', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Draw the menus of your Bedrock server')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bring your server to life, menu by menu')
   // first what the server sends, then by itself what the pack makes of it
-  const pack = page.getByLabel('With the pack'), picture = () => page.locator('#menu').evaluate((c: HTMLCanvasElement) => c.toDataURL().length)
+  const pack = page.getByRole('radio', { name: 'Yours' }), picture = () => page.locator('#menu').evaluate((c: HTMLCanvasElement) => c.toDataURL().length)
   await expect(pack).not.toBeChecked()
   const plain = await picture()
   await expect(pack).toBeChecked()
   await expect.poll(picture).not.toBe(plain)
 
+  // the switch goes to the other side wherever it is pressed, the words choose their own side
+  const flick = page.locator('.track')
+  await flick.click()
+  await expect.poll(picture).toBe(plain)
+  await flick.click()
+  await expect(pack).toBeChecked()
+  await page.getByRole('radio', { name: 'Vanilla' }).click()
+  await expect.poll(picture).toBe(plain)
+  await page.keyboard.press('ArrowRight')
+  await expect(pack).toBeChecked()
+
   await page.getByRole('button', { name: 'Shop' }).click()
   await expect(page.locator('#mark')).toHaveText('ui:shop:')
   await expect(page.locator('#code')).toContainText('new SimpleForm("ui:shop:Item shop"')
+  await expect(page.locator('#code mark')).toHaveText('ui:shop:')
   const b = (await page.locator('#menu').boundingBox())!, press = (x: number, y: number) => page.mouse.click(b.x + b.width * x, b.y + b.height * y)
   await press(0.2, 0.42)
   await expect(page.locator('#heard')).toHaveText('Your server receives: button 5')
@@ -34,11 +46,51 @@ test('the address works without the last slash, and nothing sticks out on a phon
   await page.setViewportSize({ width: 360, height: 740 })
   await page.goto('/')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+  await page.setViewportSize({ width: 1280, height: 720 })
   // the depth counts down to the bedrock
   const depth = () => page.locator('.depth').evaluate((e) => getComputedStyle(e).getPropertyValue('--y'))
   expect(await depth()).toBe('64')
   await page.evaluate(() => scrollTo({ top: 1e6, behavior: 'instant' }))
   await expect.poll(depth).toBe('-59')
+  // the bar stays in reach and shows the part one is in
+  await page.getByRole('navigation').getByRole('link', { name: 'Textures' }).click()
+  await expect(page.locator('nav [aria-current]')).toHaveText('Textures')
+  await expect(page.getByRole('link', { name: 'ไทย' })).toBeInViewport()
+})
+
+test('time passes in the landscape and the text follows it, but not with reduced motion', async ({ page }) => {
+  const time = () => page.locator('html').evaluate((e) => [e.dataset.sky, getComputedStyle(document.querySelector('h1')!).color].join()), there = () => expect(page.locator('#world')).toHaveClass('there')
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
+  await page.goto('/')
+  await there()
+  const night = await time()
+  expect(night).toContain('night')
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+  await expect.poll(time).toContain('day')
+  expect(await time()).not.toBe(night)
+  // nothing moves: two pictures of the landscape are the same
+  const picture = () => page.locator('#world').screenshot().then((b) => b.toString('base64'))
+  await page.waitForTimeout(300)
+  expect(await picture()).toBe(await picture())
+  expect(await page.locator('.torch').first().evaluate((e) => getComputedStyle(e).animationName)).toBe('none')
+  // torches and text do not cover each other
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.waitForTimeout(300)
+  expect(await page.evaluate(() => {
+    const boxes = [...document.querySelectorAll('.ground :is(h2, h3, p, li, dt, dd)')].map((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect() })
+    return [...document.querySelectorAll('.torch')].filter((t) => { const a = t.getBoundingClientRect(); return boxes.some((b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) }).length
+  })).toBe(0)
+})
+
+test('the page is complete without WebGL', async ({ page }) => {
+  await page.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) { return kind.startsWith('webgl') ? null : get.call(this, kind as '2d', ...(rest as [])) } as typeof get })
+  const wrong: string[] = []
+  page.on('pageerror', (e) => wrong.push(e.message))
+  await page.goto('/')
+  await expect(page.locator('#menu')).toBeVisible()
+  await page.waitForTimeout(800)
+  await expect(page.locator('#world')).not.toHaveClass('there')
+  expect(wrong).toEqual([])
 })
 
 test('the Thai page works the same and hands its language on to the editor', async ({ page }) => {

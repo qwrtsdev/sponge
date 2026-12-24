@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Sponge - ตัวแก้ไขเมนูและเท็กซ์เจอร์ Minecraft Bedrock</title>
-    <meta name="description" content="วาดเมนูให้เซิร์ฟเวอร์ Minecraft Bedrock ในเบราว์เซอร์ ลากไปวาง ระบายเท็กซ์เจอร์ แล้วบันทึกเป็นรีซอร์สแพ็ก ฟรี ไม่ต้องสมัคร" />
+    <meta name="description" content="ปลุกเซิร์ฟเวอร์ Minecraft Bedrock ของคุณให้มีชีวิต ทีละเมนู ตัวแก้ไขฟรีในเบราว์เซอร์ที่เปลี่ยนฟอร์มธรรมดาให้เป็นเมนูที่มีเลย์เอาต์ ไอคอน และสีของคุณเอง" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="/icon.png" />
     <!-- here and not in a file, because browsers decide about it before files arrive -->
@@ -14,67 +14,100 @@
   </head>
   <body>
     <header class="wide">
-      <a class="home" href="./"><img class="logo" src="/icon.png" width="40" height="40" alt="" /><span>Sponge</span></a>
+      <a class="home" href="./"><img class="logo" src="/icon.png" width="32" height="32" alt="" /><span>Sponge</span></a>
       <nav aria-label="ในหน้านี้" id="parts">
+        <a href="#start">เริ่ม</a>
         <a href="#menus">เมนู</a>
         <a href="#textures">เท็กซ์เจอร์</a>
+        <a href="#code-editor">โค้ด</a>
         <a href="#server">เซิร์ฟเวอร์</a>
         <a href="#questions">คำถาม</a>
       </nav>
-      <a class="other" href="../" hreflang="en" lang="en">English</a>
+      <div class="tools">
+        <a class="square" href="https://github.com/qwrtsdev/sponge" aria-label="ซอร์สโค้ดบน GitHub" title="ซอร์สโค้ดบน GitHub"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 2h4v2H7v2H5V2Zm0 10H3V6h2v6Zm2 2H5v-2h2v2Zm2 2v-2H7v2H3v-2H1v2h2v2h4v4h2v-4h2v-2H9Zm0 0v2H7v-2h2Zm6-12v2H9V4h6Zm4 2h-2V4h-2V2h4v4Zm0 6V6h2v6h-2Zm-2 2v-2h2v2h-2Zm-2 2v-2h2v2h-2Zm0 2h-2v-2h2v2Zm0 0h2v4h-2v-4Z"/></svg></a>
+        <a class="square" href="../" hreflang="en" lang="en" aria-label="English" title="English"><img src="/landing/en.svg" width="36" height="24" alt="" /></a>
+        <a class="btn" href="../app/">เปิดตัวแก้ไข</a>
+      </div>
     </header>
 
     <div class="depth" aria-hidden="true"></div>
 
     <main>
-      <section class="sky wide">
-        <div class="say">
-          <h1>วาดเมนูให้<span class="keep">เซิร์ฟเวอร์</span> Bedrock ของคุณ</h1>
-          <p>Sponge ใช้แก้ไข<span class="keep">รีซอร์สแพ็ก</span>ของ Minecraft Bedrock ใน<span class="keep">เบราว์เซอร์</span> ลากเมนูไปวาง ระบาย<span class="keep">เท็กซ์เจอร์</span>และไอคอน แล้ว<span class="keep">บันทึก</span>เป็นแพ็กให้<span class="keep">ผู้เล่น</span>ของคุณ</p>
-          <a class="btn main big" href="../app/">เปิดตัวแก้ไข</a>
-          <p class="aside">ฟรี ไม่ต้องสมัคร แพ็กอยู่ในเครื่องของคุณ</p>
-        </div>
-        <div class="demo">
-          <div class="screen"><canvas id="menu" hidden role="img" aria-label="เมนูของเซิร์ฟเวอร์ที่ Sponge วาดสด ๆ"></canvas></div>
-          <div class="controls">
-            <div class="switcher" id="layouts" role="group" aria-label="เมนู">
-              <button type="button" value="grid" aria-pressed="true">เกม</button>
-              <button type="button" value="shop" aria-pressed="false">ร้านค้า</button>
-              <button type="button" value="list" aria-pressed="false">ทีม</button>
-              <button type="button" value="question" aria-pressed="false">คำถาม</button>
+      <section class="hero">
+        <div class="back"><canvas id="world" aria-hidden="true"></canvas></div>
+        <div class="wide sky">
+          <div class="say">
+            <h1>ปลุก<span class="keep">เซิร์ฟเวอร์</span>ให้มีชีวิต <span class="keep">ทีละเมนู</span></h1>
+            <p>Sponge คือตัวแก้ไขเมนูฟรีสำหรับ Minecraft Bedrock เปลี่ยนฟอร์มสีเทาธรรมดาที่<span class="keep">เซิร์ฟเวอร์</span>ส่ง ให้เป็นเมนูที่มีเลย์เอาต์ ไอคอน และสี<span class="keep">ของคุณเอง</span></p>
+            <p class="aside">ไม่ต้องสมัคร ไม่ต้องติดตั้ง</p>
+            <div class="go">
+              <a class="btn main big" href="../app/">เปิดตัวแก้ไข</a>
+              <a class="btn big" href="#start">ใช้งานอย่างไร</a>
             </div>
-            <label><input type="checkbox" class="check" id="pack" />ใส่แพ็ก</label>
           </div>
-          <p class="aside" id="heard" role="status">ฟอร์มเดียวกันจาก<span class="keep">เซิร์ฟเวอร์</span> แบบไม่มีและมี<span class="keep">รีซอร์สแพ็ก</span></p>
+          <div class="demo">
+            <fieldset class="flip">
+              <legend class="sr">เปรียบเทียบ</legend>
+              <label><input type="radio" name="pack" id="plain" checked /><span>วานิลลา</span></label>
+              <span class="track" aria-hidden="true"><label for="pack"></label><label for="plain"></label></span>
+              <label><input type="radio" name="pack" id="pack" /><span>ของคุณ</span></label>
+            </fieldset>
+            <div class="screen"><canvas id="menu" hidden role="img" aria-label="เมนูของเซิร์ฟเวอร์ที่ Sponge วาดสด ๆ"></canvas></div>
+            <div class="hotbar" id="layouts" role="group" aria-label="เมนู">
+              <button type="button" value="grid" aria-pressed="true"><img src="/kits/bedwars.png" width="32" height="32" alt="" />เกม</button>
+              <button type="button" value="shop" aria-pressed="false"><img src="/kits/chest.png" width="32" height="32" alt="" />ร้านค้า</button>
+              <button type="button" value="list" aria-pressed="false"><img src="/kits/profile.png" width="32" height="32" alt="" />ทีม</button>
+              <button type="button" value="question" aria-pressed="false"><img src="/kits/back.png" width="32" height="32" alt="" />คำถาม</button>
+            </div>
+            <p id="heard" role="status">สิ่งที่<span class="keep">ผู้เล่น</span>เห็นตอนนี้ รายการสีเทาแบบเดียวสำหรับทุกอย่าง</p>
+          </div>
         </div>
       </section>
 
-      <div class="grass" aria-hidden="true"></div>
+      <div class="ground">
+      <section class="layer dirt" data-rock="dirt" id="start">
+        <div class="wide">
+          <h2>ถึงมือ<span class="keep">ผู้เล่น</span>ในสามขั้นตอน</h2>
+          <div class="two">
+            <ol class="steps">
+              <li><h3>เลือกจุดเริ่ม</h3><p>เมนูสำเร็จรูปพร้อมไอคอน แพ็กเปล่า หรือ .mcpack ที่คุณมีอยู่แล้ว</p></li>
+              <li><h3>แก้สิ่งที่เห็น</h3><p>ย้าย ปรับขนาด และพิมพ์บนเมนูได้เลย ดับเบิลคลิกที่รูปเพื่อระบาย แล้วลองใช้เมนูแบบ<span class="keep">ผู้เล่น</span> ในขนาดจอมือถือ <span class="keep">แท็บเล็ต</span> และ PC</p></li>
+              <li><h3>ส่งให้<span class="keep">ผู้เล่น</span></h3><p>ส่งออกเป็น .mcpack หรือ<span class="keep">บันทึก</span>ลง<span class="keep">โฟลเดอร์</span>แพ็กของ<span class="keep">เซิร์ฟเวอร์</span>โดยตรง Sponge เขียนโค้ดเปิดเมนูให้ด้วย</p></li>
+            </ol>
+            <dl class="facts" aria-label="ข้อมูล">
+              <div><dt>ใช้บน</dt><dd><span class="keep">เบราว์เซอร์</span>รุ่นปัจจุบัน บนคอมพิวเตอร์ <span class="keep">แท็บเล็ต</span> หรือมือถือ</dd></div>
+              <div><dt>เปิดไฟล์</dt><dd>.mcpack, .zip และ<span class="keep">โฟลเดอร์</span>แพ็ก</dd></div>
+              <div><dt><span class="keep">บันทึก</span>เป็น</dt><dd>.mcpack หรือลง<span class="keep">โฟลเดอร์</span>ด้วย Chrome และ Edge</dd></div>
+              <div><dt>แพ็กของคุณ</dt><dd>อยู่ในเครื่องของคุณ และใช้ตัวแก้ไขแบบไม่มีเน็ตได้หลังเปิดครั้งแรก</dd></div>
+              <div><dt><span class="keep">เซิร์ฟเวอร์</span></dt><dd>มีโค้ดให้สำหรับ PowerNukkitX และ Script API</dd></div>
+              <div><dt>ภาษา</dt><dd>อังกฤษและไทย</dd></div>
+            </dl>
+          </div>
+        </div>
+      </section>
 
-      <section class="layer dirt" id="menus">
+      <section class="layer stone" data-rock="stone" id="menus">
         <div class="wide two">
           <div class="say">
-            <h2>ลากหนึ่งครั้ง ไฟล์เปลี่ยนบรรทัดเดียว</h2>
+            <h2><span class="keep">ลากวางด้วยมือ</span> <span class="keep">โค้ดยังสะอาด</span></h2>
             <p>เมนูของ Bedrock คือไฟล์ JSON Sponge แสดงแบบเดียวกับในเกม และเขียนกลับเฉพาะสิ่งที่คุณแก้ คอมเมนต์กับลำดับยังอยู่ครบ และเลิกทำแล้วได้ไฟล์เดิมกลับมาทุกตัวอักษร</p>
             <pre class="diff"><del>"offset": [11, 9],</del><ins>"offset": [125.5, 8.5],</ins></pre>
             <ul>
-              <li>หาจุดผิดและแก้ให้ในคลิกเดียว</li>
-              <li>บอกว่าแต่ละบรรทัดของโค้ดเพิ่มอะไรได้บ้าง</li>
               <li>แสดงข้อความกลางจอ <span class="keep">สกอร์บอร์ด</span> และ<span class="keep">ฮอตบาร์</span>ด้วย ไม่ใช่แค่ฟอร์ม</li>
               <li>เขียนและเล่น<span class="keep">แอนิเมชัน</span>ให้</li>
             </ul>
           </div>
           <figure class="film">
             <video src="/landing/menus-th.mp4" poster="/landing/menus-th.webp" width="1440" height="900" muted loop playsinline preload="none" aria-label="วิดีโอ: ลากชื่อเมนูไปตรงกลาง ไฟล์เปลี่ยนหนึ่งบรรทัด แล้วลองใช้เมนูแบบในเกม"></video>
-            <button type="button" class="btn">เล่นวิดีโอ</button>
+            <button type="button" class="btn"></button>
           </figure>
         </div>
       </section>
 
-      <section class="layer stone" id="textures">
+      <section class="layer stone" data-rock="stone" id="textures">
         <div class="wide two turned">
           <div class="say">
-            <h2>ระบาย<span class="keep">เท็กซ์เจอร์</span>ในแท็บข้าง ๆ</h2>
+            <h2>ระบายไอคอน แล้วเห็นในเมนูทันที</h2>
             <p>ดินสอ เทสี เลเยอร์ พาเลต การเลือกพื้นที่ มีครบแบบโปรแกรมวาดพิกเซล และ<span class="keep">บันทึก</span>ลงแพ็กเดียวกัน เมนูจะเปลี่ยนตามขณะที่คุณวาด</p>
             <ul>
               <li>ขอบที่ไม่ยืดตาม สำหรับพาเนลและปุ่ม</li>
@@ -84,45 +117,71 @@
           </div>
           <figure class="film">
             <video src="/landing/textures-th.mp4" poster="/landing/textures-th.webp" width="1440" height="900" muted loop playsinline preload="none" aria-label="วิดีโอ: ระบายไอคอนมงกุฎจากทองเป็นเพชร แล้วเมนูเปลี่ยนตามทันที"></video>
-            <button type="button" class="btn">เล่นวิดีโอ</button>
+            <button type="button" class="btn"></button>
           </figure>
         </div>
       </section>
 
-      <section class="layer deep" id="server">
+      <section class="layer deep" data-rock="deep" id="code-editor">
         <div class="wide two">
           <div class="say">
-            <h2><span class="keep">เซิร์ฟเวอร์</span>ส่งฟอร์มธรรมดาเหมือนเดิม</h2>
-            <p>แพ็กดูที่ชื่อฟอร์ม ถ้าขึ้นต้นด้วย <code id="mark">ui:grid:</code> จะแสดงเมนูของคุณ ฟอร์มอื่นอยู่เหมือนเดิม <span class="keep">ผู้เล่น</span>ที่ไม่มีแพ็กจะเห็นฟอร์มธรรมดาที่ปุ่มทำงานเหมือนกัน</p>
+            <h2>เจอจุดผิดก่อน<span class="keep">ผู้เล่น</span></h2>
+            <p>ทุกไฟล์ในแพ็กเปิดเป็นข้อความได้ด้วย Sponge อ่านแบบเดียวกับเกม และบอกว่าอะไรที่เกมจะข้ามไปเงียบ ๆ</p>
+            <ul>
+              <li>จุดผิดส่วนใหญ่มีวิธีแก้ให้คลิก</li>
+              <li>บรรทัดที่คุณอยู่บอกว่าเพิ่มอะไรได้อีก</li>
+              <li>กด Ctrl แล้วคลิก เพื่อไปยังที่มาของชื่อ</li>
+              <li>ตรวจ manifest ไฟล์ภาษา รายการ<span class="keep">เท็กซ์เจอร์</span>และเสียงให้ด้วย</li>
+            </ul>
+          </div>
+          <img class="shot" src="/landing/code-th.webp" width="1440" height="900" loading="lazy" alt="ตัวแก้ไขโค้ดชี้ type ที่ผิดและเสนอให้เปลี่ยนเป็น label" />
+        </div>
+      </section>
+
+      <section class="layer deep" data-rock="deep" id="server">
+        <div class="wide two broad">
+          <div class="say">
+            <h2>แทบไม่ต้องแก้<span class="keep">เซิร์ฟเวอร์</span></h2>
+            <p><span class="keep">เซิร์ฟเวอร์</span>ส่งฟอร์มธรรมดาเหมือนเดิม แล้วแพ็กดูที่ชื่อฟอร์ม ถ้าขึ้นต้นด้วย <code id="mark">ui:grid:</code> จะแสดงเมนูของคุณ ฟอร์มอื่นอยู่เหมือนเดิม</p>
             <p>ถ้ามี<span class="keep">เซิร์ฟเวอร์</span>เปิดอยู่ บริดจ์ที่มากับ Sponge จะ<span class="keep">บันทึก</span>ลง<span class="keep">โฟลเดอร์</span>แพ็กและรันคำสั่ง deploy ของคุณเอง</p>
           </div>
           <div class="code">
-            <div class="switcher" id="languages" role="group" aria-label="ชนิดของเซิร์ฟเวอร์">
-              <button type="button" value="java" aria-pressed="true">PowerNukkitX</button>
-              <button type="button" value="js" aria-pressed="false">Script API</button>
+            <div class="tabs">
+              <div id="languages" role="group" aria-label="ชนิดของเซิร์ฟเวอร์">
+                <button type="button" value="java" aria-pressed="true"><img src="/landing/powernukkitx.png" width="24" height="24" alt="" />PowerNukkitX</button>
+                <button type="button" value="js" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 19h2v2H4v-2h10v-2h2v2ZM6 15h8v2H4v2H2v-4h2V5h2v10ZM20 5h2v6h-2v8h-2V5H6V3h14v2Z"/></svg>Script API</button>
+              </div>
+              <button type="button" class="square" id="copy" aria-label="คัดลอกโค้ด" title="คัดลอกโค้ด"></button>
             </div>
-            <div class="panel"><pre id="code" tabindex="0" aria-label="โค้ดของเมนูด้านบน"></pre></div>
+            <pre id="code" tabindex="0" aria-label="โค้ดของเมนูด้านบน"></pre>
           </div>
         </div>
       </section>
 
-      <section class="layer bedrock" id="questions">
+      <div class="lava" aria-hidden="true"></div>
+
+      <section class="layer bedrock" data-rock="bedrock" id="questions">
         <div class="wide">
           <h2>ก่อนเริ่มใช้</h2>
           <dl>
             <div><dt>ขายสิ่งที่ทำได้ไหม</dt><dd>ได้ แพ็กที่คุณสร้างด้วย Sponge เป็นของคุณ</dd></div>
-            <div><dt>เอาแพ็กออกมาอย่างไร</dt><dd>ส่งออกเป็น .mcpack ซึ่ง Minecraft เปิดได้เอง ส่วน Chrome และ Edge <span class="keep">บันทึก</span>ลง<span class="keep">โฟลเดอร์</span>ได้โดยตรง</dd></div>
+            <div><dt>ผู้เล่นต้องติดตั้งอะไรไหม</dt><dd>ไม่ต้อง <span class="keep">เซิร์ฟเวอร์</span>เสนอแพ็กให้ตอนเข้าเล่น ใครไม่รับจะเห็นฟอร์มธรรมดาที่ใช้งานได้เหมือนกัน</dd></div>
             <div><dt>ถ้าล้างข้อมูลเบราว์เซอร์ล่ะ</dt><dd>แพ็กที่เก็บไว้ใน<span class="keep">เบราว์เซอร์</span>อย่างเดียวจะหายไป ส่งออกแพ็กที่สำคัญไว้เสมอ</dd></div>
-            <div><dt>ใช้ตอนไม่มีเน็ตได้ไหม</dt><dd>ได้ เมื่อเคยเปิดตัวแก้ไขแล้วหนึ่งครั้ง</dd></div>
+            <div><dt>ต้องรู้จัก JSON ไหม</dt><dd>ไม่ต้องสำหรับการย้าย พิมพ์ และระบาย ถ้าอยากทำมากกว่านั้น โค้ดอยู่ห่างแค่คลิกเดียว</dd></div>
             <div><dt>ตัวอย่างเหมือนในเกมเป๊ะไหม</dt><dd>ใกล้เคียงมาก แต่เป็นการสร้างเลียนแบบ เมนูที่ทำเสร็จแล้วควรเปิดดูใน Minecraft สักครั้ง</dd></div>
             <div><dt>แก้ได้ทุกเมนูไหม</dt><dd>ฟอร์มและข้อความบนจอแก้ได้ ยกเว้น CustomForm แบบใหม่ของ Script API ซึ่งเกมวาดโดยไม่ใช้ JSON</dd></div>
           </dl>
           <a class="btn main big" href="../app/">เปิดตัวแก้ไข</a>
           <footer>
+            <div class="maker">
+              <a href="https://github.com/qwrtsdev">สร้างโดย <b><img src="/qwrtsdev.webp" width="40" height="40" alt="" loading="lazy" />qwrtsdev</b></a>
+              <a href="https://github.com/qwrtsdev/sponge"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 2h4v2H7v2H5V2Zm0 10H3V6h2v6Zm2 2H5v-2h2v2Zm2 2v-2H7v2H3v-2H1v2h2v2h4v4h2v-4h2v-2H9Zm0 0v2H7v-2h2Zm6-12v2H9V4h6Zm4 2h-2V4h-2V2h4v4Zm0 6V6h2v6h-2Zm-2 2v-2h2v2h-2Zm-2 2v-2h2v2h-2Zm0 2h-2v-2h2v2Zm0 0h2v4h-2v-4Z"/></svg>ซอร์สโค้ด</a>
+            </div>
             <p>ซอฟต์แวร์เสรีภายใต้ <a href="https://www.gnu.org/licenses/agpl-3.0.html">AGPL-3.0</a> ไม่ใช่ผลิตภัณฑ์ทางการของ Minecraft และไม่ได้รับการรับรองหรือเกี่ยวข้องกับ Mojang หรือ Microsoft</p>
           </footer>
         </div>
       </section>
+      </div>
     </main>
     <script type="module" src="/src/site/main.ts"></script>
   </body>

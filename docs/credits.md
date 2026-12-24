@@ -9,6 +9,8 @@ Sponge is made by [qwrtsdev](https://github.com/qwrtsdev), and its source code i
 | Atkinson Hyperlegible Next and Mono | Braille Institute | SIL OFL 1.1 |
 | Noto Sans Thai Looped | Google | SIL OFL 1.1 |
 | React | Meta | MIT |
+| PowerNukkitX logo, shown on the landing page to name the server | PowerNukkitX team | From their repository, LGPL-3.0 |
+| three.js | three.js authors | MIT |
 | CodeMirror | Marijn Haverbeke and others | MIT |
 | fflate | Arjun Barrett | MIT |
 | jsonc-parser | Microsoft | MIT |

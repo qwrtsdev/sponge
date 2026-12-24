@@ -26,16 +26,21 @@ Checked on the start page, both editors, the search, the settings and the dialog
 
 ## The landing page
 
-A dig through a world: sky, grass, dirt, stone, deep stone and, at the end, bedrock. The sky follows day and night of the system. The one thing to remember is the menu in the sky, which is real: the page opens with the plain form a server sends and then puts the pack on. Everything else stays quiet.
+A dig through a world: a landscape of blocks, then dirt, stone, deep stone, a lake of lava and, at the end, bedrock. It opens in the morning, or in the evening for whoever has a dark system, and then the day goes by. The text changes its ink with the sky and stays readable at every hour (at least 4.5 to 1). The one thing to remember is the menu in front of the landscape, which is real: the page opens with the plain form a server sends and then puts the pack on. The flick switch for that, from vanilla to yours, sits on top of the menu, the four menus below it like the hotbar of the game.
 
-`node tools/landing-art.ts` draws the block textures. `node tools/video.ts` makes the videos: it plays the real editor frame by frame, in both languages, and adds pointer, camera and landscape. Run it again when the editor looks different.
+Every block is drawn by our own code (`src/site/blocks.ts`). Nothing comes from the game's files, and logo, lettering and creatures of the game are not imitated: Mojang's usage guidelines protect them too.
+
+`node tools/readme-art.ts` makes the pictures of the README and the code picture. `node tools/video.ts` makes the videos: it plays the real editor frame by frame, in both languages, and adds pointer, camera and landscape. Run it again when the editor looks different.
 
 ### Motion
 
-All of it is own code. Libraries were compared first: none does this better, and several popular ones (GSAP, React Bits, Animate UI) have terms that do not fit the AGPL.
+three.js (MIT) draws the landscape. It is loaded after everything else, and the page is complete without it. The rest is own code: several popular libraries (GSAP, React Bits, Animate UI) have terms that do not fit the AGPL.
 
 | Effect | How | Without support, or with reduced motion |
 |---|---|---|
+| Clouds pass and a day goes by in three minutes: sun, sunset, moon, stars, light in the windows. The viewer stands still | WebGL, 30 pictures a second, stops out of sight | One still picture. A device that is too slow gets a coarser one, then a still one. Without WebGL a plain sky |
+| Things far away scroll slower, near ones faster: landscape, cave walls, pictures | CSS, tied to scrolling | Everything scrolls alike |
+| Torches and lava | CSS, a few pictures one after another | Stand still |
 | One menu turns into the next block by block, 0.4 s | Canvas, 8 pixel blocks in random order. The new menu can be used at once | Changes at once |
 | Depth, from Y 64 down to Y -59 | CSS, tied to scrolling | Not shown without support. Stays with reduced motion, since only a number changes |
 | The logo travels into the editor and back | View transition between both pages | Normal page change |

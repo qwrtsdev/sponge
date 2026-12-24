@@ -45,6 +45,8 @@ export const TH: Record<string, string> = {
   'Until then, save here and export the pack, or use the bridge from the project’s guide to work in the folder directly.': 'ระหว่างนี้ให้บันทึกที่นี่แล้วส่งออกแพ็ก หรือใช้บริดจ์ตามคู่มือของโปรเจกต์เพื่อทำงานในโฟลเดอร์โดยตรง',
   'Made by {0}': 'สร้างโดย {0}',
   'Source code': 'ซอร์สโค้ด',
+  'The same form with your pack. Your server gets the same answers.': 'ฟอร์มเดียวกันเมื่อมีแพ็กของคุณ เซิร์ฟเวอร์ได้คำตอบเหมือนเดิม',
+  'What players see today: one gray list for everything.': 'สิ่งที่ผู้เล่นเห็นตอนนี้ รายการสีเทาแบบเดียวสำหรับทุกอย่าง',
   'Free software under the {0}. Packs you make with it are yours. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.': 'ซอฟต์แวร์เสรีภายใต้ {0} แพ็กที่คุณสร้างเป็นของคุณ ไม่ใช่ผลิตภัณฑ์ทางการของ Minecraft และไม่ได้รับการรับรองหรือเกี่ยวข้องกับ Mojang หรือ Microsoft',
   'Your packs': 'แพ็กของคุณ',
   'Remove {0}': 'เอา {0} ออก',

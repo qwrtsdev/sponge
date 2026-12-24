@@ -3,12 +3,19 @@ import { menuPainter, type Drawn } from '../app/preview.ts'
 import { language as spoken, tr } from '../core/i18n.ts'
 import { createPack } from '../core/pack/create.ts'
 import { markOf, serverCode, type LayoutId } from '../core/templates/menus.ts'
+import pause from 'pixelarticons/svg/pause.svg?raw'
+import check from 'pixelarticons/svg/check.svg?raw'
+import copy from 'pixelarticons/svg/copy.svg?raw'
+import play from 'pixelarticons/svg/play.svg?raw'
 import type { El } from '../core/ui/build.ts'
+import type { Scene } from '../app/scenes.ts'
+import { digCaves } from './cave.ts'
+import { colored } from './code.ts'
 
 /** The size of the pretended game screen. The biggest of the menus just fits. */
 const W = 304, H = 216
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
-const canvas = $<HTMLCanvasElement>('menu'), pen = canvas.getContext('2d')!, packBox = $<HTMLInputElement>('pack'), heard = $('heard')
+const canvas = $<HTMLCanvasElement>('menu'), pen = canvas.getContext('2d')!, packBox = $<HTMLInputElement>('pack'), heard = $('heard'), demo = canvas.closest<HTMLElement>('.demo')!
 const plain = menuPainter(createPack('Plain', '', () => '')), kit = createPack('Menus', '', () => '')
 await fillKit(kit, KITS[0]!).catch(() => {}) // without icons it still works
 const drawn = menuPainter(kit)
@@ -16,25 +23,33 @@ const drawn = menuPainter(kit)
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 let layout: LayoutId = 'grid', language: 'java' | 'js' = 'java', hover: string | null = null, pressed: string | null = null, now: Drawn | null = null, scale = 0
 
+/** The same form from a server that does nothing special: no mark in the title, no pictures, no empty places. */
+function vanilla(id: LayoutId): Scene {
+  const s = sceneFor(id)
+  return { ...s, title: s.title.replace(markOf(id), ''), buttons: s.buttons.filter((b) => b.text).map((b) => ({ ...b, picture: '' })) }
+}
+
 /** Draws the menu as it is now onto a canvas of the right size. */
 function paint(on: CanvasRenderingContext2D): void {
   on.resetTransform()
   on.clearRect(0, 0, canvas.width, canvas.height)
   on.imageSmoothingEnabled = false
   on.scale(scale, scale)
-  now = (packBox.checked ? drawn : plain)(on, sceneFor(layout), W, H, { hover, pressed })
+  now = packBox.checked ? drawn(on, sceneFor(layout), W, H, { hover, pressed }) : plain(on, vanilla(layout), W, H, { hover, pressed })
 }
 
 let run = 0
 function draw(): void {
   run++ // a menu that is still changing is finished at once
-  const dots = devicePixelRatio || 1, fits = Math.max(1, Math.floor((canvas.parentElement!.clientWidth * dots) / W + 0.001))
+  const dots = devicePixelRatio || 1, fits = Math.max(1, Math.floor(((demo.clientWidth - 8) * dots) / W + 0.001))
   if (fits !== scale) {
     // whole pixels only, so that nothing gets blurred
     scale = fits
     canvas.width = W * scale
     canvas.height = H * scale
     canvas.style.width = `${(W * scale) / dots}px`
+    // the switch above and the choices below are as wide as the menu
+    demo.style.setProperty('--wide', canvas.style.width)
     canvas.hidden = false
   }
   paint(pen)
@@ -62,9 +77,11 @@ function dissolve(): void {
   step()
 }
 
+let source = ''
 function write(): void {
   $('mark').textContent = markOf(layout)
-  $('code').textContent = serverCode(sceneFor(layout), language)
+  source = serverCode(sceneFor(layout), language)
+  colored($('code'), source)
 }
 
 /** The button under the pointer, found the way the game does: the topmost picture or text, then up to its button. */
@@ -105,20 +122,55 @@ choose('layouts', (v) => {
   hover = pressed = null
   show(true)
 })
+const copier = $('copy')
+copier.innerHTML = copy + check // our own two files
+copier.addEventListener('click', () => void navigator.clipboard.writeText(source).then(() => {
+  copier.classList.add('done')
+  setTimeout(() => copier.classList.remove('done'), 1600)
+}))
 choose('languages', (v) => void (language = v as typeof language))
 
 /** The page opens with what players get today and then puts the pack on, once. Whoever is faster than that keeps their choice. */
 const turn = calm ? 0 : window.setTimeout(() => show(true), 1400)
 function show(withPack: boolean): void {
   clearTimeout(turn)
-  packBox.checked = withPack
+  ;(withPack ? packBox : $<HTMLInputElement>('plain')).checked = true
+  heard.textContent = withPack ? tr('The same form with your pack. Your server gets the same answers.') : tr('What players see today: one gray list for everything.')
   dissolve()
 }
-packBox.addEventListener('change', () => show(packBox.checked))
-packBox.checked = calm
-new ResizeObserver(draw).observe(canvas.parentElement!)
+for (const b of [packBox, $('plain')]) b.addEventListener('change', () => show(packBox.checked))
+if (calm) packBox.checked = true
+new ResizeObserver(draw).observe(demo)
 draw()
 write()
+
+digCaves(document.querySelector<HTMLElement>('.ground')!)
+
+/** The bar shows which part of the page is in the middle of the screen. */
+const middle = new IntersectionObserver((all) => {
+  for (const { target, isIntersecting } of all) {
+    const link = document.querySelector(`nav a[href="#${target.id}"]`)
+    if (isIntersecting) link?.setAttribute('aria-current', 'location')
+    else link?.removeAttribute('aria-current')
+  }
+}, { rootMargin: '-45% 0px -55%' })
+for (const part of document.querySelectorAll('.layer')) middle.observe(part)
+
+/** The landscape comes last, the page is complete without it. Out of sight and with reduced motion its time stands still. */
+async function landscape(): Promise<void> {
+  const place = $<HTMLCanvasElement>('world'), dark = matchMedia('(prefers-color-scheme: dark)'), root = document.documentElement
+  if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return
+  const { startWorld } = await import('./world.ts'), world = await startWorld(place, () => Math.max(165, Math.min(235, place.clientHeight * 0.22)), (night) => {
+    // the first screen follows the time in the landscape, no longer the theme of the system
+    root.dataset.sky = night > 0.3 ? 'night' : 'day'
+    root.style.setProperty('--night', night.toFixed(2))
+  })
+  world.begin(dark.matches)
+  dark.addEventListener('change', () => world.begin(dark.matches))
+  if (!calm) new IntersectionObserver((all) => world.run(all.at(-1)!.isIntersecting)).observe(place)
+  place.classList.add('there')
+}
+landscape().catch(() => {}) // without WebGL the plain sky stays
 
 /** Whoever reads this page in a language their browser would not have chosen gets the editor in it too. */
 for (const a of document.querySelectorAll('a[href$="app/"]')) a.addEventListener('click', () => {
@@ -130,12 +182,16 @@ for (const a of document.querySelectorAll('a[href$="app/"]')) a.addEventListener
 for (const film of document.querySelectorAll('.film')) {
   const video = film.querySelector('video')!, button = film.querySelector('button')!
   let wanted = !calm
-  const say = (): void => void (button.textContent = video.paused ? tr('Play video') : tr('Pause'))
+  const say = (): void => {
+    button.innerHTML = video.paused ? play : pause // our own two files, nothing from outside
+    button.ariaLabel = video.paused ? tr('Play video') : tr('Pause')
+  }
   const run = (on: boolean): void => void (on ? video.play().catch(() => {}) : video.pause())
   const turn = (): void => run((wanted = video.paused))
   video.addEventListener('play', say)
   video.addEventListener('pause', say)
   video.addEventListener('click', turn)
   button.addEventListener('click', turn)
+  say()
   new IntersectionObserver((seen) => run(wanted && seen.at(-1)!.isIntersecting), { threshold: 0.35 }).observe(video)
 }

@@ -10,13 +10,14 @@ React and Vite for the page, plain TypeScript for everything else, no state libr
       templates/      ready-made menus and the code for the server
     src/storage/    IndexedDB, folders, the bridge, the game's files
     index.html      the landing page, with src/site/. Its menu is drawn by the same engine, without React
+      world.ts        the landscape (three.js), cave.ts the rock below it, blocks.ts the textures of both
     app/index.html  the editor
     src/app/        the editor's code
       workspace.ts    the open pack and everything derived from it, one object
       prefs.ts        choices of the person, shared by toolbar and settings
       ui/             menu editor: stage (canvas), tree, inspector, scenes
       pixel/          pixel editor
-    tools/          landing-art.ts draws the block textures of the landing page
+    tools/          video.ts and readme-art.ts make the videos and pictures of the landing page and the README
     bridge/         small local server for folders and deploying
     tests/          Vitest for core and bridge, tests/browser for Playwright
 
