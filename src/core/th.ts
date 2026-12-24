@@ -43,6 +43,8 @@ export const TH: Record<string, string> = {
   'This browser cannot save into a folder by itself.': 'เบราว์เซอร์นี้บันทึกลงโฟลเดอร์เองไม่ได้',
   'Brave can: open {0}, choose Enabled and restart it.': 'แต่ Brave ทำได้ เปิด {0} เลือก Enabled แล้วเปิดเบราว์เซอร์ใหม่',
   'Until then, save here and export the pack, or use the bridge from the project’s guide to work in the folder directly.': 'ระหว่างนี้ให้บันทึกที่นี่แล้วส่งออกแพ็ก หรือใช้บริดจ์ตามคู่มือของโปรเจกต์เพื่อทำงานในโฟลเดอร์โดยตรง',
+  'Made by {0}': 'สร้างโดย {0}',
+  'Source code': 'ซอร์สโค้ด',
   'Free software under the {0}. Packs you make with it are yours. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.': 'ซอฟต์แวร์เสรีภายใต้ {0} แพ็กที่คุณสร้างเป็นของคุณ ไม่ใช่ผลิตภัณฑ์ทางการของ Minecraft และไม่ได้รับการรับรองหรือเกี่ยวข้องกับ Mojang หรือ Microsoft',
   'Your packs': 'แพ็กของคุณ',
   'Remove {0}': 'เอา {0} ออก',

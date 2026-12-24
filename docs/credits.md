@@ -1,6 +1,6 @@
 # Credits
 
-Sponge itself is under the AGPL-3.0, see [NOTICE.md](../NOTICE.md).
+Sponge is made by [qwrtsdev](https://github.com/qwrtsdev), and its source code is at <https://github.com/qwrtsdev/sponge>. It is under the AGPL-3.0, see [NOTICE.md](../NOTICE.md).
 
 | What | By | License |
 |---|---|---|

@@ -85,7 +85,13 @@ dialog form, .stack { display: grid; gap: 14px; }
 .recent > div { display: flex; align-items: center; }
 .recent .item { min-height: 44px; }
 .drop { position: fixed; inset: 10px; z-index: 40; display: grid; place-items: center; border: 3px dashed var(--accent-edge); border-radius: 8px; background: color-mix(in oklch, var(--accent), transparent 72%); font: 600 26px var(--pixel); pointer-events: none; }
-.legal { margin-top: auto; }
+.maker { display: grid; justify-items: start; margin-top: auto; }
+.maker a { display: flex; align-items: center; gap: 8px; min-height: 40px; color: var(--ink); font-size: 16px; font-weight: 500; text-decoration: none; }
+.maker b { display: inline-flex; align-items: center; gap: 8px; font-weight: 650; }
+.maker img { border-radius: var(--corner); }
+.maker .icon { width: 28px; padding: 2px; box-sizing: border-box; height: 28px; }
+@media (hover: hover) and (pointer: fine) { .maker a:hover { color: var(--accent-ink); } }
+.legal { margin-top: 10px; }
 @media (max-width: 820px) { .start { grid-template-columns: 1fr; } .start .left { border: 0; } }
 
 /* ---- editor ---- */

@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "description": "Edit Minecraft Bedrock resource packs in the browser: JSON UI, textures, icons and glyphs",
   "author": "Sponge contributors",
+  "repository": "github:qwrtsdev/sponge",
   "license": "AGPL-3.0-only",
   "private": true,
   "type": "module",

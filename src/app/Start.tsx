@@ -77,6 +77,10 @@ export function Start({ settings }: { settings: () => void }) {
             <p>{tr('This browser cannot save into a folder by itself.')} {'brave' in navigator && mix('Brave can: open {0}, choose Enabled and restart it.', <span className="mono">brave://flags/#file-system-access-api</span>)} {tr('Until then, save here and export the pack, or use the bridge from the project’s guide to work in the folder directly.')}</p>
           </div>
         )}
+        <div className="maker">
+          <a href="https://github.com/qwrtsdev" target="_blank" rel="noreferrer">{mix('Made by {0}', <b><img src={`${SITE}qwrtsdev.webp`} width="28" height="28" alt="" />qwrtsdev</b>)}</a>
+          <a href="https://github.com/qwrtsdev/sponge" target="_blank" rel="noreferrer"><Icon name="github" />{tr('Source code')}</a>
+        </div>
         <p className="legal small muted">{mix('Free software under the {0}. Packs you make with it are yours. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.', <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noreferrer">AGPL-3.0</a>)}</p>
       </section>
       <section>
