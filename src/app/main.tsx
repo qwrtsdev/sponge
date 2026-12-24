@@ -17,6 +17,9 @@ if (address) {
   history.replaceState(null, '', location.pathname + location.search)
 }
 
+// the bridge runs on this computer anyway and must never be answered from a cache
+if (import.meta.env.PROD && !address) void navigator.serviceWorker?.register('./sw.js').catch(() => {})
+
 // lets tests look inside
 if (import.meta.env.DEV) Object.assign(window, { ws })
 

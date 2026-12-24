@@ -8,5 +8,9 @@ export default defineConfig({
   workers: 3,
   reporter: 'list',
   use: { baseURL: 'http://localhost:5175', viewport: { width: 1500, height: 900 }, colorScheme: 'dark', launchOptions: process.env.BROWSER ? { executablePath: process.env.BROWSER } : {} },
-  webServer: { command: 'npx vite --port 5175 --strictPort --bypass-lock', url: 'http://localhost:5175', reuseExistingServer: true },
+  webServer: [
+    { command: 'npx vite --port 5175 --strictPort --bypass-lock', url: 'http://localhost:5175', reuseExistingServer: true },
+    // the finished page, for what only exists there
+    { command: 'npx vite build && npx vite preview --port 5176 --strictPort', url: 'http://localhost:5176' },
+  ],
 })
