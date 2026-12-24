@@ -37,6 +37,7 @@ Dragging only repeats what changed. Measured on a laptop with the game's files l
 - Mojang's files are never in this repository and never in an export. The browser of the user loads them from Mojang's GitHub page after agreeing to the EULA, at a fixed commit (`src/storage/vanilla.ts`).
 - Packs come from strangers. Paths are checked in one place (`checkPath`), zips have limits, and the built page has a content policy that allows no foreign scripts.
 - The bridge listens on 127.0.0.1, compares the `Host` header, needs the secret for every call, refuses links that leave the folder, and only starts the command it was given.
+- With `--phone`, a second server (`bridge/phone.ts`) can be reached from the network. It only sends the last picture of the menu, needs the code in its address, and closes after 40 wrong ones.
 
 ## Languages
 

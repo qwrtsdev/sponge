@@ -47,8 +47,12 @@ Double click a picture, paint it, and the menu has it:
 - **Visual menu editor.** Move, resize, align and sort elements. Sponge writes only the lines you changed and keeps your comments.
 - **Four ready-made server menus.** Tiles, list, shop and question, with their pictures and the code for your server.
 - **Try it like a player.** Hover, press and scroll without starting the game, on phone, tablet and PC sizes.
+- **Look on a real phone.** With the [bridge](docs/guide.md) and `--phone`, a phone in your network shows the menu in its own size after every change.
+- **Read your server code.** Paste Java or Script API code, and the preview shows the forms that it sends.
 - **Pixel editor.** Layers, palettes, animation frames, stretchable borders and glyph sheets, in the same pack.
 - **Code editor that knows JSON UI.** It shows what fits on the current line, tells you what the game would silently ignore, and solves many mistakes with a click.
+- **Texts and sounds.** All languages side by side with missing texts marked, and sounds you can hear and set on buttons.
+- **Hard to lose work.** History of every step, drafts that survive a closed tab, and a comparison with the last save.
 - **Checks the whole pack.** Manifest, language files, texture and sound lists.
 - **Your files stay on your device.** No account, no upload, and it works offline after the first visit.
 
