@@ -69,6 +69,7 @@ Every file of the pack can be edited as text. Sponge knows what belongs where:
 - The element that is selected in the preview is highlighted, and the code scrolls to it. When it is out of sight, a button leads back to its line.
 - Mistakes are underlined. Point at one to read what the game does with it, and to solve it with a click. `F8` goes to the next one. The list at the bottom left solves all clear cases at once, and undo takes every step back.
 - The clock beside undo opens the history: every step with its time, and a mark at the one that is saved. A click goes back or forward to it. A drawing has a history of its own.
+- **Files not saved**, at the bottom right, shows what is different from the last save, line by line and with both pictures. Every difference can be taken back alone.
 - Point at a name to read what it means, or to see a picture. `Ctrl` and click, or `F12`, goes to the element or picture behind it.
 - Colors have a small field in front of their numbers.
 

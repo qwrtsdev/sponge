@@ -46,9 +46,12 @@ export class Pack {
   /** Changed or deleted since the last save. */
   readonly unsaved = new Set<string>()
   version = 0
+  /** The files as they are on the disk. */
+  private readonly disk: Files
 
   constructor(files: Iterable<[string, Uint8Array]> = []) {
     for (const [path, bytes] of files) this.files.set(path, bytes)
+    this.disk = new Map(this.files)
   }
 
   // ---- reading ----
@@ -147,11 +150,30 @@ export class Pack {
   takeOver(path: string, bytes: Uint8Array | null): void {
     if (bytes) this.files.set(checkPath(path), bytes)
     else this.files.delete(path)
+    this.onDisk(path)
     this.changed([path], false)
   }
 
+  private onDisk(path: string): void {
+    const now = this.files.get(path)
+    if (now) this.disk.set(path, now)
+    else this.disk.delete(path)
+  }
+  /** The last saved bytes of a file, or null if it was not there. */
+  saved = (path: string): Uint8Array | null => this.disk.get(path) ?? null
+  /** Files that are really different from the saved ones. Some that count as unsaved were only changed back. */
+  differing(): string[] {
+    return [...this.unsaved].filter((p) => {
+      const a = this.files.get(p), b = this.disk.get(p)
+      return a !== b && !(a && b && a.length === b.length && a.every((v, i) => v === b[i]))
+    }).sort()
+  }
+
   markSaved(paths: Iterable<string>): void {
-    for (const p of paths) this.unsaved.delete(p)
+    for (const p of paths) {
+      this.unsaved.delete(p)
+      this.onDisk(p)
+    }
     this.savedAt = this.steps[this.done - 1] ?? null
     this.version++
     for (const l of this.listeners) l(new Set())

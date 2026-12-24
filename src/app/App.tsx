@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { tr } from '../core/i18n.ts'
 import { kindOf, manifestOf } from '../core/pack/pack.ts'
+import { Compare } from './Compare.tsx'
 import { fileIcon, Files } from './Files.tsx'
 import { History } from './History.tsx'
 import { Button, Dialog, Edge, Icon, MenuList, middle, Picker, Pop, Tool, useVoice, type MenuItem } from './kit.tsx'
@@ -24,7 +25,7 @@ const HOME = document.title
 
 export function App({ settings }: { settings: () => void }) {
   const w = useWorkspace(), { attempt, tell, ask } = useVoice(), pack = w.pack!
-  const [side, setSide] = useState(innerWidth > 900), [problems, setProblems] = useState(false), [commands, setCommands] = useState(false), [deploying, setDeploying] = useState(false)
+  const [side, setSide] = useState(innerWidth > 900), [problems, setProblems] = useState(false), [commands, setCommands] = useState(false), [deploying, setDeploying] = useState(false), [comparing, setComparing] = useState(false)
   const active = w.active && pack.has(w.active) ? w.active : null, kind = active ? kindOf(active, pack.has) : null, title = manifestOf(pack)?.name || w.project!.name
   const errors = w.findings.filter((f) => f.level === 'error').length, warnings = w.findings.filter((f) => f.level === 'warning').length, unsaved = pack.unsaved.size
 
@@ -83,6 +84,7 @@ export function App({ settings }: { settings: () => void }) {
   const main: (MenuItem | null)[] = [
     { label: tr('All packs'), icon: 'home', run: () => void leave() },
     null,
+    { label: tr('Changes since the last save'), icon: 'file-text', off: !unsaved, run: () => setComparing(true) },
     { label: tr('Export as .mcpack'), icon: 'download', run: () => void exportPack(false) },
     { label: tr('Export with a higher version'), icon: 'upload', run: () => void exportPack(true) },
     null,
@@ -139,12 +141,13 @@ export function App({ settings }: { settings: () => void }) {
         {w.game.state === 'loading' && <span className="num">{tr('Loading the game’s files, {0}%', Math.round((w.game.done / w.game.all) * 100))}</span>}
         {w.game.state === 'failed' && <button type="button" className="bad" onClick={() => void ws.loadGame()}>{tr('The game’s files did not load. Try again')}</button>}
         <span className="grow" />
-        <span className="cut hide-small">{unsaved ? tr(unsaved === 1 ? tr('{0} file not saved') : tr('{0} files not saved'), unsaved) : tr('Everything is saved')}</span>
+        {unsaved ? <button type="button" className="hide-small" title={tr('Show the changes')} onClick={() => setComparing(true)}>{tr(unsaved === 1 ? tr('{0} file not saved') : tr('{0} files not saved'), unsaved)}</button> : <span className="cut hide-small">{tr('Everything is saved')}</span>}
         <span className="cut hide-small">{w.store?.kind === 'browser' ? tr('in this browser') : tr('in the folder {0}', w.store?.name)}</span>
       </footer>
 
       {problems && <Problems onClose={() => setProblems(false)} />}
       {commands && <Commands items={main} close={() => setCommands(false)} />}
+      {comparing && <Compare onClose={() => setComparing(false)} />}
       {deploying && <Deploy onClose={() => setDeploying(false)} />}
       {w.conflicts.length > 0 && (
         <Dialog title={tr('Changed outside')} onClose={() => ws.forgetConflicts()}>
