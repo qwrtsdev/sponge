@@ -38,7 +38,7 @@ export function Inspector({ stage, screen, version }: { stage: Stage | null; scr
 function Nothing({ screen }: { screen: Screen | null }) {
   return (
     <div className="empty">
-      <p>{screen?.root ? 'Click something in the preview to change it. Hold Ctrl and scroll to zoom, drag empty space to look around.' : 'This screen has nothing to show yet.'}</p>
+      <p>{screen?.root ? matchMedia('(pointer: coarse)').matches ? 'Tap something in the preview to change it. Two fingers zoom, drag empty space to look around.' : 'Click something in the preview to change it. Scroll to zoom, drag empty space to look around.' : 'This screen has nothing to show yet.'}</p>
     </div>
   )
 }

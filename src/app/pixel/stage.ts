@@ -1,6 +1,7 @@
 import { alpha, bytesOf, createBitmap, cut, inside, intersect, over, toHsv, fromHsv, type Bitmap, type Rect } from '../../core/pixel/image.ts'
 import type { PixelDoc } from '../../core/pixel/doc.ts'
 import { brush, dithered, ellipse, lasso, line, pixelPerfect, rectangle, similar, type Point } from '../../core/pixel/shapes.ts'
+import { onPinch } from '../pinch.ts'
 
 export type ToolName = 'pencil' | 'eraser' | 'fill' | 'line' | 'rect' | 'ellipse' | 'pick' | 'select' | 'lasso' | 'wand' | 'move' | 'shade'
 
@@ -54,6 +55,8 @@ export class PixelStage {
   private size = { w: 0, h: 0 }
   private frame = 0
   private fitted = false
+  /** Steps in the history when the button went down. */
+  private before = Infinity
   private stroke: { button: number; path: Point[]; started: boolean; pan?: { x: number; y: number }; slice?: number; lift?: { bitmap: Bitmap; x: number; y: number; mask: Uint8Array | null; copy: boolean }; touched?: Set<number>; from: Point; keep?: Uint8Array | null } | null = null
   private readonly stops: (() => void)[] = []
   private space = false
@@ -72,10 +75,14 @@ export class PixelStage {
       host.addEventListener(n, f, o)
       this.stops.push(() => host.removeEventListener(n, f, o))
     }
+    this.stops.push(onPinch(host, () => this.cancel(), (factor, at, dx, dy) => {
+      this.pan = { x: this.pan.x + dx, y: this.pan.y + dy }
+      this.setZoom(this.zoom * factor, at)
+    }))
     on('pointerdown', (e) => this.down(e))
     on('pointermove', (e) => this.move(e))
     on('pointerup', (e) => this.up(e))
-    on('pointercancel', () => (this.stroke = null))
+    on('pointercancel', () => this.cancel())
     on('pointerleave', () => ((this.at = null), this.ask(), this.onChange()))
     on('contextmenu', (e) => e.preventDefault())
     on('wheel', (e) => this.wheel(e), { passive: false })
@@ -298,8 +305,16 @@ export class PixelStage {
     return -1
   }
 
+  /** Takes back what the finger or button that is down has drawn so far. */
+  private cancel(): void {
+    this.stroke = null
+    while (this.doc.history.done > this.before) this.doc.undo()
+    this.ask()
+  }
+
   private down(e: PointerEvent): void {
     this.host.focus({ preventScroll: true })
+    this.before = this.doc.history.done
     this.host.setPointerCapture(e.pointerId)
     const p = this.point(e), base = { button: e.button, path: [p], started: false, from: p }
     if (e.button === 1 || this.space) {

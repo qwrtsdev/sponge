@@ -6,6 +6,7 @@ import { Layout, stackAxis, type Box } from '../../core/ui/layout.ts'
 import { drawList, newSurface, Painter, type Item, type Surface } from '../../core/ui/paint.ts'
 import { openScreen, type Screen } from '../../core/ui/screen.ts'
 import type { Sample } from '../../core/ui/build.ts'
+import { onPinch } from '../pinch.ts'
 import { ws } from '../workspace.ts'
 import { drawWorld } from './world.ts'
 
@@ -88,6 +89,10 @@ export class Stage {
       host.addEventListener(name, f, o)
       this.stops.push(() => host.removeEventListener(name, f, o))
     }
+    this.stops.push(onPinch(host, () => this.cancel(), (factor, at, dx, dy) => {
+      this.pan = { x: this.pan.x + dx, y: this.pan.y + dy }
+      this.setZoom(this.zoom * factor, at)
+    }))
     on('pointerdown', (e) => this.down(e))
     on('pointermove', (e) => this.move(e))
     on('pointerup', (e) => this.up(e))

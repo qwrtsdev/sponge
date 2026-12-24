@@ -79,3 +79,23 @@ test('borders write and remove the file beside the picture', async ({ page }) =>
   await box.uncheck()
   await expect.poll(there).toBe(false)
 })
+
+test.describe('with fingers', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 780 } })
+  test('one draws, two zoom and leave the picture alone', async ({ page }) => {
+    const at = await place(page), before = await sum(page), cdp = await page.context().newCDPSession(page)
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...spots: [number, number][]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: spots.map(([x, y], id) => ({ x, y, id })) })
+    const a = at(10, 10), b = at(20, 20), shown = () => page.locator('.center .bottom').innerText(), small = await shown()
+    await touch('touchStart', a)
+    await touch('touchStart', a, b)
+    for (let i = 1; i <= 5; i++) await touch('touchMove', [a[0] - i * 6, a[1] - i * 6], [b[0] + i * 6, b[1] + i * 6])
+    await touch('touchEnd')
+    await expect.poll(shown).not.toBe(small)
+    expect(await sum(page)).toBe(before)
+    await touch('touchStart', a)
+    await touch('touchEnd')
+    await expect.poll(() => sum(page)).not.toBe(before)
+    // nothing is out of reach on a phone
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  })
+})
