@@ -570,7 +570,7 @@ export class Stage {
     this.drag = { ...start, kind: this.inStack(main) ? 'sort' : 'move', els: this.grab(this.chosen) }
   }
 
-  private inStack = (el: El): boolean => el.parent?.type === 'stack_panel' && el.parent.props.use_child_anchors !== true
+  inStack = (el: El): boolean => el.parent?.type === 'stack_panel' && el.parent.props.use_child_anchors !== true
 
   private grab(els: El[]): Drag['els'] {
     return els.filter((el) => this.boxOf(el) && this.free(el) && targetOf(ws.pack!, el)).map((el) => ({ el, box: { ...this.boxOf(el)! }, offset: ownValue(ws.pack!, el, 'offset') ?? el.props.offset, size: ownValue(ws.pack!, el, 'size') ?? el.props.size }))

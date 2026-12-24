@@ -4,7 +4,8 @@ import { tr } from '../../core/i18n.ts'
 import { createBitmap } from '../../core/pixel/image.ts'
 import { rename, set, type Json, type JsonObject } from '../../core/json.ts'
 import type { El } from '../../core/ui/build.ts'
-import { addChild, duplicateEl, freeName, listTarget, nodeValue, removeEl, setProps, targetOf } from '../../core/ui/edit.ts'
+import { arrange, type Arrange } from '../../core/ui/arrange.ts'
+import { addChild, addPixels, duplicateEl, freeName, listTarget, nodeValue, ownValue, removeEl, setProps, targetOf } from '../../core/ui/edit.ts'
 import { stackAxis } from '../../core/ui/layout.ts'
 import { guiSize, type Screen } from '../../core/ui/screen.ts'
 import { Choice, Edge, Floating, MenuList, Pop, Tool, useVoice, type MenuItem } from '../kit.tsx'
@@ -151,7 +152,6 @@ export function UiEditor({ path }: { path: string }) {
     null,
     { label: tr('In front of the others'), icon: 'arrow-up', run: () => act.layer(1) },
     { label: tr('Behind the others'), icon: 'arrow-down', run: () => act.layer(-1) },
-    ...(ws.selected.length > 1 ? [null, { label: tr('Align left'), icon: 'text-align-left', run: () => act.align('x', 0) }, { label: tr('Align top'), icon: 'arrow-up', run: () => act.align('y', 0) }, { label: tr('Center on each other'), icon: 'arrows-horizontal', run: () => act.align('x', 0.5) }] : []),
     null,
     { label: ws.locked.has(el.id) ? tr('Unlock') : tr('Lock'), icon: ws.locked.has(el.id) ? 'unlock' : 'lock', keys: 'L', run: () => ws.toggleMark('locked', ws.selected) },
     { label: ws.hidden.has(el.id) ? tr('Show again') : tr('Hide while editing'), icon: ws.hidden.has(el.id) ? 'eye' : 'eye-off', keys: 'H', run: () => ws.toggleMark('hidden', ws.selected) },
@@ -209,7 +209,7 @@ export function UiEditor({ path }: { path: string }) {
         </div>
       </div>
       {o.mode !== 'code' && <Edge of="dock" />}
-      {o.mode !== 'code' && <div className="right"><Inspector stage={stage.current} screen={screen} version={tick + w.version} /></div>}
+      {o.mode !== 'code' && <div className="right"><Inspector stage={stage.current} screen={screen} version={tick + w.version} onArrange={act.arrange} /></div>}
       {coding && <ServerCode scene={scene} onClose={() => setCoding(false)} />}
       {menu && <Floating menu at={() => menu} onClose={() => setMenu(null)}><MenuList items={items(menu.el)} close={() => setMenu(null)} /></Floating>}
     </div>
@@ -283,14 +283,15 @@ function actions(get: () => Stage | null, attempt: Attempt) {
       const others = (el.parent?.children ?? []).filter((c) => c !== el).map((c) => Number(c.props.layer) || 0), to = by > 0 ? Math.max(0, ...others) + 1 : Math.min(0, ...others) - 1
       ws.apply('Change layer', setProps(ws.pack!, ws.library, el, { layer: to }))
     }),
-    align: (axis: 'x' | 'y', part: number) => run((el, s) => {
-      const to = s.boxOf(el)!, side = axis === 'x' ? 'w' : 'h', i = axis === 'x' ? 0 : 1, edits = new Map<string, string>()
-      for (const e of s.chosen) {
-        const b = s.boxOf(e)!, by = Math.round(to[axis] + to[side] * part - (b[axis] + b[side] * part)), o = Array.isArray(e.props.offset) ? e.props.offset : [0, 0], next = [Number(o[0]) || 0, Number(o[1]) || 0]
-        next[i]! += by
-        if (by) setProps(ws.pack!, ws.library, e, { offset: next }, edits)
-      }
-      ws.apply('Align', edits)
+    /** Lines the selection up with the element that was selected last, or a single one with what is around it. */
+    arrange: (how: Arrange) => run((el, s) => {
+      const some = s.chosen.filter((e) => !ws.isMarked('locked', e) && !s.inStack(e) && s.boxOf(e)), to = s.boxOf(s.chosen.length > 1 ? el : (el.parent ?? el)), edits = new Map<string, string>()
+      if (!some.length || !to) throw new Error(tr('A stack places what is in it, so it cannot be aligned by hand'))
+      arrange(some.map((e) => s.boxOf(e)!), how, to).forEach((by, i) => {
+        const e = some[i]!, now = ownValue(ws.pack!, e, 'offset') ?? e.props.offset, o = Array.isArray(now) ? now : []
+        if (by.x || by.y) setProps(ws.pack!, ws.library, e, { offset: [addPixels(o[0], by.x), addPixels(o[1], by.y)] }, edits)
+      })
+      ws.apply(how.endsWith('spread') ? tr('Spread evenly') : tr('Align'), edits)
     }),
     /** Puts a panel around the element that takes over its place. */
     wrap: () => run((el) => {

@@ -361,3 +361,31 @@ test('locked elements let clicks through, hidden ones are not drawn while editin
   // the pack does not know about any of it
   expect(await text(page)).not.toContain('locked')
 })
+
+test('elements line up on every side and get the same gaps, as one step', async ({ page }) => {
+  const boxes = () => page.evaluate((ids) => ids.map((id) => { const b = window.stage.boxOf(window.stage.find(id)); return [b.x, b.y, b.w, b.h].map(Math.round) }), ['panel', 'panel2', 'panel3'].map((n) => `${GRID}/${n}`))
+  // three boxes at different places
+  await page.evaluate((grid) => {
+    const { ws } = window, text = ws.pack.text('ui/menus.json')
+    const add = [[10, 40, 20, 10], [47, 50, 30, 20], [150, 70, 10, 10]].map(([x, y, w, h], i) => `{ "panel${i ? i + 1 : ''}": { "type": "panel", "size": [${w}, ${h}], "anchor_from": "top_left", "anchor_to": "top_left", "offset": [${x}, "0% + ${y}px"] } }`).join(', ')
+    ws.pack.editText('ui/menus.json', 'Typing', text.replace(/("window": \{[^]*?"controls": \[)/, `$1 ${add}, `))
+    ws.select(['panel', 'panel2', 'panel3'].map((n) => `${grid}/${n}`))
+  }, GRID)
+  await expect(page.locator('.right')).toContainText('3 elements')
+  const start = await boxes(), [x] = start[0]!, press = (name: string) => page.locator('.arrange').getByRole('button', { name, exact: true }).click()
+  await press('Same gaps sideways')
+  // 150 pixels from the first to the last, 60 of them in boxes
+  await expect.poll(async () => (await boxes()).map((b) => b[0]! - x!)).toEqual([0, 65, 140])
+  await press('Align bottom')
+  await expect.poll(async () => new Set((await boxes()).map((b) => b[1]! + b[3]!)).size).toBe(1)
+  expect(await text(page)).toContain('"0% + 60px"') // what was written as a sum stays one
+  await page.keyboard.press('Control+z')
+  await page.keyboard.press('Control+z')
+  await expect.poll(boxes).toEqual(start)
+  // one alone goes to the middle of what is around it
+  await page.evaluate((id) => window.ws.select([id]), `${GRID}/panel3`)
+  await expect(page.locator('.arrange').getByRole('button')).toHaveCount(6)
+  await press('Center sideways')
+  const [px, , pw] = await page.evaluate((id) => { const b = window.stage.boxOf(window.stage.find(id)); return [b.x, b.y, b.w] }, GRID)
+  await expect.poll(async () => { const b = (await boxes())[2]!; return Math.abs(b[0]! + b[2]! / 2 - (px! + pw! / 2)) }).toBeLessThanOrEqual(1)
+})

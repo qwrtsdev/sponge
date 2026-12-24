@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { tr } from '../../core/i18n.ts'
 import { parse, type Json, type JsonObject } from '../../core/json.ts'
+import type { Arrange } from '../../core/ui/arrange.ts'
 import type { El } from '../../core/ui/build.ts'
 import { BINDING_RECIPES } from '../../core/ui/data/recipes.ts'
 import { ANCHORS, BINDINGS, propertiesFor, propertyOf, TYPES, type Property } from '../../core/ui/data/schema.ts'
@@ -24,7 +25,7 @@ const ALWAYS: Record<string, string[]> = {
 const BASIC = ['size', 'offset', 'anchor_from', 'anchor_to', 'layer', 'visible', 'alpha']
 const GROUPS: Property['group'][] = ['Layout', 'Text', 'Picture', 'Look', 'List', 'Behavior', 'Input', 'Advanced']
 
-export function Inspector({ stage, screen, version }: { stage: Stage | null; screen: Screen | null; version: number }) {
+export function Inspector({ stage, screen, version, onArrange }: { stage: Stage | null; screen: Screen | null; version: number; onArrange: (how: Arrange) => void }) {
   const { attempt } = useVoice(), els = stage?.chosen ?? [], el = els.at(-1)
   void version
   if (!screen || !el || !stage) return <Nothing screen={screen} />
@@ -34,7 +35,7 @@ export function Inspector({ stage, screen, version }: { stage: Stage | null; scr
       for (const e of els) if (e.type === el.type || Object.keys(props).every((k) => !propertyOf.get(k)?.on)) setProps(ws.pack!, ws.library, e, props, edits)
       ws.apply(label, edits, join)
     })
-  return <Panel key={el.id} el={el} count={els.length} stage={stage} change={change} />
+  return <Panel key={el.id} el={el} count={els.length} stage={stage} change={change} onArrange={onArrange} />
 }
 
 function Nothing({ screen }: { screen: Screen | null }) {
@@ -45,9 +46,15 @@ function Nothing({ screen }: { screen: Screen | null }) {
   )
 }
 
+const ARRANGE: [Arrange, string, string][] = [
+  ['x-start', 'align-start-vertical', tr('Align left')], ['x-middle', 'align-center-vertical', tr('Center sideways')], ['x-end', 'align-end-vertical', tr('Align right')],
+  ['y-start', 'align-start-horizontal', tr('Align top')], ['y-middle', 'align-center-horizontal', tr('Center in the height')], ['y-end', 'align-end-horizontal', tr('Align bottom')],
+  ['x-spread', 'align-horizontal-space-between', tr('Same gaps sideways')], ['y-spread', 'align-vertical-space-between', tr('Same gaps in the height')],
+]
+
 type Change = (props: Record<string, Json | undefined>, label?: string, join?: boolean) => void
 
-function Panel({ el, count, stage, change }: { el: El; count: number; stage: Stage; change: Change }) {
+function Panel({ el, count, stage, change, onArrange }: { el: El; count: number; stage: Stage; change: Change; onArrange: (how: Arrange) => void }) {
   const { attempt } = useVoice(), target = targetOf(ws.pack!, el), box = stage.boxOf(el)
   const own = useMemo(() => (target ? (ownBody(target.file, target.path) ?? {}) : {}), [ws.version, el])
   const names = useMemo(() => {
@@ -71,6 +78,11 @@ function Panel({ el, count, stage, change }: { el: El; count: number; stage: Sta
           <span className="grow">{count > 1 ? tr('{0} elements', count) : tr(TYPES[el.type] ?? el.type)}</span>
           {target && <Tool tiny icon="code" label={tr('Show in the code')} onClick={() => ws.show(target.file, target.path)} />}
         </div>
+        {(count > 1 || (target && el.parent && !stage.inStack(el))) && (
+          <div className="arrange" role="group" aria-label={count > 1 ? tr('Line up with the one selected last') : tr('Place in what is around it')}>
+            {ARRANGE.filter(([how]) => count > 2 || !how.endsWith('spread')).map(([how, icon, label]) => <Tool key={how} icon={icon} label={label} onClick={() => onArrange(how)} />)}
+          </div>
+        )}
         <div className="props">
           <Row name="name" label={tr('Name')}>
             <Text label={tr('Name')} mono value={el.name} check={(v) => /^[\w$-]+$/.test(v)} onChange={(v) => rename(v, base)} />

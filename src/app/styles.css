@@ -119,6 +119,7 @@ dialog form, .stack { display: grid; gap: 14px; }
 .node .icon { color: var(--muted); }
 .node[aria-selected='true'] { background: var(--accent-soft); }
 .node[aria-selected='true'] .icon { color: var(--accent-ink); }
+.arrange { display: flex; flex-wrap: wrap; margin: 0 -4px 10px; }
 .node.off > :not(.marks) { opacity: 0.5; }
 /* lock and eye: at the edge of the panel, also when the names are scrolled sideways. Only where they matter */
 .marks { position: sticky; right: 0; display: flex; margin-inline-start: auto; }
