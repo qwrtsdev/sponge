@@ -13,6 +13,8 @@ export interface Sample {
   collections: Record<string, Record<string, Value>[]>
   /** Children that the game's code makes: factory name to what it adds. "control" picks one of "control_ids". */
   factories?: Record<string, { control: string; values?: Record<string, Value>; vars?: JsonObject }[]>
+  /** Things that depend on values nobody knows here are hidden. For screens of the game, where most parts only show at times. */
+  hideUnknown?: boolean
   /** Variables the game sets for the device, such as "$touch". */
   vars?: JsonObject
 }
@@ -472,7 +474,9 @@ export class Builder {
       return this.calculate(source, String(b.source_property_name ?? ''), where, null)
     }
     const list = b.binding_type === 'collection' || b.binding_type === 'collection_details' ? String(b.binding_collection_name ?? this.collectionAbove(el) ?? '') : null
-    return this.calculate(el, String(b.binding_name ?? ''), where, list)
+    const name = String(b.binding_name ?? ''), v = this.calculate(el, name, where, list)
+    if (v === undefined && this.o.sample.hideUnknown && (b.binding_name_override ?? name) === '#visible') return false
+    return v
   }
 
   private calculate(el: El, text: string, where: Where | null, list: string | null): Value {

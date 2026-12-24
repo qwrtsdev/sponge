@@ -54,7 +54,7 @@ export function loadScenes(project: string, pack: Pack, _library: Library): Scen
 }
 
 export function sampleOf(s: Scene, vars: Sample['vars']): { sample: Sample; root: string } {
-  const texts = { '#title_text': s.title, '#form_text': s.text, '#hud_title_text_string': s.title, '#hud_subtitle_text_string': s.subtitle, '#objective_sidebar_name': s.sidebar.title, '#scoreboard_sidebar_size': s.sidebar.lines.length, '#hud_visible': true, '#hud_visible_centered': true, '#hud_visible_not_centered': true, '#hud_alpha': 1, '#submit_text': 'Submit' }
+  const texts = { '#title_text': s.title, '#form_text': s.text, '#hud_title_text_string': s.title, '#hud_subtitle_text_string': s.subtitle, '#objective_sidebar_name': s.sidebar.title, '#scoreboard_sidebar_size': s.sidebar.lines.length, '#hud_visible': true, '#hud_visible_centered': true, '#hud_visible_not_centered': true, '#hud_alpha': 1, '#submit_text': 'Submit', '#objective_sidebar_name_visible': true, '#scoreboard_visible': true, '#hotbar_visible': true, '#show_survival_ui': true, '#hotbar_elements_visible': true, '#title_visible': true, '#actionbar_visible': true }
   const lines = s.sidebar.lines.map((l, i) => ({ '#player_name_sidebar': l, '#player_score_sidebar': String(s.sidebar.lines.length - i) }))
   const sample: Sample = {
     values: { ...texts, ...Object.fromEntries(Object.entries(s.extra).map(([k, v]) => [k, v === 'true' ? true : v === 'false' ? false : /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v])) },
@@ -70,6 +70,7 @@ export function sampleOf(s: Scene, vars: Sample['vars']): { sample: Sample; root
       hud_actionbar_text_factory: s.actionbar ? [{ control: 'hud_actionbar_text', vars: { $actionbar_text: s.actionbar, $actionbar_text_background_alpha: 0.6 } }] : [],
     },
     ...(vars ? { vars } : {}),
+    hideUnknown: s.kind !== 'form',
   }
   return { sample, root: s.kind === 'form' ? 'server_form.main_screen_content' : s.kind === 'hud' ? 'hud.root_panel' : (s.element ?? '') }
 }
