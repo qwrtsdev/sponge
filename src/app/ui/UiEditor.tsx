@@ -10,16 +10,19 @@ import { sampleOf } from '../scenes.ts'
 import { useWorkspace, ws } from '../workspace.ts'
 import { Inspector } from './Inspector.tsx'
 import { ScenePanel } from './Scenes.tsx'
+import { viewing } from '../prefs.ts'
 import { ServerCode } from './ServerCode.tsx'
 import { Stage, type View } from './stage.ts'
 import { Tree } from './Tree.tsx'
 
 const Code = lazy(() => import('../Code.tsx'))
 
-const DEVICES = [
+export const DEVICES = [
   ['pc', 'Computer, 1920 x 1080', 1920, 1080, true], ['laptop', 'Laptop, 1366 x 768', 1366, 768, true], ['tv', 'TV, 3840 x 2160', 3840, 2160, true], ['small', 'Smallest computer window', 376, 250, true],
   ['phone', 'Phone, 2400 x 1080', 2400, 1080, false], ['tablet', 'Tablet, 2048 x 1536', 2048, 1536, false], ['tiny', 'Smallest phone', 320, 210, false],
 ] as const
+
+export const BACKDROPS = [['world', 'Landscape'], ['dark', 'Dark'], ['light', 'Light'], ['none', 'Checkered']] as const
 
 const NEW: Record<string, { icon: string; label: string; body: JsonObject }> = {
   panel: { icon: 'panel', label: 'Panel', body: { type: 'panel' } },
@@ -29,26 +32,14 @@ const NEW: Record<string, { icon: string; label: string; body: JsonObject }> = {
   button: { icon: 'button', label: 'Button', body: {} },
 }
 
-const kept = <T,>(key: string, fallback: T): T => {
-  try {
-    return { ...fallback, ...(JSON.parse(localStorage.getItem(key) ?? '{}') as T) }
-  } catch {
-    return fallback
-  }
-}
 let clipboard: { name: string; key: string; body: Json } | null = null
 
 export function UiEditor({ path }: { path: string }) {
   const w = useWorkspace(), { attempt, tell } = useVoice()
-  const [o, setO] = useState(() => kept('sponge:view', { device: 'pc', mode: 'design' as 'design' | 'split' | 'code', outlines: false, backdrop: 'world' as View['backdrop'] }))
+  const o = viewing.use(), option = viewing.set
   const [play, setPlay] = useState(false), [state, setState] = useState<View['state']>('default'), [tick, setTick] = useState(0)
   const [menu, setMenu] = useState<{ el: El; x: number; y: number } | null>(null), [drawing, setDrawing] = useState<string | null>(null), [coding, setCoding] = useState(false)
   const host = useRef<HTMLDivElement>(null), stage = useRef<Stage | null>(null), slot = document.getElementById('side-slot')
-  const option = (more: Partial<typeof o>) => setO((old) => {
-    const next = { ...old, ...more }
-    localStorage.setItem('sponge:view', JSON.stringify(next))
-    return next
-  })
 
   const scene = w.currentScene, device = DEVICES.find((d) => d[0] === o.device) ?? DEVICES[0]
   const view = useMemo((): View => {
@@ -157,7 +148,7 @@ export function UiEditor({ path }: { path: string }) {
               <div className="hide-small" style={{ width: 98, flex: 'none' }}><Choice label="State of the button" value={state} options={[['default', 'Normal'], ['hover', 'Hovered'], ['pressed', 'Pressed']]} onChange={setState} /></div>
               <Tool icon="grid-3x3" label="Outline all elements" on={o.outlines} onClick={() => option({ outlines: !o.outlines })} />
               <Pop menu button={(b) => <Tool icon="sun" label="Background" {...b} />}>
-                {(close) => <MenuList close={close} items={([['world', 'Landscape'], ['dark', 'Dark'], ['light', 'Light'], ['none', 'Checkered']] as const).map(([id, label]) => ({ label, on: o.backdrop === id, run: () => option({ backdrop: id }) }))} />}
+                {(close) => <MenuList close={close} items={BACKDROPS.map(([id, label]) => ({ label, on: o.backdrop === id, run: () => option({ backdrop: id }) }))} />}
               </Pop>
               {screen?.all.some((e) => e.motions.length > 0) && <Tool icon="sparkles" label="Play animations" disabled={play} onClick={() => stage.current?.playAnimations()} />}
               <Tool icon={play ? 'pause' : 'play'} label={play ? 'Back to editing' : 'Try it'} keys="P" on={play} onClick={() => setPlay(!play)} />

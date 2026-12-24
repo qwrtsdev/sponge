@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { zipSync } from 'fflate'
 import { createPack } from '../src/core/pack/create.ts'
-import { checkPath, kindOf, manifestOf, Pack, raiseVersion } from '../src/core/pack/pack.ts'
+import { describePack, setVersion, checkPath, kindOf, manifestOf, Pack, raiseVersion } from '../src/core/pack/pack.ts'
 import { findPacks, subFiles, unzip, zipPack } from '../src/core/pack/zip.ts'
 
 const bytes = (s: string) => new TextEncoder().encode(s)
@@ -66,5 +66,30 @@ describe('pack', () => {
   it('knows kinds of files', () => {
     const has = (p: string) => p === 'textures/ui/a.png'
     expect(['ui/a.json', 'textures/ui/a.json', 'textures/item_texture.json', 'font/glyph_E1.png', 'textures/x.tga', 'texts/en_US.lang'].map((p) => kindOf(p, has))).toEqual(['ui', 'nineslice', 'json', 'glyphs', 'texture', 'lang'])
+  })
+})
+
+describe('what players read about a pack', () => {
+  const packOf = (header: object, lang = '') => {
+    const pack = createPack('Old', 'About')
+    pack.editText('manifest.json', 'x', JSON.stringify({ format_version: 2, header, modules: [{ type: 'resources', version: [1, 0, 0] }] }))
+    if (lang) pack.editText('texts/en_US.lang', 'x', lang)
+    return pack
+  }
+  it('changes the name where it is written', () => {
+    const plain = packOf({ name: 'A', version: [1, 0, 0] }), named = packOf({ name: 'pack.name', version: [1, 0, 0] }, 'pack.name=A\npack.description=B\n')
+    describePack(plain, 'name', 'New $& one')
+    describePack(named, 'name', 'New $& one')
+    expect([manifestOf(plain)!.name, manifestOf(named)!.name]).toEqual(['New $& one', 'New $& one'])
+    expect(named.text('texts/en_US.lang')).toBe('pack.name=New $& one\npack.description=B\n')
+    expect(named.text('manifest.json')).toContain('"pack.name"')
+  })
+  it('sets the version for the pack and its modules, in the way it was written', () => {
+    const list = packOf({ name: 'A', version: [1, 0, 0] }), text = packOf({ name: 'A', version: '1.0.0' })
+    setVersion(list, '2.3.4')
+    setVersion(text, '2.3.4')
+    expect((list.json('manifest.json') as any).header.version).toEqual([2, 3, 4])
+    expect((list.json('manifest.json') as any).modules[0].version).toEqual([2, 3, 4])
+    expect((text.json('manifest.json') as any).header.version).toBe('2.3.4')
   })
 })

@@ -1,12 +1,14 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { App, setTheme } from './App.tsx'
+import { App } from './App.tsx'
 import { useVoice, Voices } from './kit.tsx'
+import { general, setTheme } from './prefs.ts'
+import { Settings } from './Settings.tsx'
 import { Start } from './Start.tsx'
 import './styles.css'
 import { useWorkspace, ws } from './workspace.ts'
 
-setTheme((localStorage.getItem('sponge:theme') as 'light' | 'dark' | 'auto' | null) ?? 'auto')
+setTheme(general.get().theme)
 
 // The bridge puts its address and secret behind "#", which browsers never send anywhere. It leaves the address line right away.
 const address = /[#&]bridge=([^&]+)/.exec(location.hash)?.[1] ?? sessionStorage.getItem('sponge:bridge')
@@ -19,11 +21,25 @@ if (address) {
 if (import.meta.env.DEV) Object.assign(window, { ws })
 
 function Root() {
-  const w = useWorkspace(), { attempt } = useVoice()
+  const w = useWorkspace(), { attempt } = useVoice(), [open, setOpen] = useState(false), settings = () => setOpen(true)
   useEffect(() => {
     if (address) void attempt(() => ws.openBridge(address))
   }, [attempt])
-  return w.pack ? <App /> : <Start />
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      if (e.key !== ',' || !(e.ctrlKey || e.metaKey)) return
+      e.preventDefault()
+      setOpen((o) => !o)
+    }
+    addEventListener('keydown', down)
+    return () => removeEventListener('keydown', down)
+  }, [])
+  return (
+    <>
+      {w.pack ? <App settings={settings} /> : <Start settings={settings} />}
+      {open && <Settings onClose={() => setOpen(false)} />}
+    </>
+  )
 }
 
 createRoot(document.getElementById('app')!).render(

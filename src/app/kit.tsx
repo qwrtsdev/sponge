@@ -283,6 +283,15 @@ export function Text({ value, onChange, placeholder, mono, label, check, area }:
   )
 }
 
+/** A few choices side by side, one of them is on. */
+export function Switcher<T extends string>({ value, options, onChange, label }: { value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void; label: string }) {
+  return (
+    <div className="switcher" role="group" aria-label={label}>
+      {options.map(([v, name]) => <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)}>{name}</button>)}
+    </div>
+  )
+}
+
 export function Choice<T extends string>({ value, options, onChange, label }: { value: T | ''; options: readonly (T | readonly [T, string])[]; onChange: (v: T) => void; label: string }) {
   return (
     <select className="field" aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)}>

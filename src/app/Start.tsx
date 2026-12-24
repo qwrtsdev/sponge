@@ -11,7 +11,7 @@ const ago = (t: number): string => {
 }
 const PLACE = { browser: 'in this browser', folder: 'folder on this device', bridge: 'through the bridge' }
 
-export function Start() {
+export function Start({ settings }: { settings: () => void }) {
   const { attempt, ask } = useVoice(), [projects, setProjects] = useState<Project[] | null>(null), [over, setOver] = useState(false), [kit, setKit] = useState<Kit | null>(null), [busy, setBusy] = useState(false)
   const zip = useRef<HTMLInputElement>(null), folder = useRef<HTMLInputElement>(null)
   const refresh = () => void listProjects().then(setProjects, () => setProjects([]))
@@ -55,6 +55,7 @@ export function Start() {
           })}>Open pack folder</Button>}
           <Button icon="upload" onClick={() => zip.current!.click()}>Open .mcpack or .zip</Button>
           {!canOpenFolders() && <Button icon="folder" onClick={() => folder.current!.click()}>Copy a pack folder</Button>}
+          <Button plain icon="gear" onClick={settings}>Settings</Button>
           <input ref={zip} hidden type="file" accept=".mcpack,.zip,.mcaddon" onChange={(e) => {
             const f = e.target.files?.[0]
             e.target.value = ''
@@ -65,7 +66,12 @@ export function Start() {
             if (f?.length) void open(async () => ws.import(f[0]!.webkitRelativePath.split('/')[0] || 'Pack', await readChosen(f)))
           }} />
         </div>
-        {!canOpenFolders() && <p className="small muted">This browser cannot save into a folder by itself. Save here and export the pack, or use the bridge from the project’s guide to work in the folder directly.</p>}
+        {!canOpenFolders() && (
+          <div className="note bad" role="note">
+            <Icon name="problems" />
+            <p>This browser cannot save into a folder by itself. {'brave' in navigator ? <>Brave can: open <span className="mono">brave://flags/#file-system-access-api</span>, choose Enabled and restart it. Until then, save</> : 'Save'} here and export the pack, or use the bridge from the project’s guide to work in the folder directly.</p>
+          </div>
+        )}
         <p className="legal small muted">Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
       </section>
       <section>

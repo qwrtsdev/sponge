@@ -240,26 +240,37 @@ function translated(pack: Pack, key: string): string {
   return new RegExp(`^${key.replace('.', '\\.')}=(.*)$`, 'm').exec(pack.text('texts/en_US.lang') ?? '')?.[1]?.trim() ?? key
 }
 
+/** Changes what players read in their pack list. A name that stands for a line in the language file is changed there. */
+export function describePack(pack: Pack, field: 'name' | 'description', value: string): void {
+  const raw = (pack.json('manifest.json') as { header?: JsonObject } | undefined)?.header?.[field], lang = pack.text('texts/en_US.lang'), label = `Change ${field}`
+  const line = typeof raw === 'string' && /^pack\.\w+$/.test(raw) ? new RegExp(`^${raw.replace('.', '\\.')}=.*$`, 'm') : null
+  if (line && lang && line.test(lang)) pack.editText('texts/en_US.lang', label, lang.replace(line, () => `${raw as string}=${value}`))
+  else pack.editText('manifest.json', label, set(pack.text('manifest.json')!, ['header', field], value))
+}
+
+/** Writes a new version for the pack and its modules. {@link next} gets the old one and returns null for "leave it". */
+function changeVersion(pack: Pack, label: string, next: (v: Json | undefined) => Json | null): boolean {
+  let text = pack.text('manifest.json')
+  const m = text && (parse(text).value as { header?: JsonObject; modules?: JsonObject[] } | undefined), first = m ? next(m.header?.version) : null
+  if (!text || !m || first === null) return false
+  text = set(text, ['header', 'version'], first)
+  m.modules?.forEach((mod, i) => {
+    const v = next(mod.version)
+    if (v !== null) text = set(text!, ['modules', i, 'version'], v)
+  })
+  pack.editText('manifest.json', label, text)
+  return true
+}
+
+/** {@link version} is "1.2.3". Lists of numbers stay lists. */
+export const setVersion = (pack: Pack, version: string): boolean => changeVersion(pack, 'Change version', (v) => (Array.isArray(v) ? version.split('.').map(Number) : version))
+
 /**
  * Raises the last number of the version. Minecraft keeps downloaded packs and only takes a new one when the version is higher.
  * Versions that are filled in by a build script, such as "@VERSION@", stay.
  */
-export function raiseVersion(pack: Pack): boolean {
-  let text = pack.text('manifest.json')
-  const m = text && (parse(text).value as { header?: JsonObject; modules?: JsonObject[] } | undefined)
-  if (!text || !m) return false
-  const up = (v: Json | undefined): Json | null => {
-    if (Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number')) return [v[0]!, v[1]!, (v[2] as number) + 1]
-    const semver = typeof v === 'string' && /^(\d+\.\d+\.)(\d+)$/.exec(v)
-    return semver ? semver[1]! + (Number(semver[2]) + 1) : null
-  }
-  const next = up(m.header?.version)
-  if (next === null) return false
-  text = set(text, ['header', 'version'], next)
-  m.modules?.forEach((mod, i) => {
-    const v = up(mod.version)
-    if (v !== null) text = set(text!, ['modules', i, 'version'], v)
-  })
-  pack.editText('manifest.json', 'Raise version', text)
-  return true
-}
+export const raiseVersion = (pack: Pack): boolean => changeVersion(pack, 'Raise version', (v) => {
+  if (Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number')) return [v[0]!, v[1]!, (v[2] as number) + 1]
+  const semver = typeof v === 'string' && /^(\d+\.\d+\.)(\d+)$/.exec(v)
+  return semver ? semver[1]! + (Number(semver[2]) + 1) : null
+})

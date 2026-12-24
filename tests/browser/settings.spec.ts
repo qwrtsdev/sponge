@@ -1,0 +1,32 @@
+import { expect, test } from '@playwright/test'
+
+test('settings open from the start page and with the keyboard, and work at once', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Settings' }).click()
+  const box = page.getByRole('dialog', { name: 'Settings' })
+  await expect(box.getByRole('button', { name: 'Pack', exact: true })).toHaveCount(0)
+  await box.getByRole('button', { name: 'Light', exact: true }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await box.getByRole('button', { name: 'Done' }).click()
+  await page.getByText('Server menus').click()
+  await page.getByRole('button', { name: 'Create pack' }).click()
+  await expect(page.locator('.tabs')).toContainText('menus.json')
+
+  await page.keyboard.press('Control+,')
+  await box.getByLabel('Name', { exact: true }).fill('Renamed')
+  await box.getByLabel('Name', { exact: true }).press('Enter')
+  await expect(page).toHaveTitle(/Renamed/)
+  await box.getByRole('button', { name: 'Editors' }).click()
+  await box.getByLabel('Outline all elements').check()
+  await box.getByLabel('Screen size').selectOption('phone')
+  await box.getByRole('button', { name: 'Script API' }).click()
+  await page.keyboard.press('Escape')
+  await expect(box).toHaveCount(0)
+  // the toolbar shows the same choices
+  await expect(page.getByRole('button', { name: 'Outline all elements' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByLabel('Screen size')).toHaveValue('phone')
+  await page.getByRole('button', { name: 'Code for the server' }).click()
+  await expect(page.locator('.log')).toContainText('ActionFormData')
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+})

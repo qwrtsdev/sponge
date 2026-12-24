@@ -1,6 +1,5 @@
 import { decodePng, decodeTga, isPng } from '../core/pixel/png.ts'
 import type { Bitmap } from '../core/pixel/image.ts'
-import type { Files } from '../core/pack/pack.ts'
 import { VANILLA_FILES } from '../core/ui/data/vanilla.ts'
 import type { SourceFile } from '../core/ui/library.ts'
 
@@ -68,18 +67,6 @@ export function gameTexture(name: string): Promise<Bitmap | null> {
 export async function gameSidecar(name: string): Promise<string | null> {
   const bytes = await read(name + '.json').catch(() => null)
   return bytes && new TextDecoder().decode(bytes)
-}
-
-/** Takes the files from a folder or zip of the user instead of the network. */
-export async function keepGameFiles(files: Files): Promise<number> {
-  const cache = await caches.open(CACHE)
-  let n = 0
-  for (const [path, bytes] of files) {
-    if (!/^(ui|textures\/(ui|items|blocks)|font)\//.test(path)) continue
-    await cache.put(FROM + path, new Response(bytes as Uint8Array<ArrayBuffer>))
-    n++
-  }
-  return n
 }
 
 export async function forgetGameFiles(): Promise<void> {

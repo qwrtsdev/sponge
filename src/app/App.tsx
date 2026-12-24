@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { kindOf, manifestOf } from '../core/pack/pack.ts'
-import { allowGameFiles, forgetGameFiles, GAME_VERSION } from '../storage/vanilla.ts'
 import { fileIcon, Files } from './Files.tsx'
 import { Button, Dialog, Icon, MenuList, middle, Picker, Pop, Tool, useVoice, type MenuItem } from './kit.tsx'
+import { viewing } from './prefs.ts'
 import { UiEditor } from './ui/UiEditor.tsx'
 import { useWorkspace, ws } from './workspace.ts'
 
@@ -16,15 +16,9 @@ export function download(name: string, bytes: Uint8Array<ArrayBuffer> | Blob): v
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000)
 }
 
-export function setTheme(t: 'light' | 'dark' | 'auto'): void {
-  if (t === 'auto') delete document.documentElement.dataset.theme
-  else document.documentElement.dataset.theme = t
-  localStorage.setItem('sponge:theme', t)
-}
-
-export function App() {
+export function App({ settings }: { settings: () => void }) {
   const w = useWorkspace(), { attempt, tell, ask } = useVoice(), pack = w.pack!
-  const [side, setSide] = useState(innerWidth > 900), [problems, setProblems] = useState(false), [commands, setCommands] = useState(false), [deploying, setDeploying] = useState(false), [asked, setAsked] = useState(false)
+  const [side, setSide] = useState(innerWidth > 900), [problems, setProblems] = useState(false), [commands, setCommands] = useState(false), [deploying, setDeploying] = useState(false)
   const active = w.active && pack.has(w.active) ? w.active : null, kind = active ? kindOf(active, pack.has) : null, title = manifestOf(pack)?.name || w.project!.name
   const errors = w.findings.filter((f) => f.level === 'error').length, warnings = w.findings.filter((f) => f.level === 'warning').length, unsaved = pack.unsaved.size
 
@@ -65,18 +59,13 @@ export function App() {
     return () => removeEventListener('keydown', down)
   }, [])
 
-  const dark = document.documentElement.dataset.theme
   const main: (MenuItem | null)[] = [
     { label: 'All packs', icon: 'home', run: () => void leave() },
     null,
     { label: 'Export as .mcpack', icon: 'download', run: () => void exportPack(false) },
     { label: 'Export with a higher version', icon: 'upload', run: () => void exportPack(true) },
     null,
-    ws.game.state === 'on' || ws.game.state === 'loading' ? { label: 'Forget the game’s files', icon: 'server', run: () => void forgetGameFiles().then(() => ws.dropGame()) } : { label: 'Load the game’s files', icon: 'server', run: () => setAsked(true) },
-    null,
-    { label: 'Light', icon: 'sun', on: dark === 'light', run: () => (setTheme('light'), ws.changed()) },
-    { label: 'Dark', icon: 'moon', on: dark === 'dark', run: () => (setTheme('dark'), ws.changed()) },
-    { label: 'Same as the system', icon: 'computer', on: !dark, run: () => (setTheme('auto'), ws.changed()) },
+    { label: 'Settings', icon: 'gear', keys: 'Ctrl ,', run: settings },
   ]
 
   return (
@@ -97,6 +86,7 @@ export function App() {
           ))}
         </div>
         <Tool icon="search" label="Find anything" keys="Ctrl K" onClick={() => setCommands(true)} />
+        <Tool icon="gear" className="hide-small" label="Settings" keys="Ctrl ," onClick={settings} />
         <Tool icon="undo" label="Undo" keys="Ctrl Z" onClick={undo} />
         <Tool icon="redo" label="Redo" keys="Ctrl Shift Z" onClick={redo} />
         {w.store?.deploy && <Button icon="deploy" onClick={() => setDeploying(true)}><span className="hide-small">Send to server</span></Button>}
@@ -133,7 +123,6 @@ export function App() {
       {problems && <Problems onClose={() => setProblems(false)} />}
       {commands && <Commands items={main} close={() => setCommands(false)} />}
       {deploying && <Deploy onClose={() => setDeploying(false)} />}
-      {asked && <GameFiles onClose={() => setAsked(false)} />}
       {w.conflicts.length > 0 && (
         <Dialog title="Changed outside" onClose={() => ws.forgetConflicts()}>
           <p>Another program changed {w.conflicts.length === 1 ? 'a file' : 'files'} that you changed here too. The next save puts your version over it.</p>
@@ -178,7 +167,7 @@ function Problems({ onClose }: { onClose: () => void }) {
       <div className="scroll">
         {[...findings].sort((a, b) => order[a.level] - order[b.level]).slice(0, 300).map((f, i) => (
           <button key={i} type="button" className={`finding ${f.level}`} onClick={() => {
-            localStorage.setItem('sponge:view', JSON.stringify({ ...(JSON.parse(localStorage.getItem('sponge:view') ?? '{}') as object), mode: 'split' }))
+            viewing.set({ mode: 'split' })
             ws.show(f.file, f.path, f.at?.from)
           }}>
             <span>{f.message}</span>
@@ -235,20 +224,6 @@ function Deploy({ onClose }: { onClose: () => void }) {
       <div className="ends">
         <Button onClick={onClose}>{state === 'done' ? 'Close' : 'Cancel'}</Button>
         {state !== 'done' && <Button main disabled={state === 'running'} onClick={() => void run()}>{state === 'running' ? 'Sending' : state === 'failed' ? 'Try again' : 'Send'}</Button>}
-      </div>
-    </Dialog>
-  )
-}
-
-function GameFiles({ onClose }: { onClose: () => void }) {
-  return (
-    <Dialog title="Load the game’s files" onClose={onClose}>
-      <p>With the game’s own menus, the preview shows what your pack changes in them, and mistakes in names are found.</p>
-      <p>These files belong to Mojang. Your browser loads them from Mojang’s public GitHub page and keeps them only on this device. They never go into your pack. By loading them you accept the <a href="https://www.minecraft.net/eula" target="_blank" rel="noreferrer">Minecraft End User License Agreement</a>.</p>
-      <p className="muted small">Version {GAME_VERSION}, about 1 MB. Pictures are loaded when they are needed.</p>
-      <div className="ends">
-        <Button onClick={onClose}>Not now</Button>
-        <Button main onClick={() => (allowGameFiles(), onClose(), void ws.loadGame())}>Accept and load</Button>
       </div>
     </Dialog>
   )

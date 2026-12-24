@@ -10,6 +10,7 @@ import { sliceOf } from '../../core/ui/paint.ts'
 import { download } from '../App.tsx'
 import { newUiFile } from '../Files.tsx'
 import { Button, Choice, Dialog, Icon, MenuList, Pop, Text, Tool, useVoice, type MenuItem } from '../kit.tsx'
+import { drawing } from '../prefs.ts'
 import { useWorkspace, ws } from '../workspace.ts'
 import { PixelStage, readPicture, stamp, type PixelOptions, type ToolName } from './stage.ts'
 
@@ -18,14 +19,6 @@ const TOOLS: [ToolName, string, string, string][] = [
   ['line', 'line', 'Line', 'L'], ['rect', 'square', 'Rectangle', 'U'], ['ellipse', 'circle', 'Ellipse', 'O'], ['shade', 'shade', 'Lighten, right button darkens', 'D'],
   ['select', 'marquee', 'Select', 'M'], ['lasso', 'lasso', 'Select freely', 'Q'], ['wand', 'wand', 'Select a color', 'W'], ['move', 'move', 'Move', 'V'],
 ]
-const START: PixelOptions = { tool: 'pencil', color: parseHex('f2cb4e')!, second: 0, size: 1, round: false, filled: false, perfect: true, mirrorX: false, mirrorY: false, dither: 1, tolerance: 0, connected: true, grid: true, tiled: false, onion: true }
-const kept = (): PixelOptions => {
-  try {
-    return { ...START, ...(JSON.parse(localStorage.getItem('sponge:pixels') ?? '{}') as object), tool: 'pencil', tiled: false }
-  } catch {
-    return START
-  }
-}
 let clip: Bitmap | null = null
 
 export default function PixelEditor({ path }: { path: string }) {
@@ -38,12 +31,7 @@ export default function PixelEditor({ path }: { path: string }) {
 
 function Editor({ doc, path }: { doc: PixelDoc; path: string }) {
   const [, redraw] = useReducer((n: number) => n + 1, 0), { attempt, tell } = useVoice(), w = useWorkspace()
-  const [o, setO] = useState(kept), stage = useRef<PixelStage | null>(null), host = useRef<HTMLDivElement>(null), [fps, setFps] = useState<number | null>(null), [dialog, setDialog] = useState<'adjust' | 'size' | 'replace' | null>(null)
-  const option = (more: Partial<PixelOptions>) => setO((old) => {
-    const next = { ...old, ...more }
-    localStorage.setItem('sponge:pixels', JSON.stringify(next))
-    return next
-  })
+  const o = drawing.use(), option = drawing.set, stage = useRef<PixelStage | null>(null), host = useRef<HTMLDivElement>(null), [fps, setFps] = useState<number | null>(null), [dialog, setDialog] = useState<'adjust' | 'size' | 'replace' | null>(null)
   const side = `${path.replace(/\.\w+$/, '')}.json`, sideText = w.pack!.text(side), sidecar = useMemo((): JsonObject | null => {
     const v = sideText ? parse(sideText).value : null
     return isObject(v ?? undefined) ? (v as JsonObject) : null
