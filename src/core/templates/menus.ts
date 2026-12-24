@@ -89,7 +89,8 @@ const PARTS: Record<LayoutId, { window: JsonObject; elements: JsonObject }> = {
     },
   },
   list: {
-    window: { $size: [260, 180] },
+    // five lines fit without scrolling
+    window: { $size: [260, 190] },
     elements: {
       list_body: {
         type: 'panel',

@@ -50,7 +50,7 @@ Add layouts with a new pack, or later with the plus above the files. They are or
 In the preview:
 
 - Click an element to select it, click again to select what is inside it. Drag to move, pull the handles to resize. Percentages stay percentages.
-- **Try it** behaves like the game: hover, press, scroll.
+- **Try it** behaves like the game: hover, press, scroll with the wheel, the bar or a finger. While editing, hold `Alt` to scroll a list, or choose an element further down in the list of elements.
 - The name in the toolbar opens the scene: title, text, buttons and values the server would send.
 - **Settings, Storage** loads the game's own menus. Then the preview also shows what your pack changes in them, such as the scoreboard and the texts on the screen.
 

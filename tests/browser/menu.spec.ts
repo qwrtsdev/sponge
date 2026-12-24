@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 type Any = Record<string, any>
 declare global {
-  interface Window { ws: Any }
+  interface Window { ws: Any; stage: Any }
 }
 const FILE = 'ui/menus.json', GRID = 'main_screen_content/menus_factory/menus_root[0]/grid'
 const text = (p: Page) => p.evaluate((f) => window.ws.pack.text(f) as string, FILE)
@@ -105,4 +105,39 @@ test('the preview fits itself again beside the code, unless it was zoomed by han
   await page.getByRole('button', { name: 'Preview and code' }).click()
   await expect(page.locator('.cm-content')).toBeVisible()
   await expect.poll(seen).toBe(true)
+})
+
+test('a list scrolls with the wheel, its bar and the selection, and is cut only at its window', async ({ page }) => {
+  await page.evaluate(() => {
+    const s = structuredClone(window.ws.scenes[1])
+    s.buttons = Array.from({ length: 12 }, (_, i) => ({ text: `Line ${i}`, picture: '' }))
+    window.ws.setScenes([s], 0)
+  })
+  const b = (await page.locator('.stage').boundingBox())!, z = 1.75, at = (x: number, y: number) => [b.x + (b.width - 480 * z) / 2 + x * z, b.y + (b.height - 270 * z) / 2 + y * z] as const
+  /** Where a line and the window of the list are, and what is left of the line after cutting. */
+  const line = (n: number) => page.evaluate((n) => {
+    const s = window.stage, all = s.screen.all.filter((e: Any) => e.name === 'press' && e.id.includes('/list/')), box = s.boxOf(all[n]), c = box.clip
+    return { id: all[n].id as string, end: Math.round(c.y + c.h), seen: Math.round(Math.min(box.y + box.h, c.y + c.h) - Math.max(box.y, c.y)) }
+  }, n)
+  const { end } = await line(0)
+  await page.locator('[data-tour=try]').click()
+  await page.mouse.move(...at(170, 140))
+  await page.mouse.wheel(0, 80)
+  await expect.poll(async () => (await line(0)).seen).toBeLessThan(20)
+  // the window stays where it is, so the lines are drawn down to its end
+  expect((await line(5)).end).toBe(end)
+  expect((await line(5)).seen).toBeGreaterThan(10)
+
+  await page.mouse.wheel(0, -900)
+  await expect.poll(async () => (await line(0)).seen).toBe(29)
+  await page.mouse.move(...at(258, 90))
+  await page.mouse.down()
+  await page.mouse.move(...at(258, 260), { steps: 5 })
+  await page.mouse.up()
+  await expect.poll(async () => (await line(11)).seen).toBe(29)
+
+  await page.locator('[data-tour=try]').click()
+  await expect.poll(async () => (await line(11)).seen).toBeLessThan(0)
+  await page.evaluate((id) => window.ws.select([id]), (await line(9)).id)
+  await expect.poll(async () => (await line(9)).seen).toBe(29)
 })

@@ -224,6 +224,8 @@ export const TH: Record<string, string> = {
   'Arrows, Shift': 'ลูกศร, Shift',
   'Copy, cut, paste': 'คัดลอก ตัด วาง',
   'Try it': 'ลองใช้',
+  'Scroll a list while editing': 'เลื่อนรายการขณะแก้ไข',
+  'Alt and scroll': 'Alt แล้วเลื่อนล้อเมาส์',
   'Pencil, eraser, fill, pick color': 'ดินสอ ยางลบ เทสี ดูดสี',
   'Line, rectangle, ellipse, lighten': 'เส้น สี่เหลี่ยม วงรี ทำให้สว่าง',
   'Select, freely, by color, move': 'เลือก เลือกอิสระ เลือกตามสี ย้าย',

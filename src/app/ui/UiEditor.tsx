@@ -56,6 +56,7 @@ export function UiEditor({ path }: { path: string }) {
     if (o.mode === 'code' || !host.current) return
     const s = new Stage(host.current, view)
     stage.current = s
+    if (import.meta.env.DEV) Object.assign(window, { stage: s }) // lets tests look inside
     s.onChange = () => setTick((t) => t + 1)
     s.onPlay = (text) => tell(text)
     s.onMenu = (el, x, y) => setMenu({ el, x, y })

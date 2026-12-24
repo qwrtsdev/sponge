@@ -282,12 +282,15 @@ export class Layout {
     if (!v || !c) return
     const most = Math.max(0, c.h - v.h), at = Math.min(most, Math.max(0, this.o.scroll?.get(el.id) ?? 0))
     this.scrolls.set(el, { content: c.h, view: v.h })
-    const window = cutOff(v.clip, v)
+    // the content moves, its window does not. What elements in it cut off is found again from where they are now
+    const inside = new Map<El, Box['clip']>(), window = cutOff(v.clip, v)
     for (const d of family(content!)) {
-      const b = this.boxes.get(d)
-      if (!b) continue
-      b.y -= at
-      b.clip = b.clip === v.clip ? window : b.clip && cutOff(window, { ...b.clip, y: b.clip.y - at })
+      const b = this.boxes.get(d), clip = d === content ? window : (inside.get(d.parent!) ?? window)
+      if (b) {
+        b.y -= at
+        b.clip = clip
+      }
+      inside.set(d, b && d.props.clips_children === true ? cutOff(clip, b) : clip)
     }
     const handle = below(el, String(el.props.scrollbar_box ?? '')), track = handle?.parent && this.boxes.get(handle.parent), hb = handle && this.boxes.get(handle)
     if (!most && el.props.scrollbar_always_visible !== true) {

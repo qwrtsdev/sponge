@@ -71,6 +71,10 @@ export class Stage {
   private pressed: El | null = null
   private drag: Drag | null = null
   private scroll = new Map<string, number>()
+  /** A list that is being pulled in "Try it": how far it was scrolled, and by how much it moves for a pixel of the pointer. */
+  private slide: { list: string; y: number; from: number; per: number; moved: boolean } | null = null
+  /** The selection that was last brought into view. */
+  private uncovered: string | undefined
   private items: Item[] = []
   private dirty = { build: true, layout: true, paint: true, over: true }
   private frame = 0
@@ -161,6 +165,7 @@ export class Stage {
       this.screen = { ...this.screen, layout }
     }
     if ((d.build || d.layout) && this.screen?.root) this.items = drawList(this.screen.root, this.screen.layout)
+    if (!this.view.play && this.uncover()) return this.ask()
     if (d.build || d.layout || d.paint) this.paint()
     this.paintOver()
     if (d.build) this.onChange()
@@ -182,6 +187,31 @@ export class Stage {
     this.took = performance.now() - start
     if (!this.screen.root) this.items = []
     if (this.hover) this.hover = this.find(this.hover.id)
+  }
+
+  /** The closest list around an element that has more in it than it shows. */
+  private listAt(el: El | null): El | null {
+    for (let at = el; at; at = at.parent) {
+      const s = this.screen!.layout.scrolls.get(at)
+      if (s && s.content > s.view) return at
+    }
+    return null
+  }
+  private scrollTo(list: El, to: number): void {
+    const s = this.screen!.layout.scrolls.get(list)!
+    this.scroll.set(list.id, Math.max(0, Math.min(s.content - s.view, to)))
+    this.dirty.layout = true
+    this.ask()
+  }
+  /** Scrolls to a newly selected element that is hidden further up or down in a list. Not while something is dragged. */
+  private uncover(): boolean {
+    const id = ws.selected.at(-1), el = id === this.uncovered || !id ? null : this.find(id), b = el && this.boxOf(el)
+    this.uncovered = id
+    const list = b && !this.drag ? this.listAt(el!.parent) : null
+    if (!list || !b?.clip) return false
+    const above = b.y - b.clip.y, below = b.y + b.h - (b.clip.y + b.clip.h), by = above < 0 ? above : below > 0 ? Math.min(below, above) : 0
+    if (by) this.scrollTo(list, (this.scroll.get(list.id) ?? 0) + by)
+    return !!by
   }
 
   private buttonOf(el: El | null): El | null {
@@ -439,7 +469,15 @@ export class Stage {
       return
     }
     if (this.view.play) {
-      this.pressed = this.buttonOf(this.hit(e))
+      const el = this.hit(e), list = this.listAt(el)
+      // the bar is narrow, so a little beside it counts too. A press above or below its handle jumps there
+      const bar = list && this.screen!.all.find((x) => x.name === String(list.props.scrollbar_box) && isAbove(list, x)), box = bar && this.boxOf(bar), p = this.point(e), handle = !!box && Math.abs(p.x - box.x - box.w / 2) < 7
+      if (list && (handle || e.pointerType === 'touch')) {
+        const s = this.screen!.layout.scrolls.get(list)!
+        if (handle && (p.y < box.y || p.y > box.y + box.h)) this.scrollTo(list, (this.scroll.get(list.id) ?? 0) + ((p.y - box.y - box.h / 2) * s.content) / s.view)
+        this.slide = { list: list.id, y: e.clientY, from: this.scroll.get(list.id) ?? 0, per: (handle ? s.content / s.view : -1) / this.zoom, moved: false }
+      }
+      this.pressed = handle ? null : this.buttonOf(el)
       if (this.pressed) this.rebuild()
       return
     }
@@ -474,7 +512,18 @@ export class Stage {
   }
 
   private move(e: PointerEvent): void {
-    const d = this.drag
+    const d = this.drag, pull = this.slide, list = pull && this.find(pull.list)
+    if (pull && list) {
+      const by = e.clientY - pull.y
+      if (!pull.moved && Math.abs(by) < 5) return
+      if (!pull.moved && this.pressed) {
+        // it was not meant as a press
+        this.pressed = null
+        this.rebuild()
+      }
+      pull.moved = true
+      return this.scrollTo(list, pull.from + by * pull.per)
+    }
     if (!d) {
       const handle = this.view.play || this.drawing ? null : this.handleAt(e)
       this.host.style.cursor = this.space ? 'grab' : this.drawing ? 'crosshair' : handle ? cursorOf(handle) : ''
@@ -592,7 +641,7 @@ export class Stage {
     this.guides = []
     if (this.view.play) {
       const b = this.pressed
-      this.pressed = null
+      this.pressed = this.slide = null
       if (b) {
         if (b === this.buttonOf(this.hit(e)) || b.id === this.buttonOf(this.hit(e))?.id) this.report(b)
         this.rebuild()
@@ -623,7 +672,7 @@ export class Stage {
   }
 
   cancel(): void {
-    this.drag = null
+    this.drag = this.slide = null
     this.drawing = null
     this.guides = []
     this.rebuild()
@@ -648,14 +697,8 @@ export class Stage {
     e.preventDefault()
     const r = this.host.getBoundingClientRect(), at = { x: e.clientX - r.left, y: e.clientY - r.top }
     if (!e.ctrlKey && !e.metaKey) {
-      let el = this.hit(e)
-      while (el && !this.screen!.layout.scrolls.has(el)) el = el.parent
-      const s = el && this.screen!.layout.scrolls.get(el)
-      if (el && s && s.content > s.view && (this.view.play || e.altKey)) {
-        this.scroll.set(el.id, Math.max(0, Math.min(s.content - s.view, (this.scroll.get(el.id) ?? 0) + e.deltaY / 4)))
-        this.dirty.layout = true
-        return this.ask()
-      }
+      const list = this.view.play || e.altKey ? this.listAt(this.hit(e)) : null
+      if (list) return this.scrollTo(list, (this.scroll.get(list.id) ?? 0) + e.deltaY / 4)
       if (e.shiftKey || Math.abs(e.deltaX) > 0) {
         this.touched = true
         this.pan = { x: this.pan.x - (e.deltaX || e.deltaY), y: this.pan.y - (e.shiftKey ? 0 : e.deltaY) }

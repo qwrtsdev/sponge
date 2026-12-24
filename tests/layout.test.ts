@@ -155,6 +155,15 @@ describe('a real server menu', () => {
     expect(box(moved, 'split', 'list_button')).toEqual([row[0], row[1]! - 50, row[2], row[3]])
     expect(box(open('nr|s|r|PLAY', ['One']), 'split', 'list_button')[2]).toBeGreaterThan(row[2]!) // no bar, more room
   })
+  it('cuts a scrolled list only at its window', () => {
+    const texts = Array.from({ length: 8 }, (_, i) => `Mode ${i}`), id = findEl(open('nr|s|r|PLAY', texts).root, 'split', 'scroll_view')!.id
+    for (const by of [0, 20, 50, 1000]) {
+      const s = open('nr|s|r|PLAY', texts, new Map([[id, by]])), port = s.layout.boxes.get(findEl(s.root, 'split', 'view_port')!)!, last = s.all.filter((e) => e.name === 'list_button').map((e) => s.layout.boxes.get(e)!)
+      for (const b of last) expect([b.clip!.y, b.clip!.h]).toEqual([port.y, port.h])
+      // all the way down, the end of the last one is at the end of the window
+      if (by === 1000) expect(Math.max(...last.map((b) => b.y + b.h))).toBeLessThanOrEqual(port.y + port.h)
+    }
+  })
   it('leaves normal forms to the game', () => {
     const s = open('Shop', ['A'])
     expect(findEl(s.root, 'long_form')!.visible).toBe(true)
