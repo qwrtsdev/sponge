@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { tr } from '../../core/i18n.ts'
 import type { Value } from '../../core/ui/expr.ts'
 import { kindOf } from '../../core/pack/pack.ts'
 import { Picker, Pop, Text, Tool } from '../kit.tsx'
@@ -35,15 +36,15 @@ export function TexturePicker({ value, bound, onChange }: { value: string; bound
         <Pop
           width={320}
           button={(b) => (
-            <button type="button" {...b} style={{ padding: 0, border: 0, background: 'none', borderRadius: 2 }} aria-label="Choose picture" title="Choose picture">
+            <button type="button" {...b} style={{ padding: 0, border: 0, background: 'none', borderRadius: 2 }} aria-label={tr('Choose picture')} title={tr('Choose picture')}>
               <Thumb name={typeof bound === 'string' && bound ? bound : value} />
             </button>
           )}
         >
-          {(close) => <Picker placeholder="Find picture" options={texturesOf().map((id) => ({ id, picture: <Thumb name={id} /> }))} onPick={(id) => (close(), onChange(id))} />}
+          {(close) => <Picker placeholder={tr('Find picture')} options={texturesOf().map((id) => ({ id, picture: <Thumb name={id} /> }))} onPick={(id) => (close(), onChange(id))} />}
         </Pop>
         <Text label="texture" mono value={value} onChange={onChange} placeholder="textures/ui/…" />
-        {file && <Tool tiny icon="brush" label="Draw it" onClick={() => ws.open(file)} />}
+        {file && <Tool tiny icon="brush" label={tr('Draw it')} onClick={() => ws.open(file)} />}
       </div>
     </div>
   )

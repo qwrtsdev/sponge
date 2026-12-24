@@ -1,3 +1,4 @@
+import { tr } from '../core/i18n.ts'
 import { unzip } from '../core/pack/zip.ts'
 import type { Change, Store } from './store.ts'
 
@@ -10,16 +11,16 @@ export interface BridgeInfo {
 /** The other side of bridge/bridge.ts. {@link address} is "port.secret" from the page's address. */
 export async function openBridge(address: string): Promise<Store & { info: BridgeInfo }> {
   const dot = address.indexOf('.'), port = Number(address.slice(0, dot)), token = address.slice(dot + 1)
-  if (!Number.isInteger(port) || port < 1 || port > 65_535 || !token) throw new Error('The address of the bridge is not complete')
+  if (!Number.isInteger(port) || port < 1 || port > 65_535 || !token) throw new Error(tr('The address of the bridge is not complete'))
   const base = location.port === String(port) ? '' : `http://127.0.0.1:${port}`
 
   const call = async (method: string, path: string, body?: Uint8Array, signal?: AbortSignal): Promise<Response> => {
     const response = await fetch(`${base}/bridge/${path}`, { method, headers: { authorization: `Bearer ${token}` }, body: (body as BodyInit | undefined) ?? null, signal: signal ?? null }).catch((e: unknown) => {
       if (signal?.aborted) throw e
-      throw new Error('The bridge does not answer. Is it still running?')
+      throw new Error(tr('The bridge does not answer. Is it still running?'))
     })
-    if (response.status === 401) throw new Error('The bridge was started again. Open the new address it printed.')
-    if (!response.ok) throw new Error((await response.text()) || `The bridge answered ${response.status}`)
+    if (response.status === 401) throw new Error(tr('The bridge was started again. Open the new address it printed.'))
+    if (!response.ok) throw new Error((await response.text()) || tr('The bridge answered {0}', response.status))
     return response
   }
   const file = (path: string) => `file?path=${encodeURIComponent(path)}`

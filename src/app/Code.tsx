@@ -1,3 +1,4 @@
+import { tr } from '../core/i18n.ts'
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { bracketMatching, foldGutter, foldKeymap, HighlightStyle, indentOnInput, indentUnit, StreamLanguage, syntaxHighlighting } from '@codemirror/language'
@@ -77,14 +78,14 @@ function complete(c: CompletionContext): CompletionResult | null {
   const text = word.text.slice(1), key = String(path.findLast((s) => typeof s === 'string') ?? '')
   if (text.includes('@') || key === 'grid_item_template') {
     const at = word.from + 1 + (text.lastIndexOf('@') + 1)
-    return { from: at, options: [...ws.library.defs.keys()].map((label) => ({ label, detail: ws.library.defs.get(label)!.parts.at(-1)!.origin === 'pack' ? 'your pack' : 'the game' })), validFor: /^[\w.]*$/ }
+    return { from: at, options: [...ws.library.defs.keys()].map((label) => ({ label, detail: ws.library.defs.get(label)!.parts.at(-1)!.origin === 'pack' ? tr('your pack') : tr('the game') })), validFor: /^[\w.]*$/ }
   }
-  if (isKey) return list(PROPERTIES.map((p) => p.name), (n) => propertyOf.get(n)?.help)
+  if (isKey) return list(PROPERTIES.map((p) => p.name), (n) => tr(propertyOf.get(n)?.help ?? ''))
   if (text.startsWith('#')) return list(Object.keys(BINDINGS), (n) => BINDINGS[n])
-  if (key === 'type') return list(Object.keys(TYPES), (n) => TYPES[n])
+  if (key === 'type') return list(Object.keys(TYPES), (n) => tr(TYPES[n]!))
   if (key === 'texture') return list(ws.pack!.paths().filter((p) => kindOf(p) === 'texture').map((p) => p.replace(/\.\w+$/, '')))
   if (/^anchor_/.test(key)) return list(ANCHORS)
-  if (key === 'anim_type') return list(Object.keys(ANIMATIONS), (n) => ANIMATIONS[n])
+  if (key === 'anim_type') return list(Object.keys(ANIMATIONS), (n) => tr(ANIMATIONS[n]!))
   if (key === 'easing') return list(EASINGS)
   if (key === 'binding_type') return list(BINDING_TYPES)
   if (key === 'binding_condition') return list(BINDING_CONDITIONS)

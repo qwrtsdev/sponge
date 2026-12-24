@@ -2,6 +2,7 @@
  * The little language in bindings and variables: "(not (#form_button_text = ''))", "($width - 4)", "('%.3s' * #title_text)".
  * Parsed once per text and kept, because the same few expressions are evaluated for every element.
  */
+import { tr } from '../i18n.ts'
 export type Value = string | number | boolean | undefined
 
 export type Expr =
@@ -47,17 +48,17 @@ class Parser {
     for (let at = 0; text.slice(at).trim(); at = TOKEN.lastIndex) {
       TOKEN.lastIndex = at
       const m = TOKEN.exec(text)
-      if (!m) throw new ExprError(text.slice(at).trim()[0] === "'" ? 'The closing \' is missing' : `"${text.slice(at).trim()[0]}" does not belong here`, at)
+      if (!m) throw new ExprError(text.slice(at).trim()[0] === "'" ? tr('The closing \' is missing') : tr('"{0}" does not belong here', text.slice(at).trim()[0]), at)
       const kind = m.findIndex((g, n) => n > 0 && g !== undefined)
       this.tokens.push({ text: m[kind]!, kind, at: TOKEN.lastIndex - m[kind]!.length })
     }
   }
 
   all(): Expr {
-    if (!this.tokens.length) throw new ExprError('The expression is empty', 0)
+    if (!this.tokens.length) throw new ExprError(tr('The expression is empty'), 0)
     const e = this.level(0)
     const rest = this.tokens[this.i]
-    if (rest) throw new ExprError(rest.text === ')' ? 'There is one ) too many' : `An operator is missing before ${rest.text}`, rest.at)
+    if (rest) throw new ExprError(rest.text === ')' ? tr('There is one ) too many') : tr('An operator is missing before {0}', rest.text), rest.at)
     return e
   }
 
@@ -70,7 +71,7 @@ class Parser {
     let a = this.level(n + 1)
     for (;;) {
       const t = this.tokens[this.i]
-      if (t && UNKNOWN[t.text]) throw new ExprError(`The game does not know ${t.text}. Write ${UNKNOWN[t.text]}`, t.at)
+      if (t && UNKNOWN[t.text]) throw new ExprError(tr('The game does not know {0}. Write {1}', t.text, UNKNOWN[t.text]), t.at)
       if (!t || t.kind === 1 || !operators.includes(t.text)) return a
       this.i++
       a = { op: t.text as '+', a, b: this.level(n + 1) }
@@ -79,7 +80,7 @@ class Parser {
 
   private single(): Expr {
     const t = this.tokens[this.i++]
-    if (!t) throw new ExprError('Something is missing at the end', this.text.length)
+    if (!t) throw new ExprError(tr('Something is missing at the end'), this.text.length)
     if (t.kind === 1) return { op: 'value', value: t.text.slice(1, -1) }
     // 1.5 counts as 1: only numbers that begin with the point keep their fraction
     if (t.kind === 2) return { op: 'value', value: t.text.startsWith('.') ? Number(t.text) : Number.parseInt(t.text, 10) }
@@ -91,13 +92,13 @@ class Parser {
     if (t.text === '(') {
       const e = this.level(0)
       const end = this.tokens[this.i]
-      if (!end) throw new ExprError('A closing ) is missing', this.text.length)
-      if (end.text !== ')') throw new ExprError(`An operator is missing before ${end.text}`, end.at)
+      if (!end) throw new ExprError(tr('A closing ) is missing'), this.text.length)
+      if (end.text !== ')') throw new ExprError(tr('An operator is missing before {0}', end.text), end.at)
       this.i++
       return e
     }
     if (t.kind === 5) return { op: 'value', value: t.text } // words without quotes count as text
-    throw new ExprError(`"${t.text}" does not belong here`, t.at)
+    throw new ExprError(tr('"{0}" does not belong here', t.text), t.at)
   }
 }
 

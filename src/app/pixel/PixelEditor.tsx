@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { tr } from '../../core/i18n.ts'
 import { parse, set, stringify, type Json, type JsonObject } from '../../core/json.ts'
 import type { PixelDoc } from '../../core/pixel/doc.ts'
 import { alpha, blue, bytesOf, cloneBitmap, contentRect, createBitmap, cut, fromHsv, green, parseHex, paste, red, rgba, toHex, toHsv, type Bitmap } from '../../core/pixel/image.ts'
@@ -15,9 +16,9 @@ import { useWorkspace, ws } from '../workspace.ts'
 import { PixelStage, readPicture, stamp, type PixelOptions, type ToolName } from './stage.ts'
 
 const TOOLS: [ToolName, string, string, string][] = [
-  ['pencil', 'pencil', 'Pencil', 'B'], ['eraser', 'eraser', 'Eraser', 'E'], ['fill', 'bucket', 'Fill', 'G'], ['pick', 'pick', 'Pick color', 'I'],
-  ['line', 'line', 'Line', 'L'], ['rect', 'square', 'Rectangle', 'U'], ['ellipse', 'circle', 'Ellipse', 'O'], ['shade', 'shade', 'Lighten, right button darkens', 'D'],
-  ['select', 'marquee', 'Select', 'M'], ['lasso', 'lasso', 'Select freely', 'Q'], ['wand', 'wand', 'Select a color', 'W'], ['move', 'move', 'Move', 'V'],
+  ['pencil', 'pencil', tr('Pencil'), 'B'], ['eraser', 'eraser', tr('Eraser'), 'E'], ['fill', 'bucket', tr('Fill'), 'G'], ['pick', 'pick', tr('Pick color'), 'I'],
+  ['line', 'line', tr('Line'), 'L'], ['rect', 'square', tr('Rectangle'), 'U'], ['ellipse', 'circle', tr('Ellipse'), 'O'], ['shade', 'shade', tr('Lighten, right button darkens'), 'D'],
+  ['select', 'marquee', tr('Select'), 'M'], ['lasso', 'lasso', tr('Select freely'), 'Q'], ['wand', 'wand', tr('Select a color'), 'W'], ['move', 'move', tr('Move'), 'V'],
 ]
 let clip: Bitmap | null = null
 
@@ -25,7 +26,7 @@ export default function PixelEditor({ path }: { path: string }) {
   const [doc, setDoc] = useState<PixelDoc | null | undefined>(undefined)
   useEffect(() => void ws.doc(path).then(setDoc), [path])
   if (doc === undefined) return <div />
-  if (!doc) return <div className="empty"><p>This picture cannot be read. It may be damaged, or a kind Sponge does not know.</p></div>
+  if (!doc) return <div className="empty"><p>{tr('This picture cannot be read. It may be damaged, or a kind Sponge does not know.')}</p></div>
   return <Editor doc={doc} path={path} />
 }
 
@@ -87,7 +88,7 @@ function Editor({ doc, path }: { doc: PixelDoc; path: string }) {
   }
   const pasteIn = (b: Bitmap) => {
     const a = stage.current!.area
-    if (b.width > doc.width || b.height > doc.height) tell('The picture is bigger than this one, so the rest is cut off')
+    if (b.width > doc.width || b.height > doc.height) tell(tr('The picture is bigger than this one, so the rest is cut off'))
     const layer = createBitmap(doc.width, doc.height), x = a.x + Math.max(0, Math.floor((a.w - b.width) / 2)), y = a.y + Math.max(0, Math.floor((a.h - b.height) / 2))
     paste(layer, b, x, y)
     doc.addLayer('Pasted', layer)
@@ -146,78 +147,78 @@ function Editor({ doc, path }: { doc: PixelDoc; path: string }) {
 
   const s = stage.current, frames = doc.cells?.kind === 'frames'
   const edits: (MenuItem | null)[] = [
-    { label: 'Mirror left and right', icon: 'flip-horizontal-2', run: () => inArea('Mirror', flipX) },
-    { label: 'Mirror up and down', icon: 'flip-vertical-2', run: () => inArea('Mirror', flipY) },
-    { label: 'Turn by 90°', icon: 'rotate', run: () => (doc.selection || doc.cells || doc.width !== doc.height ? inArea('Turn', rotate90) : doc.transformAll('Turn', rotate90)) },
-    { label: 'Turn by 45°', icon: 'rotate', run: () => inArea('Turn', (b) => rotate(b, 45)) },
+    { label: tr('Mirror left and right'), icon: 'flip-horizontal-2', run: () => inArea('Mirror', flipX) },
+    { label: tr('Mirror up and down'), icon: 'flip-vertical-2', run: () => inArea('Mirror', flipY) },
+    { label: tr('Turn by 90°'), icon: 'rotate', run: () => (doc.selection || doc.cells || doc.width !== doc.height ? inArea('Turn', rotate90) : doc.transformAll('Turn', rotate90)) },
+    { label: tr('Turn by 45°'), icon: 'rotate', run: () => inArea('Turn', (b) => rotate(b, 45)) },
     null,
-    { label: 'Outline', icon: 'square', run: () => inArea('Outline', (b) => outline(b, o.color, false)) },
-    { label: 'Drop shadow', icon: 'layers', run: () => inArea('Shadow', (b) => dropShadow(b, rgba(0, 0, 0, 110))) },
-    { label: 'Colors…', icon: 'sliders', run: () => setDialog('adjust') },
-    { label: 'Replace a color…', icon: 'colors-swatch', run: () => setDialog('replace') },
-    { label: 'Gray, for tinting in the game', icon: 'moon', run: () => inArea('Gray', grayscale) },
-    { label: 'Invert', icon: 'shade', run: () => inArea('Invert', invert) },
+    { label: tr('Outline'), icon: 'square', run: () => inArea('Outline', (b) => outline(b, o.color, false)) },
+    { label: tr('Drop shadow'), icon: 'layers', run: () => inArea('Shadow', (b) => dropShadow(b, rgba(0, 0, 0, 110))) },
+    { label: tr('Colors…'), icon: 'sliders', run: () => setDialog('adjust') },
+    { label: tr('Replace a color…'), icon: 'colors-swatch', run: () => setDialog('replace') },
+    { label: tr('Gray, for tinting in the game'), icon: 'moon', run: () => inArea('Gray', grayscale) },
+    { label: tr('Invert'), icon: 'shade', run: () => inArea('Invert', invert) },
     null,
-    { label: 'Size…', icon: 'scale', run: () => setDialog('size') },
-    { label: 'Cut to the content', icon: 'crop', run: () => {
+    { label: tr('Size…'), icon: 'scale', run: () => setDialog('size') },
+    { label: tr('Cut to the content'), icon: 'crop', run: () => {
       const r = contentRect(doc.flatten())
       if (r) doc.transformAll('Crop', (b) => cut(b, r))
     } },
-    { label: 'Double the detail', icon: 'zoom-in', run: () => doc.transformAll('Double', scale2x) },
+    { label: tr('Double the detail'), icon: 'zoom-in', run: () => doc.transformAll('Double', scale2x) },
     null,
-    { label: 'Add a picture as layer…', icon: 'image-new', run: () => {
+    { label: tr('Add a picture as layer…'), icon: 'image-new', run: () => {
       const i = document.createElement('input')
       i.type = 'file'
       i.accept = 'image/*'
       i.onchange = () => i.files?.[0] && void attempt(async () => pasteIn(await readPicture(i.files![0]!, decodePng)))
       i.click()
     } },
-    { label: 'Download as PNG', icon: 'download', run: () => download(path.split('/').pop()!.replace(/\.\w+$/, '.png'), encodePng(doc.flatten())) },
+    { label: tr('Download as PNG'), icon: 'download', run: () => download(path.split('/').pop()!.replace(/\.\w+$/, '.png'), encodePng(doc.flatten())) },
   ]
   const brushy = ['pencil', 'eraser', 'line', 'rect', 'ellipse', 'shade'].includes(o.tool)
 
   return (
     <div className="paint">
-      <div className="tools" role="toolbar" aria-label="Tools">
+      <div className="tools" role="toolbar" aria-label={tr('Tools')}>
         {TOOLS.map(([id, icon, label, key]) => <Tool key={id} icon={icon} label={label} keys={key} on={o.tool === id} onClick={() => option({ tool: id })} />)}
       </div>
       <div className="center" style={{ display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0 }}>
         <div className="bar">
           {brushy && (
             <label className="row small" style={{ gap: 6 }}>
-              Size <input type="range" min={1} max={16} value={Math.min(16, o.size)} style={{ width: 84 }} onChange={(e) => option({ size: Number(e.target.value) })} /> <span className="num" style={{ width: 16 }}>{o.size}</span>
+              {tr('Size')}{' '}<input type="range" min={1} max={16} value={Math.min(16, o.size)} style={{ width: 84 }} onChange={(e) => option({ size: Number(e.target.value) })} /> <span className="num" style={{ width: 16 }}>{o.size}</span>
             </label>
           )}
-          {brushy && o.size > 2 && <Tool icon="circle" label="Round brush" on={o.round} onClick={() => option({ round: !o.round })} />}
-          {(o.tool === 'rect' || o.tool === 'ellipse') && <Tool icon="bucket" label="Filled" on={o.filled} onClick={() => option({ filled: !o.filled })} />}
-          {o.tool === 'pencil' && <Tool icon="sparkles" label="Clean lines without corners" on={o.perfect} onClick={() => option({ perfect: !o.perfect })} />}
+          {brushy && o.size > 2 && <Tool icon="circle" label={tr('Round brush')} on={o.round} onClick={() => option({ round: !o.round })} />}
+          {(o.tool === 'rect' || o.tool === 'ellipse') && <Tool icon="bucket" label={tr('Filled')} on={o.filled} onClick={() => option({ filled: !o.filled })} />}
+          {o.tool === 'pencil' && <Tool icon="sparkles" label={tr('Clean lines without corners')} on={o.perfect} onClick={() => option({ perfect: !o.perfect })} />}
           {(o.tool === 'fill' || o.tool === 'wand') && (
             <>
-              <label className="row small" style={{ gap: 6 }}>Similar colors <input type="range" min={0} max={128} value={o.tolerance} style={{ width: 84 }} onChange={(e) => option({ tolerance: Number(e.target.value) })} /></label>
-              <Tool icon="link" label="Only pixels that touch" on={o.connected} onClick={() => option({ connected: !o.connected })} />
+              <label className="row small" style={{ gap: 6 }}>{tr('Similar colors')}{' '}<input type="range" min={0} max={128} value={o.tolerance} style={{ width: 84 }} onChange={(e) => option({ tolerance: Number(e.target.value) })} /></label>
+              <Tool icon="link" label={tr('Only pixels that touch')} on={o.connected} onClick={() => option({ connected: !o.connected })} />
             </>
           )}
           {o.tool !== 'pick' && !['select', 'lasso', 'wand', 'move'].includes(o.tool) && (
             <>
-              <Pop menu button={(b) => <Tool icon="dither" label="Pattern" {...b} {...(o.dither < 1 ? { on: true } : {})} />}>{(close) => <MenuList close={close} items={([[1, 'Every pixel'], [0.75, 'Three of four'], [0.5, 'Every second'], [0.25, 'One of four']] as const).map(([v, label]) => ({ label, on: o.dither === v, run: () => option({ dither: v }) }))} />}</Pop>
+              <Pop menu button={(b) => <Tool icon="dither" label={tr('Pattern')} {...b} {...(o.dither < 1 ? { on: true } : {})} />}>{(close) => <MenuList close={close} items={([[1, tr('Every pixel')], [0.75, tr('Three of four')], [0.5, tr('Every second')], [0.25, tr('One of four')]] as const).map(([v, label]) => ({ label, on: o.dither === v, run: () => option({ dither: v }) }))} />}</Pop>
               <span className="sep" />
-              <Tool icon="flip-horizontal-2" label="Draw mirrored left and right" on={o.mirrorX} onClick={() => option({ mirrorX: !o.mirrorX })} />
-              <Tool icon="flip-vertical-2" label="Draw mirrored up and down" on={o.mirrorY} onClick={() => option({ mirrorY: !o.mirrorY })} />
+              <Tool icon="flip-horizontal-2" label={tr('Draw mirrored left and right')} on={o.mirrorX} onClick={() => option({ mirrorX: !o.mirrorX })} />
+              <Tool icon="flip-vertical-2" label={tr('Draw mirrored up and down')} on={o.mirrorY} onClick={() => option({ mirrorY: !o.mirrorY })} />
             </>
           )}
           <span className="grow" />
-          <Tool icon="grid-3x3" label="Grid" on={o.grid} onClick={() => option({ grid: !o.grid })} />
-          <Tool icon="repeat" label="Show repeated" on={o.tiled} onClick={() => option({ tiled: !o.tiled })} />
-          <Pop menu button={(b) => <button type="button" className="btn plain" {...b}><Icon name="wand" />Edit</button>}>{(close) => <MenuList items={edits} close={close} />}</Pop>
+          <Tool icon="grid-3x3" label={tr('Grid')} on={o.grid} onClick={() => option({ grid: !o.grid })} />
+          <Tool icon="repeat" label={tr('Show repeated')} on={o.tiled} onClick={() => option({ tiled: !o.tiled })} />
+          <Pop menu button={(b) => <button type="button" className="btn plain" {...b}><Icon name="wand" />{tr('Edit')}</button>}>{(close) => <MenuList items={edits} close={close} />}</Pop>
         </div>
-        <div ref={host} className="stage" tabIndex={0} role="application" aria-label="Drawing area" style={{ cursor: 'crosshair' }} />
+        <div ref={host} className="stage" tabIndex={0} role="application" aria-label={tr('Drawing area')} style={{ cursor: 'crosshair' }} />
         {frames && <Frames doc={doc} stage={s} fps={fps} setFps={setFps} onion={o.onion} setOnion={(onion) => option({ onion })} path={path} />}
         <div className="bottom num" style={{ borderTop: '1px solid var(--line)' }}>
           <span>{doc.width} x {doc.height}</span>
           {s?.at && <span>{s.at.x - (frames ? s.area.x : 0)}, {s.at.y - (frames ? s.area.y : 0)}</span>}
           {doc.cells?.kind === 'glyphs' && s && <Glyph sheet={path} cell={s.cell} stage={s} redraw={redraw} />}
           <span className="grow" />
-          <button type="button" onClick={() => s?.fit()} title="Fit (Ctrl 0)">{Math.round((s?.zoom ?? 1) * 100)}%</button>
+          <button type="button" onClick={() => s?.fit()} title={tr('Fit (Ctrl 0)')}>{Math.round((s?.zoom ?? 1) * 100)}%</button>
         </div>
       </div>
       <div className="right scroll">
@@ -226,13 +227,13 @@ function Editor({ doc, path }: { doc: PixelDoc; path: string }) {
         <Borders doc={doc} slices={slices} set={setSlices} />
         {!frames && doc.cells?.kind !== 'glyphs' && (
           <div className="section">
-            <div className="title">Animation</div>
-            <p className="muted small" style={{ marginBottom: 8 }}>Frames stand below each other in the file, as the game wants them.</p>
+            <div className="title">{tr('Animation')}</div>
+            <p className="muted small" style={{ marginBottom: 8 }}>{tr('Frames stand below each other in the file, as the game wants them.')}</p>
             <Button icon="play" onClick={() => {
               const h = doc.height % doc.width === 0 && doc.height > doc.width ? doc.width : doc.height
               doc.setCells({ kind: 'frames', w: doc.width, h })
               stage.current!.fit()
-            }}>Add frames</Button>
+            }}>{tr('Add frames')}</Button>
           </div>
         )}
       </div>
@@ -289,33 +290,33 @@ function Colors({ o, option, doc }: { o: PixelOptions; option: (m: Partial<Pixel
   return (
     <>
       <div className="section">
-        <div className="title">Color</div>
+        <div className="title">{tr('Color')}</div>
         <div className="colors" style={{ marginBottom: 10 }}>
-          <button type="button" className="swatch big" style={{ '--c': css(o.color) } as CSSProperties} title="Main color" aria-label="Main color" />
-          <button type="button" className="swatch" style={{ '--c': css(o.second), width: 26 } as CSSProperties} title="Right mouse button. X swaps" aria-label="Swap colors" onClick={() => option({ color: o.second, second: o.color })} />
-          <div className="grow"><Text label="Color as hex" mono value={toHex(o.color)} check={(t) => parseHex(t) !== null} onChange={(t) => option({ color: parseHex(t)! })} /></div>
+          <button type="button" className="swatch big" style={{ '--c': css(o.color) } as CSSProperties} title={tr('Main color')} aria-label={tr('Main color')} />
+          <button type="button" className="swatch" style={{ '--c': css(o.second), width: 26 } as CSSProperties} title={tr('Right mouse button. X swaps')} aria-label={tr('Swap colors')} onClick={() => option({ color: o.second, second: o.color })} />
+          <div className="grow"><Text label={tr('Color as hex')} mono value={toHex(o.color)} check={(t) => parseHex(t) !== null} onChange={(t) => option({ color: parseHex(t)! })} /></div>
         </div>
-        <Slide label="Hue" max={360} value={now[0]} track="linear-gradient(to right, red, #ff0, lime, cyan, blue, #f0f, red)" onChange={(v) => put(v, now[1], now[2])} />
-        <Slide label="Saturation" max={1} value={now[1]} track={`linear-gradient(to right, ${toHex(fromHsv(now[0], 0, now[2]))}, ${toHex(fromHsv(now[0], 1, Math.max(0.3, now[2])))})`} onChange={(v) => put(now[0], v, now[2])} />
-        <Slide label="Brightness" max={1} value={now[2]} track={`linear-gradient(to right, #000, ${toHex(fromHsv(now[0], now[1], 1))})`} onChange={(v) => put(now[0], now[1], v)} />
-        <Slide label="Solid" max={255} value={a} track={`linear-gradient(to right, transparent, ${toHex(o.color | (255 << 24)).slice(0, 7)})`} onChange={(v) => put(...now, Math.round(v))} />
+        <Slide label={tr('Hue')} max={360} value={now[0]} track="linear-gradient(to right, red, #ff0, lime, cyan, blue, #f0f, red)" onChange={(v) => put(v, now[1], now[2])} />
+        <Slide label={tr('Saturation')} max={1} value={now[1]} track={`linear-gradient(to right, ${toHex(fromHsv(now[0], 0, now[2]))}, ${toHex(fromHsv(now[0], 1, Math.max(0.3, now[2])))})`} onChange={(v) => put(now[0], v, now[2])} />
+        <Slide label={tr('Brightness')} max={1} value={now[2]} track={`linear-gradient(to right, #000, ${toHex(fromHsv(now[0], now[1], 1))})`} onChange={(v) => put(now[0], now[1], v)} />
+        <Slide label={tr('Solid')} max={255} value={a} track={`linear-gradient(to right, transparent, ${toHex(o.color | (255 << 24)).slice(0, 7)})`} onChange={(v) => put(...now, Math.round(v))} />
       </div>
       <div className="section">
         <div className="title" style={{ gap: 2 }}>
-          <span className="grow">Palette</span>
-          {editable && <Tool tiny icon="plus" label="Add the main color" onClick={() => keep({ ...palette, colors: [...new Set([...palette.colors, o.color])] })} />}
-          <Pop menu button={(b) => <Tool tiny icon="more-vertical" label="More" {...b} />}>
+          <span className="grow">{tr('Palette')}</span>
+          {editable && <Tool tiny icon="plus" label={tr('Add the main color')} onClick={() => keep({ ...palette, colors: [...new Set([...palette.colors, o.color])] })} />}
+          <Pop menu button={(b) => <Tool tiny icon="more-vertical" label={tr('More')} {...b} />}>
             {(close) => <MenuList close={close} items={[
-              { label: 'From this picture', icon: 'image', run: () => keep({ name: 'From picture', colors: colorsOf(doc.flatten(), 128) }) },
-              { label: 'Load .hex, .gpl or .pal', icon: 'upload', run: load },
-              { label: 'Save as .hex', icon: 'download', run: () => download(`${palette.name}.hex`, new Blob([writeHex(palette)])) },
-              { label: 'Make my own copy', icon: 'copy', run: () => void ask({ title: 'Name of the palette', yes: 'Create', field: { label: 'Name', value: `My ${palette.name}`, check: (v) => (v.trim() ? null : 'Write a name') } }).then((name) => name && keep({ name, colors: palette.colors })) },
-              { label: 'Recolor the layer with it', icon: 'colors-swatch', run: () => (doc.edit('Recolor', doc.bounds, (b) => paste(b, toPalette(cloneBitmap(b), palette.colors), 0, 0)), tell('Every pixel has a color of the palette now')) },
-              ...(editable ? [null, { label: 'Delete palette', icon: 'trash', bad: true, run: () => (localStorage.setItem('sponge:palettes', JSON.stringify(mine.filter((m) => m.name !== palette.name))), again()) }] : []),
+              { label: tr('From this picture'), icon: 'image', run: () => keep({ name: tr('From picture'), colors: colorsOf(doc.flatten(), 128) }) },
+              { label: tr('Load .hex, .gpl or .pal'), icon: 'upload', run: load },
+              { label: tr('Save as .hex'), icon: 'download', run: () => download(`${palette.name}.hex`, new Blob([writeHex(palette)])) },
+              { label: tr('Make my own copy'), icon: 'copy', run: () => void ask({ title: tr('Name of the palette'), yes: tr('Create'), field: { label: tr('Name'), value: tr('My {0}', palette.name), check: (v) => (v.trim() ? null : tr('Write a name')) } }).then((name) => name && keep({ name, colors: palette.colors })) },
+              { label: tr('Recolor the layer with it'), icon: 'colors-swatch', run: () => (doc.edit('Recolor', doc.bounds, (b) => paste(b, toPalette(cloneBitmap(b), palette.colors), 0, 0)), tell(tr('Every pixel has a color of the palette now'))) },
+              ...(editable ? [null, { label: tr('Delete palette'), icon: 'trash', bad: true, run: () => (localStorage.setItem('sponge:palettes', JSON.stringify(mine.filter((m) => m.name !== palette.name))), again()) }] : []),
             ]} />}
           </Pop>
         </div>
-        <div style={{ marginBottom: 8 }}><Choice label="Palette" value={palette.name} options={[...PALETTES, ...mine].map((p) => p.name)} onChange={(n) => (localStorage.setItem('sponge:palette', n), again())} /></div>
+        <div style={{ marginBottom: 8 }}><Choice label={tr('Palette')} value={palette.name} options={[...PALETTES.map((p) => [p.name, tr(p.name)] as const), ...mine.map((p) => p.name)]} onChange={(n) => (localStorage.setItem('sponge:palette', n), again())} /></div>
         <div className="swatches">
           {palette.colors.map((c) => <button key={c} type="button" className="swatch" style={{ '--c': css(c) } as CSSProperties} aria-pressed={c === o.color} aria-label={toHex(c)} title={toHex(c)} onClick={() => option({ color: c })} onContextMenu={(e) => (e.preventDefault(), option({ second: c }))} />)}
         </div>
@@ -340,28 +341,28 @@ function Layers({ doc }: { doc: PixelDoc }) {
   return (
     <div className="section">
       <div className="title" style={{ gap: 2 }}>
-        <span className="grow">Layers</span>
-        <Tool tiny icon="plus" label="New layer" onClick={() => doc.addLayer()} />
-        <Tool tiny icon="copy" label="Copy layer" onClick={() => doc.duplicateLayer()} />
-        <Tool tiny icon="arrow-up" label="Move up" onClick={() => doc.moveLayer(active.id, Math.min(doc.layers.length - 1, doc.layers.indexOf(active) + 1))} />
-        <Tool tiny icon="arrow-down" label="Move down" onClick={() => doc.moveLayer(active.id, Math.max(0, doc.layers.indexOf(active) - 1))} />
-        <Tool tiny icon="download" label="Join with the one below" disabled={doc.layers[0] === active} onClick={() => doc.mergeDown(active.id)} />
-        <Tool tiny icon="trash" label="Delete layer" disabled={doc.layers.length < 2} onClick={() => doc.removeLayer(active.id)} />
+        <span className="grow">{tr('Layers')}</span>
+        <Tool tiny icon="plus" label={tr('New layer')} onClick={() => doc.addLayer()} />
+        <Tool tiny icon="copy" label={tr('Copy layer')} onClick={() => doc.duplicateLayer()} />
+        <Tool tiny icon="arrow-up" label={tr('Move up')} onClick={() => doc.moveLayer(active.id, Math.min(doc.layers.length - 1, doc.layers.indexOf(active) + 1))} />
+        <Tool tiny icon="arrow-down" label={tr('Move down')} onClick={() => doc.moveLayer(active.id, Math.max(0, doc.layers.indexOf(active) - 1))} />
+        <Tool tiny icon="download" label={tr('Join with the one below')} disabled={doc.layers[0] === active} onClick={() => doc.mergeDown(active.id)} />
+        <Tool tiny icon="trash" label={tr('Delete layer')} disabled={doc.layers.length < 2} onClick={() => doc.removeLayer(active.id)} />
       </div>
-      <div role="listbox" aria-label="Layers">
+      <div role="listbox" aria-label={tr('Layers')}>
         {[...doc.layers].reverse().map((l) => (
           <div key={l.id} role="option" aria-selected={l.id === active.id} className="layer" onClick={() => doc.select(l.id)} onDoubleClick={() => setNaming(l.id)}>
             <Show bitmap={l.bitmap} version={doc.version} />
-            {naming === l.id ? <input className="field" autoFocus defaultValue={l.name} aria-label="Name" onBlur={(e) => (doc.setLayer(l.id, { name: e.target.value || l.name }), setNaming(null))} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /> : <span className="cut">{l.name}</span>}
+            {naming === l.id ? <input className="field" autoFocus defaultValue={l.name} aria-label={tr('Name')} onBlur={(e) => (doc.setLayer(l.id, { name: e.target.value || l.name }), setNaming(null))} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /> : <span className="cut">{l.name}</span>}
             <span className="row" style={{ gap: 0 }}>
-              <Tool tiny icon={l.locked ? 'lock' : 'unlock'} label={l.locked ? 'Unlock' : 'Lock'} onClick={(e) => (e.stopPropagation(), doc.setLayer(l.id, { locked: !l.locked }))} />
-              <Tool tiny icon={l.visible ? 'eye' : 'eye-off'} label={l.visible ? 'Hide' : 'Show'} onClick={(e) => (e.stopPropagation(), doc.setLayer(l.id, { visible: !l.visible }))} />
+              <Tool tiny icon={l.locked ? 'lock' : 'unlock'} label={l.locked ? tr('Unlock') : tr('Lock')} onClick={(e) => (e.stopPropagation(), doc.setLayer(l.id, { locked: !l.locked }))} />
+              <Tool tiny icon={l.visible ? 'eye' : 'eye-off'} label={l.visible ? tr('Hide') : tr('Show')} onClick={(e) => (e.stopPropagation(), doc.setLayer(l.id, { visible: !l.visible }))} />
             </span>
           </div>
         ))}
       </div>
       <label className="row small" style={{ gap: 8, marginTop: 6 }}>
-        <span className="muted" style={{ width: 70 }}>Solid</span>
+        <span className="muted" style={{ width: 70 }}>{tr('Solid')}</span>
         <input type="range" min={0} max={1} step={0.05} value={opacity ?? active.opacity} onChange={(e) => setOpacity(Number(e.target.value))} onPointerUp={() => (opacity !== null && doc.setLayer(active.id, { opacity }), setOpacity(null))} onKeyUp={() => (opacity !== null && doc.setLayer(active.id, { opacity }), setOpacity(null))} />
       </label>
     </div>
@@ -387,21 +388,21 @@ function Borders({ doc, slices, set }: { doc: PixelDoc; slices: readonly [number
   return (
     <div className="section">
       <label className="title">
-        <span className="grow">Borders keep their size</span>
+        <span className="grow">{tr('Borders keep their size')}</span>
         <input type="checkbox" className="check" checked={!!slices} onChange={(e) => set(e.target.checked ? [n, n, n, n] : null)} />
       </label>
       {slices ? (
         <div className="stack" style={{ gap: 8 }}>
-          <canvas ref={ref} width={248} height={110} className="checker pixels" style={{ width: '100%', borderRadius: 3 }} aria-label="Stretched" />
+          <canvas ref={ref} width={248} height={110} className="checker pixels" style={{ width: '100%', borderRadius: 3 }} aria-label={tr('Stretched')} />
           <div className="pair" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
-            {['Left', 'Top', 'Right', 'Bottom'].map((name, i) => (
+            {[tr('Left'), tr('Top'), tr('Right'), tr('Bottom')].map((name, i) => (
               <label key={name} className="label small"><span>{name}</span><Text label={name} value={String(slices[i])} check={(t) => /^\d+$/.test(t)} onChange={(t) => set(slices.map((v, j) => (i === j ? Number(t) : v)))} /></label>
             ))}
           </div>
-          <p className="muted small">Or drag the ends of the blue lines beside the picture.</p>
+          <p className="muted small">{tr('Or drag the ends of the blue lines beside the picture.')}</p>
         </div>
       ) : (
-        <p className="muted small">For panels and buttons that are stretched to different sizes.</p>
+        <p className="muted small">{tr('For panels and buttons that are stretched to different sizes.')}</p>
       )}
     </div>
   )
@@ -426,27 +427,27 @@ function Frames({ doc, stage, fps, setFps, onion, setOnion, path }: { doc: Pixel
     let text = set(pack.text(file)!, [`${name}_frames`], anim)
     text = set(text, [name], image as Json)
     pack.editText(file, 'Animation for the UI', text)
-    tell(`Ready. Base an element on "animations.${name}" to show it`)
+    tell(tr('Ready. Base an element on "animations.{0}" to show it', name))
   })
   return (
     <div className="frames">
-      <Tool icon={fps ? 'pause' : 'play'} label={fps ? 'Stop' : 'Play'} on={!!fps} onClick={() => setFps(fps ? null : speed)} />
-      <label className="row small" style={{ gap: 6, flex: 'none' }}><input type="range" min={1} max={30} value={speed} style={{ width: 70 }} aria-label="Speed" onChange={(e) => (setSpeed(Number(e.target.value)), fps && setFps(Number(e.target.value)))} /><span className="num" style={{ width: 52 }}>{speed} / s</span></label>
+      <Tool icon={fps ? 'pause' : 'play'} label={fps ? tr('Stop') : tr('Play')} on={!!fps} onClick={() => setFps(fps ? null : speed)} />
+      <label className="row small" style={{ gap: 6, flex: 'none' }}><input type="range" min={1} max={30} value={speed} style={{ width: 70 }} aria-label={tr('Speed')} onChange={(e) => (setSpeed(Number(e.target.value)), fps && setFps(Number(e.target.value)))} /><span className="num" style={{ width: 52 }}>{speed} / s</span></label>
       {Array.from({ length: doc.cellCount }, (_, i) => (
         <button key={i} type="button" className="frame num" aria-pressed={i === at} onClick={() => go(i)}>
           <Show bitmap={cut(flat, doc.cellRect(i))} version={doc.version} />
           {i + 1}
         </button>
       ))}
-      <Tool icon="plus" label="New frame" onClick={() => (doc.addFrame(at, false), go(at + 1))} />
-      <Tool icon="copy" label="Copy frame" onClick={() => (doc.addFrame(at, true), go(at + 1))} />
-      <Tool icon="arrow-left" label="Move frame left" disabled={at === 0} onClick={() => (doc.moveFrame(at, at - 1), go(at - 1))} />
-      <Tool icon="arrow-right" label="Move frame right" disabled={at >= doc.cellCount - 1} onClick={() => (doc.moveFrame(at, at + 1), go(at + 1))} />
-      <Tool icon="trash" label="Delete frame" disabled={doc.cellCount < 2} onClick={() => (doc.removeFrame(at), go(at))} />
+      <Tool icon="plus" label={tr('New frame')} onClick={() => (doc.addFrame(at, false), go(at + 1))} />
+      <Tool icon="copy" label={tr('Copy frame')} onClick={() => (doc.addFrame(at, true), go(at + 1))} />
+      <Tool icon="arrow-left" label={tr('Move frame left')} disabled={at === 0} onClick={() => (doc.moveFrame(at, at - 1), go(at - 1))} />
+      <Tool icon="arrow-right" label={tr('Move frame right')} disabled={at >= doc.cellCount - 1} onClick={() => (doc.moveFrame(at, at + 1), go(at + 1))} />
+      <Tool icon="trash" label={tr('Delete frame')} disabled={doc.cellCount < 2} onClick={() => (doc.removeFrame(at), go(at))} />
       <span className="grow" />
-      <Tool icon="layers" label="Show the frame before" on={onion} onClick={() => setOnion(!onion)} />
-      <Button onClick={() => void useInUi()}>Use in a menu</Button>
-      <Button plain onClick={() => (setFps(null), doc.setCells(null), stage?.fit())}>One picture</Button>
+      <Tool icon="layers" label={tr('Show the frame before')} on={onion} onClick={() => setOnion(!onion)} />
+      <Button onClick={() => void useInUi()}>{tr('Use in a menu')}</Button>
+      <Button plain onClick={() => (setFps(null), doc.setCells(null), stage?.fit())}>{tr('One picture')}</Button>
     </div>
   )
 }
@@ -455,8 +456,8 @@ function Glyph({ sheet, cell, stage, redraw }: { sheet: string; cell: number; st
   const { tell } = useVoice(), page = parseInt(/glyph_([0-9a-f]{2})/i.exec(sheet)?.[1] ?? 'E1', 16), char = String.fromCharCode((page << 8) | cell), code = ((page << 8) | cell).toString(16).toUpperCase().padStart(4, '0')
   return (
     <>
-      <button type="button" title="Copy this character. Paste it into any text of the server" onClick={() => void navigator.clipboard.writeText(char).then(() => tell(`Copied. In code it is \\u${code}`))}><Icon name="copy" size={12} />Character {`\\u${code}`}</button>
-      <button type="button" aria-pressed={stage.alone} onClick={() => ((stage.alone = !stage.alone), stage.fit(), redraw())}><Icon name={stage.alone ? 'grid-3x3' : 'zoom-in'} size={12} />{stage.alone ? 'Whole sheet' : 'Only this one'}</button>
+      <button type="button" title={tr('Copy this character. Paste it into any text of the server')} onClick={() => void navigator.clipboard.writeText(char).then(() => tell(tr('Copied. In code it is {0}', `\\u${code}`)))}><Icon name="copy" size={12} />{tr('Character {0}', `\\u${code}`)}</button>
+      <button type="button" aria-pressed={stage.alone} onClick={() => ((stage.alone = !stage.alone), stage.fit(), redraw())}><Icon name={stage.alone ? 'grid-3x3' : 'zoom-in'} size={12} />{stage.alone ? tr('Whole sheet') : tr('Only this one')}</button>
     </>
   )
 }
@@ -470,15 +471,15 @@ function Adjust({ doc, area, palette, onClose }: { doc: PixelDoc; area: () => { 
     return v.palette ? toPalette(b, palette.colors) : b
   }, [v])
   return (
-    <Dialog title="Colors" onClose={onClose}>
+    <Dialog title={tr('Colors')} onClose={onClose}>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
         {[before, after].map((b, i) => <Show key={i} bitmap={b} version={i ? Object.values(v).length + v.hue + v.saturation + v.brightness : 0} style={{ width: '100%', aspectRatio: '1', objectFit: 'contain', borderRadius: 3 }} />)}
       </div>
-      <Slide label="Hue" min={-180} max={180} value={v.hue} onChange={(hue) => setV({ ...v, hue })} />
-      <Slide label="Saturation" min={-1} max={1} value={v.saturation} onChange={(saturation) => setV({ ...v, saturation })} />
-      <Slide label="Brightness" min={-1} max={1} value={v.brightness} onChange={(brightness) => setV({ ...v, brightness })} />
-      <label className="row"><input type="checkbox" className="check" checked={v.palette} onChange={(e) => setV({ ...v, palette: e.target.checked })} />Only colors of “{palette.name}”</label>
-      <div className="ends"><Button onClick={onClose}>Cancel</Button><Button main onClick={() => (doc.edit('Colors', a, (b) => paste(b, after, a.x, a.y)), onClose())}>Apply colors</Button></div>
+      <Slide label={tr('Hue')} min={-180} max={180} value={v.hue} onChange={(hue) => setV({ ...v, hue })} />
+      <Slide label={tr('Saturation')} min={-1} max={1} value={v.saturation} onChange={(saturation) => setV({ ...v, saturation })} />
+      <Slide label={tr('Brightness')} min={-1} max={1} value={v.brightness} onChange={(brightness) => setV({ ...v, brightness })} />
+      <label className="row"><input type="checkbox" className="check" checked={v.palette} onChange={(e) => setV({ ...v, palette: e.target.checked })} />{tr('Only colors of “{0}”', palette.name)}</label>
+      <div className="ends"><Button onClick={onClose}>{tr('Cancel')}</Button><Button main onClick={() => (doc.edit('Colors', a, (b) => paste(b, after, a.x, a.y)), onClose())}>{tr('Apply colors')}</Button></div>
     </Dialog>
   )
 }
@@ -487,11 +488,11 @@ function Replace({ o, colors, run, onClose }: { o: PixelOptions; colors: number[
   const [from, setFrom] = useState(colors[0] ?? 0)
   const row = (c: number, on: () => void, pressed: boolean): ReactNode => <button key={c} type="button" className="swatch" style={{ '--c': toHex(c) } as CSSProperties} aria-pressed={pressed} aria-label={toHex(c)} onClick={on} />
   return (
-    <Dialog title="Replace a color" onClose={onClose}>
-      <p>Pick the old color. It becomes the main color.</p>
+    <Dialog title={tr('Replace a color')} onClose={onClose}>
+      <p>{tr('Pick the old color. It becomes the main color.')}</p>
       <div className="swatches">{colors.map((c) => row(c, () => setFrom(c), c === from))}</div>
       <div className="row mono"><span className="swatch" style={{ '--c': toHex(from), width: 32 } as CSSProperties} />{toHex(from)}<Icon name="arrow-right" /><span className="swatch" style={{ '--c': toHex(o.color), width: 32 } as CSSProperties} />{toHex(o.color)}</div>
-      <div className="ends"><Button onClick={onClose}>Cancel</Button><Button main disabled={!colors.length} onClick={() => (run(from, o.color), onClose())}>Replace color</Button></div>
+      <div className="ends"><Button onClick={onClose}>{tr('Cancel')}</Button><Button main disabled={!colors.length} onClick={() => (run(from, o.color), onClose())}>{tr('Replace color')}</Button></div>
     </Dialog>
   )
 }
@@ -499,7 +500,7 @@ function Replace({ o, colors, run, onClose }: { o: PixelOptions; colors: number[
 function Size({ doc, onClose, done }: { doc: PixelDoc; onClose: () => void; done: () => void }) {
   const [w, setW] = useState(doc.width), [h, setH] = useState(doc.height), [scale, setScale] = useState(false), ok = [w, h].every((n) => Number.isInteger(n) && n > 0 && n <= 4096)
   return (
-    <Dialog title="Size" onClose={onClose}>
+    <Dialog title={tr('Size')} onClose={onClose}>
       <form onSubmit={(e) => {
         e.preventDefault()
         if (scale) doc.transformAll('Scale', (b) => scaleTo(b, w, h))
@@ -508,12 +509,12 @@ function Size({ doc, onClose, done }: { doc: PixelDoc; onClose: () => void; done
         done()
       }}>
         <div className="pair">
-          <label className="label"><span>Width</span><input className="field num" type="number" min={1} max={4096} value={w} onChange={(e) => setW(Number(e.target.value))} /></label>
-          <label className="label"><span>Height</span><input className="field num" type="number" min={1} max={4096} value={h} onChange={(e) => setH(Number(e.target.value))} /></label>
+          <label className="label"><span>{tr('Width')}</span><input className="field num" type="number" min={1} max={4096} value={w} onChange={(e) => setW(Number(e.target.value))} /></label>
+          <label className="label"><span>{tr('Height')}</span><input className="field num" type="number" min={1} max={4096} value={h} onChange={(e) => setH(Number(e.target.value))} /></label>
         </div>
         <div className="row">{[16, 32, 64, 128, 256].map((n) => <Button key={n} onClick={() => (setW(n), setH(n))}>{n}</Button>)}</div>
-        <label className="row"><input type="checkbox" className="check" checked={scale} onChange={(e) => setScale(e.target.checked)} />Stretch the picture too</label>
-        <div className="ends"><Button onClick={onClose}>Cancel</Button><Button main type="submit" disabled={!ok}>Change size</Button></div>
+        <label className="row"><input type="checkbox" className="check" checked={scale} onChange={(e) => setScale(e.target.checked)} />{tr('Stretch the picture too')}</label>
+        <div className="ends"><Button onClick={onClose}>{tr('Cancel')}</Button><Button main type="submit" disabled={!ok}>{tr('Change size')}</Button></div>
       </form>
     </Dialog>
   )

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { tr } from '../core/i18n.ts'
 import { parseHex } from '../core/pixel/image.ts'
-import { t } from './i18n.ts'
 import { Button, Dialog, useVoice } from './kit.tsx'
 import { KITS } from './kits.ts'
 import { drawing, general, viewing } from './prefs.ts'
@@ -15,12 +15,12 @@ export function Welcome({ onClose, onTour }: { onClose: () => void; onTour: () =
     then()
   }
   return (
-    <Dialog title={t('Welcome to Sponge!')} onClose={() => leave(onClose)}>
-      <p>{t('Here you build menus, textures and icons for Minecraft Bedrock. The tour shows how in {0} steps, on an example pack that you can play with.', STEPS.length)}</p>
-      <label className="row"><input type="checkbox" className="check" checked={never} onChange={(e) => setNever(e.target.checked)} />{t('Don’t show this again')}</label>
+    <Dialog title={tr('Welcome to Sponge!')} onClose={() => leave(onClose)}>
+      <p>{tr('Here you build menus, textures and icons for Minecraft Bedrock. The tour shows how in {0} steps, on an example pack that you can play with.', STEPS.length)}</p>
+      <label className="row"><input type="checkbox" className="check" checked={never} onChange={(e) => setNever(e.target.checked)} />{tr('Don’t show this again')}</label>
       <div className="ends">
-        <Button main={toured} data-first={toured || undefined} onClick={() => leave(onClose)}>{toured ? t('Start') : t('Not now')}</Button>
-        <Button main={!toured} data-first={!toured || undefined} onClick={() => leave(onTour)}>{toured ? t('Tour again') : t('Show me around')}</Button>
+        <Button main={toured} data-first={toured || undefined} onClick={() => leave(onClose)}>{toured ? tr('Start') : tr('Not now')}</Button>
+        <Button main={!toured} data-first={!toured || undefined} onClick={() => leave(onTour)}>{toured ? tr('Tour again') : tr('Show me around')}</Button>
       </div>
     </Dialog>
   )
@@ -48,19 +48,19 @@ const turn = (name: string, on: boolean): void => {
 const small = () => innerWidth <= 900
 
 const STEPS: Step[] = [
-  { at: '.stage', title: 'Click the title bar', text: 'This menu is real. Sponge draws it the way the game does. Click the yellow bar at its top.', done: () => ws.selected.length > 0, help: () => ws.select(['main_screen_content/menus_factory/menus_root[0]/grid/bar']) },
-  { at: '.stage', title: 'Drag it', text: 'Pull the bar to another place. In the file, only the line with its position changes.', done: () => ws.pack!.unsaved.has('ui/menus.json') },
-  { at: '.right', title: 'Set exact numbers', text: 'Size, place, picture and color of what you chose. The small arrow beside a field takes your change back.' },
-  { at: '[data-tour=try]', title: 'Try it like a player', text: 'Switch this on, then press the buttons of the menu. Switch it off to go on editing.', leave: () => turn('try', false) },
-  { at: '.side', title: 'Open a picture', text: 'Textures are in the same pack. Open crown.png in the folder icons.', done: () => ws.active === PICTURE, help: () => ws.open(PICTURE), begin: () => turn('files', true), leave: () => small() && turn('files', false) },
-  { at: '.stage', title: 'Paint on it', text: 'Choose a color and draw. Every menu that shows this picture changes with it.', done: () => ws.pack!.unsaved.has(PICTURE), begin: () => drawing.set({ tool: 'pencil', color: parseHex('d8453c')! }) },
-  { at: '[data-tour=menu]', title: 'Take it into the game', text: 'Save keeps the pack in this browser. Behind this logo you export it as .mcpack, which Minecraft opens by itself.' },
+  { at: '.stage', title: tr('Click the title bar'), text: tr('This menu is real. Sponge draws it the way the game does. Click the yellow bar at its top.'), done: () => ws.selected.length > 0, help: () => ws.select(['main_screen_content/menus_factory/menus_root[0]/grid/bar']) },
+  { at: '.stage', title: tr('Drag it'), text: tr('Pull the bar to another place. In the file, only the line with its position changes.'), done: () => ws.pack!.unsaved.has('ui/menus.json') },
+  { at: '.right', title: tr('Set exact numbers'), text: tr('Size, place, picture and color of what you chose. The small arrow beside a field takes your change back.') },
+  { at: '[data-tour=try]', title: tr('Try it like a player'), text: tr('Switch this on, then press the buttons of the menu. Switch it off to go on editing.'), leave: () => turn('try', false) },
+  { at: '.side', title: tr('Open a picture'), text: tr('Textures are in the same pack. Open crown.png in the folder icons.'), done: () => ws.active === PICTURE, help: () => ws.open(PICTURE), begin: () => turn('files', true), leave: () => small() && turn('files', false) },
+  { at: '.stage', title: tr('Paint on it'), text: tr('Choose a color and draw. Every menu that shows this picture changes with it.'), done: () => ws.pack!.unsaved.has(PICTURE), begin: () => drawing.set({ tool: 'pencil', color: parseHex('d8453c')! }) },
+  { at: '[data-tour=menu]', title: tr('Take it into the game'), text: tr('Save keeps the pack in this browser. Behind this logo you export it as .mcpack, which Minecraft opens by itself.') },
 ]
 
 /** Opens the example that the tour talks about. */
 export async function prepareTour(): Promise<void> {
   viewing.set({ mode: 'design' })
-  await newPack(KITS[0]!, t('Example pack'), '')
+  await newPack(KITS[0]!, tr('Example pack'), '')
 }
 
 /** Points at one thing after the other. Everything stays usable, because people learn by doing. */
@@ -70,7 +70,7 @@ export function Tour({ onClose }: { onClose: () => void }) {
     step.leave?.()
     general.set({ toured: true })
     onClose()
-    tell(t('You find the tour again in the settings, under Help'))
+    tell(tr('You find the tour again in the settings, under Help'))
   }
   const next = () => {
     if (last) return end()
@@ -109,13 +109,13 @@ export function Tour({ onClose }: { onClose: () => void }) {
   return (
     <div className="tour">
       {box && <div className="spot" style={{ translate: `${box.x}px ${box.y}px`, width: box.width, height: box.height }} />}
-      <div ref={tip} key={at} className="tip" role="dialog" aria-label={t(step.title)} aria-live="polite">
-        <h3>{t(step.title)}</h3>
-        <p>{t(step.text)}</p>
+      <div ref={tip} key={at} className="tip" role="dialog" aria-label={step.title} aria-live="polite">
+        <h3>{step.title}</h3>
+        <p>{step.text}</p>
         <div className="row">
-          <span className="grow muted small num">{t('{0} of {1}', at + 1, STEPS.length)}</span>
-          {!last && <Button plain onClick={end}>{t('End tour')}</Button>}
-          <Button main onClick={() => (step.done?.() || step.help?.(), next())}>{last ? t('Finish') : t('Next')}</Button>
+          <span className="grow muted small num">{tr('{0} of {1}', at + 1, STEPS.length)}</span>
+          {!last && <Button plain onClick={end}>{tr('End tour')}</Button>}
+          <Button main onClick={() => (step.done?.() || step.help?.(), next())}>{last ? tr('Finish') : tr('Next')}</Button>
         </div>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { tr } from '../core/i18n.ts'
 import type { Files, Pack } from '../core/pack/pack.ts'
 import { openBridge } from './bridge.ts'
 import { db } from './db.ts'
@@ -44,7 +45,7 @@ export async function projectOfFolder(folder: FileSystemDirectoryHandle): Promis
 export async function storeOf(p: Project): Promise<Store> {
   if (p.kind === 'browser') return browserStore(p.id, p.name)
   if (p.kind === 'folder' && p.folder) return folderStore(p.folder)
-  throw new Error('Start the bridge and open the address it prints')
+  throw new Error(tr('Start the bridge and open the address it prints'))
 }
 
 export async function bridgeProject(address: string): Promise<{ project: Project; store: Store }> {

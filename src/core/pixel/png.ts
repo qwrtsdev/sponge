@@ -1,3 +1,4 @@
+import { tr } from '../i18n.ts'
 import { unzlibSync, zlibSync } from 'fflate'
 import { bytesOf, createBitmap, type Bitmap } from './image.ts'
 
@@ -22,7 +23,7 @@ export function pngSize(file: Uint8Array): { width: number; height: number } | n
 }
 
 export function decodePng(file: Uint8Array): Bitmap {
-  if (!isPng(file)) throw new Error('This is not a PNG file')
+  if (!isPng(file)) throw new Error(tr('This is not a PNG file'))
   const view = new DataView(file.buffer, file.byteOffset, file.byteLength)
   let width = 0, height = 0, depth = 8, type = 6, interlaced = false
   let palette: Uint8Array | null = null, transparency: Uint8Array | null = null
@@ -31,7 +32,7 @@ export function decodePng(file: Uint8Array): Bitmap {
     const length = view.getUint32(at)
     const name = String.fromCharCode(file[at + 4]!, file[at + 5]!, file[at + 6]!, file[at + 7]!)
     const body = file.subarray(at + 8, at + 8 + length)
-    if (body.length < length) throw new Error('The PNG file is cut off')
+    if (body.length < length) throw new Error(tr('The PNG file is cut off'))
     if (name === 'IHDR') {
       width = view.getUint32(at + 8)
       height = view.getUint32(at + 12)
@@ -45,8 +46,8 @@ export function decodePng(file: Uint8Array): Bitmap {
     at += 12 + length
   }
   const channels = CHANNELS[type]
-  if (!width || !height || !channels || ![1, 2, 4, 8, 16].includes(depth)) throw new Error('This kind of PNG is unknown')
-  if (width * height > MOST_PIXELS) throw new Error(`${width} x ${height} pixels are too many`)
+  if (!width || !height || !channels || ![1, 2, 4, 8, 16].includes(depth)) throw new Error(tr('This kind of PNG is unknown'))
+  if (width * height > MOST_PIXELS) throw new Error(tr('{0} x {1} pixels are too many', width, height))
 
   const packed = new Uint8Array(data.reduce((n, d) => n + d.length, 0))
   let n = 0
@@ -69,7 +70,7 @@ export function decodePng(file: Uint8Array): Bitmap {
     for (let y = 0; y < h; y++) {
       const filter = raw[from++]
       const row = raw.subarray(from, from + stride)
-      if (row.length < stride) throw new Error('The PNG file is cut off')
+      if (row.length < stride) throw new Error(tr('The PNG file is cut off'))
       from += stride
       unfilter(filter ?? 0, row, above, step)
       above = row
@@ -179,7 +180,7 @@ function chunk(name: string, body: Uint8Array): Uint8Array {
 /** The other picture format the game reads: TGA, true color or gray, plain or run-length packed. */
 export function decodeTga(file: Uint8Array): Bitmap {
   const type = file[2]!, width = file[12]! | (file[13]! << 8), height = file[14]! | (file[15]! << 8), bits = file[16]!, topDown = (file[17]! & 32) !== 0
-  if (![2, 3, 10, 11].includes(type) || ![8, 24, 32].includes(bits) || !width || !height) throw new Error('This kind of TGA is unknown')
+  if (![2, 3, 10, 11].includes(type) || ![8, 24, 32].includes(bits) || !width || !height) throw new Error(tr('This kind of TGA is unknown'))
   const out = createBitmap(width, height)
   const bytes = bytesOf(out)
   const size = bits >> 3
@@ -187,7 +188,7 @@ export function decodeTga(file: Uint8Array): Bitmap {
   let i = 0
   const put = (from: number) => {
     const y = Math.floor(i / width), o = ((topDown ? y : height - 1 - y) * width + (i % width)) * 4
-    if (from + size > file.length) throw new Error('The TGA file is cut off')
+    if (from + size > file.length) throw new Error(tr('The TGA file is cut off'))
     bytes[o] = size === 1 ? file[from]! : file[from + 2]!
     bytes[o + 1] = size === 1 ? file[from]! : file[from + 1]!
     bytes[o + 2] = file[from]!

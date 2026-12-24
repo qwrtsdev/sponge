@@ -1,3 +1,4 @@
+import { tr } from '../core/i18n.ts'
 import type { Pack } from '../core/pack/pack.ts'
 import type { Sample } from '../core/ui/build.ts'
 import type { Library } from '../core/ui/library.ts'
@@ -18,13 +19,13 @@ export interface Scene {
   extra: Record<string, string>
 }
 
-const EMPTY: Scene = { name: 'Menu', kind: 'form', title: 'Menu', text: '', buttons: [], subtitle: '', actionbar: '', sidebar: { title: '', lines: [] }, extra: {} }
+const EMPTY: Scene = { name: tr('Menu'), kind: 'form', title: tr('Menu'), text: '', buttons: [], subtitle: '', actionbar: '', sidebar: { title: '', lines: [] }, extra: {} }
 export const newScene = (more: Partial<Scene>): Scene => ({ ...EMPTY, ...more })
 
 export const DEFAULT_SCENES: Scene[] = [
-  newScene({ name: 'Menu', text: 'Pick a game.', buttons: ['§lBed Wars\n§r§712 playing', '§lDuels\n§r§74 playing', '§lLobby\n§r§72 online', '', '', '', '', '', ''].map((text) => ({ text, picture: '' })) }),
-  newScene({ name: 'Screen texts', kind: 'hud', title: '§aVICTORY', subtitle: '§7You were the last one standing', actionbar: '§ePress jump twice to fly', sidebar: { title: '§l§eSPONGE', lines: ['§7Lobby 1', '', 'Players: §a12', 'Coins: §6340'] } }),
-  newScene({ name: 'One element', kind: 'element', title: 'Title', text: 'Some text', buttons: [{ text: 'Button', picture: '' }] }),
+  newScene({ name: tr('Menu'), text: 'Pick a game.', buttons: ['§lBed Wars\n§r§712 playing', '§lDuels\n§r§74 playing', '§lLobby\n§r§72 online', '', '', '', '', '', ''].map((text) => ({ text, picture: '' })) }),
+  newScene({ name: tr('Screen texts'), kind: 'hud', title: '§aVICTORY', subtitle: '§7You were the last one standing', actionbar: '§ePress jump twice to fly', sidebar: { title: '§l§eSPONGE', lines: ['§7Lobby 1', '', 'Players: §a12', 'Coins: §6340'] } }),
+  newScene({ name: tr('One element'), kind: 'element', title: tr('Title'), text: 'Some text', buttons: [{ text: tr('Button'), picture: '' }] }),
 ]
 
 /** Texts in a pack that it looks for in the title of a form. Servers send them to choose a layout. */

@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts'
 import type { Json } from '../../core/json.ts'
 import type { El } from '../../core/ui/build.ts'
 import { lengthOf, valueAt } from '../../core/ui/animate.ts'
@@ -604,7 +605,7 @@ export class Stage {
       else if (d.moved && (d.kind === 'move' || d.kind === 'size')) {
         const edits = new Map<string, string>()
         for (const g of d.els) setProps(ws.pack!, ws.library, g.el, d.kind === 'move' ? { offset: g.el.props.offset! } : { size: g.el.props.size!, ...(changed(g.el.props.offset, g.offset) ? { offset: g.el.props.offset! } : {}) }, edits)
-        ws.apply(d.kind === 'move' ? 'Move' : 'Resize', edits)
+        ws.apply(d.kind === 'move' ? tr('Move') : 'Resize', edits)
       } else if (!d.moved && d.kind !== 'pan' && !e.shiftKey) {
         const el = this.hit(e)
         if (el) ws.select([el.id])
@@ -635,7 +636,7 @@ export class Stage {
   private report(b: El): void {
     const maps = Array.isArray(b.props.button_mappings) ? b.props.button_mappings : [], action = maps.map((m) => (m as { to_button_id?: string }).to_button_id).find((t) => t)
     const i = this.screen!.builder.indexOf(b, 'form_buttons') ?? this.screen!.builder.indexOf(b)
-    this.onPlay(`Pressed "${b.name}": ${action ?? 'does nothing'}${i === undefined ? '' : `, button ${i}`}`)
+    this.onPlay(tr(i === undefined ? tr('Pressed "{0}": {1}') : tr('Pressed "{0}": {1}, button {2}'), b.name, action ?? tr('does nothing'), i))
   }
 
   private wheel(e: WheelEvent): void {

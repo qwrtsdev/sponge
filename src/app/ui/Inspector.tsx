@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from 'react'
+import { tr } from '../../core/i18n.ts'
 import { parse, type Json, type JsonObject } from '../../core/json.ts'
 import type { El } from '../../core/ui/build.ts'
 import { ANCHORS, BINDINGS, propertiesFor, propertyOf, TYPES, type Property } from '../../core/ui/data/schema.ts'
@@ -38,7 +39,7 @@ export function Inspector({ stage, screen, version }: { stage: Stage | null; scr
 function Nothing({ screen }: { screen: Screen | null }) {
   return (
     <div className="empty">
-      <p>{screen?.root ? matchMedia('(pointer: coarse)').matches ? 'Tap something in the preview to change it. Two fingers zoom, drag empty space to look around.' : 'Click something in the preview to change it. Scroll to zoom, drag empty space to look around.' : 'This screen has nothing to show yet.'}</p>
+      <p>{screen?.root ? matchMedia('(pointer: coarse)').matches ? tr('Tap something in the preview to change it. Two fingers zoom, drag empty space to look around.') : tr('Click something in the preview to change it. Scroll to zoom, drag empty space to look around.') : tr('This screen has nothing to show yet.')}</p>
     </div>
   )
 }
@@ -66,36 +67,36 @@ function Panel({ el, count, stage, change }: { el: El; count: number; stage: Sta
     <div className="scroll" style={{ height: '100%' }}>
       <div className="section">
         <div className="title">
-          <span className="grow">{count > 1 ? `${count} elements` : (TYPES[el.type] ?? el.type)}</span>
-          {target && <Tool tiny icon="code" label="Show in the code" onClick={() => ws.show(target.file, target.path)} />}
+          <span className="grow">{count > 1 ? tr('{0} elements', count) : tr(TYPES[el.type] ?? el.type)}</span>
+          {target && <Tool tiny icon="code" label={tr('Show in the code')} onClick={() => ws.show(target.file, target.path)} />}
         </div>
         <div className="props">
-          <Row name="name" label="Name">
-            <Text label="Name" mono value={el.name} check={(v) => /^[\w$-]+$/.test(v)} onChange={(v) => rename(v, base)} />
+          <Row name="name" label={tr('Name')}>
+            <Text label={tr('Name')} mono value={el.name} check={(v) => /^[\w$-]+$/.test(v)} onChange={(v) => rename(v, base)} />
           </Row>
-          <Row name="base" label="Based on">
-            <Text label="Based on" mono placeholder="nothing" value={base ?? ''} onChange={(v) => rename(el.name, v.trim().replace(/^@/, '') || null)} />
+          <Row name="base" label={tr('Based on')}>
+            <Text label={tr('Based on')} mono placeholder={tr('nothing')} value={base ?? ''} onChange={(v) => rename(el.name, v.trim().replace(/^@/, '') || null)} />
           </Row>
           {!base && (
-            <Row name="type" label="Type">
-              <Choice label="Type" value={el.type} options={Object.keys(TYPES)} onChange={(v) => change({ type: v }, 'Change type')} />
+            <Row name="type" label={tr('Type')}>
+              <Choice label={tr('Type')} value={el.type} options={Object.keys(TYPES)} onChange={(v) => change({ type: v }, 'Change type')} />
             </Row>
           )}
         </div>
-        {!target && <p className="note small" style={{ marginTop: 10 }}>The game creates this element with a changing name, so it cannot be changed from here.</p>}
-        {target?.borrowed && <p className="note small" style={{ marginTop: 10 }}>This belongs to the game. Your pack will only hold what you change, in {target.file}.</p>}
-        {!el.where && el.chain.length > 0 && !target?.borrowed && <p className="note small" style={{ marginTop: 10 }}>The game repeats this element. A change shows on every copy.</p>}
-        {el.parent?.type === 'stack_panel' && el.parent.props.use_child_anchors !== true && <p className="muted small" style={{ marginTop: 8 }}>Its place comes from the stack. Drag it to sort.</p>}
+        {!target && <p className="note small" style={{ marginTop: 10 }}>{tr('The game creates this element with a changing name, so it cannot be changed from here.')}</p>}
+        {target?.borrowed && <p className="note small" style={{ marginTop: 10 }}>{tr('This belongs to the game. Your pack will only hold what you change, in {0}.', target.file)}</p>}
+        {!el.where && el.chain.length > 0 && !target?.borrowed && <p className="note small" style={{ marginTop: 10 }}>{tr('The game repeats this element. A change shows on every copy.')}</p>}
+        {el.parent?.type === 'stack_panel' && el.parent.props.use_child_anchors !== true && <p className="muted small" style={{ marginTop: 8 }}>{tr('Its place comes from the stack. Drag it to sort.')}</p>}
         {box && (
           <p className="muted small num" style={{ marginTop: 8 }}>
-            Shown at {round(box.x)}, {round(box.y)} with {round(box.w)} x {round(box.h)}, layer {box.layer}
+            {tr('Shown at {0}, {1} with {2} x {3}, layer {4}', round(box.x), round(box.y), round(box.w), round(box.h), box.layer)}
           </p>
         )}
       </div>
 
       {template.length > 0 && (
         <details className="section" open>
-          <summary>Settings of {base ?? 'the template'}</summary>
+          <summary>{tr('Settings of {0}', base ?? tr('the template'))}</summary>
           <div className="props">
             {template.map((v) => (
               <PropRow key={v} name={v} label={v.slice(1).replaceAll('_', ' ')} own={own[v]} value={el.scope.get(v)} from={null} onChange={(x) => change({ [v]: x }, 'Change setting')}>
@@ -110,12 +111,12 @@ function Panel({ el, count, stage, change }: { el: El; count: number; stage: Sta
         const some = propertiesFor(el.type).filter((p) => p.group === g && names.has(p.name))
         return some.length ? (
           <details key={g} className="section" open={g !== 'Input' && g !== 'Advanced'}>
-            <summary>{g}</summary>
+            <summary>{tr(g)}</summary>
             <div className="props">
               {some.map((p) => {
                 const v = own[p.name] ?? el.props[p.name], set = (x: Json | undefined, join = false) => change({ [p.name]: x }, join ? `~${p.name}` : `Change ${p.name}`, join)
                 return (
-                  <PropRow key={p.name} name={p.name} label={p.name.replaceAll('_', ' ')} help={p.help} own={own[p.name]} value={v} from={own[p.name] === undefined ? sourceOf(el, p.name)?.id ?? null : null} onChange={set} tall={p.editor.kind === 'json' || p.editor.kind === 'anchor' || p.editor.kind === 'text'}>
+                  <PropRow key={p.name} name={p.name} label={p.name.replaceAll('_', ' ')} help={tr(p.help)} own={own[p.name]} value={v} from={own[p.name] === undefined ? sourceOf(el, p.name)?.id ?? null : null} onChange={set} tall={p.editor.kind === 'json' || p.editor.kind === 'anchor' || p.editor.kind === 'text'}>
                     <Field p={p} v={v} el={el} set={set} />
                   </PropRow>
                 )
@@ -129,15 +130,15 @@ function Panel({ el, count, stage, change }: { el: El; count: number; stage: Sta
       <Animations el={el} stage={stage} />
 
       <div className="section">
-        <Pop width={290} button={(b) => <Button icon="plus" {...b}>Add property</Button>}>
+        <Pop width={290} button={(b) => <Button icon="plus" {...b}>{tr('Add property')}</Button>}>
           {(close) => (
             <Picker
-              placeholder="Find property"
-              options={propertiesFor(el.type).filter((p) => !names.has(p.name) && p.name !== 'bindings').map((p) => ({ id: p.name, note: p.help }))}
-              empty={(typed) => <Button onClick={() => (close(), change({ [typed.trim()]: '' }, 'Add property'))}>Add “{typed}” anyway</Button>}
+              placeholder={tr('Find property')}
+              options={propertiesFor(el.type).filter((p) => !names.has(p.name) && p.name !== 'bindings').map((p) => ({ id: p.name, note: tr(p.help) }))}
+              empty={(typed) => <Button onClick={() => (close(), change({ [typed.trim()]: '' }, tr('Add property')))}>{tr('Add “{0}” anyway', typed)}</Button>}
               onPick={(id) => {
                 close()
-                change({ [id]: startValue(propertyOf.get(id)!, el) }, 'Add property')
+                change({ [id]: startValue(propertyOf.get(id)!, el) }, tr('Add property'))
               }}
             />
           )}
@@ -195,11 +196,11 @@ function Row({ label, children }: { name: string; label: string; children: React
 function PropRow({ label, help, own, value, from, onChange, children, tall }: { name: string; label: string; help?: string; own: Json | undefined; value: Json | undefined; from: string | null; onChange: (v: Json | undefined) => void; children: ReactNode; tall?: boolean }) {
   return (
     <div className={`prop ${tall ? 'tall' : ''}`} data-own={own !== undefined}>
-      <span className="key" title={[help, own === undefined && from ? `Comes from ${from}` : own === undefined && value === undefined ? 'The game’s standard' : ''].filter(Boolean).join('\n')}>
+      <span className="key" title={[help, own === undefined && from ? tr('Comes from {0}', from) : own === undefined && value === undefined ? tr('The game’s standard') : ''].filter(Boolean).join('\n')}>
         {label}
       </span>
       {children}
-      {own !== undefined ? <Tool tiny icon="undo" label={`Take ${label} away`} onClick={() => onChange(undefined)} /> : <span />}
+      {own !== undefined ? <Tool tiny icon="undo" label={tr('Take {0} away', label)} onClick={() => onChange(undefined)} /> : <span />}
     </div>
   )
 }
@@ -224,12 +225,12 @@ function Field({ p, v, el, set }: { p: Property; v: Json | undefined; el: El; se
         </div>
       )
     case 'choice':
-      return <Choice label={label} value={asText(now)} options={[...(now === undefined ? [['', 'not set'] as const] : []), ...(e.of.includes(asText(now)) || now === undefined ? [] : [asText(now)]), ...e.of]} onChange={(t) => set(t === 'true' ? true : t || undefined)} />
+      return <Choice label={label} value={asText(now)} options={[...(now === undefined ? [['', tr('not set')] as const] : []), ...(e.of.includes(asText(now)) || now === undefined ? [] : [asText(now)]), ...e.of]} onChange={(t) => set(t === 'true' ? true : t || undefined)} />
     case 'size':
     case 'offset':
-      return <Pair label={label} v={now} names={e.kind === 'size' ? ['Width', 'Height'] : ['Right', 'Down']} set={set} check={(t) => t.includes('$') || t.startsWith('(') || (parseLength(fromText(t)) !== null && !parseLength(fromText(t))!.loose)} />
+      return <Pair label={label} v={now} names={e.kind === 'size' ? [tr('Width'), tr('Height')] : [tr('Right'), tr('Down')]} set={set} check={(t) => t.includes('$') || t.startsWith('(') || (parseLength(fromText(t)) !== null && !parseLength(fromText(t))!.loose)} />
     case 'pair':
-      return <Pair label={label} v={now} names={['First', 'Second']} set={set} check={(t) => !Number.isNaN(Number(t)) || t.startsWith('$')} />
+      return <Pair label={label} v={now} names={[tr('First'), tr('Second')]} set={set} check={(t) => !Number.isNaN(Number(t)) || t.startsWith('$')} />
     case 'anchor':
       return (
         <div className="anchor" role="group" aria-label={label}>
@@ -247,7 +248,7 @@ function Field({ p, v, el, set }: { p: Property; v: Json | undefined; el: El; se
     case 'text':
       return p.name === 'text' ? <Words v={asText(now)} set={set} /> : <Text label={label} mono value={asText(now)} onChange={(t) => set(t)} />
     case 'slices':
-      return <Text label={label} value={asText(now)} check={(t) => t === '' || isSlices(t)} onChange={(t) => set(t === '' ? undefined : (JSON.parse(t) as Json))} placeholder="4 or [4,4,4,6]" />
+      return <Text label={label} value={asText(now)} check={(t) => t === '' || isSlices(t)} onChange={(t) => set(t === '' ? undefined : (JSON.parse(t) as Json))} placeholder={tr('4 or [4,4,4,6]')} />
     default:
       return <Free name={label} value={now} onChange={set} />
   }
@@ -300,7 +301,7 @@ function Color({ v, set, label }: { v: Json | undefined; set: (v: Json, join?: b
   return (
     <div className="row" style={{ gap: 6 }}>
       <input type="color" aria-label={label} value={hex(v)} onChange={(e) => set(parts(e.target.value), true)} />
-      <Text label={`${label} as hex`} mono value={Array.isArray(v) ? hex(v) : asText(v)} check={(t) => /^#?[0-9a-f]{6}$/i.test(t) || /^[a-z$@][\w.]*$/i.test(t)} onChange={(t) => set(/^#?[0-9a-f]{6}$/i.test(t) ? parts(t.startsWith('#') ? t : `#${t}`) : t)} />
+      <Text label={tr('{0} as hex', label)} mono value={Array.isArray(v) ? hex(v) : asText(v)} check={(t) => /^#?[0-9a-f]{6}$/i.test(t) || /^[a-z$@][\w.]*$/i.test(t)} onChange={(t) => set(/^#?[0-9a-f]{6}$/i.test(t) ? parts(t.startsWith('#') ? t : `#${t}`) : t)} />
     </div>
   )
 }
@@ -311,10 +312,10 @@ function Words({ v, set }: { v: string; set: (v: string) => void }) {
     <div style={{ display: 'grid', gap: 4 }}>
       <Text label="text" area value={v} onChange={set} />
       <div className="row" style={{ gap: 4 }}>
-        <Pop width={300} button={(b) => <Button plain {...b}><Icon name="server" size={12} />Server value</Button>}>
-          {(close) => <Picker placeholder="Find value" options={Object.entries(BINDINGS).map(([id, note]) => ({ id, note }))} onPick={(id) => (close(), set(id))} />}
+        <Pop width={300} button={(b) => <Button plain {...b}><Icon name="server" size={12} />{tr('Server value')}</Button>}>
+          {(close) => <Picker placeholder={tr('Find value')} options={Object.entries(BINDINGS).map(([id, note]) => ({ id, note }))} onPick={(id) => (close(), set(id))} />}
         </Pop>
-        <span className="muted small">§{SECTION[0]}–§{SECTION[5]}, §a … color it</span>
+        <span className="muted small">{tr('{0} to {1}, §a … color it', `§${SECTION[0]}`, `§${SECTION[5]}`)}</span>
       </div>
     </div>
   )
@@ -339,73 +340,73 @@ function Free({ name, value, onChange }: { name: string; value?: Json | undefine
 
 // ---- bindings ----
 
-const KINDS = [['global', 'Server or game'], ['collection', 'Entry of a list'], ['view', 'Another element'], ['collection_details', 'Which entry this is']] as const
+const KINDS = [['global', tr('Server or game')], ['collection', tr('Entry of a list')], ['view', tr('Another element')], ['collection_details', tr('Which entry this is')]] as const
 
 function Bindings({ el, own, change }: { el: El; own: JsonObject; change: Change }) {
   const list = (Array.isArray(own.bindings) ? own.bindings : Array.isArray(el.props.bindings) ? el.props.bindings : []).filter(isObject), mine = own.bindings !== undefined
   const put = (i: number, b: JsonObject | null) => change({ bindings: b ? list.map((x, n) => (n === i ? b : x)) : list.filter((_, n) => n !== i) }, 'Change binding')
-  const add = (b: JsonObject) => change({ bindings: [...list, b] }, 'Add binding')
+  const add = (b: JsonObject) => change({ bindings: [...list, b] }, tr('Add binding'))
   return (
     <details className="section" open={list.length > 0}>
       <summary>
-        <span className="grow">Values from outside</span>
+        <span className="grow">{tr('Values from outside')}</span>
         {list.length > 0 && <span className="muted small num">{list.length}</span>}
       </summary>
       <div className="stack" style={{ gap: 10 }}>
-        {!mine && list.length > 0 && <p className="muted small">Inherited. The first change copies them here.</p>}
+        {!mine && list.length > 0 && <p className="muted small">{tr('Inherited. The first change copies them here.')}</p>}
         {list.map((b, i) => {
           const kind = typeof b.binding_type === 'string' ? b.binding_type : 'global', set = (k: string, v: string) => put(i, without({ ...b, [k]: v }, k, v))
           return (
             <div key={i} className="props" style={{ paddingInlineStart: 8, borderInlineStart: '1px solid var(--line)' }}>
               <div className="row">
-                <Choice label="Where the value comes from" value={kind as 'global'} options={KINDS.some(([k]) => k === kind) ? KINDS : [...KINDS, [kind, kind]]} onChange={(v) => put(i, v === 'global' ? without(b, 'binding_type', '') : { ...b, binding_type: v })} />
-                <Tool tiny icon="trash" label="Remove binding" onClick={() => put(i, null)} />
+                <Choice label={tr('Where the value comes from')} value={kind as 'global'} options={KINDS.some(([k]) => k === kind) ? KINDS : [...KINDS, [kind, kind]]} onChange={(v) => put(i, v === 'global' ? without(b, 'binding_type', '') : { ...b, binding_type: v })} />
+                <Tool tiny icon="trash" label={tr('Remove binding')} onClick={() => put(i, null)} />
               </div>
               {kind === 'view' ? (
                 <>
-                  <Named label="Element">
-                    <Text label="Element" mono placeholder="this one" value={asText(b.source_control_name)} onChange={(v) => set('source_control_name', v)} />
+                  <Named label={tr('Element')}>
+                    <Text label={tr('Element')} mono placeholder={tr('this one')} value={asText(b.source_control_name)} onChange={(v) => set('source_control_name', v)} />
                   </Named>
-                  <Named label="Its value">
-                    <Text label="Value" mono value={asText(b.source_property_name)} check={readable} onChange={(v) => set('source_property_name', v)} />
+                  <Named label={tr('Its value')}>
+                    <Text label={tr('Value')} mono value={asText(b.source_property_name)} check={readable} onChange={(v) => set('source_property_name', v)} />
                   </Named>
-                  <Named label="Goes to">
-                    <Text label="Goes to" mono value={asText(b.target_property_name)} onChange={(v) => set('target_property_name', v)} />
+                  <Named label={tr('Goes to')}>
+                    <Text label={tr('Goes to')} mono value={asText(b.target_property_name)} onChange={(v) => set('target_property_name', v)} />
                   </Named>
                 </>
               ) : (
                 <>
                   {kind !== 'global' && (
-                    <Named label="List">
-                      <Text label="List" mono placeholder="form_buttons" value={asText(b.binding_collection_name)} onChange={(v) => set('binding_collection_name', v)} />
+                    <Named label={tr('List')}>
+                      <Text label={tr('List')} mono placeholder="form_buttons" value={asText(b.binding_collection_name)} onChange={(v) => set('binding_collection_name', v)} />
                     </Named>
                   )}
                   {kind !== 'collection_details' && (
                     <>
-                      <Named label="Value">
-                        <Text label="Value" mono placeholder="#title_text" value={asText(b.binding_name)} check={readable} onChange={(v) => set('binding_name', v)} />
+                      <Named label={tr('Value')}>
+                        <Text label={tr('Value')} mono placeholder="#title_text" value={asText(b.binding_name)} check={readable} onChange={(v) => set('binding_name', v)} />
                       </Named>
-                      <Named label="Goes to">
-                        <Text label="Goes to" mono placeholder="same name" value={asText(b.binding_name_override)} onChange={(v) => set('binding_name_override', v)} />
+                      <Named label={tr('Goes to')}>
+                        <Text label={tr('Goes to')} mono placeholder={tr('same name')} value={asText(b.binding_name_override)} onChange={(v) => set('binding_name_override', v)} />
                       </Named>
                     </>
                   )}
                 </>
               )}
-              <p className="muted small mono cut">= {String(el.bag.get(String(b.target_property_name ?? b.binding_name_override ?? b.binding_name)) ?? 'nothing')}</p>
+              <p className="muted small mono cut">= {String(el.bag.get(String(b.target_property_name ?? b.binding_name_override ?? b.binding_name)) ?? tr('nothing'))}</p>
             </div>
           )
         })}
         <div className="row" style={{ flexWrap: 'wrap', gap: 4 }}>
-          <Button icon="plus" onClick={() => add({ binding_name: '#title_text' })}>Value</Button>
-          <Pop button={(b) => <Button plain {...b}>Ready-made</Button>} width={310}>
+          <Button icon="plus" onClick={() => add({ binding_name: '#title_text' })}>{tr('Value')}</Button>
+          <Pop button={(b) => <Button plain {...b}>{tr('Ready-made')}</Button>} width={310}>
             {(close) => (
               <Picker
-                placeholder="What should happen?"
+                placeholder={tr('What should happen?')}
                 options={RECIPES.map((r) => ({ id: r.name, note: r.note }))}
                 onPick={(id) => {
                   close()
-                  change({ bindings: [...list, ...RECIPES.find((r) => r.name === id)!.bindings] }, 'Add binding')
+                  change({ bindings: [...list, ...RECIPES.find((r) => r.name === id)!.bindings] }, tr('Add binding'))
                 }}
               />
             )}
@@ -427,11 +428,11 @@ function Named({ label, children }: { label: string; children: ReactNode }) {
 const without = (b: JsonObject, k: string, v: string): JsonObject => (v ? b : (Object.fromEntries(Object.entries(b).filter(([n]) => n !== k)) as JsonObject))
 
 const RECIPES: { name: string; note: string; bindings: JsonObject[] }[] = [
-  { name: 'Show only when the title contains a word', note: 'For choosing a layout from the server', bindings: [{ binding_name: '#title_text' }, { binding_type: 'view', source_property_name: "(not ((#title_text - 'shop') = #title_text))", target_property_name: '#visible' }] },
-  { name: 'Text of a form button', note: 'Needs a list form_buttons above it', bindings: [{ binding_name: '#form_button_text', binding_type: 'collection', binding_collection_name: 'form_buttons' }] },
-  { name: 'Picture of a form button', note: 'Hidden while there is none', bindings: [{ binding_name: '#form_button_texture', binding_name_override: '#texture', binding_type: 'collection', binding_collection_name: 'form_buttons' }, { binding_name: '#form_button_texture_file_system', binding_name_override: '#texture_file_system', binding_type: 'collection', binding_collection_name: 'form_buttons' }, { binding_type: 'view', source_property_name: "(not ((#texture = '') or (#texture = 'loading')))", target_property_name: '#visible' }] },
-  { name: 'Hide a button without text', note: 'For layouts with a fixed number of places', bindings: [{ binding_name: '#form_button_text', binding_type: 'collection', binding_collection_name: 'form_buttons' }, { binding_type: 'view', source_property_name: "(not (#form_button_text = ''))", target_property_name: '#visible' }] },
-  { name: 'Tell the server which button was pressed', note: 'Every form button needs this', bindings: [{ binding_type: 'collection_details', binding_collection_name: 'form_buttons' }] },
-  { name: 'Hide it when another element is hidden', note: 'Write the name of that element', bindings: [{ binding_type: 'view', source_control_name: 'name', source_property_name: '(#visible)', target_property_name: '#visible' }] },
+  { name: tr('Show only when the title contains a word'), note: tr('For choosing a layout from the server'), bindings: [{ binding_name: '#title_text' }, { binding_type: 'view', source_property_name: "(not ((#title_text - 'shop') = #title_text))", target_property_name: '#visible' }] },
+  { name: tr('Text of a form button'), note: tr('Needs a list form_buttons above it'), bindings: [{ binding_name: '#form_button_text', binding_type: 'collection', binding_collection_name: 'form_buttons' }] },
+  { name: tr('Picture of a form button'), note: tr('Hidden while there is none'), bindings: [{ binding_name: '#form_button_texture', binding_name_override: '#texture', binding_type: 'collection', binding_collection_name: 'form_buttons' }, { binding_name: '#form_button_texture_file_system', binding_name_override: '#texture_file_system', binding_type: 'collection', binding_collection_name: 'form_buttons' }, { binding_type: 'view', source_property_name: "(not ((#texture = '') or (#texture = 'loading')))", target_property_name: '#visible' }] },
+  { name: tr('Hide a button without text'), note: tr('For layouts with a fixed number of places'), bindings: [{ binding_name: '#form_button_text', binding_type: 'collection', binding_collection_name: 'form_buttons' }, { binding_type: 'view', source_property_name: "(not (#form_button_text = ''))", target_property_name: '#visible' }] },
+  { name: tr('Tell the server which button was pressed'), note: tr('Every form button needs this'), bindings: [{ binding_type: 'collection_details', binding_collection_name: 'form_buttons' }] },
+  { name: tr('Hide it when another element is hidden'), note: tr('Write the name of that element'), bindings: [{ binding_type: 'view', source_control_name: 'name', source_property_name: '(#visible)', target_property_name: '#visible' }] },
 ]
 

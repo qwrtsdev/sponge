@@ -1,3 +1,4 @@
+import { tr } from '../core/i18n.ts'
 import { decodePng, decodeTga, isPng } from '../core/pixel/png.ts'
 import type { Bitmap } from '../core/pixel/image.ts'
 import { VANILLA_FILES } from '../core/ui/data/vanilla.ts'
@@ -25,7 +26,7 @@ async function read(path: string, online = true): Promise<Uint8Array | null> {
     await cache.put(FROM + path, new Response(null, { status: 204 })) // remembered, so it is asked only once
     return null
   }
-  if (!r.ok) throw new Error(`GitHub answered ${r.status}`)
+  if (!r.ok) throw new Error(tr('GitHub answered {0}', r.status))
   await cache.put(FROM + path, r.clone())
   return new Uint8Array(await r.arrayBuffer())
 }
@@ -43,7 +44,7 @@ export async function loadGameUi(onProgress: (done: number, all: number) => void
       }
     }),
   )
-  if (out.length < 100) throw new Error('The game’s files could not be loaded')
+  if (out.length < 100) throw new Error(tr('The game’s files could not be loaded'))
   return out.sort((a, b) => a.path.localeCompare(b.path))
 }
 

@@ -1,3 +1,4 @@
+import { tr } from '../i18n.ts'
 import { cloneBitmap, createBitmap, cut, intersect, over, paste, type Bitmap, type Rect } from './image.ts'
 
 export interface Layer {
@@ -55,7 +56,7 @@ export class PixelDoc {
   constructor(picture: Bitmap) {
     this.width = picture.width
     this.height = picture.height
-    const layer = this.newLayer('Layer 1', picture)
+    const layer = this.newLayer(tr('Layer {0}', 1), picture)
     this.layers = [layer]
     this.active = layer.id
   }
@@ -227,7 +228,7 @@ export class PixelDoc {
     })
   }
 
-  addLayer(name = `Layer ${this.nextId}`, bitmap = createBitmap(this.width, this.height)): Layer {
+  addLayer(name = tr('Layer {0}', this.nextId), bitmap = createBitmap(this.width, this.height)): Layer {
     const layer = this.newLayer(name, bitmap)
     this.restructure('Add layer', () => {
       this.layers.splice(this.layers.findIndex((l) => l.id === this.active) + 1, 0, layer)
@@ -288,11 +289,11 @@ export class PixelDoc {
 
   /** Adds an empty frame, or a copy, after {@link index}. */
   addFrame(index: number, copy: boolean): void {
-    this.rebuildFrames(copy ? 'Copy frame' : 'Add frame', (order) => order.splice(index + 1, 0, copy ? index : -1))
+    this.rebuildFrames(copy ? tr('Copy frame') : 'Add frame', (order) => order.splice(index + 1, 0, copy ? index : -1))
   }
 
   removeFrame(index: number): void {
-    if (this.cellCount > 1) this.rebuildFrames('Delete frame', (order) => order.splice(index, 1))
+    if (this.cellCount > 1) this.rebuildFrames(tr('Delete frame'), (order) => order.splice(index, 1))
   }
 
   moveFrame(from: number, to: number): void {

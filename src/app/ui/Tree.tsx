@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as Down } from 'react'
+import { tr } from '../../core/i18n.ts'
 import type { El } from '../../core/ui/build.ts'
 import { moveEl, targetOf } from '../../core/ui/edit.ts'
 import type { Screen } from '../../core/ui/screen.ts'
@@ -106,14 +107,14 @@ export function Tree({ screen, onMenu }: { screen: Screen | null; onMenu: (el: E
   return (
     <>
       <div className="head">
-        <h3>Elements</h3>
+        <h3>{tr('Elements')}</h3>
         <span className="small muted num">{screen?.all.length ?? 0}</span>
-        <Tool tiny icon={all ? 'eye-off' : 'eye'} label={all ? 'Hide invisible elements' : 'Show invisible elements'} on={all} onClick={() => setAll(!all)} />
+        <Tool tiny icon={all ? 'eye-off' : 'eye'} label={all ? tr('Hide invisible elements') : tr('Show invisible elements')} on={all} onClick={() => setAll(!all)} />
       </div>
       <div style={{ padding: '0 8px 6px' }}>
-        <input className="field" type="search" placeholder="Find element" aria-label="Find element" value={find} onChange={(e) => setFind(e.target.value)} />
+        <input className="field" type="search" placeholder={tr('Find element')} aria-label={tr('Find element')} value={find} onChange={(e) => setFind(e.target.value)} />
       </div>
-      <div ref={box} className="tree scroll" role="tree" tabIndex={0} aria-label="Elements" onKeyDown={keys} onScroll={(e) => setScroll(e.currentTarget.scrollTop)}>
+      <div ref={box} className="tree scroll" role="tree" tabIndex={0} aria-label={tr('Elements')} onKeyDown={keys} onScroll={(e) => setScroll(e.currentTarget.scrollTop)}>
         <div style={{ height: rows.length * ROW, position: 'relative' }}>
           {some.map(({ el, depth }, i) => (
             <div
@@ -138,7 +139,7 @@ export function Tree({ screen, onMenu }: { screen: Screen | null; onMenu: (el: E
               onDoubleClick={() => el.children.length && toggle(el.id)}
             >
               {el.children.length ? (
-                <button type="button" className="tool tiny" style={{ rotate: open.has(el.id) || depth < 1 ? '90deg' : '0deg', width: 16 }} aria-label={open.has(el.id) ? 'Close' : 'Open'} onClick={() => toggle(el.id)}>
+                <button type="button" className="tool tiny" style={{ rotate: open.has(el.id) || depth < 1 ? '90deg' : '0deg', width: 16 }} aria-label={open.has(el.id) ? tr('Close') : tr('Open')} onClick={() => toggle(el.id)}>
                   <Icon name="chevron-right" size={12} />
                 </button>
               ) : (
@@ -168,5 +169,5 @@ function note(el: El): string {
   if (el.type === 'label') return String(el.props.text ?? '').replace(/§./g, '')
   if (el.type === 'image') return String(el.props.texture ?? el.bag.get('#texture') ?? '').split('/').pop()!
   const t = ws.pack && targetOf(ws.pack, el)
-  return t?.borrowed ? 'from the game' : ''
+  return t?.borrowed ? tr('from the game') : ''
 }

@@ -1,3 +1,4 @@
+import { tr } from './i18n.ts'
 import { parseTree, type Node, type ParseError, printParseErrorCode } from 'jsonc-parser'
 
 /**
@@ -28,7 +29,7 @@ export function parse(text: string): Parsed {
   const errors: ParseError[] = []
   // The game itself allows comments and commas at the end.
   const root = parseTree(text, errors, { allowTrailingComma: true, disallowComments: false, allowEmptyContent: true })
-  const problems = errors.map((e) => ({ message: MESSAGES[printParseErrorCode(e.error)] ?? 'This is not valid JSON', from: e.offset, to: e.offset + Math.max(1, e.length) }))
+  const problems = errors.map((e) => ({ message: MESSAGES[printParseErrorCode(e.error)] ?? tr('This is not valid JSON'), from: e.offset, to: e.offset + Math.max(1, e.length) }))
   const parsed = { text, root, value: root && valueOf(root), problems }
   last.text = text
   last.parsed = parsed
@@ -36,16 +37,16 @@ export function parse(text: string): Parsed {
 }
 
 const MESSAGES: Record<string, string> = {
-  CommaExpected: 'A comma is missing before this',
-  ColonExpected: 'A colon is missing here',
-  PropertyNameExpected: 'A name in quotes is missing here',
-  ValueExpected: 'A value is missing here',
-  CloseBraceExpected: 'A closing } is missing',
-  CloseBracketExpected: 'A closing ] is missing',
-  UnexpectedEndOfString: 'The closing quote is missing',
-  UnexpectedEndOfComment: 'The comment is not closed',
-  InvalidEscapeCharacter: 'Unknown character after \\',
-  InvalidCharacter: 'This character is not allowed in text',
+  CommaExpected: tr('A comma is missing before this'),
+  ColonExpected: tr('A colon is missing here'),
+  PropertyNameExpected: tr('A name in quotes is missing here'),
+  ValueExpected: tr('A value is missing here'),
+  CloseBraceExpected: tr('A closing } is missing'),
+  CloseBracketExpected: tr('A closing ] is missing'),
+  UnexpectedEndOfString: tr('The closing quote is missing'),
+  UnexpectedEndOfComment: tr('The comment is not closed'),
+  InvalidEscapeCharacter: tr('Unknown character after \\'),
+  InvalidCharacter: tr('This character is not allowed in text'),
 }
 
 /** jsonc-parser's own version gives objects a prototype; a key such as "__proto__" in a downloaded pack must be harmless. */
@@ -130,7 +131,7 @@ export function set(text: string, path: Path, value: Json | undefined): string {
   const parent = nodeAt(root, path.slice(0, -1)), key = path[path.length - 1]!
   if (!parent) return set(text, path.slice(0, -1), typeof key === 'number' ? [value] : { [key]: value })
   if (typeof key === 'number') return insert(text, path.slice(0, -1), key, value)
-  if (parent.type !== 'object') throw new Error(`"${path.slice(0, -1).join(' > ')}" is not an object`)
+  if (parent.type !== 'object') throw new Error(tr('"{0}" is not an object', path.slice(0, -1).join(' > ')))
   return insertRaw(text, parent, parent.children?.length ?? 0, (indent) => `${JSON.stringify(key)}: ${stringify(value, indent, unitOf(text))}`)
 }
 
@@ -138,7 +139,7 @@ export function set(text: string, path: Path, value: Json | undefined): string {
 export function insert(text: string, arrayPath: Path, index: number, value: Json): string {
   const array = nodeAt(parse(text).root, arrayPath)
   if (!array) return set(text, arrayPath, [value])
-  if (array.type !== 'array') throw new Error(`"${arrayPath.join(' > ')}" is not a list`)
+  if (array.type !== 'array') throw new Error(tr('"{0}" is not a list', arrayPath.join(' > ')))
   return insertRaw(text, array, index, (indent) => stringify(value, indent, unitOf(text)))
 }
 
@@ -221,7 +222,7 @@ export function move(text: string, from: Path, toArray: Path, index: number): st
   const root = parse(text).root, node = nodeAt(root, from)
   if (!node) return text
   const fromArray = from.slice(0, -1), fromIndex = Number(from[from.length - 1])
-  if (toArray.length >= from.length && from.every((s, i) => toArray[i] === s)) throw new Error('An element cannot be moved into itself')
+  if (toArray.length >= from.length && from.every((s, i) => toArray[i] === s)) throw new Error(tr('An element cannot be moved into itself'))
   const raw = text.slice(node.offset, node.offset + node.length), old = indentOf(text, node.offset)
   const same = samePath(fromArray, toArray)
   if (same && (index === fromIndex || index === fromIndex + 1)) return text
@@ -233,7 +234,7 @@ export function move(text: string, from: Path, toArray: Path, index: number): st
   const array = nodeAt(parse(cleaned).root, target)
   if (array) return insertRaw(cleaned, array, at, write)
   const holder = nodeAt(parse(cleaned).root, target.slice(0, -1))
-  if (!holder) throw new Error('The target does not exist')
+  if (!holder) throw new Error(tr('The target does not exist'))
   return insertRaw(cleaned, holder, holder.children?.length ?? 0, (indent) => `${JSON.stringify(target[target.length - 1])}: [\n${indent + unitOf(text)}${write(indent + unitOf(text))}\n${indent}]`)
 }
 

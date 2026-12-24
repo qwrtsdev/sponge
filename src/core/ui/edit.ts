@@ -1,3 +1,4 @@
+import { tr } from '../i18n.ts'
 import { insert, move, nodeAt, parse, remove, rename, set, type Json, type JsonObject, type Path } from '../json.ts'
 import type { Pack } from '../pack/pack.ts'
 import type { El, Where } from './build.ts'
@@ -46,7 +47,7 @@ function open(pack: Pack, library: Library, t: Target, edits: Edits): string {
 /** Sets several properties at once. Undefined takes a property away, so that the inherited value counts again. */
 export function setProps(pack: Pack, library: Library, el: El, props: Record<string, Json | undefined>, edits: Edits = new Map()): Edits {
   const t = targetOf(pack, el)
-  if (!t) throw new Error(`"${el.name}" cannot be changed here`)
+  if (!t) throw new Error(tr('"{0}" cannot be changed here', el.name))
   let text = open(pack, library, t, edits)
   for (const [k, v] of Object.entries(props)) {
     if (v === undefined) text = remove(text, [...t.path, k])
@@ -91,7 +92,7 @@ export function listTarget(pack: Pack, el: El): Target | null {
 /** Adds a child at a place in the list; -1 is the end. */
 export function addChild(pack: Pack, library: Library, parent: El, key: string, body: JsonObject, index = -1): { edits: Edits; path: Path | null } {
   const t = listTarget(pack, parent), edits: Edits = new Map()
-  if (!t) throw new Error(`Nothing can be put into "${parent.name}"`)
+  if (!t) throw new Error(tr('Nothing can be put into "{0}"', parent.name))
   const text = open(pack, library, t, edits), list = nodeAt(parse(text).root, [...t.path, 'controls'])
   if (t.borrowed && !list) {
     // a "controls" list here would replace the game's whole list, so the child goes in as a modification
@@ -111,7 +112,7 @@ export const entryOf = (path: Path): Path | null => (path.length >= 3 && typeof 
 /** Takes an element away. One that belongs to the game is hidden instead, because removing it can break the screen. */
 export function removeEl(pack: Pack, library: Library, el: El, edits: Edits = new Map()): Edits {
   const t = targetOf(pack, el)
-  if (!t) throw new Error(`"${el.name}" cannot be removed here`)
+  if (!t) throw new Error(tr('"{0}" cannot be removed here', el.name))
   if (t.borrowed) return setProps(pack, library, el, { visible: false }, edits)
   const text = open(pack, library, t, edits)
   return edits.set(t.file, remove(text, entryOf(t.path) ?? t.path))
@@ -119,7 +120,7 @@ export function removeEl(pack: Pack, library: Library, el: El, edits: Edits = ne
 
 export function duplicateEl(pack: Pack, el: El): { edits: Edits; path: Path } {
   const t = targetOf(pack, el), entry = t && entryOf(t.path)
-  if (!t || t.borrowed || !entry) throw new Error(`"${el.name}" cannot be copied here`)
+  if (!t || t.borrowed || !entry) throw new Error(tr('"{0}" cannot be copied here', el.name))
   const text = pack.text(t.file)!, list = entry.slice(0, -1), index = Number(entry[entry.length - 1])
   const body = nodeValue(text, t.path), { base } = splitKey(String(t.path[t.path.length - 1]))
   const key = freeName(namesIn(text, list), el.name) + (base === null ? '' : `@${base}`)
@@ -129,7 +130,7 @@ export function duplicateEl(pack: Pack, el: El): { edits: Edits; path: Path } {
 /** Moves an element into another list, or to another place in the same one. */
 export function moveEl(pack: Pack, el: El, into: El, index: number): Edits {
   const from = targetOf(pack, el), to = listTarget(pack, into), entry = from && entryOf(from.path)
-  if (!from || !to || from.borrowed || to.borrowed || !entry) throw new Error('Elements of the game cannot be moved')
+  if (!from || !to || from.borrowed || to.borrowed || !entry) throw new Error(tr('Elements of the game cannot be moved'))
   if (from.file !== to.file) {
     const key = String(from.path[from.path.length - 1]), body = nodeValue(pack.text(from.file)!, from.path)
     return new Map([
@@ -143,8 +144,8 @@ export function moveEl(pack: Pack, el: El, into: El, index: number): Edits {
 /** Changes the name and what it inherits from. Null for {@link base} removes the inheritance. */
 export function renameEl(pack: Pack, el: El, name: string, base: string | null): { edits: Edits; path: Path } {
   const t = targetOf(pack, el)
-  if (!t || t.borrowed) throw new Error('Elements of the game cannot be renamed')
-  if (!/^[\w$-]+$/.test(name)) throw new Error('A name may only have letters, numbers and _')
+  if (!t || t.borrowed) throw new Error(tr('Elements of the game cannot be renamed'))
+  if (!/^[\w$-]+$/.test(name)) throw new Error(tr('A name may only have letters, numbers and _'))
   const key = name + (base ? `@${base}` : '')
   return { edits: new Map([[t.file, rename(pack.text(t.file)!, t.path, key)]]), path: [...t.path.slice(0, -1), key] }
 }

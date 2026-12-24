@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { tr } from '../../core/i18n.ts'
 import { rename, set, type Json, type JsonObject } from '../../core/json.ts'
 import type { El } from '../../core/ui/build.ts'
 import { addChild, duplicateEl, freeName, listTarget, nodeValue, removeEl, setProps, targetOf } from '../../core/ui/edit.ts'
@@ -18,18 +19,18 @@ import { Tree } from './Tree.tsx'
 const Code = lazy(() => import('../Code.tsx'))
 
 export const DEVICES = [
-  ['pc', 'Computer, 1920 x 1080', 1920, 1080, true], ['laptop', 'Laptop, 1366 x 768', 1366, 768, true], ['tv', 'TV, 3840 x 2160', 3840, 2160, true], ['small', 'Smallest computer window', 376, 250, true],
-  ['phone', 'Phone, 2400 x 1080', 2400, 1080, false], ['tablet', 'Tablet, 2048 x 1536', 2048, 1536, false], ['tiny', 'Smallest phone', 320, 210, false],
+  ['pc', tr('Computer, 1920 x 1080'), 1920, 1080, true], ['laptop', tr('Laptop, 1366 x 768'), 1366, 768, true], ['tv', tr('TV, 3840 x 2160'), 3840, 2160, true], ['small', tr('Smallest computer window'), 376, 250, true],
+  ['phone', tr('Phone, 2400 x 1080'), 2400, 1080, false], ['tablet', tr('Tablet, 2048 x 1536'), 2048, 1536, false], ['tiny', tr('Smallest phone'), 320, 210, false],
 ] as const
 
-export const BACKDROPS = [['world', 'Landscape'], ['dark', 'Dark'], ['light', 'Light'], ['none', 'Checkered']] as const
+export const BACKDROPS = [['world', tr('Landscape')], ['dark', tr('Dark')], ['light', tr('Light')], ['none', tr('Checkered')]] as const
 
 const NEW: Record<string, { icon: string; label: string; body: JsonObject }> = {
-  panel: { icon: 'panel', label: 'Panel', body: { type: 'panel' } },
-  label: { icon: 'label', label: 'Text', body: { type: 'label', text: 'Text', layer: 1 } },
-  image: { icon: 'image', label: 'Picture', body: { type: 'image', texture: '', layer: 1 } },
-  stack: { icon: 'rows', label: 'Stack', body: { type: 'stack_panel', orientation: 'vertical' } },
-  button: { icon: 'button', label: 'Button', body: {} },
+  panel: { icon: 'panel', label: tr('Panel'), body: { type: 'panel' } },
+  label: { icon: 'label', label: tr('Text'), body: { type: 'label', text: tr('Text'), layer: 1 } },
+  image: { icon: 'image', label: tr('Picture'), body: { type: 'image', texture: '', layer: 1 } },
+  stack: { icon: 'rows', label: tr('Stack'), body: { type: 'stack_panel', orientation: 'vertical' } },
+  button: { icon: 'button', label: tr('Button'), body: {} },
 }
 
 let clipboard: { name: string; key: string; body: Json } | null = null
@@ -109,20 +110,20 @@ export function UiEditor({ path }: { path: string }) {
   }, [act, attempt, draw, drawing, play])
 
   const items = (el: El): (MenuItem | null)[] => [
-    { label: 'Select parent', icon: 'arrow-up', keys: 'Esc', off: !el.parent, run: act.parent },
-    { label: 'Show in the code', icon: 'code', run: act.code },
+    { label: tr('Select parent'), icon: 'arrow-up', keys: 'Esc', off: !el.parent, run: act.parent },
+    { label: tr('Show in the code'), icon: 'code', run: act.code },
     null,
-    { label: 'Copy', icon: 'copy', keys: 'Ctrl C', run: act.copy },
-    { label: 'Paste into it', icon: 'clipboard', keys: 'Ctrl V', off: !clipboard, run: act.paste },
-    { label: 'Duplicate', icon: 'images', keys: 'Ctrl D', run: act.duplicate },
-    { label: 'Put into a panel', icon: 'frame', run: act.wrap },
-    { label: 'Make it reusable', icon: 'repeat', run: act.extract },
+    { label: tr('Copy'), icon: 'copy', keys: 'Ctrl C', run: act.copy },
+    { label: tr('Paste into it'), icon: 'clipboard', keys: 'Ctrl V', off: !clipboard, run: act.paste },
+    { label: tr('Duplicate'), icon: 'images', keys: 'Ctrl D', run: act.duplicate },
+    { label: tr('Put into a panel'), icon: 'frame', run: act.wrap },
+    { label: tr('Make it reusable'), icon: 'repeat', run: act.extract },
     null,
-    { label: 'In front of the others', icon: 'arrow-up', run: () => act.layer(1) },
-    { label: 'Behind the others', icon: 'arrow-down', run: () => act.layer(-1) },
-    ...(ws.selected.length > 1 ? [null, { label: 'Align left', icon: 'text-align-left', run: () => act.align('x', 0) }, { label: 'Align top', icon: 'arrow-up', run: () => act.align('y', 0) }, { label: 'Center on each other', icon: 'arrows-horizontal', run: () => act.align('x', 0.5) }] : []),
+    { label: tr('In front of the others'), icon: 'arrow-up', run: () => act.layer(1) },
+    { label: tr('Behind the others'), icon: 'arrow-down', run: () => act.layer(-1) },
+    ...(ws.selected.length > 1 ? [null, { label: tr('Align left'), icon: 'text-align-left', run: () => act.align('x', 0) }, { label: tr('Align top'), icon: 'arrow-up', run: () => act.align('y', 0) }, { label: tr('Center on each other'), icon: 'arrows-horizontal', run: () => act.align('x', 0.5) }] : []),
     null,
-    { label: 'Delete', icon: 'trash', keys: 'Del', bad: true, run: act.remove },
+    { label: tr('Delete'), icon: 'trash', keys: 'Del', bad: true, run: act.remove },
   ]
 
   return (
@@ -131,14 +132,14 @@ export function UiEditor({ path }: { path: string }) {
       <div className="center">
         <div className="bar">
           <div className="group">
-            {o.mode !== 'code' && Object.entries(NEW).map(([kind, n]) => <Tool key={kind} icon={n.icon} label={`Add ${n.label.toLowerCase()}`} keys={{ panel: 'R', label: 'T', image: 'I', stack: 'S', button: 'B' }[kind]!} on={drawing === kind} disabled={play} onClick={() => draw(kind)} />)}
+            {o.mode !== 'code' && Object.entries(NEW).map(([kind, n]) => <Tool key={kind} icon={n.icon} label={tr('Add {0}', n.label.toLowerCase())} keys={{ panel: 'R', label: 'T', image: 'I', stack: 'S', button: 'B' }[kind]!} on={drawing === kind} disabled={play} onClick={() => draw(kind)} />)}
           </div>
           {o.mode !== 'code' && <span className="sep" />}
           <Pop width={350} button={(b) => <button type="button" className="btn plain" {...b}><span className="cut" style={{ maxWidth: 150 }}>{scene.name}</span></button>}>
             {() => (
               <>
                 <div style={{ padding: '4px 8px 8px' }}>
-                  <Choice label="Example" value={String(w.scene)} options={w.scenes.map((s, i) => [String(i), s.name] as const)} onChange={(i) => ws.setScenes(ws.scenes, Number(i))} />
+                  <Choice label={tr('Example')} value={String(w.scene)} options={w.scenes.map((s, i) => [String(i), s.name] as const)} onChange={(i) => ws.setScenes(ws.scenes, Number(i))} />
                 </div>
                 <ScenePanel scene={scene} />
               </>
@@ -146,29 +147,29 @@ export function UiEditor({ path }: { path: string }) {
           </Pop>
           {o.mode !== 'code' && (
             <>
-              <div className="hide-small" style={{ width: 176, flex: 'none' }}><Choice label="Screen size" value={o.device} options={DEVICES.map((d) => [d[0], d[1]] as const)} onChange={(d) => option({ device: d })} /></div>
-              <div className="hide-small" style={{ width: 98, flex: 'none' }}><Choice label="State of the button" value={state} options={[['default', 'Normal'], ['hover', 'Hovered'], ['pressed', 'Pressed']]} onChange={setState} /></div>
-              <Tool icon="grid-3x3" label="Outline all elements" on={o.outlines} onClick={() => option({ outlines: !o.outlines })} />
-              <Pop menu button={(b) => <Tool icon="sun" label="Background" {...b} />}>
+              <div className="hide-small" style={{ width: 176, flex: 'none' }}><Choice label={tr('Screen size')} value={o.device} options={DEVICES.map((d) => [d[0], d[1]] as const)} onChange={(d) => option({ device: d })} /></div>
+              <div className="hide-small" style={{ width: 98, flex: 'none' }}><Choice label={tr('State of the button')} value={state} options={[['default', tr('Normal')], ['hover', tr('Hovered')], ['pressed', tr('Pressed')]]} onChange={setState} /></div>
+              <Tool icon="grid-3x3" label={tr('Outline all elements')} on={o.outlines} onClick={() => option({ outlines: !o.outlines })} />
+              <Pop menu button={(b) => <Tool icon="sun" label={tr('Background')} {...b} />}>
                 {(close) => <MenuList close={close} items={BACKDROPS.map(([id, label]) => ({ label, on: o.backdrop === id, run: () => option({ backdrop: id }) }))} />}
               </Pop>
-              {screen?.all.some((e) => e.motions.length > 0) && <Tool icon="sparkles" label="Play animations" disabled={play} onClick={() => stage.current?.playAnimations()} />}
-              <Tool data-tour="try" icon={play ? 'pause' : 'play'} label={play ? 'Back to editing' : 'Try it'} keys="P" on={play} onClick={() => setPlay(!play)} />
+              {screen?.all.some((e) => e.motions.length > 0) && <Tool icon="sparkles" label={tr('Play animations')} disabled={play} onClick={() => stage.current?.playAnimations()} />}
+              <Tool data-tour="try" icon={play ? 'pause' : 'play'} label={play ? tr('Back to editing') : tr('Try it')} keys="P" on={play} onClick={() => setPlay(!play)} />
             </>
           )}
           <span className="grow" />
-          {scene.kind === 'form' && <Tool icon="server" label="Code for the server" onClick={() => setCoding(true)} />}
-          <div className="group" role="group" aria-label="View">
-            {([['design', 'image', 'Preview'], ['split', 'columns', 'Preview and code'], ['code', 'code', 'Code']] as const).map(([m, icon, label]) => <Tool key={m} icon={icon} label={label} on={o.mode === m} onClick={() => option({ mode: m })} />)}
+          {scene.kind === 'form' && <Tool icon="server" label={tr('Code for the server')} onClick={() => setCoding(true)} />}
+          <div className="group" role="group" aria-label={tr('View')}>
+            {([['design', 'image', tr('Preview')], ['split', 'columns', tr('Preview and code')], ['code', 'code', tr('Code')]] as const).map(([m, icon, label]) => <Tool key={m} icon={icon} label={label} on={o.mode === m} onClick={() => option({ mode: m })} />)}
           </div>
         </div>
         <div className={o.mode === 'split' ? 'split' : ''} style={o.mode === 'split' ? undefined : { display: 'flex', flex: 1, minHeight: 0 }}>
           {o.mode !== 'code' && (
-            <div ref={host} className="stage" style={{ flex: 1 }} tabIndex={0} role="application" aria-label="Preview" onDragOver={(e) => e.dataTransfer.types.includes('text/sponge-texture') && e.preventDefault()} onDrop={(e) => {
+            <div ref={host} className="stage" style={{ flex: 1 }} tabIndex={0} role="application" aria-label={tr('Preview')} onDragOver={(e) => e.dataTransfer.types.includes('text/sponge-texture') && e.preventDefault()} onDrop={(e) => {
               const texture = e.dataTransfer.getData('text/sponge-texture'), s = stage.current
               if (texture && s?.screen?.root) void attempt(() => create(s, 'image', s.chosen.at(-1) ?? s.screen!.root!, { x: 0, y: 0, w: 0, h: 0 }, { texture }))
             }}>
-              {stage.current && !screen?.root && <div className="empty" style={{ position: 'absolute', inset: 0 }}><p>{ws.game.state === 'on' || scene.kind === 'element' ? `There is no element "${view.root}".` : 'This part of the game needs the game’s own files. Turn them on in the menu.'}</p></div>}
+              {stage.current && !screen?.root && <div className="empty" style={{ position: 'absolute', inset: 0 }}><p>{ws.game.state === 'on' || scene.kind === 'element' ? tr('There is no element "{0}".', view.root) : tr('This part of the game needs the game’s own files. Turn them on in the menu.')}</p></div>}
             </div>
           )}
           {o.mode !== 'design' && <Suspense fallback={<div className="code" />}><Code path={path} /></Suspense>}
@@ -197,7 +198,7 @@ function create(s: Stage, kind: string, parent: El, box: { x: number; y: number;
   let key = freeName(used, kind === 'label' ? 'text' : kind)
   if (kind === 'button') {
     key += '@common.button'
-    const face = (color: number[]) => ({ type: 'panel', controls: [{ back: { type: 'image', texture: 'textures/ui/White', color, keep_ratio: false } }, { text: { type: 'label', text: 'Button', layer: 1 } }] })
+    const face = (color: number[]) => ({ type: 'panel', controls: [{ back: { type: 'image', texture: 'textures/ui/White', color, keep_ratio: false } }, { text: { type: 'label', text: tr('Button'), layer: 1 } }] })
     Object.assign(body, { $pressed_button_name: 'button.form_button_click', controls: [{ default: face([0.25, 0.25, 0.3]) }, { hover: face([0.4, 0.4, 0.48]) }, { pressed: face([0.18, 0.18, 0.22]) }] })
   }
   const r = addChild(ws.pack!, ws.library, parent, key, body)
@@ -215,7 +216,7 @@ function actions(get: () => Stage | null, attempt: Attempt) {
     code: () => run((el) => {
       const t = targetOf(ws.pack!, el)
       if (t && ws.pack!.has(t.file)) ws.show(t.file, t.path)
-      else throw new Error('This element belongs to the game, so your pack has no code for it yet')
+      else throw new Error(tr('This element belongs to the game, so your pack has no code for it yet'))
     }),
     remove: () => run((_, s) => {
       const edits = new Map<string, string>(), next = s.chosen[0]!.parent
@@ -259,7 +260,7 @@ function actions(get: () => Stage | null, attempt: Attempt) {
     /** Puts a panel around the element that takes over its place. */
     wrap: () => run((el) => {
       const t = targetOf(ws.pack!, el)
-      if (!t || t.borrowed || t.path.length < 3) throw new Error('Only elements of your pack that lie in another one can be put into a panel')
+      if (!t || t.borrowed || t.path.length < 3) throw new Error(tr('Only elements of your pack that lie in another one can be put into a panel'))
       const body = valueAt(t.file, t.path) as JsonObject, outer: JsonObject = { type: 'panel', size: body.size ?? el.props.size ?? ['100%', '100%'] }, inner: JsonObject = { ...body, size: ['100%', '100%'] }
       for (const k of ['anchor_from', 'anchor_to', 'offset', 'layer']) if (body[k] !== undefined) (outer[k] = body[k]!), delete inner[k]
       const name = freeName(new Set(el.parent!.children.map((c) => c.name)), 'panel')
@@ -271,7 +272,7 @@ function actions(get: () => Stage | null, attempt: Attempt) {
     /** Moves the element to the top of the file, so that others can be based on it. */
     extract: () => run((el) => {
       const t = targetOf(ws.pack!, el), ns = t && ws.library.namespaces.get(t.file)
-      if (!t || t.borrowed || t.path.length < 3 || !ns) throw new Error('Only elements of your pack that lie in another one can be made reusable')
+      if (!t || t.borrowed || t.path.length < 3 || !ns) throw new Error(tr('Only elements of your pack that lie in another one can be made reusable'))
       const root = ws.pack!.json(t.file) as JsonObject, name = freeName(new Set(Object.keys(root).map((k) => k.split('@')[0]!)), el.name), body = valueAt(t.file, t.path) as JsonObject, stay: JsonObject = {}
       for (const k of ['anchor_from', 'anchor_to', 'offset', 'layer']) if (body[k] !== undefined) (stay[k] = body[k]!), delete body[k]
       const base = String(t.path.at(-1)).split('@')[1], text = ws.pack!.text(t.file)!

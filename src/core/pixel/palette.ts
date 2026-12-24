@@ -1,3 +1,4 @@
+import { tr } from '../i18n.ts'
 import { alpha, parseHex, rgba, toHex, type Bitmap } from './image.ts'
 
 export interface Palette {
@@ -38,7 +39,7 @@ export function readPalette(name: string, text: string): Palette {
       if (c !== null) colors.push(c)
     }
   }
-  if (!colors.length) throw new Error(`There are no colors in ${name}`)
+  if (!colors.length) throw new Error(tr('There are no colors in {0}', name))
   return { name: title, colors: [...new Set(colors)] }
 }
 

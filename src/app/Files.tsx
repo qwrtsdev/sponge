@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { tr } from '../core/i18n.ts'
 import { parse, set, stringify, type Json } from '../core/json.ts'
 import { checkPath, kindOf, type Kind } from '../core/pack/pack.ts'
 import { createBitmap } from '../core/pixel/image.ts'
@@ -40,7 +41,7 @@ export function Files() {
 
   const make = async (kind: 'ui' | 'texture' | 'glyphs' | 'text') => {
     const guess = { ui: 'ui/menu.json', texture: 'textures/ui/icon.png', glyphs: 'font/glyph_E1.png', text: 'texts/en_US.lang' }[kind]
-    const path = await ask({ title: { ui: 'New UI file', texture: 'New picture', glyphs: 'New glyph sheet', text: 'New file' }[kind], yes: 'Create', field: { label: 'Path', value: guess, check: (v) => badName(v, kind === 'texture' || kind === 'glyphs' ? '.png' : '') } })
+    const path = await ask({ title: { ui: tr('New UI file'), texture: tr('New picture'), glyphs: tr('New glyph sheet'), text: tr('New file') }[kind], yes: tr('Create'), field: { label: tr('Path'), value: guess, check: (v) => badName(v, kind === 'texture' || kind === 'glyphs' ? '.png' : '') } })
     if (path === null) return
     await attempt(() => {
       if (kind === 'texture') pack.write(path, encodePng(createBitmap(16, 16)))
@@ -55,7 +56,7 @@ export function Files() {
     await fillKit(pack, { layouts: [id], hud: false })
     ws.setScenes([...ws.scenes, sceneFor(id)], ws.scenes.length)
     ws.open('ui/menus.json')
-    tell(`Added. Titles that begin with ${markOf(id)} show it`)
+    tell(tr('Added. Titles that begin with {0} show it', markOf(id)))
   })
   const badName = (v: string, end: string): string | null => {
     try {
@@ -63,14 +64,14 @@ export function Files() {
     } catch (e) {
       return (e as Error).message
     }
-    return pack.has(v) ? 'This file exists already' : end && !v.endsWith(end) ? `The name must end with ${end}` : null
+    return pack.has(v) ? tr('This file exists already') : end && !v.endsWith(end) ? tr('The name must end with {0}', end) : null
   }
   const items = (path: string): (MenuItem | null)[] => [
-    { label: 'Open', icon: 'file', run: () => ws.open(path) },
-    { label: 'Rename', icon: 'pencil', run: () => void ask({ title: 'Rename file', yes: 'Rename', field: { label: 'New path', value: path, check: (v) => (v === path ? 'This is the old name' : badName(v, '')) } }).then(async (to) => {
+    { label: tr('Open'), icon: 'file', run: () => ws.open(path) },
+    { label: tr('Rename'), icon: 'pencil', run: () => void ask({ title: tr('Rename file'), yes: tr('Rename'), field: { label: tr('New path'), value: path, check: (v) => (v === path ? tr('This is the old name') : badName(v, '')) } }).then(async (to) => {
       if (to) await attempt(() => (ws.flush(path), pack.rename(path, to), ws.renamed(path, to), followTexture(path, to, tell)))
     }) },
-    { label: 'Duplicate', icon: 'copy', run: () => void attempt(() => {
+    { label: tr('Duplicate'), icon: 'copy', run: () => void attempt(() => {
       ws.flush(path)
       const dot = path.lastIndexOf('.')
       let to = '', n = 2
@@ -79,21 +80,21 @@ export function Files() {
       pack.write(to, pack.bytes(path)!.slice())
       ws.open(to)
     }) },
-    { label: 'Copy path', icon: 'link', run: () => void navigator.clipboard.writeText(kindOf(path) === 'texture' ? path.replace(/\.\w+$/, '') : path).then(() => tell('Path copied')) },
+    { label: tr('Copy path'), icon: 'link', run: () => void navigator.clipboard.writeText(kindOf(path) === 'texture' ? path.replace(/\.\w+$/, '') : path).then(() => tell(tr('Path copied'))) },
     null,
-    { label: 'Delete', icon: 'trash', bad: true, run: () => void ask({ title: `Delete ${path.split('/').pop()}?`, text: 'It is gone from the pack after the next save.', yes: 'Delete file', bad: true }).then((y) => y !== null && (ws.closeTab(path), pack.delete(path), ws.changed())) },
+    { label: tr('Delete'), icon: 'trash', bad: true, run: () => void ask({ title: tr('Delete {0}?', path.split('/').pop()), text: tr('It is gone from the pack after the next save.'), yes: tr('Delete file'), bad: true }).then((y) => y !== null && (ws.closeTab(path), pack.delete(path), ws.changed())) },
   ]
 
   return (
     <>
       <div className="head">
-        <h3>Files</h3>
-        <Pop menu button={(b) => <Tool tiny icon="plus" label="New file" {...b} />}>
-          {(close) => <MenuList close={close} items={[...(Object.keys(LAYOUT_NAMES) as LayoutId[]).map((id) => ({ label: `Menu: ${LAYOUT_NAMES[id][0].toLowerCase()}`, icon: 'layout', run: () => void addLayout(id) })), null, { label: 'UI file', icon: 'layout', run: () => void make('ui') }, { label: 'Picture', icon: 'image', run: () => void make('texture') }, { label: 'Glyph sheet', icon: 'grid-3x3', run: () => void make('glyphs') }, { label: 'Texts or other', icon: 'file-text', run: () => void make('text') }]} />}
+        <h3>{tr('Files')}</h3>
+        <Pop menu button={(b) => <Tool tiny icon="plus" label={tr('New file')} {...b} />}>
+          {(close) => <MenuList close={close} items={[...(Object.keys(LAYOUT_NAMES) as LayoutId[]).map((id) => ({ label: tr('Menu: {0}', LAYOUT_NAMES[id][0].toLowerCase()), icon: 'layout', run: () => void addLayout(id) })), null, { label: tr('UI file'), icon: 'layout', run: () => void make('ui') }, { label: tr('Picture'), icon: 'image', run: () => void make('texture') }, { label: tr('Glyph sheet'), icon: 'grid-3x3', run: () => void make('glyphs') }, { label: tr('Texts or other'), icon: 'file-text', run: () => void make('text') }]} />}
         </Pop>
       </div>
       <div style={{ padding: '0 8px 6px' }}>
-        <input className="field" type="search" placeholder="Find file" aria-label="Find file" value={find} onChange={(e) => setFind(e.target.value)} />
+        <input className="field" type="search" placeholder={tr('Find file')} aria-label={tr('Find file')} value={find} onChange={(e) => setFind(e.target.value)} />
       </div>
       <div className="tree scroll" style={{ padding: '0 4px 8px' }}>
         {rows.map((r) => {
@@ -129,16 +130,16 @@ export function Files() {
               >
                 {kind === 'texture' || kind === 'glyphs' ? <Thumb name={r.path.replace(/\.\w+$/, '')} size={18} /> : <Icon name={r.folder ? (closed.has(r.path) ? 'chevron-right' : 'chevron-down') : fileIcon(r.path)} size={12} />}
                 <span className="cut">{r.name}</span>
-                {pack.unsaved.has(r.path) && <span className="dot" title="Not saved" />}
+                {pack.unsaved.has(r.path) && <span className="dot" title={tr('Not saved')} />}
               </button>
-              {!r.folder && <Tool tiny className="more" icon="more-vertical" label={`More for ${r.name}`} onClick={(e) => {
+              {!r.folder && <Tool tiny className="more" icon="more-vertical" label={tr('More for {0}', r.name)} onClick={(e) => {
                 const b = e.currentTarget.getBoundingClientRect()
                 setMenu({ path: r.path, x: b.left, y: b.bottom })
               }} />}
             </div>
           )
         })}
-        {!rows.length && <p className="empty">Nothing found</p>}
+        {!rows.length && <p className="empty">{tr('Nothing found')}</p>}
       </div>
       {menu && <Floating menu at={() => menu} onClose={() => setMenu(null)}><MenuList items={items(menu.path)} close={() => setMenu(null)} /></Floating>}
     </>
@@ -164,5 +165,5 @@ function followTexture(from: string, to: string, tell: (t: string) => void): voi
     const text = pack.text(p)!, next = text.replaceAll(`"${a}"`, () => (n++, `"${b}"`))
     if (next !== text) pack.editText(p, 'Rename picture', next)
   }
-  if (n) tell(`Changed in ${n} place${n === 1 ? '' : 's'}`)
+  if (n) tell(tr(n === 1 ? tr('Changed in {0} place') : tr('Changed in {0} places'), n))
 }

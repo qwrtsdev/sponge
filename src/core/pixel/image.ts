@@ -1,4 +1,5 @@
 /** Pictures as plain memory: RGBA, 8 bits each, never premultiplied, so colors under transparent pixels survive. */
+import { tr } from '../i18n.ts'
 export interface Bitmap {
   readonly width: number
   readonly height: number
@@ -14,7 +15,7 @@ export interface Rect {
 }
 
 export function createBitmap(width: number, height: number, px?: Uint32Array): Bitmap {
-  if (px && px.length !== width * height) throw new Error(`${px.length} pixels do not fit into ${width} x ${height}`)
+  if (px && px.length !== width * height) throw new Error(tr('{0} pixels do not fit into {1} x {2}', px.length, width, height))
   return { width, height, px: px ?? new Uint32Array(width * height) }
 }
 

@@ -1,0 +1,45 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { parseAst } from 'rolldown/parseAst'
+import { describe, expect, it } from 'vitest'
+import { fill } from '../src/core/i18n.ts'
+import { TH } from '../src/core/th.ts'
+import { ANIMATIONS, PROPERTIES, TYPES } from '../src/core/ui/data/schema.ts'
+import { PALETTES } from '../src/core/pixel/palette.ts'
+
+type Node = { type: string; [k: string]: unknown }
+/** Every text that the code hands to tr() or mix(), and every text at all. */
+function texts(): { asked: Set<string>; all: Set<string> } {
+  const asked = new Set<string>(), all = new Set<string>()
+  const visit = (n: unknown, inside: boolean): void => {
+    if (Array.isArray(n)) return n.forEach((x) => visit(x, inside))
+    if (!n || typeof n !== 'object') return
+    const node = n as Node
+    if (node.type === 'Literal' && typeof node.value === 'string') {
+      all.add(node.value)
+      if (inside) asked.add(node.value)
+    }
+    if (node.type === 'CallExpression' && /^(tr|mix)$/.test(String((node.callee as Node).name))) {
+      const [first, ...rest] = node.arguments as Node[]
+      // tr(one ? 'a' : 'b'): both, but not what the condition compares with
+      const pick = (x: Node): void => (x.type === 'ConditionalExpression' ? (pick(x.consequent as Node), pick(x.alternate as Node)) : x.type === 'Literal' ? visit(x, true) : visit(x, false))
+      pick(first!)
+      return visit(rest, false)
+    }
+    for (const k in node) if (k !== 'type') visit(node[k], inside)
+  }
+  for (const f of readdirSync('src', { recursive: true, withFileTypes: true })) if (f.isFile() && /\.tsx?$/.test(f.name) && f.name !== 'th.ts') visit(parseAst(readFileSync(`${f.parentPath}/${f.name}`, 'utf8'), { lang: f.name.endsWith('x') ? 'tsx' : 'ts' }).body, false)
+  for (const t of [...Object.values(TYPES), ...Object.values(ANIMATIONS), ...PROPERTIES.flatMap((p) => [p.help, p.group]), ...PALETTES.map((p) => p.name).filter((n) => !/\d/.test(n))]) asked.add(t)
+  return { asked, all }
+}
+
+describe('Thai', () => {
+  const { asked, all } = texts()
+  it('has every text of the page', () => expect([...asked].filter((t) => TH[t] === undefined)).toEqual([]))
+  it('has nothing left over', () => expect(Object.keys(TH).filter((t) => !asked.has(t) && !all.has(t))).toEqual([]))
+  it('keeps every value and is really Thai', () => {
+    const places = (s: string) => [...new Set(s.match(/\{\d\}/g))].sort().join()
+    expect(Object.entries(TH).filter(([en, th]) => places(en) !== places(th)).map(([en]) => en)).toEqual([])
+    expect(Object.entries(TH).filter(([en, th]) => en !== '{0}' && !/[\u0E00-\u0E7F]/.test(th)).map(([en]) => en)).toEqual([])
+  })
+  it('fills in values', () => expect(fill('{1} of {0}', [7, 'a'])).toBe('a of 7'))
+})

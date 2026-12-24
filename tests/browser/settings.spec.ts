@@ -52,3 +52,30 @@ test('buttons with depth sink without changing their size, also when pressed on 
   await page.mouse.up()
   await expect(page.getByRole('dialog')).toBeVisible()
 })
+
+test('Thai can be chosen, and the pack with its unsaved work is open again afterwards', async ({ page }) => {
+  await page.goto('/app/')
+  await page.getByText('Server menus').click()
+  await page.getByRole('button', { name: 'Create pack' }).click()
+  await expect(page.locator('.tabs')).toContainText('menus.json')
+  await page.keyboard.press('Control+,')
+  await page.getByRole('dialog').getByLabel('Name', { exact: true }).fill('Kept')
+  await page.getByRole('dialog').getByLabel('Name', { exact: true }).press('Enter')
+  await page.getByRole('dialog').getByRole('button', { name: 'Look' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'ไทย' }).click()
+  await expect(page.getByRole('button', { name: 'บันทึก', exact: true })).toBeEnabled()
+  await expect(page).toHaveTitle('* Kept - Sponge')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'th')
+  await page.keyboard.press('Control+,')
+  await page.getByRole('dialog').getByRole('button', { name: 'หน้าตา' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'English' }).click()
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible()
+})
+
+test.describe('in a Thai browser', () => {
+  test.use({ locale: 'th-TH' })
+  test('Thai comes by itself', async ({ page }) => {
+    await page.goto('/app/')
+    await expect(page.getByRole('button', { name: 'สร้างแพ็กใหม่' })).toBeVisible()
+  })
+})

@@ -1,3 +1,4 @@
+import { tr } from '../i18n.ts'
 import type { Json, JsonObject, Path } from '../json.ts'
 import { atRest, motionsIn, type Motion } from './animate.ts'
 import { evaluate, ExprError, parseExpr, str, truthy, type Value } from './expr.ts'
@@ -198,7 +199,7 @@ export class Builder {
     const top = new Scope(null)
     for (const [k, v] of Object.entries({ ...DEVICE, ...this.library.globals, ...this.o.sample.vars })) top.set(k.replace(/\|default$/, ''), v)
     const def = this.library.find(reference, '')
-    if (!def) return { root: null, notes: [{ level: 'error', message: `There is no element "${reference}"`, where: null }], all: [] }
+    if (!def) return { root: null, notes: [{ level: 'error', message: tr('There is no element "{0}"', reference), where: null }], all: [] }
     const root = this.element(`${def.name}@${def.id}`, null, null, def.namespace, top, null, {}, '')
     for (const el of this.all) this.bind(el)
     for (const el of this.all) this.states(el)
@@ -217,12 +218,12 @@ export class Builder {
     const levels: Level[] = [], parts: Part[] = [], seen = new Set<string>()
     let def = this.library.find(reference, namespace)
     if (!def) {
-      this.note('error', `There is no element "${reference}"`, where)
+      this.note('error', tr('There is no element "{0}"', reference), where)
       return null
     }
     while (def) {
       if (seen.has(def.id)) {
-        this.note('error', `"${def.id}" inherits from itself`, where)
+        this.note('error', tr('"{0}" inherits from itself', def.id), where)
         break
       }
       seen.add(def.id)
@@ -230,7 +231,7 @@ export class Builder {
       parts.unshift(...def.parts)
       if (!def.base) break
       const next: Def | undefined = def.base.startsWith('$') ? undefined : this.library.find(def.base, def.namespace)
-      if (!next && !def.base.startsWith('$')) this.note('error', `There is no element "${def.base}"`, { file: def.parts.at(-1)!.file, path: def.parts.at(-1)!.path })
+      if (!next && !def.base.startsWith('$')) this.note('error', tr('There is no element "{0}"', def.base), { file: def.parts.at(-1)!.file, path: def.parts.at(-1)!.path })
       def = next
     }
     return { levels, parts }
@@ -238,7 +239,7 @@ export class Builder {
 
   private element(key: string, body: JsonObject | null, where: Where | null, namespace: string, outer: Scope, parent: El | null, indices: Indices, suffix: string, vars?: JsonObject): El | null {
     if (this.all.length >= MOST_ELEMENTS || (parent?.depth ?? 0) >= MOST_DEPTH) {
-      this.note('error', this.all.length >= MOST_ELEMENTS ? 'This screen has more than 20,000 elements, the rest is left out' : 'Elements are nested too deep. Does one contain itself?', where)
+      this.note('error', this.all.length >= MOST_ELEMENTS ? tr('This screen has more than 20,000 elements, the rest is left out') : tr('Elements are nested too deep. Does one contain itself?'), where)
       return null
     }
     const scope = new Scope(outer)
@@ -249,7 +250,7 @@ export class Builder {
       this.addVariables(scope, own)
       const v = scope.get(base)
       if (typeof v !== 'string' || !v) {
-        this.note('error', `The variable ${base} has no value, so "${parts.name}" has nothing to inherit from`, where)
+        this.note('error', tr('The variable {0} has no value, so "{1}" has nothing to inherit from', base, parts.name), where)
         return null
       }
       base = v.replace(/^@/, '')
@@ -282,7 +283,7 @@ export class Builder {
       if (k === 'controls' || k === 'variables' || k === 'ignored') continue
       const f = scope.fill(v)
       if (f !== undefined) props[k] = f
-      else if (typeof v === 'string' && k !== 'text') this.note('warning', `The variable ${v} has no value`, where && { file: where.file, path: body && k in body ? [...where.path, k] : where.path })
+      else if (typeof v === 'string' && k !== 'text') this.note('warning', tr('The variable {0} has no value', v), where && { file: where.file, path: body && k in body ? [...where.path, k] : where.path })
     }
     const name = String(scope.fill(parts.name) ?? parts.name)
     const el: El = {
@@ -308,7 +309,7 @@ export class Builder {
       if (rest === undefined) delete props[m.prop]
       else props[m.prop] = rest
     }
-    if (typeof props.type !== 'string' && (body || base)) this.note('warning', `"${name}" has no "type"`, where ?? (found.parts.at(-1) as Where | undefined) ?? null)
+    if (typeof props.type !== 'string' && (body || base)) this.note('warning', tr('"{0}" has no "type"', name), where ?? (found.parts.at(-1) as Where | undefined) ?? null)
     this.all.push(el)
     const same = this.byName.get(name)
     if (same) same.push(el)
@@ -327,7 +328,7 @@ export class Builder {
       const owner = body?.controls === raw.controls ? where : placeOf(found.parts, raw.controls)
       controlsWhere = owner
       raw.controls.forEach((c, i) => {
-        if (!isObject(c)) return this.note('error', 'Every entry of "controls" must be an object with one name', controlsWhere && { file: controlsWhere.file, path: [...controlsWhere.path, 'controls', i] })
+        if (!isObject(c)) return this.note('error', tr('Every entry of "controls" must be an object with one name'), controlsWhere && { file: controlsWhere.file, path: [...controlsWhere.path, 'controls', i] })
         for (const [k, b] of Object.entries(c)) {
           if (!isObject(b)) continue
           const at = this.originalPlace(found.parts, body, where, c, k) ?? (controlsWhere ? { file: controlsWhere.file, path: [...controlsWhere.path, 'controls', i, k] } : null)
@@ -482,7 +483,7 @@ export class Builder {
       if (typeof b.source_control_name === 'string') {
         source = this.search(el, b.source_control_name, b.resolve_sibling_scope === true)
         if (!source) {
-          this.note('warning', `"${el.name}" reads from "${b.source_control_name}", which does not exist`, where)
+          this.note('warning', tr('"{0}" reads from "{1}", which does not exist', el.name, b.source_control_name), where)
           return undefined
         }
       }

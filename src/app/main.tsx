@@ -7,9 +7,12 @@ import { Settings } from './Settings.tsx'
 import { SITE } from './site.ts'
 import { Start } from './Start.tsx'
 import { prepareTour, Tour, Welcome } from './Welcome.tsx'
+import { listProjects } from '../storage/projects.ts'
+import { language } from '../core/i18n.ts'
 import { useWorkspace, ws } from './workspace.ts'
 
 setTheme(general.get().theme)
+document.documentElement.lang = language
 
 // The bridge puts its address and secret behind "#", which browsers never send anywhere. It leaves the address line right away.
 const address = /[#&]bridge=([^&]+)/.exec(location.hash)?.[1] ?? sessionStorage.getItem('sponge:bridge')
@@ -17,6 +20,10 @@ if (address) {
   sessionStorage.setItem('sponge:bridge', address)
   history.replaceState(null, '', location.pathname + location.search)
 }
+
+// the page was loaded again on purpose, for another language
+const back = sessionStorage.getItem('sponge:back')
+sessionStorage.removeItem('sponge:back')
 
 // the bridge runs on this computer anyway and must never be answered from a cache
 if (import.meta.env.PROD && !address) void navigator.serviceWorker?.register(`${SITE}sw.js`).catch(() => {})
@@ -27,7 +34,7 @@ if (import.meta.env.DEV) Object.assign(window, { ws })
 function Root() {
   const w = useWorkspace(), { attempt } = useVoice(), [open, setOpen] = useState(false), settings = () => setOpen(true)
   // whoever comes from the bridge wants to work on that pack
-  const [welcome, setWelcome] = useState(!address && general.get().welcome), [tour, setTour] = useState(0)
+  const [welcome, setWelcome] = useState(!address && !back && general.get().welcome), [tour, setTour] = useState(0)
   const startTour = () => attempt(async () => {
     setWelcome(false)
     setOpen(false)
@@ -37,6 +44,10 @@ function Root() {
   })
   useEffect(() => {
     if (address) void attempt(() => ws.openBridge(address))
+    else if (back) void attempt(async () => {
+      const p = (await listProjects()).find((x) => x.id === back)
+      if (p) await ws.reopen(p)
+    })
   }, [attempt])
   useEffect(() => {
     const down = (e: KeyboardEvent) => {

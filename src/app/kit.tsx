@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type RefObject } from 'react'
+import { Fragment, createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
+import { tr } from '../core/i18n.ts'
 import { ICONS } from './icons.ts'
 
 /** The icons are drawn on a grid of 12, so 12 and 24 are the sizes at which they are sharp. */
@@ -243,7 +244,7 @@ function Question({ title, text, yes, bad, field, onDone }: Ask & { onDone: (v: 
           </label>
         )}
         <div className="ends">
-          <Button onClick={() => onDone(null)}>Cancel</Button>
+          <Button onClick={() => onDone(null)}>{tr('Cancel')}</Button>
           <Button type="submit" main={!bad} bad={!!bad} disabled={!!wrong}>
             {yes}
           </Button>
@@ -352,13 +353,16 @@ export function Picker({ options, onPick, placeholder, empty }: { options: { id:
             </span>
           </button>
         ))}
-        {!found.length && <div className="muted small" style={{ padding: 10 }}>{empty?.(typed) ?? 'Nothing found'}</div>}
+        {!found.length && <div className="muted small" style={{ padding: 10 }}>{empty?.(typed) ?? tr('Nothing found')}</div>}
       </div>
     </>
   )
 }
 
 /** Keeps the start and the end of a path, because the end says most. */
+/** A text with elements in it: {0} is the first of {@link parts}. */
+export const mix = (text: string, ...parts: ReactNode[]): ReactNode => tr(text).split(/(\{\d\})/).map((s, i) => <Fragment key={i}>{/^\{\d\}$/.test(s) ? parts[Number(s[1])] : s}</Fragment>)
+
 export function middle(text: string, most = 34): string {
   if (text.length <= most) return text
   const end = Math.ceil((most - 1) * 0.62)

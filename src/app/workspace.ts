@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { tr } from '../core/i18n.ts'
 import type { Path } from '../core/json.ts'
 import { createPack } from '../core/pack/create.ts'
 import { kindOf, manifestOf, Pack, raiseVersion, type Files } from '../core/pack/pack.ts'
@@ -111,7 +112,7 @@ class Workspace {
   /** A pack from a file. It becomes a copy in the browser; the file itself is not touched. */
   async import(name: string, all: Files): Promise<void> {
     const roots = findPacks(all)
-    if (!roots.length) throw new Error('There is no resource pack in it. A pack has a manifest.json with a module of type "resources"')
+    if (!roots.length) throw new Error(tr('There is no resource pack in it. A pack has a manifest.json with a module of type "resources"'))
     const files = subFiles(all, roots[0]!), pack = new Pack(files), id = crypto.randomUUID()
     const title = manifestOf(pack)?.name || name.replace(/\.\w+$/, ''), store = browserStore(id, title)
     await store.save(changesOf(files))
@@ -121,7 +122,7 @@ class Workspace {
   importZip = async (name: string, zip: Uint8Array): Promise<void> => this.import(name, await unzip(zip))
 
   async openFolder(folder: FileSystemDirectoryHandle): Promise<void> {
-    if (!(await mayWrite(folder))) throw new Error('The browser did not allow the folder')
+    if (!(await mayWrite(folder))) throw new Error(tr('The browser did not allow the folder'))
     const project = await projectOfFolder(folder), store = await storeOf(project)
     await this.openStore(project, store)
   }
@@ -131,8 +132,17 @@ class Workspace {
     await this.openStore(project, store)
   }
 
+  /** Loads the page again and comes back to the pack. A folder has to be allowed again by hand, so its pack only waits in the list. */
+  async restart(): Promise<void> {
+    if (this.project && this.pack) {
+      await keepDrafts(this.project.id, this.pack)
+      if (this.project.kind === 'browser') sessionStorage.setItem('sponge:back', this.project.id)
+    }
+    location.reload()
+  }
+
   async reopen(p: Project): Promise<void> {
-    if (p.kind === 'folder' && p.folder && !(await mayWrite(p.folder))) throw new Error('The browser did not allow the folder')
+    if (p.kind === 'folder' && p.folder && !(await mayWrite(p.folder))) throw new Error(tr('The browser did not allow the folder'))
     await this.openStore(p, await storeOf(p))
   }
 
@@ -140,7 +150,7 @@ class Workspace {
     const files = await store.load()
     if (!files.has('manifest.json')) {
       const roots = findPacks(files)
-      throw new Error(roots.length ? `The pack is one folder deeper: open "${roots[0]!.replace(/\/$/, '')}"` : files.size ? 'There is no manifest.json in this folder, so it is not a resource pack' : 'The folder is empty. Make a new pack and export it into the folder')
+      throw new Error(roots.length ? tr('The pack is one folder deeper: open "{0}"', roots[0]!.replace(/\/$/, '')) : files.size ? tr('There is no manifest.json in this folder, so it is not a resource pack') : tr('The folder is empty. Make a new pack and export it into the folder'))
     }
     await this.start(new Pack(files), project, store, false)
   }

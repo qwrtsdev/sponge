@@ -1,5 +1,9 @@
+import { tr } from '../i18n.ts'
 import { Unzip, UnzipInflate, zip, type AsyncZippable } from 'fflate'
 import { checkPath, type Files, type Pack } from './pack.ts'
+
+/** Our own limits, in contrast to what the library says about broken files. */
+class TooMuch extends Error {}
 
 const MOST_BYTES = 1024 * 1024 * 1024
 const MOST_FILES = 50_000
@@ -11,15 +15,15 @@ export async function unzip(file: Uint8Array): Promise<Files> {
   const open: Promise<void>[] = []
   const reader = new Unzip((entry) => {
     if (entry.name.endsWith('/')) return
-    if (files.size >= MOST_FILES) throw new Error('This file holds too many files')
+    if (files.size >= MOST_FILES) throw new TooMuch(tr('This file holds too many files'))
     const name = entry.name.replace(/\\/g, '/').replace(/^\.?\//, '')
     const parts: Uint8Array[] = []
     open.push(
       new Promise((done, fail) => {
         entry.ondata = (error, data, last) => {
-          if (error) return fail(new Error(`${name} is damaged`))
+          if (error) return fail(new Error(tr('{0} is damaged', name)))
           total += data.length
-          if (total > MOST_BYTES) return fail(new Error('This file is bigger than 1 GB when unpacked'))
+          if (total > MOST_BYTES) return fail(new TooMuch(tr('This file is bigger than 1 GB when unpacked')))
           parts.push(data)
           if (!last) return
           try {
@@ -38,10 +42,10 @@ export async function unzip(file: Uint8Array): Promise<Files> {
   try {
     for (let at = 0; at < file.length; at += 1 << 20) reader.push(file.subarray(at, at + (1 << 20)), at + (1 << 20) >= file.length)
   } catch (e) {
-    throw new Error(e instanceof Error && e.message.startsWith('This') ? e.message : 'This is not a zip file, or it is damaged')
+    throw new Error(e instanceof TooMuch ? e.message : tr('This is not a zip file, or it is damaged'))
   }
   await Promise.all(open)
-  if (!files.size) throw new Error('This is not a zip file, or it is empty')
+  if (!files.size) throw new Error(tr('This is not a zip file, or it is empty'))
   return files
 }
 

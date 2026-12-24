@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts'
 import { alpha, bytesOf, createBitmap, cut, inside, intersect, over, toHsv, fromHsv, type Bitmap, type Rect } from '../../core/pixel/image.ts'
 import type { PixelDoc } from '../../core/pixel/doc.ts'
 import { brush, dithered, ellipse, lasso, line, pixelPerfect, rectangle, similar, type Point } from '../../core/pixel/shapes.ts'
@@ -29,7 +30,7 @@ export interface PixelOptions {
   onion: boolean
 }
 
-const NAMES: Record<ToolName, string> = { pencil: 'Pencil', eraser: 'Eraser', fill: 'Fill', line: 'Line', rect: 'Rectangle', ellipse: 'Ellipse', pick: 'Pick', select: 'Select', lasso: 'Select', wand: 'Select', move: 'Move', shade: 'Shade' }
+const NAMES: Record<ToolName, string> = { pencil: tr('Pencil'), eraser: tr('Eraser'), fill: tr('Fill'), line: tr('Line'), rect: tr('Rectangle'), ellipse: tr('Ellipse'), pick: 'Pick', select: tr('Select'), lasso: tr('Select'), wand: tr('Select'), move: tr('Move'), shade: 'Shade' }
 const MOST_ZOOM = 64
 
 /** The drawing area. Works directly on the document and only repaints what a stroke has touched. */
@@ -336,8 +337,8 @@ export class PixelStage {
       this.stroke = { ...base, button: e.button + 10 }
       return
     }
-    if (this.doc.layer.locked && !['select', 'lasso', 'wand'].includes(tool)) return this.onText('This layer is locked')
-    if (!this.doc.layer.visible && !['select', 'lasso', 'wand'].includes(tool)) return this.onText('This layer is hidden')
+    if (this.doc.layer.locked && !['select', 'lasso', 'wand'].includes(tool)) return this.onText(tr('This layer is locked'))
+    if (!this.doc.layer.visible && !['select', 'lasso', 'wand'].includes(tool)) return this.onText(tr('This layer is hidden'))
     if (tool === 'fill') {
       const mask = similar(this.sampleFrom(), p.x, p.y, this.area, this.options.tolerance, this.options.connected), c = this.ink(e.button)
       this.doc.edit('Fill', this.area, (b) => mask.forEach((on, i) => on && (this.options.dither >= 1 || dithered(i % b.width, Math.floor(i / b.width), this.options.dither)) && (b.px[i] = c)))

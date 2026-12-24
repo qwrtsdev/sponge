@@ -1,3 +1,4 @@
+import { tr } from '../i18n.ts'
 import { createBitmap, type Bitmap } from '../pixel/image.ts'
 import { decodePng, decodeTga, encodePng, isPng } from '../pixel/png.ts'
 import { parse, set, type Json, type JsonObject } from '../json.ts'
@@ -123,7 +124,7 @@ export class Pack {
   rename(from: string, to: string): void {
     const bytes = this.files.get(from)
     if (!bytes || from === to) return
-    if (this.files.has(to)) throw new Error(`${to} exists already`)
+    if (this.files.has(to)) throw new Error(tr('{0} exists already', to))
     this.files.delete(from)
     this.files.set(checkPath(to), bytes)
     this.changed([from, to])
@@ -197,7 +198,7 @@ export class Pack {
 
 /** Paths come from zip files of strangers, so nothing may point outside the pack. */
 export function checkPath(path: string): string {
-  if (!path || path.length > 400 || /[\\\0:*?"<>|]/.test(path) || path.split('/').some((p) => !p || p === '.' || p === '..')) throw new Error(`"${path}" is not a usable file name`)
+  if (!path || path.length > 400 || /[\\\0:*?"<>|]/.test(path) || path.split('/').some((p) => !p || p === '.' || p === '..')) throw new Error(tr('"{0}" is not a usable file name', path))
   return path
 }
 
