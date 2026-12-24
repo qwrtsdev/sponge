@@ -6,6 +6,7 @@ import { fileIcon, Files } from './Files.tsx'
 import { History } from './History.tsx'
 import { Button, Dialog, Edge, Icon, MenuList, middle, Picker, Pop, Tool, useVoice, type MenuItem } from './kit.tsx'
 import { general, viewing } from './prefs.ts'
+import { Search } from './Search.tsx'
 import { SITE } from './site.ts'
 import { UiEditor } from './ui/UiEditor.tsx'
 import { useWorkspace, ws } from './workspace.ts'
@@ -25,7 +26,7 @@ const HOME = document.title
 
 export function App({ settings }: { settings: () => void }) {
   const w = useWorkspace(), { attempt, tell, ask } = useVoice(), pack = w.pack!
-  const [side, setSide] = useState(innerWidth > 900), [problems, setProblems] = useState(false), [commands, setCommands] = useState(false), [deploying, setDeploying] = useState(false), [comparing, setComparing] = useState(false)
+  const [side, setSide] = useState(innerWidth > 900), [problems, setProblems] = useState(false), [commands, setCommands] = useState(false), [deploying, setDeploying] = useState(false), [comparing, setComparing] = useState(false), [searching, setSearching] = useState(false)
   const active = w.active && pack.has(w.active) ? w.active : null, kind = active ? kindOf(active, pack.has) : null, title = manifestOf(pack)?.name || w.project!.name
   const errors = w.findings.filter((f) => f.level === 'error').length, warnings = w.findings.filter((f) => f.level === 'warning').length, unsaved = pack.unsaved.size
 
@@ -72,6 +73,7 @@ export function App({ settings }: { settings: () => void }) {
       const key = e.key.toLowerCase(), typing = (e.target as Element).closest?.('.cm-editor, input, textarea')
       if (key === 's') void latest.current.save()
       else if (key === 'k') setCommands((c) => !c)
+      else if (key === 'f' && e.shiftKey) setProblems(false), setSearching((s) => !s)
       else if (key === 'z' && !typing) e.shiftKey ? latest.current.redo() : latest.current.undo()
       else if (key === 'y' && !typing) latest.current.redo()
       else return
@@ -84,6 +86,7 @@ export function App({ settings }: { settings: () => void }) {
   const main: (MenuItem | null)[] = [
     { label: tr('All packs'), icon: 'home', run: () => void leave() },
     null,
+    { label: tr('Search in all files'), icon: 'search', keys: 'Ctrl Shift F', run: () => setSearching(true) },
     { label: tr('Changes since the last save'), icon: 'file-text', off: !unsaved, run: () => setComparing(true) },
     { label: tr('Export as .mcpack'), icon: 'download', run: () => void exportPack(false) },
     { label: tr('Export with a higher version'), icon: 'upload', run: () => void exportPack(true) },
@@ -134,7 +137,7 @@ export function App({ settings }: { settings: () => void }) {
       </div>
 
       <footer className="bottom">
-        <button type="button" className={errors ? 'bad' : ''} aria-expanded={problems} onClick={() => setProblems(!problems)}>
+        <button type="button" className={errors ? 'bad' : ''} aria-expanded={problems} onClick={() => (setSearching(false), setProblems(!problems))}>
           <Icon name="problems" size={12} />
           {errors || warnings ? tr(errors === 1 ? (warnings === 1 ? tr('{0} mistake, {1} warning') : tr('{0} mistake, {1} warnings')) : warnings === 1 ? tr('{0} mistakes, {1} warning') : tr('{0} mistakes, {1} warnings'), errors, warnings) : tr('No mistakes found')}
         </button>
@@ -147,6 +150,7 @@ export function App({ settings }: { settings: () => void }) {
 
       {problems && <Problems onClose={() => setProblems(false)} />}
       {commands && <Commands items={main} close={() => setCommands(false)} />}
+      {searching && <Search onClose={() => setSearching(false)} />}
       {comparing && <Compare onClose={() => setComparing(false)} />}
       {deploying && <Deploy onClose={() => setDeploying(false)} />}
       {w.conflicts.length > 0 && (
