@@ -104,6 +104,9 @@ export function mergeParts(parts: Part[]): JsonObject {
   return out
 }
 
+/** Children that a pack changed through a path, and the child in the game's file they come from. */
+export const copiedFrom = new WeakMap<JsonObject, JsonObject>()
+
 /** Changes a child, grandchild and so on. Everything on the way is copied, because other elements may use the same objects. */
 function changeInside(out: JsonObject, [name, ...rest]: string[], body: JsonObject): void {
   if (!Array.isArray(out.controls)) return
@@ -117,7 +120,9 @@ function changeInside(out: JsonObject, [name, ...rest]: string[], body: JsonObje
       for (const [k, v] of Object.entries(body)) if (k !== 'modifications') copy[k] = v
       if (Array.isArray(body.modifications)) for (const m of body.modifications) if (isObject(m)) modify(copy, m)
     }
-    return { [key]: copy }
+    const changed: JsonObject = { [key]: copy }
+    copiedFrom.set(changed, copiedFrom.get(c) ?? c)
+    return changed
   })
 }
 

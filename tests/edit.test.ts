@@ -1,0 +1,121 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { Pack } from '../src/core/pack/pack.ts'
+import { addChild, addPixels, duplicateEl, freeName, moveEl, removeEl, renameEl, setProps, targetOf, type Edits } from '../src/core/ui/edit.ts'
+import { Library } from '../src/core/ui/library.ts'
+import { checkPack } from '../src/core/ui/check.ts'
+import { isVanillaFile } from '../src/core/ui/data/vanilla.ts'
+import { builtinLibrary, findEl, openScreen, packSources } from '../src/core/ui/screen.ts'
+
+const GAME = '{"namespace":"server_form","form@common.x":{"size":[9,9],"controls":[{"title":{"type":"label","text":"a"}}]},"other":{"type":"panel"}}'
+const MINE = `{
+  "namespace": "m",
+  // my menu
+  "root": {
+    "type": "panel",
+    "controls": [
+      { "a": { "type": "panel", "size": ["100% - 4px", 10] } }, // first
+      { "b@m.tile": {} },
+      { "form@server_form.form": {} }
+    ]
+  },
+  "tile": { "type": "panel", "size": [5, 5], "controls": [{ "deep": { "type": "image" } }] }
+}
+`
+function setup(files: Record<string, string> = { 'ui/mine.json': MINE }) {
+  const pack = new Pack(Object.entries(files).map(([p, t]) => [p, new TextEncoder().encode(t)]))
+  const base = new Library([{ path: 'ui/common.json', text: '{"namespace":"common","x":{"type":"panel"}}', origin: 'vanilla' }, { path: 'ui/server_form.json', text: GAME, origin: 'vanilla' }])
+  const library = new Library(packSources(pack), base)
+  const root = openScreen(library, 'm.root', { width: 100, height: 100, sample: { values: {}, collections: {} } }).root!
+  const el = (...n: string[]) => findEl(root, ...n)!
+  const apply = (e: Edits) => {
+    for (const [p, t] of e) pack.editText(p, 'Edit', t)
+    return [...e.values()].join('\n---\n')
+  }
+  return { pack, library, root, el, apply }
+}
+
+describe('changing elements', () => {
+  it('touches only one line of the file', () => {
+    const { pack, library, el, apply } = setup()
+    expect(apply(setProps(pack, library, el('a'), { size: ['100% - 2px', 12] }))).toBe(MINE.replace('["100% - 4px", 10]', '["100% - 2px", 12]'))
+  })
+  it('writes at the place of use, not into the shared element', () => {
+    const { pack, library, el, apply } = setup()
+    expect(apply(setProps(pack, library, el('b'), { layer: 3 }))).toContain('"b@m.tile": {\n        "layer": 3')
+    expect(targetOf(pack, el('b', 'deep'))).toMatchObject({ path: ['tile', 'controls', 0, 'deep'] })
+  })
+  it('notes only the difference for elements of the game', () => {
+    const { pack, library, el, apply } = setup()
+    apply(setProps(pack, library, el('form', 'title'), { text: 'b' }))
+    expect(pack.json('ui/server_form.json')).toEqual({ namespace: 'server_form', 'form/title': { text: 'b' } })
+    const again = setup({ 'ui/mine.json': MINE, 'ui/server_form.json': pack.text('ui/server_form.json')! })
+    expect(again.el('form', 'title').props.text).toBe('b')
+    again.apply(setProps(again.pack, again.library, again.el('form', 'title'), { text: undefined }))
+    expect(again.pack.json('ui/server_form.json')).toEqual({ namespace: 'server_form' })
+  })
+  it('adds to the game without replacing its list', () => {
+    const { pack, library, el, apply } = setup()
+    apply(addChild(pack, library, el('form'), 'extra', { type: 'panel' }).edits)
+    expect(pack.json('ui/server_form.json')).toEqual({ namespace: 'server_form', form: { modifications: [{ array_name: 'controls', operation: 'insert_back', value: { extra: { type: 'panel' } } }] } })
+    const again = setup({ 'ui/mine.json': MINE, 'ui/server_form.json': pack.text('ui/server_form.json')! })
+    expect(again.el('form').children.map((c) => c.name)).toEqual(['title', 'extra'])
+    expect(targetOf(again.pack, again.el('form', 'extra'))).toMatchObject({ borrowed: false })
+  })
+  it('adds to a shared element where its list is', () => {
+    const { pack, library, el, apply } = setup()
+    apply(addChild(pack, library, el('b'), 'x', { type: 'label' }).edits)
+    expect((pack.json('ui/mine.json') as { tile: { controls: object[] } }).tile.controls).toEqual([{ deep: { type: 'image' } }, { x: { type: 'label' } }])
+  })
+  it('adds, copies, moves, renames and removes', () => {
+    const names = (s: ReturnType<typeof setup>) => setup({ 'ui/mine.json': s.pack.text('ui/mine.json')! }).root.children.map((c) => c.name)
+    let s = setup()
+    s.apply(addChild(s.pack, s.library, s.root, 'new', { type: 'panel' }, 1).edits)
+    expect(names(s)).toEqual(['a', 'new', 'b', 'form'])
+    s = setup()
+    s.apply(duplicateEl(s.pack, s.el('b')).edits)
+    expect(names(s)).toEqual(['a', 'b', 'b2', 'form'])
+    s = setup()
+    s.apply(moveEl(s.pack, s.el('form'), s.root, 0))
+    expect(names(s)).toEqual(['form', 'a', 'b'])
+    s = setup()
+    s.apply(renameEl(s.pack, s.el('b'), 'c', 'm.tile').edits)
+    expect(names(s)).toEqual(['a', 'c', 'form'])
+    s = setup()
+    expect(s.apply(removeEl(s.pack, s.library, s.el('b')))).toContain('// first')
+    expect(names(s)).toEqual(['a', 'form'])
+  })
+  it('counts names and pixels', () => {
+    expect(freeName(new Set(['a', 'a2']), 'a')).toBe('a3')
+    expect([addPixels(5, 2), addPixels('100%', -4), addPixels('100% - 4px', 4), addPixels('50%c + 1px', 2), addPixels('8px', 1), addPixels('fill', 3, 20)]).toEqual([7, '100% - 4px', '100%', '50%c + 3px', 9, 23])
+  })
+})
+
+describe('looking for mistakes', () => {
+  const read = (f: string) => readFileSync(new URL(`./fixtures/${f}`, import.meta.url), 'utf8')
+  const check = (files: Record<string, string>) => {
+    const pack = new Pack(Object.entries(files).map(([p, t]) => [p, new TextEncoder().encode(t)]))
+    return checkPack(pack, new Library(packSources(pack), builtinLibrary()), isVanillaFile, false)
+  }
+  const listed = { 'ui/_ui_defs.json': '{"ui_defs":["ui/t.json"]}' }
+  const messages = (root: object) => check({ ...listed, 'ui/t.json': JSON.stringify({ namespace: 't', root }) }).map((f) => f.message)
+
+  it('has nothing to say about a good pack', () => {
+    expect(check({ 'ui/_ui_defs.json': '{"ui_defs":["ui/nr.json"]}', 'ui/nr.json': read('menu.json'), 'ui/server_form.json': read('server_form.json') }).filter((f) => f.level !== 'info')).toEqual([])
+  })
+  it('finds what the game would silently ignore', () => {
+    expect(check({ 'ui/t.json': '{"namespace":"t"}' })[0]!.message).toContain('never loads')
+    expect(check({ ...listed, 'ui/t.json': '{"namespace":"t","a":{"type":"panel",}}' })[0]!.message).toContain('comma')
+    expect(check({ 'ui/_ui_defs.json': '{"ui_defs":["ui/T.json"]}', 'ui/t.json': '{"namespace":"t"}' })[0]!.message).toContain('differently')
+    expect(messages({ size: [1, 1] })).toEqual(['"root" has no "type"'])
+    expect(messages({ type: 'text' })[0]).toContain('does not know the type')
+    expect(messages({ type: 'panel', size: ['10', '100% - 5'] })).toHaveLength(2)
+    expect(messages({ type: 'panel', visble: true })[0]).toContain('"visble"')
+    expect(messages({ type: 'panel', visible: '(#a >= 1)' })[0]).toContain('>=')
+    expect(messages({ type: 'panel', visible: '(#a > 0.5)' })[0]).toContain('reads 0.5 as 0')
+    expect(messages({ type: 'panel', bindings: [{ binding_type: 'view', source_property_name: '#a' }] })[0]).toContain('target_property_name')
+    expect(messages({ type: 'panel', modifications: [] })[0]).toContain('only work')
+    expect(messages({ type: 'stack_panel', controls: [{ a: { type: 'panel', offset: [1, 1] } }] })[0]).toContain('does nothing here')
+    expect(messages({ type: 'panel', controls: [{ 'a@t.rot': {} }] })[0]).toContain('no element "t.rot"')
+  })
+})

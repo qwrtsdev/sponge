@@ -1,6 +1,6 @@
 import type { Json, JsonObject, Path } from '../json.ts'
 import { evaluate, ExprError, parseExpr, str, truthy, type Value } from './expr.ts'
-import { isObject, mergeParts, splitKey, type Def, type Library, type Part } from './library.ts'
+import { copiedFrom, isObject, mergeParts, splitKey, type Def, type Library, type Part } from './library.ts'
 
 /**
  * Turns element definitions into the tree the game would build for one screen: inheritance, variables, repeated children, and the
@@ -336,6 +336,7 @@ export class Builder {
 
   /** "modifications" bring children from another file into a list, so each child is searched where it really stands. */
   private originalPlace(parts: Part[], body: JsonObject | null, where: Where | null, child: JsonObject, key: string): Where | null {
+    child = copiedFrom.get(child) ?? child
     const search = (p: { file: string; path: Path; body: JsonObject }): Where | null => {
       const direct = Array.isArray(p.body.controls) ? p.body.controls.indexOf(child) : -1
       if (direct >= 0) return { file: p.file, path: [...p.path, 'controls', direct, key] }
