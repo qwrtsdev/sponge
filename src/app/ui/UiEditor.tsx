@@ -19,6 +19,7 @@ import type { Chosen } from '../Code.tsx'
 import { download } from '../App.tsx'
 import { viewing } from '../prefs.ts'
 import { Screens } from './Screens.tsx'
+import { LiveView } from './LiveView.tsx'
 import { ServerCode } from './ServerCode.tsx'
 import { pictureOf, Stage, type View } from './stage.ts'
 import { Tree } from './Tree.tsx'
@@ -35,7 +36,11 @@ export const BACKDROPS = [['world', tr('Landscape')], ['dark', tr('Dark')], ['li
 type Device = (typeof DEVICES)[number]
 /** What the game would show on a device. */
 export function screenFor(device: Device, scene: Scene, path: string): Pick<View, 'width' | 'height' | 'sample' | 'root'> {
-  const { w: width, h: height } = guiSize(device[2], device[3], device[4]), { sample, root } = sampleOf(scene, device[4] ? {} : { $touch: true, $desktop_screen: false, $pocket_screen: true })
+  const { w, h } = guiSize(device[2], device[3], device[4])
+  return screenOf(w, h, !device[4], scene, path)
+}
+export function screenOf(width: number, height: number, touch: boolean, scene: Scene, path: string): Pick<View, 'width' | 'height' | 'sample' | 'root'> {
+  const { sample, root } = sampleOf(scene, touch ? { $touch: true, $desktop_screen: false, $pocket_screen: true } : {})
   // one element alone: the chosen one, or the first of this file
   const own = root || [...ws.library.defs.values()].find((d) => d.parts.at(-1)?.file === path && d.parts.at(-1)?.body.anim_type === undefined)?.id || ''
   return { width, height, sample, root: own }
@@ -55,7 +60,7 @@ export function UiEditor({ path }: { path: string }) {
   const w = useWorkspace(), { attempt, tell, ask } = useVoice()
   const o = viewing.use(), option = viewing.set
   const [play, setPlay] = useState(false), [state, setState] = useState<View['state']>('default'), [tick, setTick] = useState(0)
-  const [menu, setMenu] = useState<{ el: El; x: number; y: number } | null>(null), [drawing, setDrawing] = useState<string | null>(null), [coding, setCoding] = useState(false), [screens, setScreens] = useState(false)
+  const [menu, setMenu] = useState<{ el: El; x: number; y: number } | null>(null), [drawing, setDrawing] = useState<string | null>(null), [coding, setCoding] = useState(false), [screens, setScreens] = useState(false), [live, setLive] = useState(false)
   const host = useRef<HTMLDivElement>(null), stage = useRef<Stage | null>(null), [slot, setSlot] = useState<HTMLElement | null>(null)
   // the panel on the left can be closed and opened at any time
   useLayoutEffect(() => setSlot(document.getElementById('side-slot')))
@@ -202,6 +207,7 @@ export function UiEditor({ path }: { path: string }) {
   })
   const more: (MenuItem | null)[] = [
     { label: tr('All screen sizes at once'), icon: 'computer', run: () => setScreens(true) },
+    { label: tr('Live view on my phone'), icon: 'tablet', on: live, run: () => (w.store?.live ? setLive(!live) : tell(tr('This needs the bridge, started with --phone. The guide of the project explains it'))) },
     { label: ws.reference ? tr('Another reference picture…') : tr('Lay a reference picture over it…'), icon: 'layers', run: () => {
       const i = document.createElement('input')
       i.type = 'file'
@@ -261,7 +267,7 @@ export function UiEditor({ path }: { path: string }) {
               if (texture && s?.screen?.root) void attempt(() => create(s, 'image', s.chosen.at(-1) ?? s.screen!.root!, { x: 0, y: 0, w: 0, h: 0 }, { texture }))
             }}>
               {stage.current && !screen?.root && <div className="empty" style={{ position: 'absolute', inset: 0 }}><p>{ws.game.state === 'on' || scene.kind === 'element' ? tr('There is no element "{0}".', view.root) : tr('This part of the game needs the game’s own files. Turn them on in the menu.')}</p></div>}
-            </div>{ws.reference && !play && <ReferenceBar />}</div>
+            </div>{ws.reference && !play && <ReferenceBar />}{live && w.store?.live && <LiveView live={w.store.live} scene={scene} path={path} onStop={() => setLive(false)} />}</div>
           )}
           {o.mode !== 'design' && <Suspense fallback={<div className="code" />}><Code path={path} chosen={place.current} /></Suspense>}
         </div>

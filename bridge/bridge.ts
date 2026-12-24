@@ -4,6 +4,8 @@
  *
  *   npm run bridge -- ../mineclaude/pack --deploy "./dev deploy pack" --in ../mineclaude
  *
+ * With --phone, a second and much smaller server shows a picture of the menu to other devices in the same network, see phone.ts.
+ *
  * Only this computer can reach it, and only with the secret in the printed address. The page can read and write inside the one
  * folder, and start the one command given here. It can never choose the command.
  */
@@ -17,6 +19,7 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { zipSync, type Zippable } from 'fflate'
 import { checkPath } from '../src/core/pack/pack.ts'
+import { addresses, createPhone, type Phone } from './phone.ts'
 
 const MOST_BODY = 64 * 1024 * 1024
 const SKIP = new Set(['node_modules', '.git', '.DS_Store', 'Thumbs.db'])
@@ -31,6 +34,8 @@ export interface Options {
   /** The built editor. */
   site?: string | undefined
   token?: string | undefined
+  /** The live view for other devices, and where they find it. */
+  phone?: { show: Phone['show']; screen: Phone['screen']; addresses: string[] } | undefined
   /** Further addresses of the editor that may connect, such as Vite's. */
   origins?: string[]
 }
@@ -67,7 +72,12 @@ export async function createBridge(o: Options): Promise<{ server: Server; token:
     const what = `${request.method} ${url.pathname}`
     if (what === 'GET /bridge/info') {
       const site = basename(root) === 'pack' ? basename(dirname(root)) : basename(root)
-      return void json({ name: site, folder: root, deploy: o.deploy ?? null })
+      return void json({ name: site, folder: root, deploy: o.deploy ?? null, phone: o.phone?.addresses ?? null })
+    }
+    if (url.pathname === '/bridge/view') {
+      if (!o.phone) throw new Error('The bridge was started without --phone')
+      if (request.method === 'PUT') o.phone.show(await readBody(request))
+      return void json(o.phone.screen())
     }
     if (what === 'GET /bridge/pack') {
       const all: Zippable = {}
@@ -210,19 +220,22 @@ function readBody(request: IncomingMessage): Promise<Buffer> {
 if (import.meta.main) {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { deploy: { type: 'string' }, in: { type: 'string' }, port: { type: 'string', default: '7331' }, dev: { type: 'boolean', default: false } },
+    options: { deploy: { type: 'string' }, in: { type: 'string' }, port: { type: 'string', default: '7331' }, dev: { type: 'boolean', default: false }, phone: { type: 'boolean', default: false } },
   })
   const folder = positionals[0]
   if (!folder || !existsSync(folder)) {
-    console.error('Usage: npm run bridge -- <pack folder> [--deploy "<command>"] [--in <folder for the command>] [--port 7331] [--dev]')
+    console.error('Usage: npm run bridge -- <pack folder> [--deploy "<command>"] [--in <folder for the command>] [--port 7331] [--phone] [--dev]')
     process.exit(1)
   }
   const site = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist')
-  const { server, token } = await createBridge({ folder, deploy: values.deploy, deployIn: values.in, site, origins: ['http://localhost:5173', 'http://127.0.0.1:5173'] })
+  const phone = values.phone ? createPhone() : null, phonePort = Number(values.port) + 1, seen = phone ? addresses(phonePort, phone.code) : []
+  const { server, token } = await createBridge({ phone: phone ? { ...phone, addresses: seen } : undefined, folder, deploy: values.deploy, deployIn: values.in, site, origins: ['http://localhost:5173', 'http://127.0.0.1:5173'] })
   server.on('error', (e) => {
     console.error(e.message)
     process.exit(1)
   })
+  // only this one can be reached from other devices
+  phone?.server.on('error', (e) => console.error(`No live view: ${e.message}`)).listen(phonePort, '0.0.0.0', () => console.log(`Live view for devices in your network, pictures only:\n\n${seen.map((a) => `  ${a}`).join('\n') || '  This computer is in no network'}\n`))
   server.listen(Number(values.port), '127.0.0.1', () => {
     const at = values.dev ? `http://localhost:5173/app/#bridge=${values.port}.${token}` : `http://127.0.0.1:${values.port}/app/#bridge=${values.port}.${token}`
     console.log(`Folder:  ${resolve(folder)}\nDeploy:  ${values.deploy ?? 'off'}\n\nOpen this address. It holds a secret, so do not share it:\n\n  ${at}\n`)

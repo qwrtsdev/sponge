@@ -28,6 +28,8 @@ Unsaved work survives a closed tab in all three. A pack opens where you left it,
 
 Open the printed address. Save writes into the pack folder and changes only the lines you changed. **Send to server** saves and then runs the command given with `--deploy`. Changes that other programs make in the folder appear in Sponge at once.
 
+To see a menu on a real phone while you build it, start the bridge with `--phone` and choose **More**, **Live view on my phone**. The phone has to be in the same network. It opens the printed address and gets the menu in its own size, again after every change. This second address only ever sends pictures of the menu: it has no way to your files, to the deploy command or to the editor. Without `--phone` nothing can be reached from other devices at all.
+
 The address contains a secret, so do not share it. The bridge only answers this computer, only reaches the one folder, and the page can start that command but never choose another one.
 
 Minecraft downloads a pack again only when its version is higher. If a build script fills in the version, nothing is needed. Otherwise use **Export with a higher version**, or change it in Settings, Pack.
