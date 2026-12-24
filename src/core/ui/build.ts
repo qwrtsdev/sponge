@@ -389,8 +389,8 @@ export class Builder {
     const p = el.props, add = (reference: string, i: number, list: string | null, values?: Record<string, Value>, vars?: JsonObject) => {
       const next: Indices = list === null ? indices : { ...indices, '': i, [list]: i }
       // the game names such children after their definition; bindings look for that name
-      const name = reference.slice(reference.lastIndexOf('.') + 1).replace(/^@/, '')
-      const child = this.element(`${name}@${reference.replace(/^@/, '')}`, null, null, namespace, scope, el, next, `[${i}]`, vars)
+      const base = reference.slice(reference.lastIndexOf('@') + 1), name = base.slice(base.lastIndexOf('.') + 1)
+      const child = this.element(`${name}@${base}`, null, null, namespace, scope, el, next, `[${i}]`, vars)
       if (child && values) this.local.set(child, values)
       this.adopt(el, child)
     }

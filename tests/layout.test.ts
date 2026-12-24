@@ -93,6 +93,12 @@ describe('building', () => {
     expect(findEl(root({ 'p/a/b': { text: 'new' } }), 'b')!.props.text).toBe('new')
     expect(root({ 'p@x.r': {} })).toMatchObject({ type: 'image', children: [] })
   })
+  it('lets the game create elements, whatever way their name is written', () => {
+    for (const id of ['@t.made', 't.made', 'made@t.made']) {
+      const s = screen([{ f: { type: 'factory', control_ids: { x: id } } }], {}, { made: panel([1, 1]) }, { ...nothing, factories: { f: [{ control: 'x' }] } })
+      expect(findEl(s.root, 'made')?.type).toBe('panel')
+    }
+  })
   it('stops when an element contains or inherits itself', () => {
     expect(screen([{ 'a@t.a': {} }], {}, { a: panel([1, 1], { controls: [{ 'b@t.a': {} }] }) }).notes.some((n) => n.message.includes('contain itself'))).toBe(true)
     expect(screen([{ 'x@t.a': {} }], {}, { 'a@t.b': {}, 'b@t.a': {} }).notes.some((n) => n.message.includes('inherits from itself'))).toBe(true)
