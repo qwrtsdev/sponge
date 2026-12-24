@@ -33,6 +33,24 @@ export interface PixelOptions {
 const NAMES: Record<ToolName, string> = { pencil: tr('Pencil'), eraser: tr('Eraser'), fill: tr('Fill'), line: tr('Line'), rect: tr('Rectangle'), ellipse: tr('Ellipse'), pick: 'Pick', select: tr('Select'), lasso: tr('Select'), wand: tr('Select'), move: tr('Move'), shade: 'Shade' }
 const MOST_ZOOM = 64
 
+const tiles = new Map<boolean, HTMLCanvasElement>()
+/** What stands behind transparent pixels, squares of 8. */
+function checkered(pen: CanvasRenderingContext2D, dark: boolean): CanvasPattern {
+  let tile = tiles.get(dark)
+  if (!tile) {
+    tile = document.createElement('canvas')
+    tile.width = tile.height = 16
+    const p = tile.getContext('2d')!
+    p.fillStyle = dark ? '#3b3a35' : '#dcdbd5'
+    p.fillRect(0, 0, 16, 16)
+    p.fillStyle = dark ? '#33322d' : '#f3f2ec'
+    p.fillRect(0, 0, 8, 8)
+    p.fillRect(8, 8, 8, 8)
+    tiles.set(dark, tile)
+  }
+  return pen.createPattern(tile, 'repeat')!
+}
+
 /** The drawing area. Works directly on the document and only repaints what a stroke has touched. */
 export class PixelStage {
   zoom = 16
@@ -147,7 +165,8 @@ export class PixelStage {
     this.view.width = Math.round(w * dpr)
     this.view.height = Math.round(h * dpr)
     if (!this.fitted || !this.touched) this.fit()
-    this.ask()
+    // a new size empties the canvas. Waiting for the next frame would show it empty, which blinks
+    this.paint()
   }
 
   fit(): void {
@@ -178,11 +197,9 @@ export class PixelStage {
     if (o.tiled) pen.rect(px - w, py - h, w * 3, h * 3)
     else pen.rect(px, py, w, h)
     pen.clip()
-    const dark = matchMedia('(prefers-color-scheme: dark)').matches !== (document.documentElement.dataset.theme === 'light') && document.documentElement.dataset.theme !== 'light', step = 8
-    pen.fillStyle = dark ? '#3b3a35' : '#dcdbd5'
+    const dark = matchMedia('(prefers-color-scheme: dark)').matches !== (document.documentElement.dataset.theme === 'light') && document.documentElement.dataset.theme !== 'light'
+    pen.fillStyle = checkered(pen, dark)
     pen.fillRect(0, 0, this.size.w, this.size.h)
-    pen.fillStyle = dark ? '#33322d' : '#f3f2ec'
-    for (let y = Math.floor(Math.max(0, py - (o.tiled ? h : 0)) / step) * step; y < Math.min(this.size.h, py + h * 2); y += step) for (let x = Math.floor(Math.max(0, px - (o.tiled ? w : 0)) / step) * step; x < Math.min(this.size.w, px + w * 2); x += step) if (((x + y) / step) % 2 === 0) pen.fillRect(x, y, step, step)
     pen.imageSmoothingEnabled = z < 1
     const frames = this.doc.cells?.kind === 'frames'
     if (frames && o.onion && !this.playing && this.cell > 0) {

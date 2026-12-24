@@ -247,6 +247,11 @@ export class Stage {
     }
     if (!this.fitted || !this.touched) this.fit()
     this.redraw()
+    // a new size empties the canvas. Waiting for the next frame would show it empty, which blinks
+    if (this.screen) {
+      cancelAnimationFrame(this.frame)
+      this.run()
+    }
   }
 
   fit(): void {

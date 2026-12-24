@@ -146,10 +146,11 @@ export function App({ settings }: { settings: () => void }) {
 
 /** The edge of the left panel. Pulls it wider, for deep lists and long names. */
 function Width({ wide, set }: { wide: number; set: (w: number) => void }) {
+  const pulled = useRef<number | null>(null), fit = (w: number) => Math.round(Math.max(200, Math.min(innerWidth * 0.6, w)))
   const to = (w: number) => {
-    const next = Math.round(Math.max(200, Math.min(innerWidth * 0.6, w)))
-    set(next)
-    localStorage.setItem('sponge:side', String(next))
+    pulled.current = null
+    set(fit(w))
+    localStorage.setItem('sponge:side', String(fit(w)))
   }
   return (
     <div
@@ -161,7 +162,14 @@ function Width({ wide, set }: { wide: number; set: (w: number) => void }) {
       tabIndex={0}
       title={tr('Pull to make the panel wider. Double click: back to normal')}
       onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
-      onPointerMove={(e) => e.buttons && to(e.clientX - e.currentTarget.parentElement!.getBoundingClientRect().left)}
+      // while it is pulled only the width changes, the page itself is told at the end
+      onPointerMove={(e) => {
+        if (!e.buttons) return
+        const body = e.currentTarget.parentElement!
+        pulled.current = fit(e.clientX - body.getBoundingClientRect().left)
+        body.style.setProperty('--side', `${pulled.current}px`)
+      }}
+      onPointerUp={() => pulled.current !== null && to(pulled.current)}
       onDoubleClick={() => to(NORMAL)}
       onKeyDown={(e) => (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && to(wide + (e.key === 'ArrowLeft' ? -20 : 20))}
     />

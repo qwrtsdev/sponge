@@ -164,3 +164,37 @@ test('deep elements can be seen: the list scrolls sideways and the panel can be 
   await edge.dblclick()
   await expect.poll(async () => (await tree.boundingBox())!.width).toBe(before)
 })
+
+test('nothing blinks while the panel is pulled', async ({ page }) => {
+  for (const picture of [false, true]) {
+    if (picture) {
+      await page.evaluate(() => window.ws.open('textures/ui/icons/crown.png'))
+      await expect(page.getByRole('toolbar', { name: 'Tools' })).toBeVisible()
+      await page.waitForTimeout(300)
+    }
+    // looks at the middle of the drawing right after every frame was shown
+    await page.evaluate(() => {
+      const w = window as Any, c = document.querySelector<HTMLCanvasElement>('.stage canvas')!, after = new MessageChannel(), look = () => requestAnimationFrame(() => after.port2.postMessage(0))
+      Object.assign(w, { frames: 0, blank: 0, looking: true })
+      after.port1.onmessage = () => {
+        w.frames++
+        if (!c.getContext('2d')!.getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3]) w.blank++
+        if (w.looking) look()
+      }
+      look()
+    })
+    const e = (await page.locator('.edge').boundingBox())!
+    await page.mouse.move(e.x + 4, 400)
+    await page.mouse.down()
+    for (let i = 1; i <= 40; i++) await page.mouse.move(e.x + 4 + i * 4, 400)
+    await page.mouse.up()
+    const seen = await page.evaluate(() => {
+      const w = window as Any
+      w.looking = false
+      return { frames: w.frames as number, blank: w.blank as number }
+    })
+    expect(seen.frames).toBeGreaterThan(5)
+    expect(seen.blank).toBe(0)
+    await page.locator('.edge').dblclick()
+  }
+})
