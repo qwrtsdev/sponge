@@ -285,6 +285,50 @@ export function Text({ value, onChange, placeholder, mono, label, check, area }:
   )
 }
 
+type Panel = 'side' | 'dock'
+/** Part of the window that one panel may take. The styles have the same number, for windows that get smaller later. */
+const MOST = 0.42
+const widthOf = (p: Panel): number => Number(localStorage.getItem(`sponge:${p}`)) || 0
+const setWidth = (p: Panel, w: number): void => (w ? document.documentElement.style.setProperty(`--${p}`, `${w}px`) : void document.documentElement.style.removeProperty(`--${p}`))
+for (const p of ['side', 'dock'] as const) setWidth(p, widthOf(p))
+
+/**
+ * The edge of a panel, "side" on the left or "dock" on the right. Pulls it wider or narrower. The width is a CSS variable, so nothing
+ * is built again while it moves; without one the panel has its normal width.
+ */
+export function Edge({ of }: { of: Panel }) {
+  const ref = useRef<HTMLDivElement>(null)
+  // stands right before its panel
+  const now = () => ref.current!.nextElementSibling!.getBoundingClientRect().width
+  const to = (w: number) => {
+    const next = w && Math.round(Math.max(200, Math.min(innerWidth * MOST, w)))
+    setWidth(of, next)
+    return next
+  }
+  const keep = (w: number) => localStorage.setItem(`sponge:${of}`, String(w))
+  return (
+    <div
+      ref={ref}
+      className={`edge ${of}`}
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={tr('Width of the panel')}
+      tabIndex={0}
+      title={tr('Pull to make the panel wider. Double click: back to normal')}
+      // otherwise a double click marks text, and the next pull drags that text
+      onMouseDown={(e) => e.preventDefault()}
+      onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+      onPointerMove={(e) => {
+        if (!e.buttons) return
+        const r = e.currentTarget.parentElement!.getBoundingClientRect()
+        keep(to(of === 'side' ? e.clientX - r.left : r.right - e.clientX))
+      }}
+      onDoubleClick={() => keep(to(0))}
+      onKeyDown={(e) => (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && (e.stopPropagation(), keep(to(now() + ((e.key === 'ArrowLeft') === (of === 'side') ? -20 : 20))))}
+    />
+  )
+}
+
 /** A few choices side by side, one of them is on. */
 export function Switcher<T extends string>({ value, options, onChange, label }: { value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void; label: string }) {
   return (

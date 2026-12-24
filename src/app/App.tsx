@@ -1,8 +1,8 @@
-import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { tr } from '../core/i18n.ts'
 import { kindOf, manifestOf } from '../core/pack/pack.ts'
 import { fileIcon, Files } from './Files.tsx'
-import { Button, Dialog, Icon, MenuList, middle, Picker, Pop, Tool, useVoice, type MenuItem } from './kit.tsx'
+import { Button, Dialog, Edge, Icon, MenuList, middle, Picker, Pop, Tool, useVoice, type MenuItem } from './kit.tsx'
 import { viewing } from './prefs.ts'
 import { SITE } from './site.ts'
 import { UiEditor } from './ui/UiEditor.tsx'
@@ -23,7 +23,6 @@ const HOME = document.title
 
 export function App({ settings }: { settings: () => void }) {
   const w = useWorkspace(), { attempt, tell, ask } = useVoice(), pack = w.pack!
-  const [wide, setWide] = useState(() => Number(localStorage.getItem('sponge:side')) || NORMAL)
   const [side, setSide] = useState(innerWidth > 900), [problems, setProblems] = useState(false), [commands, setCommands] = useState(false), [deploying, setDeploying] = useState(false)
   const active = w.active && pack.has(w.active) ? w.active : null, kind = active ? kindOf(active, pack.has) : null, title = manifestOf(pack)?.name || w.project!.name
   const errors = w.findings.filter((f) => f.level === 'error').length, warnings = w.findings.filter((f) => f.level === 'warning').length, unsaved = pack.unsaved.size
@@ -102,8 +101,8 @@ export function App({ settings }: { settings: () => void }) {
         <Button main icon="save" disabled={w.saving || !unsaved} onClick={() => void save()}>{w.saving ? tr('Saving') : tr('Save')}</Button>
       </header>
 
-      <div className={`body ${side ? 'with-side' : ''}`} style={{ '--side': `${wide}px` } as CSSProperties}>
-        {side && <Width wide={wide} set={setWide} />}
+      <div className={`body ${side ? 'with-side' : ''}`}>
+        {side && <Edge of="side" />}
         {side && <aside className="side"><Side split={kind === 'ui' && !active!.endsWith('_ui_defs.json')} /></aside>}
         {!active ? (
           <div className="empty"><p>{tr('Open a file on the left, or press Ctrl K to find one.')}</p></div>
@@ -144,39 +143,6 @@ export function App({ settings }: { settings: () => void }) {
   )
 }
 
-/** The edge of the left panel. Pulls it wider, for deep lists and long names. */
-function Width({ wide, set }: { wide: number; set: (w: number) => void }) {
-  const pulled = useRef<number | null>(null), fit = (w: number) => Math.round(Math.max(200, Math.min(innerWidth * 0.6, w)))
-  const to = (w: number) => {
-    pulled.current = null
-    set(fit(w))
-    localStorage.setItem('sponge:side', String(fit(w)))
-  }
-  return (
-    <div
-      className="edge"
-      role="separator"
-      aria-orientation="vertical"
-      aria-label={tr('Width of the panel')}
-      aria-valuenow={wide}
-      tabIndex={0}
-      title={tr('Pull to make the panel wider. Double click: back to normal')}
-      onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
-      // while it is pulled only the width changes, the page itself is told at the end
-      onPointerMove={(e) => {
-        if (!e.buttons) return
-        const body = e.currentTarget.parentElement!
-        pulled.current = fit(e.clientX - body.getBoundingClientRect().left)
-        body.style.setProperty('--side', `${pulled.current}px`)
-      }}
-      onPointerUp={() => pulled.current !== null && to(pulled.current)}
-      onDoubleClick={() => to(NORMAL)}
-      onKeyDown={(e) => (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && to(wide + (e.key === 'ArrowLeft' ? -20 : 20))}
-    />
-  )
-}
-const NORMAL = 264
-
 /** Files above, elements below, with a line between them that can be moved. */
 function Side({ split }: { split: boolean }) {
   const [part, setPart] = useState(() => Number(localStorage.getItem('sponge:split')) || 0.42), box = useRef<HTMLDivElement>(null)
@@ -186,6 +152,7 @@ function Side({ split }: { split: boolean }) {
       {split && (
         <div
           className="divider"
+          onMouseDown={(e) => e.preventDefault()}
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId)
           }}

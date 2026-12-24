@@ -10,7 +10,7 @@ import { isObject } from '../../core/ui/library.ts'
 import { sliceOf } from '../../core/ui/paint.ts'
 import { download } from '../App.tsx'
 import { newUiFile } from '../Files.tsx'
-import { Button, Choice, Dialog, Icon, MenuList, Pop, Text, Tool, useVoice, type MenuItem } from '../kit.tsx'
+import { Button, Choice, Dialog, Edge, Icon, MenuList, Pop, Text, Tool, useVoice, type MenuItem } from '../kit.tsx'
 import { drawing } from '../prefs.ts'
 import { useWorkspace, ws } from '../workspace.ts'
 import { PixelStage, readPicture, stamp, type PixelOptions, type ToolName } from './stage.ts'
@@ -221,6 +221,7 @@ function Editor({ doc, path }: { doc: PixelDoc; path: string }) {
           <button type="button" onClick={() => s?.fit()} title={tr('Fit (Ctrl 0)')}>{Math.round((s?.zoom ?? 1) * 100)}%</button>
         </div>
       </div>
+      <Edge of="dock" />
       <div className="right scroll">
         <Colors o={o} option={option} doc={doc} />
         <Layers doc={doc} />

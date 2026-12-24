@@ -97,7 +97,7 @@ dialog form, .stack { display: grid; gap: 14px; }
 .tab[data-on='true'] { background: var(--page); color: var(--ink); box-shadow: inset 0 2px 0 var(--accent); }
 .dot { flex: none; width: 6px; height: 6px; background: var(--accent-edge); }
 .body { position: relative; display: grid; min-height: 0; }
-.body.with-side { grid-template-columns: var(--side, 264px) minmax(0, 1fr); }
+.body.with-side { grid-template-columns: min(var(--side, 264px), 42vw) minmax(0, 1fr); }
 .side { display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-inline-end: 1px solid var(--line); }
 .bottom { display: flex; align-items: center; gap: 14px; min-height: 28px; padding: 0 12px; background: var(--panel); border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
 .bottom button { display: flex; align-items: center; gap: 6px; padding: 3px 6px; border: 0; border-radius: var(--corner); background: none; color: inherit; }
@@ -116,12 +116,16 @@ dialog form, .stack { display: grid; gap: 14px; }
 .node:focus-within .more, .node[aria-selected='true'] .more { opacity: 1; }
 @media (hover: hover) and (pointer: fine) { .node:hover:not([aria-selected='true']) { background: var(--hover); } .node:hover .more { opacity: 1; } }
 @media (pointer: coarse) { .node { height: 40px; } }
-.edge { position: absolute; z-index: 9; inset: 0 auto 0 calc(var(--side) - 4px); width: 8px; cursor: col-resize; touch-action: none; }
+.edge { position: absolute; z-index: 9; inset-block: 0; width: 8px; cursor: col-resize; touch-action: none; }
+.edge.side { left: calc(min(var(--side, 264px), 42vw) - 4px); }
+.work > .edge { right: calc(min(var(--dock, 300px), 42vw) - 4px); }
+.paint > .edge { right: calc(min(var(--dock, 272px), 42vw) - 4px); }
+.work, .paint { position: relative; }
 .edge:focus-visible { outline-offset: -2px; }
 @media (hover: hover) and (pointer: fine) { .edge:hover { background: linear-gradient(var(--accent-edge), var(--accent-edge)) center / 2px 100% no-repeat; } }
 .divider { flex: none; height: 5px; margin: -2px 0; z-index: 2; cursor: row-resize; touch-action: none; background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat; }
 
-.work { display: grid; min-width: 0; min-height: 0; grid-template-columns: minmax(0, 1fr) 300px; }
+.work { display: grid; min-width: 0; min-height: 0; grid-template-columns: minmax(0, 1fr) min(var(--dock, 300px), 42vw); }
 .work > .center { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .bar { display: flex; align-items: center; gap: 4px; min-height: 42px; padding: 4px 8px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .stage { color: var(--accent); position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--page); touch-action: none; outline: none; }
@@ -185,7 +189,7 @@ input.swatch-in-text { width: 14px; min-width: 0; height: 14px; min-height: 0; m
 .split > .code { border-inline-start: 1px solid var(--line); }
 
 /* ---- pixels ---- */
-.paint { display: grid; grid-template-columns: auto minmax(0, 1fr) 272px; min-width: 0; min-height: 0; }
+.paint { display: grid; grid-template-columns: auto minmax(0, 1fr) min(var(--dock, 272px), 42vw); min-width: 0; min-height: 0; }
 .tools { display: grid; grid-template-columns: repeat(2, auto); align-content: start; gap: 2px; padding: 8px 6px; background: var(--panel); border-inline-end: 1px solid var(--line); }
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(18px, 1fr)); gap: 2px; }
 .swatch { position: relative; aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-radius: 2px; background: var(--c); box-shadow: inset 0 -2px 0 oklch(0 0 0 / 0.2), inset 0 0 0 1px var(--line); }
@@ -214,6 +218,10 @@ input.swatch-in-text { width: 14px; min-width: 0; height: 14px; min-height: 0; m
 .tip p { margin: 6px 0 14px; }
 @media (prefers-reduced-motion: no-preference) { .tip { animation: tip var(--normal) var(--ease-out); } }
 @keyframes tip { from { opacity: 0; scale: 0.95; } }
+
+/* with wide panels the bar gets a second row instead of losing its last buttons */
+.center { container-type: inline-size; }
+@media (min-width: 901px) { @container (max-width: 900px) { .bar { flex-wrap: wrap; } } }
 
 @media (max-width: 900px) {
   .work { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 42%; }

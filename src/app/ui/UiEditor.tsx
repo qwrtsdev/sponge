@@ -7,7 +7,7 @@ import type { El } from '../../core/ui/build.ts'
 import { addChild, duplicateEl, freeName, listTarget, nodeValue, removeEl, setProps, targetOf } from '../../core/ui/edit.ts'
 import { stackAxis } from '../../core/ui/layout.ts'
 import { guiSize, type Screen } from '../../core/ui/screen.ts'
-import { Choice, Floating, MenuList, Pop, Tool, useVoice, type MenuItem } from '../kit.tsx'
+import { Choice, Edge, Floating, MenuList, Pop, Tool, useVoice, type MenuItem } from '../kit.tsx'
 import { sampleOf } from '../scenes.ts'
 import { useWorkspace, ws } from '../workspace.ts'
 import { Inspector } from './Inspector.tsx'
@@ -204,6 +204,7 @@ export function UiEditor({ path }: { path: string }) {
           {o.mode !== 'design' && <Suspense fallback={<div className="code" />}><Code path={path} chosen={place.current} /></Suspense>}
         </div>
       </div>
+      {o.mode !== 'code' && <Edge of="dock" />}
       {o.mode !== 'code' && <div className="right"><Inspector stage={stage.current} screen={screen} version={tick + w.version} /></div>}
       {coding && <ServerCode scene={scene} onClose={() => setCoding(false)} />}
       {menu && <Floating menu at={() => menu} onClose={() => setMenu(null)}><MenuList items={items(menu.el)} close={() => setMenu(null)} /></Floating>}

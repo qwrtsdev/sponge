@@ -155,7 +155,7 @@ test('deep elements can be seen: the list scrolls sideways and the panel can be 
   await expect(name).toHaveText('text')
   await expect.poll(inSight).toBe(true)
 
-  const edge = page.getByRole('separator', { name: 'Width of the panel' }), e = (await edge.boundingBox())!, before = (await tree.boundingBox())!.width
+  const edge = page.locator('.edge.side'), e = (await edge.boundingBox())!, before = (await tree.boundingBox())!.width
   await page.mouse.move(e.x + 4, 500)
   await page.mouse.down()
   await page.mouse.move(e.x + 160, 500, { steps: 4 })
@@ -183,7 +183,7 @@ test('nothing blinks while the panel is pulled', async ({ page }) => {
       }
       look()
     })
-    const e = (await page.locator('.edge').boundingBox())!
+    const e = (await page.locator('.edge.side').boundingBox())!
     await page.mouse.move(e.x + 4, 400)
     await page.mouse.down()
     for (let i = 1; i <= 40; i++) await page.mouse.move(e.x + 4 + i * 4, 400)
@@ -195,7 +195,7 @@ test('nothing blinks while the panel is pulled', async ({ page }) => {
     })
     expect(seen.frames).toBeGreaterThan(5)
     expect(seen.blank).toBe(0)
-    await page.locator('.edge').dblclick()
+    await page.locator('.edge.side').dblclick()
   }
 })
 
@@ -266,4 +266,37 @@ test('a double click on a picture opens it in the pixel editor', async ({ page }
   await page.getByRole('dialog', { name: 'Draw your own stone_sword?' }).getByRole('button', { name: 'Create picture' }).click()
   await expect(tab).toContainText('stone_sword.png')
   expect(await page.evaluate(() => window.ws.pack.has('textures/items/stone_sword.png'))).toBe(true)
+})
+
+test('the right panel can be pulled wider in both editors, and keeps its width', async ({ page }) => {
+  const width = () => page.locator('.right').evaluate((e) => Math.round(e.getBoundingClientRect().width)), edge = page.locator('.edge.dock')
+  expect(await width()).toBe(300)
+  const pull = async (by: number) => {
+    const e = (await edge.boundingBox())!
+    await page.mouse.move(e.x + 4, 400)
+    await page.mouse.down()
+    await page.mouse.move(e.x + 4 - by, 400, { steps: 4 })
+    await page.mouse.up()
+  }
+  await pull(120)
+  await expect.poll(width).toBe(420)
+  await page.evaluate(() => window.ws.open('textures/ui/icons/crown.png'))
+  await expect(page.getByRole('toolbar', { name: 'Tools' })).toBeVisible()
+  await expect.poll(width).toBe(420)
+  // with the keyboard too: to the left makes it wider
+  await edge.focus()
+  await page.keyboard.press('ArrowLeft')
+  await expect.poll(width).toBe(440)
+  await page.reload()
+  await page.locator('.recent .item').first().click()
+  await expect.poll(width).toBe(440)
+  await edge.dblclick()
+  await expect.poll(width).toBe(300)
+  // never so wide that the drawing is gone, and every button of the bar stays in sight
+  await pull(1000)
+  await expect.poll(width).toBe(630)
+  await page.locator('.tab button.name', { hasText: 'menus.json' }).click()
+  await expect(page.getByRole('button', { name: 'Code', exact: true })).toBeInViewport({ ratio: 1 })
+  const bar = (await page.locator('.center > .bar').boundingBox())!, last = (await page.getByRole('button', { name: 'Code', exact: true }).boundingBox())!
+  expect(last.x + last.width).toBeLessThanOrEqual(bar.x + bar.width)
 })
