@@ -202,7 +202,7 @@ export class Painter {
       pen.beginPath()
       pen.rect(x, y, w, h)
       pen.clip()
-      if (tw > 0.5 && th > 0.5) for (let ty = y; ty < y + h; ty += th) for (let tx = x; tx < x + w; tx += tw) pen.drawImage(image, sx, sy, sw, sh, tx, ty, tw, th)
+      if (tw > 0.5 && th > 0.5) for (let ty = y; ty < y + h; ty += th) for (let tx = x; tx < x + w; tx += tw) put(pen, image, sx, sy, sw, sh, tx, ty, tw, th)
     } else {
       if (p.fill === true) {
         const k = Math.max(w / sw, h / sh), cw = w / k, ch = h / k
@@ -212,7 +212,7 @@ export class Painter {
         const k = Math.min(w / sw, h / sh)
         if (Math.abs(w / sw - h / sh) > 1e-3 && !p.uv_size) [x, y, w, h] = [x + (w - sw * k) / 2, y + (h - sh * k) / 2, sw * k, sh * k]
       }
-      pen.drawImage(image, sx, sy, sw, sh, x, y, w, h)
+      put(pen, image, sx, sy, sw, sh, x, y, w, h)
     }
     pen.restore()
   }
@@ -225,7 +225,7 @@ export class Painter {
     for (let row = 0; row < 3; row++) {
       for (let col = 0; col < 3; col++) {
         const pw = xs[col + 1]! - xs[col]!, ph = ys[row + 1]! - ys[row]!, w = dx[col + 1]! - dx[col]!, h = dy[row + 1]! - dy[row]!
-        if (pw > 0 && ph > 0 && w > 0 && h > 0) pen.drawImage(image, sx! + xs[col]!, sy! + ys[row]!, pw, ph, b.x + dx[col]!, b.y + dy[row]!, w, h)
+        if (pw > 0 && ph > 0 && w > 0 && h > 0) put(pen, image, sx! + xs[col]!, sy! + ys[row]!, pw, ph, b.x + dx[col]!, b.y + dy[row]!, w, h)
       }
     }
   }
@@ -319,6 +319,17 @@ export class Painter {
     pen.restore()
   }
 }
+
+/**
+ * Moves the edges of a box onto whole pixels of the screen. At most zoom levels they lie between two pixels, and with a graphics card
+ * the background shines through as a thin line wherever two parts of a picture meet.
+ */
+export function onPixels(m: { a: number; d: number; e: number; f: number }, x: number, y: number, w: number, h: number): [number, number, number, number] {
+  const left = Math.round(x * m.a + m.e), top = Math.round(y * m.d + m.f)
+  const right = Math.max(left + 1, Math.round((x + w) * m.a + m.e)), bottom = Math.max(top + 1, Math.round((y + h) * m.d + m.f))
+  return [(left - m.e) / m.a, (top - m.f) / m.d, (right - left) / m.a, (bottom - top) / m.d]
+}
+const put = (pen: Pen, image: Surface, sx: number, sy: number, sw: number, sh: number, x: number, y: number, w: number, h: number): void => pen.drawImage(image, sx, sy, sw, sh, ...onPixels(pen.getTransform(), x, y, w, h))
 
 const ROWS: Record<string, { picture: string; left?: boolean }> = { heart_renderer: { picture: 'textures/ui/heart' }, hunger_renderer: { picture: 'textures/ui/hunger_full', left: true }, armor_renderer: { picture: 'textures/ui/armor_full' } }
 const WHOLE_SCREEN = new Set(['vignette_renderer', 'progress_indicator_renderer', 'cursor_renderer', 'camera_renderer', 'debug_screen_renderer', 'debug_overlay_renderer', 'splash_text_renderer', 'panorama_renderer', 'dirtscreen_renderer', 'mob_effects_renderer'])
