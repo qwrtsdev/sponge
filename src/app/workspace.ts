@@ -169,6 +169,8 @@ class Workspace {
   // ---- opening ----
 
   async start(pack: Pack, project: Project, store: Store, isNew: boolean): Promise<void> {
+    // before anything else: from here on until it listens to the pack nothing may wait, or a change in between goes unnoticed
+    const drafts = isNew ? [] : await loadDrafts(project.id)
     this.close()
     this.project = project
     this.store = store
@@ -177,7 +179,7 @@ class Workspace {
     this.packVersion++
     pack.forgetSteps()
     if (isNew) for (const p of pack.paths()) pack.unsaved.add(p)
-    else for (const d of await loadDrafts(project.id)) d.bytes ? pack.write(d.path, d.bytes) : pack.delete(d.path)
+    for (const d of drafts) d.bytes ? pack.write(d.path, d.bytes) : pack.delete(d.path)
     this.stopListening = pack.subscribe((paths) => {
       for (const p of paths) {
         // a picture changed, but not by drawing in it: what is open is out of date
