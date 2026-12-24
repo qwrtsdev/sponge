@@ -121,6 +121,22 @@ dialog form, .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap:
 .node[aria-selected='true'] { background: var(--accent-soft); }
 .node[aria-selected='true'] .icon { color: var(--accent-ink); }
 .view { position: relative; display: flex; flex: 1; min-width: 0; min-height: 0; }
+.library { display: flex; flex-direction: column; gap: 6px; max-height: min(66vh, 560px); }
+.library section { padding: 2px 3px 6px; }
+.library h4 { margin: 6px 4px 5px; font-size: 13px; font-weight: 600; }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.tile { position: relative; min-width: 0; }
+.tile > button:first-child { display: grid; gap: 4px; width: 100%; padding: 4px; border: 0; border-radius: var(--corner); background: none; font-size: 13px; text-align: center; }
+.tile > button:first-child:active { scale: 0.97; }
+.tile > .tool { position: absolute; top: 4px; right: 4px; }
+.shot { display: grid; place-items: center; height: 54px; border-radius: var(--corner); background: oklch(0.27 0.012 95); color: oklch(0.94 0.01 95); overflow: hidden; } /* dark in both themes, because menus have white texts */
+.shot img { max-width: 100%; max-height: 54px; padding: 3px; box-sizing: border-box; object-fit: contain; }
+.shot.carried { position: fixed; z-index: 99; top: -27px; left: -42px; width: 84px; pointer-events: none; opacity: 0.85; box-shadow: 0 0 0 1px var(--accent); }
+.shot.carried.off { opacity: 0.4; box-shadow: none; }
+body.carrying { cursor: grabbing; }
+body.carrying .pop { opacity: 0; pointer-events: none; }
+@media (hover: hover) and (pointer: fine) { .tile > button:first-child:hover { background: var(--hover); } }
+@media (max-width: 500px) { .tiles { grid-template-columns: repeat(3, 1fr); } }
 .reference { position: absolute; z-index: 1; left: 50%; bottom: 12px; translate: -50%; display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: calc(var(--corner) + 3px); background: var(--raised); box-shadow: 0 0 0 1px var(--line), var(--shadow); cursor: default; }
 .reference input { width: 130px; }
 .swatches.ramp { grid-template-columns: repeat(9, 1fr); margin-top: 10px; }

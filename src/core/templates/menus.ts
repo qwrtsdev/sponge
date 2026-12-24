@@ -84,7 +84,7 @@ const PARTS: Record<LayoutId, { window: JsonObject; elements: JsonObject }> = {
   grid: {
     window: {},
     elements: {
-      grid_body: { type: 'stack_panel', orientation: 'vertical', controls: [0, 3, 6].map((from, i) => ({ [`row${i}`]: row(from, 3, 52, 'tile') })) },
+      grid_body: { type: 'panel', controls: [{ rows: { type: 'stack_panel', orientation: 'vertical', controls: [0, 3, 6].map((from, i) => ({ [`row${i}`]: row(from, 3, 52, 'tile') })) } }] },
       tile: { type: 'panel', size: [88, 52], bindings: HIDE_EMPTY, controls: [{ [`press@${NS}.button`]: { size: [84, 48], $face: `${NS}.tile_face` } }] },
     },
   },
@@ -106,7 +106,7 @@ const PARTS: Record<LayoutId, { window: JsonObject; elements: JsonObject }> = {
   shop: {
     window: { $size: [300, 212] },
     elements: {
-      shop_body: {
+      shop_body: { type: 'panel', controls: [{ rows: {
         type: 'stack_panel',
         orientation: 'vertical',
         controls: [
@@ -114,7 +114,7 @@ const PARTS: Record<LayoutId, { window: JsonObject; elements: JsonObject }> = {
           { money: { type: 'panel', size: ['100%', 14], controls: [{ [`text@${NS}.form_text`]: { text_alignment: 'center' } }] } },
           ...[5, 9, 13].map((from, i) => ({ [`row${i}`]: row(from, 4, 47, 'ware') })),
         ],
-      },
+      } }] },
       tab: { type: 'panel', size: ['20%', 22], bindings: HIDE_EMPTY, controls: [{ [`press@${NS}.button`]: { size: ['100% - 2px', 20], $face: `${NS}.plain_face` } }] },
       ware: { type: 'panel', size: ['25%', 47], bindings: HIDE_EMPTY, controls: [{ [`press@${NS}.button`]: { size: ['100% - 3px', 45], $face: `${NS}.ware_face` } }] },
       ware_face: { type: 'panel', controls: [{ [`icon@${NS}.icon`]: { size: [16, 16], ...place('top_middle', 0, 3) } }, { [`text@${NS}.button_text`]: place('bottom_middle', 0, -4) }] },

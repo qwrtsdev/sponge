@@ -8,9 +8,9 @@ import { arrange, type Arrange } from '../../core/ui/arrange.ts'
 import { addChild, addPixels, duplicateEl, freeName, listTarget, nodeValue, ownValue, removeEl, setProps, targetOf } from '../../core/ui/edit.ts'
 import { putComponent, takeComponent, type Component } from '../../core/ui/components.ts'
 import { stackAxis } from '../../core/ui/layout.ts'
-import { dropComponent, keepComponent, listComponents } from '../../storage/components.ts'
+import { keepComponent } from '../../storage/components.ts'
 import { guiSize, type Screen } from '../../core/ui/screen.ts'
-import { Choice, Edge, Floating, Icon, MenuList, Pop, Tool, useVoice, type MenuItem } from '../kit.tsx'
+import { Choice, Edge, Floating, Button, MenuList, Pop, Tool, useVoice, type MenuItem } from '../kit.tsx'
 import { nextScene, sampleOf, type Scene } from '../scenes.ts'
 import { useWorkspace, ws } from '../workspace.ts'
 import { Inspector } from './Inspector.tsx'
@@ -20,6 +20,7 @@ import { download } from '../App.tsx'
 import { viewing } from '../prefs.ts'
 import { playSound } from '../Sounds.tsx'
 import { Screens } from './Screens.tsx'
+import { AddLibrary, needOf } from './AddLibrary.tsx'
 import { ServerCode } from './ServerCode.tsx'
 import { pictureOf, Stage, type View } from './stage.ts'
 import { Tree } from './Tree.tsx'
@@ -49,6 +50,8 @@ const NEW: Record<string, { icon: string; label: string; body: JsonObject }> = {
   stack: { icon: 'rows', label: tr('Stack'), body: { type: 'stack_panel', orientation: 'vertical' } },
   button: { icon: 'button', label: tr('Button'), body: {} },
 }
+
+const BASICS = Object.entries(NEW).map(([kind, n]) => ({ kind, icon: n.icon, label: n.label, key: ({ panel: 'R', label: 'T', image: 'I', stack: 'S', button: 'B' } as Record<string, string>)[kind]! }))
 
 let clipboard: { name: string; key: string; body: Json } | null = null
 
@@ -130,7 +133,7 @@ export function UiEditor({ path }: { path: string }) {
     }
   }, [attempt])
 
-  const act = useMemo(() => actions(() => stage.current, attempt), [attempt])
+  const act = useMemo(() => actions(() => stage.current, attempt, tell), [attempt, tell])
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const s = stage.current, t = e.target as HTMLElement
@@ -227,8 +230,14 @@ export function UiEditor({ path }: { path: string }) {
       <div className="center">
         <div className="bar">
           <div className="group">
-            {o.mode !== 'code' && Object.entries(NEW).map(([kind, n]) => <Tool key={kind} icon={n.icon} label={tr('Add {0}', n.label.toLowerCase())} keys={{ panel: 'R', label: 'T', image: 'I', stack: 'S', button: 'B' }[kind]!} on={drawing === kind} disabled={play} onClick={() => draw(kind)} />)}
-            {o.mode !== 'code' && <Pop width={290} button={(b) => <Tool icon="blocks" label={tr('My components')} disabled={play} {...b} />}>{(close) => <Components close={close} onPick={act.component} />}</Pop>}
+            {o.mode !== 'code' && (
+              <Pop width={384} button={(b) => <Button icon="plus" disabled={play} {...b}>{tr('Add')}</Button>}>
+                {(close) => <AddLibrary basics={BASICS} close={close} onPut={act.component} onAim={(e, need) => stage.current?.aim(e, need) ?? false} onDraw={(kind, e) => {
+                  const spot = e && stage.current?.spotAt(e, { w: 0, h: 0, press: kind === 'button' })
+                  spot ? void attempt(() => create(stage.current!, kind, spot.into, { x: spot.x, y: spot.y, w: 0, h: 0 }, spot.free ? { anchor_from: 'top_left', anchor_to: 'top_left', offset: [spot.x - spot.box.x, spot.y - spot.box.y] } : {})) : draw(kind)
+                }} />}
+              </Pop>
+            )}
           </div>
           {o.mode !== 'code' && <span className="sep" />}
           <Pop width={350} button={(b) => <button type="button" className="btn plain" {...b}><span className="cut" style={{ maxWidth: 150 }}>{scene.name}</span></button>}>
@@ -283,19 +292,6 @@ export function UiEditor({ path }: { path: string }) {
   )
 }
 
-/** What the person saved, for putting it into the selected element. */
-function Components({ close, onPick }: { close: () => void; onPick: (c: Component) => void }) {
-  const { attempt } = useVoice(), [all, setAll] = useState<Component[] | null>(null), look = () => attempt(async () => setAll(await listComponents()))
-  useEffect(() => void look(), [])
-  if (all && !all.length) return <p className="muted small" style={{ padding: 10 }}>{tr('Nothing yet. Right click an element, then “Reuse”.')}</p>
-  return all?.map((c) => (
-    <div key={c.name} className="row" style={{ gap: 2 }}>
-      <button type="button" className="item grow" onClick={() => (close(), onPick(c))}><Icon name="blocks" /><span className="cut">{c.name}</span></button>
-      <Tool tiny icon="trash" label={tr('Forget {0}', c.name)} onClick={() => void dropComponent(c.name).then(look)} />
-    </div>
-  ))
-}
-
 /** On the preview while there is a reference picture. Beside the canvas and not in it, because that takes every press. */
 function ReferenceBar() {
   const { reference: r } = useWorkspace(), { ask, attempt } = useVoice()
@@ -336,7 +332,7 @@ function create(s: Stage, kind: string, parent: El, box: { x: number; y: number;
   ws.select([`${parent.id}/${key.split('@')[0]}`])
 }
 
-function actions(get: () => Stage | null, attempt: Attempt) {
+function actions(get: () => Stage | null, attempt: Attempt, say: (text: string) => void) {
   const main = () => get()?.chosen.at(-1), run = (work: (el: El, s: Stage) => void) => {
     const el = main(), s = get()
     if (el && s) void attempt(() => work(el, s))
@@ -375,12 +371,21 @@ function actions(get: () => Stage | null, attempt: Attempt) {
       ws.apply('Paste', r.edits)
       ws.select([`${into.id}/${name}`])
     }),
-    component: (c: Component) => void attempt(() => {
-      const s = get(), el = s?.chosen.at(-1), into = el && (listTarget(ws.pack!, el) && !['label', 'image'].includes(el.type) ? el : el.parent)
+    /** Into the selected element, or where it was dropped, or into what is in the middle of the preview. */
+    component: (c: Component, at?: PointerEvent) => void attempt(() => {
+      const s = get(), el = s?.chosen.at(-1), need = needOf(c), spot = at ? s?.spotAt(at, need) : null
+      const into = spot?.into ?? (el ? (listTarget(ws.pack!, el) && !['label', 'image'].includes(el.type) ? el : el.parent) : s?.middle(need))
       if (!into) throw new Error(tr('Select where it should go first'))
+      const body: JsonObject = { ...c.body }, inside = (v: number, size: number, room: number) => Math.round(Math.max(0, Math.min(room - size, v - size / 2)))
+      if (spot?.free) Object.assign(body, { anchor_from: 'top_left', anchor_to: 'top_left', offset: [inside(spot.x - spot.box.x, need.w, spot.box.w), inside(spot.y - spot.box.y, need.h, spot.box.h)] })
+      // in front of what is there already
+      const front = Math.max(0, ...s!.screen!.all.filter((e) => e.id.startsWith(`${into.id}/`)).map((e) => (s!.boxOf(e)?.layer ?? 0) - (s!.boxOf(into)?.layer ?? 0)))
+      if (front) body.layer = Math.max(front + 1, Number(body.layer) || 0)
       let name = ''
-      ws.pack!.together('Add component', () => (name = putComponent(ws.pack!, ws.library, into, c)))
+      ws.pack!.together('Add component', () => (name = putComponent(ws.pack!, ws.library, into, { ...c, body })))
       ws.select([`${into.id}/${name}`])
+      const places = s!.copies(into)
+      if (places > 1) say(tr('This part is shared. It shows in {0} places', places))
     }),
     layer: (by: number) => run((el) => {
       const others = (el.parent?.children ?? []).filter((c) => c !== el).map((c) => Number(c.props.layer) || 0), to = by > 0 ? Math.max(0, ...others) + 1 : Math.min(0, ...others) - 1

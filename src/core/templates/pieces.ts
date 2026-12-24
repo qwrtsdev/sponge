@@ -76,7 +76,7 @@ export const PIECES: Piece[] = [
   { id: 'scroll', group: 'box', name: 'Scroll area', help: 'What does not fit can be scrolled', words: 'list', make: (n) => make(`scroll${n}`, 'common.scrolling_panel', {
     size: [120, 70], $show_background: false, $scrolling_content: `${NS}.scroll${n}_content`, $scroll_size: [5, '100% - 2px'], $scrolling_pane_size: ['100% - 8px', '100%'],
   }, { [`scroll${n}_content`]: { type: 'stack_panel', size: ['100%', '100%c'], ...place('top_left'), controls: [1, 2, 3, 4, 5, 6].map((i) => ({ [`entry${i}`]: { type: 'panel', size: ['100%', 16], controls: [{ text: label(`Line ${i}`, place('left_middle', 4)) }] } })) } }) },
-  { id: 'grid', group: 'box', name: 'Grid', help: 'The same thing in rows and columns', words: 'table cells slots', make: (n) => make(`grid${n}`, '', {
+  { id: 'grid', group: 'box', name: 'Cells', help: 'The same thing in rows and columns', words: 'grid table slots', make: (n) => make(`grid${n}`, '', {
     type: 'grid', size: [96, 64], grid_dimensions: [3, 2], grid_item_template: `${NS}.grid${n}_cell`,
   }, { [`grid${n}_cell`]: { type: 'panel', size: [32, 32], controls: [{ back: image('slot', { size: [30, 30] }) }] } }, ['slot']) },
   { id: 'frame', group: 'box', name: 'Frame', help: 'Dark box behind other things', words: 'background slot panel', make: (n) => make(`frame${n}`, '', image('slot', { size: [100, 50] }), {}, ['slot']) },

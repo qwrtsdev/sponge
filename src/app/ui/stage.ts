@@ -58,6 +58,14 @@ const SNAP = 5
  * The preview. Draws the screen and reacts to mouse and keys without React, so that dragging runs at the speed of the display. While
  * something is dragged only its numbers change and the layout runs again; the file is written once, at the end.
  */
+/** What something that is added asks of its place. */
+export interface Need {
+  w: number
+  h: number
+  press: boolean
+}
+const NOTHING: Need = { w: 0, h: 0, press: false }
+
 export class Stage {
   screen: Screen | null = null
   zoom = 2
@@ -767,6 +775,52 @@ export class Stage {
     this.guides = []
     this.rebuild()
     this.onChange()
+  }
+
+  /** Where something that is dropped here would go: the element, the place in it, and whether it can lie anywhere in it. */
+  spotAt(e: MouseEvent, need = NOTHING): { into: El; x: number; y: number; box: Box; free: boolean } | null {
+    const r = this.host.getBoundingClientRect(), p = this.point(e)
+    if (e.clientX < r.left || e.clientY < r.top || e.clientX > r.right || e.clientY > r.bottom) return null
+    const into = this.fitting(this.hit(e) ?? this.screen?.root ?? null, need), box = into && this.boxOf(into)
+    return into && box ? { into, x: Math.round(p.x), y: Math.round(p.y), box, free: !['stack_panel', 'grid'].includes(into.type) } : null
+  }
+  /** Shows where something would go that is dragged over the preview. */
+  aim(e: MouseEvent | null, need = NOTHING): boolean {
+    const spot = e && this.spotAt(e, need)
+    this.hover = spot?.into ?? null
+    this.redraw()
+    return !!spot
+  }
+  middle(need = NOTHING): El | null {
+    const r = this.host.getBoundingClientRect()
+    return this.fitting(this.hit(new MouseEvent('click', { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })) ?? this.screen?.root ?? null, need)
+  }
+  /** In how many places of the screen a change of this element's content shows, because they share one definition. */
+  copies(el: El): number {
+    const key = (e: El) => { const t = listTarget(ws.pack!, e); return t && t.file + t.path.join('/') }, own = key(el)
+    return this.screen!.all.filter((e) => e.name === el.name && key(e) === own).length
+  }
+
+  /**
+   * The closest element around this one that has room for it, best one that is not shared with other places. A thing to press never
+   * goes into a button. Without any room: the biggest one. Simple things go exactly where they are dropped.
+   */
+  private fitting(from: El | null, need: Need): El | null {
+    let biggest: El | null = null, most = -1, shared: El | null = null
+    for (let el = from; el; el = el.parent) {
+      if (!CONTAINERS.has(el.type) || el.type === 'image' || !listTarget(ws.pack!, el) || (need.press && this.buttonOf(el))) continue
+      const b = this.boxOf(el)
+      if (!b) continue
+      const room = [b.w, b.h]
+      // what is in a stack already takes its part
+      if (el.type === 'stack_panel') for (const c of el.children) room[stackAxis(el)]! -= this.boxOf(c)?.[stackAxis(el) ? 'h' : 'w'] ?? 0
+      if (room[0]! >= need.w && room[1]! >= need.h) {
+        if ((!need.w && !need.press) || this.copies(el) < 2) return el
+        shared ??= el
+      }
+      if (b.w * b.h > most) [biggest, most] = [el, b.w * b.h]
+    }
+    return shared ?? biggest
   }
 
   /** The innermost box at this place that children can be put into. */

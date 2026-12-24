@@ -45,6 +45,7 @@ Double click a picture, paint it, and the menu has it:
 ## Features
 
 - **Visual menu editor.** Move, resize, align and sort elements. Sponge writes only the lines you changed and keeps your comments.
+- **Pieces to drag in.** Windows, scroll areas, tabs, switches, buttons, progress bars, gradients, items and the player model.
 - **Four ready-made server menus.** Tiles, list, shop and question, with their pictures and the code for your server.
 - **Try it like a player.** Hover, press and scroll without starting the game, on phone, tablet and PC sizes.
 - **Read your server code.** Paste Java or Script API code, and the preview shows the forms that it sends.

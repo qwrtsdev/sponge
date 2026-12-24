@@ -1,0 +1,150 @@
+import { useEffect, useMemo, useState, type PointerEvent as Press } from 'react'
+import { tr } from '../../core/i18n.ts'
+import { createPack } from '../../core/pack/create.ts'
+import { freeNumber, GROUPS, PIECES } from '../../core/templates/pieces.ts'
+import { putComponent, type Component } from '../../core/ui/components.ts'
+import { Library } from '../../core/ui/library.ts'
+import { builtinLibrary, openScreen, packSources } from '../../core/ui/screen.ts'
+import { dropComponent, listComponents } from '../../storage/components.ts'
+import { Icon, Tool, useVoice } from '../kit.tsx'
+import { viewing } from '../prefs.ts'
+import { menuPainter } from '../preview.ts'
+import { newScene } from '../scenes.ts'
+import { ws } from '../workspace.ts'
+import type { Need } from './stage.ts'
+
+export interface Basic {
+  kind: string
+  icon: string
+  label: string
+  key: string
+}
+interface Entry {
+  id: string
+  group: string
+  name: string
+  help: string
+  words: string
+  icon?: string
+  make?: () => Component
+}
+
+/** How much room a component wants, and whether it is something to press. */
+export const needOf = (c: Component): Need => {
+  const [w = 0, h = 0] = Array.isArray(c.body.size) ? c.body.size.map((v) => (typeof v === 'number' ? v : 0)) : []
+  return { w, h, press: /common\.(button|close_button|scrolling_panel)|"type":"(button|toggle)"/.test(JSON.stringify([c.key, c.body, c.parts])) }
+}
+
+/** Draws a component by itself, as it will look in the menu. */
+function pictureOf(c: Component): string {
+  const pack = createPack('x', '', () => '')
+  const need = needOf(c), w = Math.max(48, need.w + 8), h = Math.max(30, need.h + 8)
+  pack.editTexts('x', [['ui/own.json', `{ "namespace": "own", "root": { "type": "panel", "size": [${w}, ${h}], "controls": [] } }`], ['ui/_ui_defs.json', '{ "ui_defs": ["ui/own.json"] }']])
+  const library = new Library(packSources(pack), builtinLibrary()), root = openScreen(library, 'own.root', { width: w, height: h, sample: { values: {}, collections: {} } }).root!
+  putComponent(pack, library, root, c)
+  const canvas = document.createElement('canvas'), pen = canvas.getContext('2d')!
+  ;[canvas.width, canvas.height] = [w * 2, h * 2]
+  pen.scale(2, 2)
+  pen.imageSmoothingEnabled = false
+  menuPainter(pack)(pen, newScene({ kind: 'element', element: 'own.root' }), w, h)
+  return canvas.toDataURL()
+}
+const drawn = new Map<string, string>()
+
+/** Everything that can be added, to click or to drag onto the preview. */
+export function AddLibrary({ basics, close, onDraw, onPut, onAim }: {
+  basics: Basic[]
+  close: () => void
+  onDraw: (kind: string, at?: PointerEvent) => void
+  onPut: (c: Component, at?: PointerEvent) => void
+  /** While something is dragged: shows where it would go. Tells whether it can go there. */
+  onAim: (at: PointerEvent | null, need: Need) => boolean
+}) {
+  const { attempt } = useVoice(), [typed, setTyped] = useState(''), [own, setOwn] = useState<Component[]>([]), look = () => attempt(async () => setOwn(await listComponents()))
+  useEffect(() => void look(), [])
+  const all = useMemo((): Entry[] => [
+    ...basics.map((b) => ({ id: b.kind, group: tr('Basic'), name: b.label, help: b.key, words: b.kind, icon: b.icon })),
+    ...own.map((c) => ({ id: `own:${c.name}`, group: tr('My components'), name: c.name, help: '', words: '', make: () => c })),
+    ...PIECES.map((p) => ({ id: p.id, group: tr(GROUPS[p.group]), name: tr(p.name), help: tr(p.help), words: `${p.name} ${p.words ?? ''}`, make: () => p.make(freeNumber(ws.pack!)) })),
+  ], [basics, own])
+  const words = typed.toLowerCase().split(/\s+/).filter(Boolean), found = all.filter((e) => words.every((w) => `${e.name} ${e.group} ${e.help} ${e.words}`.toLowerCase().includes(w)))
+  const { used } = viewing.use(), last = words.length ? [] : used.flatMap((id) => all.filter((e) => e.id === id && e.make)).slice(0, 4)
+  const add = (e: Entry, at?: PointerEvent): void => {
+    if (e.make) viewing.set({ used: [e.id, ...used.filter((u) => u !== e.id)].slice(0, 8) })
+    close()
+    e.make ? onPut(e.make(), at) : onDraw(e.id, at)
+  }
+  /** Follows the mouse with the picture. A press that does not move is a click. */
+  const carry = (e: Entry, press: Press<HTMLButtonElement>): void => {
+    if (press.pointerType !== 'mouse' || press.button !== 0) return
+    const from = press.currentTarget, x = press.clientX, y = press.clientY, need = e.make ? needOf(e.make()) : { w: 0, h: 0, press: e.id === 'button' }
+    let ghost: HTMLElement | null = null
+    const move = (m: PointerEvent): void => {
+      if (!ghost) {
+        if (Math.hypot(m.clientX - x, m.clientY - y) < 6) return
+        ghost = from.querySelector('.shot')!.cloneNode(true) as HTMLElement
+        ghost.classList.add('carried')
+        document.body.append(ghost)
+        document.body.classList.add('carrying')
+      }
+      ghost.style.translate = `${m.clientX}px ${m.clientY}px`
+      ghost.classList.toggle('off', !onAim(m, need))
+    }
+    const end = (m: PointerEvent | KeyboardEvent): void => {
+      if (m instanceof KeyboardEvent && m.key !== 'Escape') return
+      removeEventListener('pointermove', move)
+      removeEventListener('pointerup', end)
+      removeEventListener('pointercancel', end)
+      removeEventListener('keydown', end, true)
+      if (!ghost) return
+      ghost.remove()
+      document.body.classList.remove('carrying')
+      const fits = m instanceof PointerEvent && m.type === 'pointerup' && onAim(m, need)
+      onAim(null, need)
+      if (fits) add(e, m)
+    }
+    addEventListener('pointermove', move)
+    addEventListener('pointerup', end)
+    addEventListener('pointercancel', end)
+    addEventListener('keydown', end, true)
+  }
+  const tile = (e: Entry) => (
+    <div key={e.id} className="tile">
+      <button type="button" title={e.icon ? `${e.name} (${e.help})` : e.help || e.name} aria-label={tr('Add {0}', e.name.toLowerCase())} onPointerDown={(p) => carry(e, p)} onClick={() => add(e)}>
+        <span className="shot">{e.icon ? <Icon name={e.icon} /> : <Shot entry={e} />}</span>
+        <span className="cut">{e.name}</span>
+      </button>
+      {e.id.startsWith('own:') && <Tool tiny icon="trash" label={tr('Forget {0}', e.name)} onClick={() => void dropComponent(e.name).then(look)} />}
+    </div>
+  )
+  const groups = [...new Set(found.map((e) => e.group))]
+  return (
+    <div className="library">
+      <input className="field" type="search" autoFocus placeholder={tr('Find something to add')} aria-label={tr('Find something to add')} value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && found[0] && add(found[0])} />
+      <div className="scroll">
+        {last.length > 0 && <section><h4>{tr('Last used')}</h4><div className="tiles">{last.map(tile)}</div></section>}
+        {groups.map((g) => <section key={g}><h4>{g}</h4><div className="tiles">{found.filter((e) => e.group === g).map(tile)}</div></section>)}
+        {!found.length && <p className="empty">{tr('Nothing found')}</p>}
+      </div>
+    </div>
+  )
+}
+
+/** Drawn when it is seen for the first time, and then kept. */
+function Shot({ entry }: { entry: Entry }) {
+  const [src, setSrc] = useState(entry.id.startsWith('own:') ? undefined : drawn.get(entry.id))
+  useEffect(() => {
+    if (src) return
+    const wait = setTimeout(() => {
+      try {
+        const s = pictureOf(entry.make!())
+        if (!entry.id.startsWith('own:')) drawn.set(entry.id, s)
+        setSrc(s)
+      } catch {
+        // a component that cannot be drawn alone still has its name
+      }
+    })
+    return () => clearTimeout(wait)
+  }, [])
+  return src ? <img src={src} alt="" draggable={false} /> : null
+}
