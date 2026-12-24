@@ -59,7 +59,7 @@ export function ScenePanel({ scene }: { scene: Scene }) {
           <div className="label"><span>{tr('Scoreboard lines')}</span><RichText label={tr('Scoreboard lines')} area value={scene.sidebar.lines.join('\n')} onChange={(t) => put({ sidebar: { ...scene.sidebar, lines: t.split('\n') } })} /></div>
         </>
       )}
-      {scene.kind !== 'hud' && (
+      {scene.kind !== 'hud' && !scene.inputs && (
         <div>
           <div className="row" style={{ marginBottom: 4 }}>
             <h3 className="grow">{tr('Buttons')}</h3>

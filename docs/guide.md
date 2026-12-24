@@ -34,7 +34,7 @@ Minecraft downloads a pack again only when its version is higher. If a build scr
 
 ## Menus
 
-Bedrock servers can only send plain forms. A pack can draw a form differently when its title begins with a mark. Sponge brings four layouts that work this way:
+Bedrock servers can only send plain forms. A pack can draw a form differently when its title begins with a mark. Sponge brings five layouts that work this way:
 
 | Title begins with | Layout | Buttons to send |
 |---|---|---|
@@ -42,8 +42,11 @@ Bedrock servers can only send plain forms. A pack can draw a form differently wh
 | `ui:list:` | Scrolling list with a text beside it | Any number |
 | `ui:shop:` | Five categories, a line of text, twelve wares | 17 |
 | `ui:question:` | A text and up to three answers | 3 |
+| `ui:input:` | Text fields, switches, sliders and lists | None, it is a form with fields |
 
 Layouts with a fixed number of places need that many buttons. Fill up with empty ones, which stay invisible. **Code for the server** writes this for Geyser (Java servers), the Script API, PocketMine, PowerNukkitX, Endstone, Nukkit, LeviLamina or Dragonfly, with the title and buttons of the preview. Players without the pack see an ordinary form that still works.
+
+For `ui:input:` the server sends a form with fields (custom form, or modal form in the Script API). The rows are the game's own, because only they can send answers back; the window around them and, in the Sponge look, the switches are drawn by the pack. The editor does not write the server code for this one yet.
 
 Menus and pieces come in two looks. **Sponge** has pictures of its own, which go into your pack. **Minecraft** looks like the normal menus of the game, to the pixel: it uses the game's pictures by their name, so nothing is copied. For the real pictures in the preview, load the game's files in **Settings**, **Storage**. Double click such a picture to make your own version of it, for your menus only or for the whole game.
 

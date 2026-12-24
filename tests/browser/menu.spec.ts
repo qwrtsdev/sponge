@@ -363,7 +363,7 @@ test('locked elements let clicks through, hidden ones are not drawn while editin
   await page.getByRole('button', { name: 'Show: bar' }).click()
   await expect.poll(drawn).toBe(true)
   // the pack does not know about any of it
-  expect(await text(page)).not.toContain('locked')
+  expect(await text(page)).not.toMatch(/"(locked|hidden)"/)
 })
 
 test('elements line up on every side and get the same gaps, as one step', async ({ page }) => {
@@ -622,7 +622,7 @@ test('forms are read from the code of a server', async ({ page }) => {
   await expect(box.getByText('2 forms found: ui:grid:Games (1), Bye (0)')).toBeVisible()
   await box.getByRole('button', { name: 'Add as examples' }).click()
   await expect(box).toHaveCount(0)
-  expect(await page.evaluate(() => { const { ws } = window; return [ws.scenes.length, ws.currentScene.name, ws.currentScene.buttons] })).toEqual([6, 'Games', [{ text: '§lSky\nwars', picture: 'textures/ui/icons/crown' }]])
+  expect(await page.evaluate(() => { const { ws } = window; return [ws.scenes.length, ws.currentScene.name, ws.currentScene.buttons] })).toEqual([7, 'Games', [{ text: '§lSky\nwars', picture: 'textures/ui/icons/crown' }]])
 })
 
 test('a sound is added, set on a button and heard in Try it', async ({ page }) => {

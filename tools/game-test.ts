@@ -34,12 +34,14 @@ for (const f of readdirSync('public/kits')) pack.editTexts('x', [[`textures/ui/i
 
 // ---- the four menus ----
 
-const LOOK: Record<LayoutId, string> = { grid: 'Nine tiles with pictures. A tile gets a yellow edge under the finger or mouse.', list: 'Lines on the left that scroll, a text on the right.', shop: 'Five categories, the money, twelve wares.', question: 'A text and two answers.' }
-for (const id of Object.keys(PLACES) as LayoutId[]) {
+/** The form with fields has a test of its own below. */
+const SIMPLE = (Object.keys(PLACES) as LayoutId[]).filter((id) => id !== 'input')
+const LOOK: Partial<Record<LayoutId, string>> = { grid: 'Nine tiles with pictures. A tile gets a yellow edge under the finger or mouse.', list: 'Lines on the left that scroll, a text on the right.', shop: 'Five categories, the money, twelve wares.', question: 'A text and two answers.' }
+for (const id of SIMPLE) {
   addMenu(pack, id)
   const s = sceneFor(id), buttons = s.buttons.map(({ text, picture }) => ({ text, picture }))
   while (buttons.length < PLACES[id]) buttons.push({ text: '', picture: '' })
-  tests.push({ name: `Menu: ${id}`, look: LOOK[id], kind: 'ui', title: s.title, text: s.text, buttons })
+  tests.push({ name: `Menu: ${id}`, look: LOOK[id]!, kind: 'ui', title: s.title, text: s.text, buttons })
 }
 
 // ---- the pieces, each in a window of its own ----
@@ -72,7 +74,7 @@ PIECES.forEach((p, i) => {
 
 // ---- the look of the game: the four menus and the pieces again ----
 
-for (const id of Object.keys(PLACES) as LayoutId[]) {
+for (const id of SIMPLE) {
   const other = createPack('x', '')
   addMenu(other, id, 'minecraft')
   const all = other.json('ui/menus.json') as JsonObject, entry = (all.menus_root as { controls: JsonObject[] }).controls[0]!, [key, body] = Object.entries(entry)[0]!

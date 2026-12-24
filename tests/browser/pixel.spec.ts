@@ -25,7 +25,7 @@ test.beforeEach(async ({ page }) => {
   await page.getByRole('button', { name: 'Create pack' }).click()
   // the pack is there once its first file is open
   await expect(page.locator('.tabs')).toContainText('menus.json')
-  await expect.poll(() => page.evaluate(() => window.ws.scenes.length)).toBe(4) // and nothing opens by itself any more
+  await expect.poll(() => page.evaluate(() => window.ws.scenes.length)).toBe(5) // and nothing opens by itself any more
   await page.evaluate(() => window.ws.open('textures/ui/icons/crown.png'))
   await expect(page.getByRole('toolbar', { name: 'Tools' })).toBeVisible()
 })

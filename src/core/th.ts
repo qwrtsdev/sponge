@@ -63,7 +63,6 @@ export const TH: Record<string, string> = {
   'Description, shown in the game': 'คำอธิบายที่แสดงในเกม',
   'Create pack': 'สร้างแพ็ก',
   'Server menus': 'เมนูเซิร์ฟเวอร์',
-  'Four ready menus for your server': 'เมนูพร้อมใช้ 4 แบบสำหรับเซิร์ฟเวอร์',
   'Tiles': 'ช่องเลือก',
   'Choose a game': 'เลือกเกม',
   'One element': 'องค์ประกอบเดียว',
@@ -1395,4 +1394,7 @@ export const TH: Record<string, string> = {
   'Show the panel': 'แสดงแผง',
   'Code beside the preview': 'โค้ดข้างตัวอย่าง',
   'Code below the preview': 'โค้ดใต้ตัวอย่าง',
+  'Five ready menus for your server': 'เมนูพร้อมใช้ 5 แบบสำหรับเซิร์ฟเวอร์',
+  'Form with fields': 'ฟอร์มกรอกข้อมูล',
+  'Text fields, switches, sliders and lists': 'ช่องกรอก สวิตช์ แถบเลื่อน และรายการ',
 }

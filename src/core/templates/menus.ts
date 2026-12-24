@@ -8,12 +8,12 @@ import { ART, SKINS, type Skin, type SkinId } from './skins.ts'
  * of its own layouts for it and hides the game's form. Forms without a marker stay as they are, and players without the pack still
  * get a form that works.
  */
-export type LayoutId = 'grid' | 'list' | 'shop' | 'question'
+export type LayoutId = 'grid' | 'list' | 'shop' | 'question' | 'input'
 export const MARK = 'ui:'
 export const markOf = (id: LayoutId): string => `${MARK}${id}:`
 
 /** How many buttons each layout always needs; the server fills up with empty ones. 0: any number. */
-export const PLACES: Record<LayoutId, number> = { grid: 9, list: 0, shop: 17, question: 3 }
+export const PLACES: Record<LayoutId, number> = { grid: 9, list: 0, shop: 17, question: 3, input: 0 }
 
 const NS = 'menus', FILE = 'ui/menus.json'
 
@@ -67,7 +67,7 @@ const shared = (skin: Skin): JsonObject => ({
   tab_face: { type: 'panel', controls: [{ [`text@${NS}.button_text`]: lines(1) }] },
 })
 
-const partsOf = (skin: Skin): Record<LayoutId, { window: JsonObject; elements: JsonObject }> => ({
+const partsOf = (skin: Skin): Record<Exclude<LayoutId, 'input'>, { window: JsonObject; elements: JsonObject }> => ({
   grid: {
     window: {},
     elements: {
@@ -139,6 +139,47 @@ export function pictureOf([rows, slices]: readonly [string, number]): { bitmap: 
   return { bitmap: createBitmap(lines[0]!.length, lines.length, Uint32Array.from(lines.join(''), (c) => (c === '.' ? 0 : parseHex(INKS[c]!)!))), slices }
 }
 
+// ---- a form with fields ----
+
+const line = (c: string, n: number): string => c.repeat(n)
+const knob = (on: boolean): string => Array.from({ length: 10 }, (_, y) => {
+  if (y === 0 || y === 9) return line('k', 20)
+  const track = line(on ? 'Y' : 'l', 10), k = y === 1 ? line(on ? 'y' : 'g', 8) : y >= 7 ? line(on ? 'z' : 'h', 8) : line(on ? 'y' : 'g', 8)
+  return `k${on ? track + k : k + track}k`
+}).join(' ')
+export const SWITCH_ART: Record<string, [string, number]> = { switch_on: [knob(true), 0], switch_off: [knob(false), 0] }
+
+/** Everything a server can put into such a form, and the row of the game for it. */
+const ROWS = { label: 'server_form.custom_label', header: 'server_form.custom_header', divider: 'settings_common.option_group_section_divider', toggle: 'server_form.custom_toggle', slider: 'server_form.custom_slider', step_slider: 'server_form.custom_step_slider', dropdown: 'server_form.custom_dropdown', input: 'server_form.custom_input', multiselect: 'server_form.custom_multiselect' }
+
+/** The rows are the game's own, because only they can send answers. In our look the switch is ours. */
+function inputParts(skin: Skin): { window: JsonObject; elements: JsonObject } {
+  const own = skin.id === 'sponge', side = (picture: JsonObject): JsonObject => ({ ...picture, size: [30, 15], ...place('left_middle') })
+  return {
+    window: { $size: [260, 200] },
+    elements: {
+      input_body: { type: 'panel', controls: [
+        { 'rows@common.scrolling_panel': { size: ['100%', '100% - 32px'], ...place('top_middle'), $show_background: false, $scrolling_content: `${NS}.input_rows`, $scroll_size: [5, '100% - 2px'], $scrolling_pane_size: ['100% - 8px', '100%'] } },
+        { 'send@common_buttons.light_text_button': { size: [120, 26], ...place('bottom_middle'), $pressed_button_name: 'button.submit_custom_form', $button_text: '#submit_text', $button_text_binding_type: 'global', $button_binding_condition: 'once' } },
+      ] },
+      input_rows: {
+        type: 'stack_panel',
+        size: ['100% - 6px', '100%c'],
+        ...place('top_left'),
+        collection_name: 'custom_form',
+        factory: { name: 'buttons', control_ids: Object.fromEntries(Object.entries({ ...ROWS, ...(own ? { toggle: `${NS}.input_toggle` } : {}) }).map(([k, v]) => [k, `@${v}`])) },
+        bindings: [{ binding_name: '#custom_form_length', binding_name_override: '#collection_length' }],
+      },
+      ...(own ? {
+        'input_toggle@server_form.custom_toggle': { $control_name: `${NS}.input_switch` },
+        'input_switch@settings_common.option_toggle_control': Object.fromEntries(['', 'hover_', 'locked_', 'locked_hover_'].flatMap((s) => [[`$checked_${s}control`, `${NS}.switch_on`], [`$unchecked_${s}control`, `${NS}.switch_off`]])),
+        switch_on: side(skin.toggle.on),
+        switch_off: side(skin.toggle.off),
+      } : {}),
+    },
+  }
+}
+
 // ---- putting it into a pack ----
 
 /** Adds a layout. What is there already stays, so several layouts can be added one after the other. */
@@ -148,23 +189,28 @@ export const addMenu = (pack: Pack, id: LayoutId, style: SkinId = 'sponge'): voi
 const renamed = (v: Json, skin: Skin): Json => (skin.id === 'sponge' ? v : (JSON.parse(JSON.stringify(v).replace(/menus\.([a-z_]+)/g, 'menus.mc_$1')) as Json))
 
 function putMenu(pack: Pack, id: LayoutId, skin: Skin): void {
-  const label = 'Add menu', { window, elements } = partsOf(skin)[id], mc = skin.id === 'sponge' ? '' : 'mc_'
+  const label = 'Add menu', { window, elements } = id === 'input' ? inputParts(skin) : partsOf(skin)[id], mc = skin.id === 'sponge' ? '' : 'mc_'
   let text = pack.text(FILE) ?? `{\n  // Menus for forms whose title begins with "${MARK}". Made with Sponge, change what you like.\n  "namespace": "${NS}"\n}\n`
   if (!nodeAt(parse(text).root, ['menus_root'])) text = set(text, ['menus_root'], { type: 'panel', bindings: [{ binding_name: '#title_text' }], controls: [] })
-  if (!hasChild(text, id)) text = insert(text, ['menus_root', 'controls'], 99, renamed({ [`${id}@${NS}.window`]: { $mark: markOf(id), $body: `${NS}.${id}_body`, ...window } }, skin) as JsonObject)
+  // a form with fields is another form of the game with a place of its own. The window looks for the title in "menus_root"
+  const root = id === 'input' ? ['input_root', 'controls', 0, 'menus_root', 'controls'] : ['menus_root', 'controls']
+  if (id === 'input' && !nodeAt(parse(text).root, ['input_root'])) text = set(text, ['input_root'], { type: 'panel', controls: [{ menus_root: { type: 'panel', bindings: [{ binding_name: '#title_text' }], controls: [] } }] })
+  if (!hasChild(text, root, id)) text = insert(text, root, 99, renamed({ [`${id}@${NS}.window`]: { $mark: markOf(id), $body: `${NS}.${id}_body`, ...window } }, skin) as JsonObject)
   for (const [name, body] of Object.entries(renamed({ ...elements, ...shared(skin) }, skin) as JsonObject).map(([k, v]) => [mc + k, v] as const)) if (!nodeAt(parse(text).root, [name]) && !Object.keys(parse(text).value as JsonObject).some((k) => k.split('@')[0] === name.split('@')[0])) text = set(text, [name], body)
   pack.editText(FILE, label, text)
   listFile(pack, FILE, label)
   hookForms(pack, label)
-  if (skin.id === 'sponge') for (const name of Object.keys(MENU_ART)) {
+  if (id === 'input') hookInputs(pack, label)
+  const art: typeof MENU_ART = { ...MENU_ART, ...(id === 'input' ? SWITCH_ART : {}) }
+  if (skin.id === 'sponge') for (const name of Object.keys(art)) {
     if (pack.has(`${ART}${name}.png`)) continue
-    const { bitmap, slices } = pictureOf(MENU_ART[name]!)
+    const { bitmap, slices } = pictureOf(art[name]!)
     pack.writeBitmap(`${ART}${name}.png`, bitmap)
-    pack.editText(`${ART}${name}.json`, label, `${stringify({ nineslice_size: slices, base_size: [bitmap.width, bitmap.height] })}\n`)
+    if (slices) pack.editText(`${ART}${name}.json`, label, `${stringify({ nineslice_size: slices, base_size: [bitmap.width, bitmap.height] })}\n`)
   }
 }
 
-const hasChild = (text: string, id: string): boolean => (nodeAt(parse(text).root, ['menus_root', 'controls'])?.children ?? []).some((c) => String(c.children?.[0]?.children?.[0]?.value ?? '').split('@')[0] === id)
+const hasChild = (text: string, root: (string | number)[], id: string): boolean => (nodeAt(parse(text).root, root)?.children ?? []).some((c) => String(c.children?.[0]?.children?.[0]?.value ?? '').split('@')[0] === id)
 
 export function listFile(pack: Pack, path: string, label: string): void {
   const text = pack.text('ui/_ui_defs.json') ?? '{\n  "ui_defs": []\n}\n', defs = (parse(text).value as { ui_defs?: Json[] } | undefined)?.ui_defs ?? []
@@ -182,6 +228,20 @@ function hookForms(pack: Pack, label: string): void {
   }
   add('long_form', 'bindings', [{ binding_name: '#title_text' }, { binding_type: 'view', source_property_name: `((#title_text - '${MARK}') = #title_text)`, target_property_name: '#visible' }])
   add('main_screen_content', 'controls', [{ menus_factory: { type: 'panel', factory: { name: 'server_form_factory', control_ids: { long_form: `@${NS}.menus_root` } } } }])
+  pack.editText(file, label, text)
+}
+
+/** The same for forms with fields. They come out of the factory that is there already, as tried in the game. */
+function hookInputs(pack: Pack, label: string): void {
+  const file = 'ui/server_form.json'
+  let text = pack.text(file)!
+  if (text.includes(`@${NS}.input_root`)) return
+  const all = parse(text).value as { main_screen_content?: { modifications?: { value?: Json }[] } }
+  all.main_screen_content?.modifications?.forEach((m, i) => (Array.isArray(m.value) ? m.value : []).forEach((v, k) => {
+    if (JSON.stringify(v).includes(`@${NS}.menus_root`)) text = set(text, ['main_screen_content', 'modifications', i, 'value', k, 'menus_factory', 'factory', 'control_ids', 'custom_form'], `@${NS}.input_root`)
+  }))
+  const at = nodeAt(parse(text).root, ['custom_form', 'modifications'])?.children?.length ?? 0
+  text = insert(text, ['custom_form', 'modifications'], at, { array_name: 'bindings', operation: 'insert_back', value: [{ binding_name: '#title_text' }, { binding_type: 'view', source_property_name: `((#title_text - '${MARK}') = #title_text)`, target_property_name: '#visible' }] })
   pack.editText(file, label, text)
 }
 

@@ -3,6 +3,14 @@ import type { Pack } from '../core/pack/pack.ts'
 import type { Sample } from '../core/ui/build.ts'
 import type { Library } from '../core/ui/library.ts'
 
+/** A row of a form with fields. The value is the state of a switch ("true"), a number, the option that is chosen or the example text of a field. A slider has its two ends as options. */
+export interface Input {
+  kind: 'label' | 'header' | 'divider' | 'toggle' | 'slider' | 'step_slider' | 'dropdown' | 'input'
+  text: string
+  value?: string
+  options?: string[]
+}
+
 /** What the preview pretends the server has sent. */
 export interface Scene {
   name: string
@@ -13,6 +21,8 @@ export interface Scene {
   text: string
   /** {@link to} is the name of the example that a press opens in "Try it", or "<" for the one before. */
   buttons: { text: string; picture: string; to?: string }[]
+  /** With this it is a form with fields, and the buttons do not count. */
+  inputs?: Input[]
   subtitle: string
   actionbar: string
   sidebar: { title: string; lines: string[] }
@@ -61,20 +71,26 @@ export function loadScenes(project: string, pack: Pack, _library: Library): Scen
   return scenes
 }
 
+function rowOf({ kind, text, value = '', options = [] }: Input): Record<string, string | number | boolean> {
+  const [from, to] = kind === 'slider' ? options.map(Number) : [0, options.length - 1], at = kind === 'slider' ? Number(value) : options.indexOf(value), line = `${text}: ${value}`
+  return { '#control': kind, '#custom_text': text, '#custom_toggle_state': value === 'true', '#custom_slider_text': line, '#custom_slider_step_text': line, '#custom_slider_value': (at - from!) / (to! - from! || 1) || 0, '#dropdown_option_text': value, '#custom_placeholder_text': value }
+}
+
 /** {@link others} are the examples whose titles were sent before, for pieces on the screen that keep a value. */
 export function sampleOf(s: Scene, vars: Sample['vars'], others: readonly Scene[] = []): { sample: Sample; root: string } {
   const texts = { '#title_text': s.title, '#form_text': s.text, '#hud_title_text_string': s.title, '#hud_subtitle_text_string': s.subtitle, '#objective_sidebar_name': s.sidebar.title, '#scoreboard_sidebar_size': s.sidebar.lines.length, '#hud_visible': true, '#hud_visible_centered': true, '#hud_visible_not_centered': true, '#hud_alpha': 1, '#submit_text': 'Submit', '#objective_sidebar_name_visible': true, '#scoreboard_visible': true, '#hotbar_visible': true, '#show_survival_ui': true, '#hotbar_elements_visible': true, '#scoreboard_sidebar_visible': true, '#hud_visible_centered_gui_elements': true, '#hotbar_with_xp_bar': true, '#hotbar_grid_dimensions': '9,1', '#hotbar_grid_resolution': '9,1', '#exp_progress': 0.4, '#actionbar_visible': true }
   const lines = s.sidebar.lines.map((l, i) => ({ '#player_name_sidebar': l, '#player_score_sidebar': String(s.sidebar.lines.length - i) }))
   const sample: Sample = {
-    values: { ...texts, ...Object.fromEntries(Object.entries(s.extra).map(([k, v]) => [k, v === 'true' ? true : v === 'false' ? false : /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v])) },
+    values: { ...texts, '#submit_text': tr('Send'), '#submit_button_visible': true, '#custom_form_length': s.inputs?.length ?? 0, ...Object.fromEntries(Object.entries(s.extra).map(([k, v]) => [k, v === 'true' ? true : v === 'false' ? false : /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v])) },
     collections: {
       form_buttons: s.buttons.map((b) => ({ '#form_button_text': b.text, '#form_button_texture': b.picture, '#form_button_texture_file_system': 'InUserPackage', '#control': 'button' })),
+      custom_form: (s.inputs ?? []).map(rowOf),
       scoreboard_players: lines,
       scoreboard_scores: lines,
       hotbar_items: Array.from({ length: 9 }, () => ({})),
     },
     factories: {
-      server_form_factory: [{ control: 'long_form' }],
+      server_form_factory: [{ control: s.inputs ? 'custom_form' : 'long_form' }],
       hud_title_text_factory: s.title ? [{ control: 'hud_title_text', vars: { $title_text: s.title, $subtitle_text: s.subtitle, $title_fade_in_time: 0, $title_stay_time: 9, $title_fade_out_time: 0, $title_alpha: 1, $title_shadow: true, $subtitle_initially_visible: true } }] : [],
       hud_actionbar_text_factory: s.actionbar ? [{ control: 'hud_actionbar_text', vars: { $actionbar_text: s.actionbar, $actionbar_text_background_alpha: 0.6 } }] : [],
     },

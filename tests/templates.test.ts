@@ -70,8 +70,8 @@ describe('templates', () => {
     for (const long of [false, true]) for (const [width, height, desktop] of [[1920, 1080, true], [1366, 768, true], [800, 600, true], [2400, 1080, false], [2048, 1536, false], [320, 210, false]] as const) {
       const g = guiSize(width, height, desktop), words = 'A long text that says a lot. '.repeat(20), text = long ? 'Capture the flag deluxe\n1,204 playing now' : 'Bed Wars\n24 playing'
       const row = { '#form_button_text': id === 'question' || id === 'shop' ? (long ? text : 'Stay') : text, '#form_button_texture': 'textures/a', '#control': 'button' }
-      const values = { '#title_text': markOf(id) + (long ? words : 'Games'), '#form_text': long ? words : 'Some text', '#form_button_length': 20, '#form_button_contents': 20 }
-      const s = openScreen(library, 'server_form.main_screen_content', { width: g.w, height: g.h, sample: { values, collections: { form_buttons: Array.from({ length: PLACES[id] || 8 }, () => row) }, factories: { server_form_factory: [{ control: 'long_form' }] } } }), box = (e: El) => s.layout.boxes.get(e)
+      const values = { '#title_text': markOf(id) + (long ? words : 'Games'), '#form_text': long ? words : 'Some text', '#form_button_length': 20, '#form_button_contents': 20, '#submit_text': 'Send', '#custom_form_length': 5 }
+      const s = openScreen(library, 'server_form.main_screen_content', { width: g.w, height: g.h, sample: { values, collections: { form_buttons: Array.from({ length: PLACES[id] || 8 }, () => row), custom_form: ['label', 'toggle', 'slider', 'dropdown', 'input'].map((k) => ({ '#control': k, '#custom_text': text, '#custom_slider_text': text, '#dropdown_option_text': 'A', '#custom_placeholder_text': 'B' })) }, factories: { server_form_factory: [{ control: id === 'input' ? 'custom_form' : 'long_form' }] } } }), box = (e: El) => s.layout.boxes.get(e)
       const window = s.all.find((e) => e.name === id && box(e))!, w = box(window)!, where = `${long ? 'long ' : ''}${g.w}x${g.h}`
       if (w.x < 0 || w.y < 0 || w.x + w.w > g.w || w.y + w.h > g.h) bad.push(`${where}: window ${w.w}x${w.h}`)
       for (const e of s.all) {
@@ -86,5 +86,21 @@ describe('templates', () => {
       }
     }
     expect([...new Set(bad)]).toEqual([])
+  })
+
+  // the same parts as in the test pack that was tried in the game
+  it('a form with fields has a place of its own, next to the menus with buttons', () => {
+    for (const order of [['input', 'grid'], ['grid', 'input'], ['input']] as LayoutId[][]) {
+      const pack = createPack('T', '')
+      for (const id of [...order, 'input' as const]) addMenu(pack, id)
+      const form = pack.json('ui/server_form.json') as Record<string, any>, menus = pack.json('ui/menus.json') as Record<string, any>
+      expect(form['main_screen_content'].modifications).toHaveLength(1)
+      expect(form['main_screen_content'].modifications[0].value[0].menus_factory.factory).toEqual({ name: 'server_form_factory', control_ids: { long_form: '@menus.menus_root', custom_form: '@menus.input_root' } })
+      expect(form['custom_form'].modifications).toHaveLength(1)
+      expect(menus['input_root'].controls[0].menus_root.controls).toHaveLength(1)
+      expect(menus['menus_root'].controls).toHaveLength(order.length - 1)
+      expect(pack.has('textures/ui/menus/switch_on.png')).toBe(true)
+      expect(pack.json('ui/_ui_defs.json')).toEqual({ ui_defs: ['ui/menus.json'] })
+    }
   })
 })

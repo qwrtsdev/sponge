@@ -2,6 +2,11 @@
 
 The number has three parts. The last one goes up when mistakes are fixed, the middle one when something new is added, and the first one when old packs or habits stop working. It is set in `package.json`, and Sponge shows it in the settings under **Help**.
 
+## 1.1.0 (2026-12-25)
+
+- Form with fields: a fifth menu with text fields, switches, sliders and lists, in both looks
+- Panels that can be put away, code beside or below the preview, and gestures for iPad and phone
+
 ## 1.0.0 (2026-12-25)
 
 The first numbered version.
@@ -13,5 +18,4 @@ The first numbered version.
 - Pixel editor with layers, animations, stretchable borders and glyph sheets with up to 6,400 characters
 - Code editor with suggestions, checks and fixes, and a table for texts in all languages
 - History, drafts, comparison with the last save, and search in all files
-- Panels that can be put away, code beside or below the preview, and gestures for iPad and phone
 - English and Thai, works offline, and nothing leaves the device

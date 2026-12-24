@@ -127,6 +127,15 @@ const commonButtons = {
   },
 }
 
+const ofForm = (name: string) => ({ binding_name: name, binding_type: 'collection', binding_collection_name: 'custom_form' })
+const left = { anchor_from: 'left_middle', anchor_to: 'left_middle' }
+const rowText = (name: string) => ({ type: 'label', text: name, color: [1, 1, 1], shadow: true, layer: 1, size: ['100%', 'default'], bindings: [ofForm(name)] })
+const textRow = (more = {}) => ({ type: 'stack_panel', size: ['100%', '100%c'], controls: [{ text: { ...rowText('#custom_text'), ...more } }, { end: { type: 'panel', size: ['100%', 6] } }] })
+/** A text with something below it that is as wide as the row. */
+const field = (name: string, control: object) => ({ type: 'stack_panel', size: ['100%', '100%c'], controls: [{ text: rowText(name) }, { gap: { type: 'panel', size: ['100%', 2] } }, { control: { size: ['100%', 22], ...control } }, { end: { type: 'panel', size: ['100%', 8] } }] })
+const slider = (name: string) => field(name, { type: 'image', texture: 'textures/ui/Black', keep_ratio: false, size: ['100%', 6], controls: [{ full: { type: 'image', texture: 'textures/ui/White', layer: 1, size: ['100%', 4], keep_ratio: false, clip_direction: 'left', bindings: [ofForm('#custom_slider_value'), { binding_type: 'view', source_property_name: '(1 - #custom_slider_value)', target_property_name: '#clip_ratio' }] } }] })
+
+/** The rows of forms with fields are only as good as the preview needs them; the game has its own. */
 const serverForm = {
   namespace: 'server_form',
   main_screen_content: { type: 'panel', size: [0, 0], controls: [{ server_form_factory: { type: 'factory', control_ids: { long_form: '@server_form.long_form', custom_form: '@server_form.custom_form' } } }] },
@@ -191,6 +200,39 @@ const serverForm = {
     ],
   },
   custom_form: { type: 'panel', size: [225, 200], controls: [{ back: { type: 'image', texture: 'textures/ui/dialog_background_hollow_3', size: ['100%', '100%'] } }] },
+  custom_label: textRow(),
+  custom_header: textRow({ font_size: 'large' }),
+  custom_toggle: { type: 'panel', size: ['100%', 24], '$control_name|default': 'settings_common.option_toggle_control', controls: [{ 'control@$control_name': left }, { text: { ...rowText('#custom_text'), ...left, size: ['100% - 40px', 'default'], offset: [38, 0] } }] },
+  custom_slider: slider('#custom_slider_text'),
+  custom_step_slider: slider('#custom_slider_step_text'),
+  custom_dropdown: field('#custom_text', { type: 'image', texture: 'textures/ui/button_borderless_light', controls: [{ text: { ...rowText('#dropdown_option_text'), ...left, size: ['100% - 16px', 'default'], offset: [8, 0], color: [0.2, 0.2, 0.2], shadow: false } }] }),
+  custom_multiselect: field('#custom_text', { type: 'image', texture: 'textures/ui/button_borderless_light', controls: [] }),
+  custom_input: field('#custom_text', { type: 'image', texture: 'textures/ui/Black', keep_ratio: false, controls: [{ text: { ...rowText('#custom_placeholder_text'), ...left, size: ['100% - 12px', 'default'], offset: [6, 0], color: [0.6, 0.6, 0.6] } }] }),
+}
+
+const switchSide = (name: string) => ({ type: 'image', texture: `textures/ui/${name}`, size: [30, 15], ...left })
+const settingsCommon = {
+  namespace: 'settings_common',
+  option_group_section_divider: { type: 'panel', size: ['100%', 10], controls: [{ line: { type: 'image', texture: 'textures/ui/White', alpha: 0.4, size: ['100%', 1] } }] },
+  toggle_on: switchSide('toggle_on'),
+  toggle_off: switchSide('toggle_off'),
+  toggle_on_hover: switchSide('toggle_on_hover'),
+  toggle_off_hover: switchSide('toggle_off_hover'),
+  option_toggle_control: {
+    type: 'toggle',
+    size: [30, 20],
+    toggle_name: 'custom_toggle',
+    '$checked_control|default': 'settings_common.toggle_on',
+    '$unchecked_control|default': 'settings_common.toggle_off',
+    '$checked_hover_control|default': 'settings_common.toggle_on_hover',
+    '$unchecked_hover_control|default': 'settings_common.toggle_off_hover',
+    checked_control: 'checked',
+    unchecked_control: 'unchecked',
+    checked_hover_control: 'checked_hover',
+    unchecked_hover_control: 'unchecked_hover',
+    bindings: [{ ...ofForm('#custom_toggle_state'), binding_name_override: '#toggle_state' }],
+    controls: [{ 'checked@$checked_control': {} }, { 'unchecked@$unchecked_control': {} }, { 'checked_hover@$checked_hover_control': {} }, { 'unchecked_hover@$unchecked_hover_control': {} }],
+  },
 }
 
 const label = (text: string, more = {}) => ({ type: 'label', text, color: [1, 1, 1], shadow: true, layer: 2, ...more })
@@ -276,6 +318,7 @@ const file = (name: string, content: object): SourceFile => ({ path: `ui/${name}
 export const BUILTIN: SourceFile[] = [
   file('ui_common', common),
   file('ui_template_buttons', commonButtons),
+  file('settings_sections/settings_common', settingsCommon),
   file('server_form', serverForm),
   file('hud_screen', hud),
   file('scoreboards', scoreboard),
