@@ -7,13 +7,16 @@ import { colorsOf, PALETTES, readPalette, shades, writeHex, type Palette } from 
 import { decodePng, encodePng } from '../../core/pixel/png.ts'
 import { adjust, dropShadow, flipX, flipY, grayscale, invert, outline, replaceColor, rotate, rotate90, scale2x, scaleTo, toPalette, wrap } from '../../core/pixel/transform.ts'
 import { isObject } from '../../core/ui/library.ts'
+import { LINE_HEIGHT } from '../../core/ui/font.ts'
 import { sliceOf } from '../../core/ui/paint.ts'
+import { inSheet, isAlphabet, pageOf, usedFields } from '../../core/pixel/glyphs.ts'
 import { download } from '../App.tsx'
 import { newUiFile } from '../Files.tsx'
+import { NewGlyphs } from '../Glyphs.tsx'
 import { Button, Choice, Dialog, Edge, Icon, MenuList, Pop, Text, Tool, useVoice, type MenuItem } from '../kit.tsx'
 import { drawing } from '../prefs.ts'
 import { useWorkspace, ws } from '../workspace.ts'
-import { PixelStage, readPicture, stamp, type PixelOptions, type ToolName } from './stage.ts'
+import { inkIn, lettering, letterTop, PixelStage, readPicture, stamp, type PixelOptions, type ToolName } from './stage.ts'
 
 const TOOLS: [ToolName, string, string, string][] = [
   ['pencil', 'pencil', tr('Pencil'), 'B'], ['eraser', 'eraser', tr('Eraser'), 'E'], ['fill', 'bucket', tr('Fill'), 'G'], ['pick', 'pick', tr('Pick color'), 'I'],
@@ -226,6 +229,7 @@ function Editor({ doc, path }: { doc: PixelDoc; path: string }) {
           )}
           <span className="grow" />
           <Tool icon="grid-3x3" label={tr('Grid')} on={o.grid} onClick={() => option({ grid: !o.grid })} />
+          {doc.cells?.kind === 'glyphs' && <Tool icon="label" label={tr('Letters for comparison')} on={o.reference} onClick={() => (option({ reference: !o.reference }), s?.alone && queueMicrotask(() => s.fit()))} />}
           <Tool icon="repeat" label={tr('Show repeated')} on={o.tiled} onClick={() => option({ tiled: !o.tiled })} />
           <Pop menu button={(b) => <button type="button" className="btn plain" {...b}><Icon name="wand" />{tr('Edit')}</button>}>{(close) => <MenuList items={edits} close={close} />}</Pop>
         </div>
@@ -243,7 +247,7 @@ function Editor({ doc, path }: { doc: PixelDoc; path: string }) {
       <div className="right scroll">
         <Colors o={o} option={option} doc={doc} />
         <Layers doc={doc} />
-        <Borders doc={doc} slices={slices} set={setSlices} />
+        {doc.cells?.kind === 'glyphs' ? s && <InGame doc={doc} cell={s.cell} path={path} /> : <Borders doc={doc} slices={slices} set={setSlices} />}
         {!frames && doc.cells?.kind !== 'glyphs' && (
           <div className="section">
             <div className="title">{tr('Animation')}</div>
@@ -488,8 +492,90 @@ function Frames({ doc, stage, fps, setFps, onion, setOnion, path }: { doc: Pixel
   )
 }
 
+/** One line as the game writes it: letters, and fields of the sheet by their number. */
+function Line({ doc, parts, name }: { doc: PixelDoc; parts: (string | number)[]; name: string }) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const flat = doc.flatten(), size = doc.cells!.h, high = Math.max(LINE_HEIGHT, size) + 4
+    const all = parts.map((p) => {
+      // letters and their spaces, which a picture of them does not have at its end
+      if (typeof p === 'string') return { w: (p.trim() ? lettering(p).width + (p.length - p.trimEnd().length) * 4 : p.length * 4) + 1, text: p }
+      const b = cut(flat, doc.cellRect(p)), ink = inkIn(b)
+      return { w: ink.w + 1, b, ink, has: !!contentRect(b) }
+    })
+    const width = all.reduce((w, p) => w + p.w, 8), view = canvas.current!, pen = view.getContext('2d')!
+    // as big as fits, in whole steps so that every pixel stays square
+    const k = Math.max(1, Math.min(4, Math.floor(230 / width))) * 2, line = (high - LINE_HEIGHT) / 2
+    ;[view.width, view.height] = [width * k, high * k]
+    view.style.width = `${(width * k) / 2}px`
+    pen.scale(k, k)
+    pen.imageSmoothingEnabled = false
+    pen.strokeStyle = 'rgb(255 255 255 / 0.35)'
+    let x = 4
+    for (const p of all) {
+      if (p.text !== undefined) p.text.trim() && pen.drawImage(lettering(p.text), x, line)
+      else if (p.has) {
+        const picture = new OffscreenCanvas(size, size)
+        picture.getContext('2d')!.putImageData(new ImageData(bytesOf(p.b!), size, size), 0, 0)
+        pen.drawImage(picture, p.ink!.x, 0, p.ink!.w, size, x, line - letterTop(size), p.ink!.w, size)
+      } else pen.strokeRect(x + 0.5, line - letterTop(size) + 0.5, size - 1, size - 1)
+      x += p.w
+    }
+  })
+  return <div className="ingame"><canvas ref={canvas} role="img" aria-label={name} /></div>
+}
+
+/** The glyph between letters, how full the sheet is, more pictures, and texts in the sheet's own letters. */
+function InGame({ doc, cell, path }: { doc: PixelDoc; cell: number; path: string }) {
+  const { tell, attempt } = useVoice(), [text, setText] = useState('Hi * gg'), [own, setOwn] = useState('Play'), [more, setMore] = useState(false), [version, again] = useReducer((n: number) => n + 1, 0)
+  useEffect(() => doc.subscribe(again), [doc])
+  const used = useMemo(() => usedFields(doc.flatten()), [doc, version]), page = pageOf(path), size = doc.cells!.h, copy = (t: string) => void navigator.clipboard.writeText(t).then(() => tell(tr('Copied')))
+  /** Puts pictures into the next free fields, made smaller if they are too big. */
+  const add = (): void => {
+    const i = document.createElement('input')
+    i.type = 'file'
+    i.accept = 'image/*'
+    i.multiple = true
+    i.onchange = () => void attempt(async () => {
+      const pictures = await Promise.all([...(i.files ?? [])].map((f) => readPicture(f, decodePng))), free = used.flatMap((u, n) => (u ? [] : [n]))
+      if (!pictures.length) return
+      doc.edit('Add pictures', doc.bounds, (b) => pictures.slice(0, free.length).forEach((p, n) => {
+        const k = Math.min(1, size / Math.max(p.width, p.height)), w = Math.max(1, Math.round(p.width * k)), h = Math.max(1, Math.round(p.height * k)), at = doc.cellRect(free[n]!)
+        paste(b, k < 1 ? scaleTo(p, w, h) : p, at.x + Math.floor((size - w) / 2), at.y + Math.floor((size - h) / 2))
+      }))
+      if (pictures.length > free.length) tell(tr('The sheet is full. {0} did not fit', pictures.length - free.length))
+    })
+    i.click()
+  }
+  return (
+    <>
+      <div className="section">
+        <div className="title">{tr('In the game')}</div>
+        <Line doc={doc} name={tr('In the game')} parts={text.split('*').flatMap((t, i) => [...(i ? [Math.min(cell, doc.cellCount - 1)] : []), ...(t ? [t] : [])])} />
+        <input className="field" aria-label={tr('Text around it')} value={text} onChange={(e) => setText(e.target.value.slice(0, 40))} />
+        <p className="muted small" style={{ marginTop: 6 }}>{tr('* is the glyph')}</p>
+      </div>
+      {isAlphabet(used) && (
+        <div className="section">
+          <div className="title">{tr('Write with this sheet')}</div>
+          <Line doc={doc} name={tr('Write with this sheet')} parts={[...own].map((c) => (c > ' ' && c < '\x7f' && used[c.charCodeAt(0)] ? c.charCodeAt(0) : c))} />
+          <div className="row"><div className="grow"><input className="field" aria-label={tr('Write with this sheet')} value={own} onChange={(e) => setOwn(e.target.value.slice(0, 60))} /></div><Tool icon="copy" label={tr('Copy it for your server')} onClick={() => copy(inSheet(own, page, used))} /></div>
+        </div>
+      )}
+      <div className="section">
+        <div className="title"><span className="grow">{tr('Sheet')} {page.toString(16).toUpperCase()}</span><span className="muted small num">{tr('{0} of 256 used', used.filter(Boolean).length)}</span></div>
+        <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+          <Button icon="image-new" onClick={add}>{tr('Add pictures…')}</Button>
+          <Button icon="plus" onClick={() => setMore(true)}>{tr('More characters')}</Button>
+        </div>
+      </div>
+      {more && <NewGlyphs onClose={() => setMore(false)} />}
+    </>
+  )
+}
+
 function Glyph({ sheet, cell, stage, redraw }: { sheet: string; cell: number; stage: PixelStage; redraw: () => void }) {
-  const { tell } = useVoice(), page = parseInt(/glyph_([0-9a-f]{2})/i.exec(sheet)?.[1] ?? 'E1', 16), char = String.fromCharCode((page << 8) | cell), code = ((page << 8) | cell).toString(16).toUpperCase().padStart(4, '0')
+  const { tell } = useVoice(), page = pageOf(sheet), char = String.fromCharCode((page << 8) | cell), code = ((page << 8) | cell).toString(16).toUpperCase().padStart(4, '0')
   return (
     <>
       <button type="button" title={tr('Copy this character for texts')} onClick={() => void navigator.clipboard.writeText(char).then(() => tell(tr('Copied. In code it is {0}', `\\u${code}`)))}><Icon name="copy" size={12} />{tr('Character {0}', `\\u${code}`)}</button>

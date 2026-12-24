@@ -7,6 +7,7 @@ import { encodePng } from '../core/pixel/png.ts'
 import { Floating, Icon, MenuList, Pop, Tool, useVoice, type MenuItem } from './kit.tsx'
 import { fillKit, LAYOUT_NAMES, sceneFor } from './kits.ts'
 import { markOf, type LayoutId } from '../core/templates/menus.ts'
+import { NewGlyphs } from './Glyphs.tsx'
 import { newSound } from './Sounds.tsx'
 import { Recolor } from './Recolor.tsx'
 import { Thumb } from './ui/TexturePicker.tsx'
@@ -17,7 +18,7 @@ export const fileIcon = (path: string): string => KIND_ICONS[kindOf(path, ws.pac
 
 export function Files() {
   const w = useWorkspace(), pack = w.pack!, { ask, attempt, tell } = useVoice()
-  const [find, setFind] = useState(''), [closed, setClosed] = useState<ReadonlySet<string>>(new Set()), [menu, setMenu] = useState<{ path: string; folder: boolean; x: number; y: number } | null>(null), [recolor, setRecolor] = useState<string | null>(null)
+  const [find, setFind] = useState(''), [closed, setClosed] = useState<ReadonlySet<string>>(new Set()), [menu, setMenu] = useState<{ path: string; folder: boolean; x: number; y: number } | null>(null), [glyphs, setGlyphs] = useState(false), [recolor, setRecolor] = useState<string | null>(null)
   const rows = useMemo(() => {
     const words = find.trim().toLowerCase(), out: { path: string; name: string; depth: number; folder: boolean }[] = [], seen = new Set<string>()
     for (const path of pack.paths()) {
@@ -41,13 +42,12 @@ export function Files() {
     return out
   }, [pack.version, find, closed, pack])
 
-  const make = async (kind: 'ui' | 'texture' | 'glyphs' | 'text') => {
-    const guess = { ui: 'ui/menu.json', texture: 'textures/ui/icon.png', glyphs: 'font/glyph_E1.png', text: 'texts/en_US.lang' }[kind]
-    const path = await ask({ title: { ui: tr('New UI file'), texture: tr('New picture'), glyphs: tr('New glyph sheet'), text: tr('New file') }[kind], yes: tr('Create'), field: { label: tr('Path'), value: guess, check: (v) => badName(v, kind === 'texture' || kind === 'glyphs' ? '.png' : '') } })
+  const make = async (kind: 'ui' | 'texture' | 'text') => {
+    const guess = { ui: 'ui/menu.json', texture: 'textures/ui/icon.png', text: 'texts/en_US.lang' }[kind]
+    const path = await ask({ title: { ui: tr('New UI file'), texture: tr('New picture'), text: tr('New file') }[kind], yes: tr('Create'), field: { label: tr('Path'), value: guess, check: (v) => badName(v, kind === 'texture'  ? '.png' : '') } })
     if (path === null) return
     await attempt(() => {
       if (kind === 'texture') pack.write(path, encodePng(createBitmap(16, 16)))
-      else if (kind === 'glyphs') pack.write(path, encodePng(createBitmap(256, 256)))
       else if (kind === 'ui') newUiFile(path)
       else pack.editText(path, 'New file', path.endsWith('.json') ? '{\n}\n' : '')
       ws.open(path)
@@ -95,7 +95,7 @@ export function Files() {
       <div className="head">
         <h3>{tr('Files')}</h3>
         <Pop menu button={(b) => <Tool tiny icon="plus" label={tr('New file')} {...b} />}>
-          {(close) => <MenuList close={close} items={[{ label: tr('Menu'), icon: 'layout', items: (Object.keys(LAYOUT_NAMES) as LayoutId[]).map((id) => ({ label: LAYOUT_NAMES[id][0], icon: 'layout', run: () => void addLayout(id) })) }, null, { label: tr('UI file'), icon: 'layout', run: () => void make('ui') }, { label: tr('Picture'), icon: 'image', run: () => void make('texture') }, { label: tr('Glyph sheet'), icon: 'grid-3x3', run: () => void make('glyphs') }, { label: tr('Text file'), icon: 'file-text', run: () => void make('text') }, { label: tr('Sound file…'), icon: 'zap', run: () => void attempt(async () => {
+          {(close) => <MenuList close={close} items={[{ label: tr('Menu'), icon: 'layout', items: (Object.keys(LAYOUT_NAMES) as LayoutId[]).map((id) => ({ label: LAYOUT_NAMES[id][0], icon: 'layout', run: () => void addLayout(id) })) }, null, { label: tr('UI file'), icon: 'layout', run: () => void make('ui') }, { label: tr('Picture'), icon: 'image', run: () => void make('texture') }, { label: tr('Glyph sheet'), icon: 'grid-3x3', run: () => setGlyphs(true) }, { label: tr('Text file'), icon: 'file-text', run: () => void make('text') }, { label: tr('Sound file…'), icon: 'zap', run: () => void attempt(async () => {
             const name = await newSound()
             if (name) tell(tr('Added. Its name is {0}', name))
           }) }]} />}
@@ -135,7 +135,7 @@ export function Files() {
                   })
                 }}
               >
-                {kind === 'texture' || kind === 'glyphs' ? <Thumb name={r.path.replace(/\.\w+$/, '')} size={18} /> : <Icon name={r.folder ? (closed.has(r.path) ? 'chevron-right' : 'chevron-down') : fileIcon(r.path)} size={12} />}
+                {kind === 'texture'  ? <Thumb name={r.path.replace(/\.\w+$/, '')} size={18} /> : <Icon name={r.folder ? (closed.has(r.path) ? 'chevron-right' : 'chevron-down') : fileIcon(r.path)} size={12} />}
                 <span className="cut">{r.name}</span>
                 {pack.unsaved.has(r.path) && <span className="dot" title={tr('Not saved')} />}
               </button>
@@ -149,6 +149,7 @@ export function Files() {
         {!rows.length && <p className="empty">{tr('Nothing found')}</p>}
       </div>
       {menu && <Floating menu at={() => menu} onClose={() => setMenu(null)}><MenuList items={menu.folder ? folderItems(menu.path) : items(menu.path)} close={() => setMenu(null)} /></Floating>}
+      {glyphs && <NewGlyphs onClose={() => setGlyphs(false)} />}
       {recolor && <Recolor folder={recolor} onClose={() => setRecolor(null)} />}
     </>
   )

@@ -173,3 +173,43 @@ test('a whole folder is recolored at once, also what is open, and undo brings it
   await page.keyboard.press('Control+z')
   await expect.poll(all).toEqual(drawn)
 })
+
+test('a glyph sheet begins with letters, takes several pictures, and another sheet gives more characters', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const create = async (letters: boolean, field: string) => {
+    const box = page.getByRole('dialog', { name: 'New glyph sheet' })
+    if (letters) await box.getByRole('button', { name: 'Letters' }).click()
+    await box.getByLabel('Size of a field').selectOption(field)
+    await box.getByRole('button', { name: 'Create' }).click()
+    await expect(box).toHaveCount(0)
+  }
+  const size = (n: string) => page.evaluate((n) => { const b = window.ws.pack.bitmap(`font/glyph_${n}.png`); return [b.width, b.height] }, n)
+  await page.getByRole('button', { name: 'New file' }).click()
+  await page.getByRole('menuitem', { name: 'Glyph sheet' }).click()
+  await create(true, '8')
+  // the first sheet that the game does not use itself
+  await expect.poll(() => page.evaluate(() => window.ws.active)).toBe('font/glyph_E2.png')
+  expect(await size('E2')).toEqual([128, 128])
+  await expect(page.getByText('94 of 256 used')).toBeVisible()
+  await page.getByLabel('Write with this sheet').last().fill('Go!')
+  await page.getByRole('button', { name: 'Copy it for your server' }).click()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('\ue247\ue26f\ue221')
+  // one more sheet, empty and with bigger fields
+  await page.getByRole('button', { name: 'More characters' }).click()
+  await create(false, '16')
+  await expect.poll(() => page.evaluate(() => window.ws.active)).toBe('font/glyph_E3.png')
+  expect(await size('E3')).toEqual([256, 256])
+  await expect(page.getByText('0 of 256 used')).toBeVisible()
+  await expect(page.getByLabel('Write with this sheet')).toHaveCount(0)
+  // two pictures go into the first two fields, the big one is made smaller, and one undo takes both away
+  const png = async (w: number, h: number) => Buffer.from(await page.evaluate(([w, h]) => { const c = document.createElement('canvas'); [c.width, c.height] = [w!, h!]; const p = c.getContext('2d')!; p.fillStyle = '#f00'; p.fillRect(0, 0, w!, h!); return c.toDataURL().split(',')[1]! }, [w, h]), 'base64')
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Add pictures…' }).click()])
+  await chooser.setFiles([{ name: 'a.png', mimeType: 'image/png', buffer: await png(16, 16) }, { name: 'b.png', mimeType: 'image/png', buffer: await png(64, 32) }])
+  await expect(page.getByText('2 of 256 used')).toBeVisible()
+  // the letters for comparison can be switched off
+  await page.getByRole('button', { name: 'Letters for comparison' }).click()
+  await expect(page.getByRole('button', { name: 'Letters for comparison' })).toHaveAttribute('aria-pressed', 'false')
+  await page.keyboard.press('Control+z')
+  await expect(page.getByText('0 of 256 used')).toBeVisible()
+  await expect(page.locator('footer')).toContainText('No mistakes found')
+})

@@ -3,10 +3,21 @@ import { tr } from '../../core/i18n.ts'
 import { alpha, bytesOf, createBitmap, cut, inside, intersect, over, toHsv, fromHsv, type Bitmap, type Rect } from '../../core/pixel/image.ts'
 import type { PixelDoc } from '../../core/pixel/doc.ts'
 import { brush, dithered, ellipse, lasso, line, pixelPerfect, rectangle, similar, type Point } from '../../core/pixel/shapes.ts'
+import { usedFields } from '../../core/pixel/glyphs.ts'
 import { textBitmap } from '../../core/pixel/letters.ts'
+import { FONT_HEIGHT, LINE_HEIGHT } from '../../core/ui/font.ts'
 import { onPinch } from '../pinch.ts'
 
 export type ToolName = 'pencil' | 'eraser' | 'fill' | 'line' | 'rect' | 'ellipse' | 'pick' | 'select' | 'lasso' | 'wand' | 'move' | 'shade' | 'text'
+
+/** Where the letters of the game stand beside a glyph, in pixels from the top of its field. One pixel of the sheet is one of the game's. */
+export const letterTop = (cell: number): number => (cell - LINE_HEIGHT) / 2 + 1
+/** The first and last column with something in it, because the game leaves the empty ones out. An empty field counts as full. */
+export function inkIn(b: Bitmap): { x: number; w: number } {
+  let from = b.width, to = -1
+  for (let i = 0; i < b.px.length; i++) if (alpha(b.px[i]!)) [from, to] = [Math.min(from, i % b.width), Math.max(to, i % b.width)]
+  return to < 0 ? { x: 0, w: b.width } : { x: from, w: to - from + 1 }
+}
 
 export interface PixelOptions {
   tool: ToolName
@@ -30,6 +41,8 @@ export interface PixelOptions {
   /** Shows the picture repeated around itself. */
   tiled: boolean
   onion: boolean
+  /** Letters beside and in the fields of a glyph sheet, as big as they are in the game. */
+  reference: boolean
   /** What the text tool writes. */
   text: string
   bold: boolean
@@ -56,6 +69,22 @@ function checkered(pen: CanvasRenderingContext2D, dark: boolean): CanvasPattern 
     tiles.set(dark, tile)
   }
   return pen.createPattern(tile, 'repeat')!
+}
+
+/** Room for the letters on each side of a single glyph. */
+const BESIDE = 20
+
+const written = new Map<string, OffscreenCanvas>()
+/** White letters as a picture. */
+export function lettering(text: string): OffscreenCanvas {
+  let s = written.get(text)
+  if (!s) {
+    const b = textBitmap({ text, color: 0xffffffff, bold: false, shadow: false, scale: 1 }).bitmap!
+    s = new OffscreenCanvas(b.width, b.height)
+    s.getContext('2d')!.putImageData(new ImageData(bytesOf(b), b.width, b.height), 0, 0)
+    written.set(text, s)
+  }
+  return s
 }
 
 /** The drawing area. Works directly on the document and only repaints what a stroke has touched. */
@@ -133,8 +162,12 @@ export class PixelStage {
     this.view.remove()
   }
 
+  /** Which fields of a glyph sheet are empty. Looked at again after each change. */
+  private blank: boolean[] | null = null
+
   private upload(r: Rect | null): void {
     const flat = this.doc.flatten()
+    this.blank = null
     if (this.image.width !== flat.width || this.image.height !== flat.height) {
       this.image = new OffscreenCanvas(flat.width, flat.height)
       this.fitted = false
@@ -196,7 +229,7 @@ export class PixelStage {
   fit(): void {
     this.touched = false
     this.keepLook()
-    const a = this.area, k = Math.min((this.size.w - 48) / a.w, (this.size.h - 48) / a.h) / (this.options.tiled ? 3 : 1)
+    const a = this.area, beside = this.letters && this.alone ? BESIDE * 2 : 0, k = Math.min((this.size.w - 48) / (a.w + beside), (this.size.h - 48) / a.h) / (this.options.tiled ? 3 : 1)
     this.zoom = Math.max(0.5, Math.min(MOST_ZOOM, k >= 1 ? Math.floor(k) : k))
     this.pan = { x: Math.round((this.size.w - a.w * this.zoom) / 2), y: Math.round((this.size.h - a.h * this.zoom) / 2) }
     this.fitted = this.size.w > 0
@@ -281,8 +314,58 @@ export class PixelStage {
       pen.stroke()
       pen.lineWidth = 1
     }
+    if (this.letters) this.paintLetters(pen, a)
     this.paintSelection(pen, a)
     this.paintBrush(pen, a)
+  }
+
+  private get letters(): boolean {
+    return this.options.reference && this.doc.cells?.kind === 'glyphs'
+  }
+
+  /**
+   * Letters as the game would write them: on both sides of a single glyph, or faintly in every empty field of the sheet. Two lines
+   * show how high they are and where they stand.
+   */
+  private paintLetters(pen: CanvasRenderingContext2D, a: Rect): void {
+    const c = this.doc.cells!, z = this.zoom, { x: px, y: py } = this.pan, top = letterTop(c.h), ink = getComputedStyle(this.host).color
+    const write = (text: string, x: number, y: number, right = false): void => {
+      const s = lettering(text)
+      pen.drawImage(s, px + (right ? x - s.width : x) * z, py + (y + top) * z, s.width * z, s.height * z)
+    }
+    const lines = (x0: number, x1: number, y: number): void => {
+      pen.beginPath()
+      for (const h of [top, top + FONT_HEIGHT - 1]) {
+        pen.moveTo(px + x0 * z, Math.round(py + (y + h) * z) + 0.5)
+        pen.lineTo(px + x1 * z, Math.round(py + (y + h) * z) + 0.5)
+      }
+      pen.setLineDash([4, 4])
+      pen.strokeStyle = ink
+      pen.stroke()
+      pen.setLineDash([])
+    }
+    pen.save()
+    pen.imageSmoothingEnabled = false
+    if (this.alone) {
+      // the empty columns of the glyph are not there in the game, so the letters begin where the drawing does
+      const { x, w } = inkIn(cut(this.doc.flatten(), a))
+      pen.globalAlpha = 0.55
+      write('Bag', x - 1, 0, true)
+      write('Hy1', x + w + 1, 0)
+      lines(x - BESIDE, x + w + BESIDE, 0)
+    } else if (c.h * z >= 24) {
+      this.blank ??= usedFields(this.doc.flatten()).map((u) => !u)
+      pen.globalAlpha = 0.2
+      this.blank.forEach((free, i) => {
+        if (!free) return
+        const r = this.doc.cellRect(i), letter = lettering('A')
+        write('A', r.x + Math.floor((c.w - letter.width) / 2), r.y)
+      })
+      const r = this.doc.cellRect(this.cell)
+      pen.globalAlpha = 0.5
+      lines(r.x, r.x + r.w, r.y)
+    }
+    pen.restore()
   }
 
   private paintSelection(pen: CanvasRenderingContext2D, a: Rect): void {
