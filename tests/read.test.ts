@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { serverCode } from '../src/core/templates/menus.ts'
+import { ENGINES, serverCode } from '../src/core/templates/servers.ts'
 import { readForms } from '../src/core/templates/read.ts'
 
 describe('forms in server code', () => {
@@ -29,5 +29,33 @@ describe('forms in server code', () => {
   it('do not trip over anything', () => {
     for (const s of ['', '(((', '"open', 'new SimpleForm(', 'form.addButton("x")', '/* new SimpleForm("a", "b") */']) expect(readForms(s).length).toBeLessThan(2)
     expect(readForms('/* new SimpleForm("a", "b") */')).toEqual([])
+  })
+  it.each(ENGINES)('are read back from our code for %s', (engine) => {
+    const g = { title: 'ui:list:Item "shop" for $5', text: "It's\nopen", buttons: [{ text: '§lWool\n§r§e4', picture: 'textures/blocks/wool' }, { text: '', picture: '' }, { text: 'Back', picture: '' }] }
+    expect(readForms(serverCode(g, engine))).toEqual([g])
+  })
+  it('are read from the libraries that people use', () => {
+    const want = [{ title: 'ui:grid:Games', text: 'Hi …!', buttons: [{ text: 'Bed', picture: 'textures/ui/bed' }, { text: 'Back', picture: '' }] }]
+    const styles: Record<string, string> = {
+      Cumulus: `player.sendForm(SimpleForm.builder().title("ui:grid:Games").content("Hi " + name + "!").button("Bed", FormImage.Type.PATH, "textures/ui/bed").button("Back").validResultHandler(r -> r.clickedButtonId()).build());`,
+      FormAPI: `<?php
+        # new SimpleForm("old", "x")
+        $form = new SimpleForm(function(Player $p, ?int $data){ if($data === null) return; });
+        $form->setTitle("ui:grid:Games"); $form->setContent("Hi " . $player->getName() . "!");
+        $form->addButton("Bed", SimpleForm::IMAGE_TYPE_PATH, "textures/ui/bed"); $form->addButton("Back");`,
+      pmforms: `$p->sendForm(new MenuForm("ui:grid:Games", "Hi " . $name . "!", [new MenuOption("Bed", new FormIcon("textures/ui/bed", FormIcon::IMAGE_TYPE_PATH)), new MenuOption("Back")], function(Player $p, int $i) : void{}));`,
+      EasyUI: `$f = new SimpleForm("ui:grid:Games", "Hi {$name}!"); $f->addButton(new Button("Bed", new ButtonIcon("textures/ui/bed"), function(Player $p){})); $f->addButton(new Button("Back"));`,
+      Endstone: `def open(player):
+    # ActionForm(title="old")
+    player.send_form(ActionForm(title="ui:grid:Games", content=f"Hi {player.name}!", buttons=[Button("Bed", icon="textures/ui/bed"), Button("Back")]))`,
+      LeviLamina: "player.sendForm(mc.newSimpleForm().setTitle('ui:grid:Games').setContent(`Hi ${player.name}!`).addButton('Bed', 'textures/ui/bed').addButton('Back'), (pl, id) => {})",
+      Dragonfly: 'p.SendForm(form.NewMenu(games{}, "ui:grid:Games").WithBody("Hi " + name + "!").WithButtons(form.NewButton("Bed", "textures/ui/bed"), form.NewButton("Back", "")))',
+      JSON: '{"type": "form", "title": "ui:grid:Games", "content": "Hi …!", "buttons": [{"text": "Bed", "image": {"type": "path", "data": "textures/ui/bed"}}, {"text": "Back"}]}',
+    }
+    for (const [name, code] of Object.entries(styles)) expect([name, readForms(code)]).toEqual([name, want])
+  })
+  it.each(ENGINES)('two forms in one file keep their buttons apart: %s', (engine) => {
+    const a = { title: 'ui:list:A', text: 'a', buttons: [{ text: 'A1', picture: '' }, { text: 'A2', picture: 'textures/a' }] }, b = { title: 'ui:list:B', text: 'b', buttons: [{ text: 'B1', picture: 'textures/b' }] }
+    expect(readForms(serverCode(a, engine) + serverCode(b, engine))).toEqual([a, b])
   })
 })

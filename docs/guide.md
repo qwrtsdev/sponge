@@ -43,7 +43,7 @@ Bedrock servers can only send plain forms. A pack can draw a form differently wh
 | `ui:shop:` | Five categories, a line of text, twelve wares | 17 |
 | `ui:question:` | A text and up to three answers | 3 |
 
-Layouts with a fixed number of places need that many buttons. Fill up with empty ones, which stay invisible. **Code for the server** writes this for PowerNukkitX or the Script API, with the title and buttons of the preview. Players without the pack see an ordinary form that still works.
+Layouts with a fixed number of places need that many buttons. Fill up with empty ones, which stay invisible. **Code for the server** writes this for Geyser (Java servers), the Script API, PocketMine, PowerNukkitX, Endstone, Nukkit, LeviLamina or Dragonfly, with the title and buttons of the preview. Players without the pack see an ordinary form that still works.
 
 Add layouts with a new pack, or later with the plus above the files. They are ordinary files in `ui/menus.json` and `textures/ui/menus/`, so change anything.
 
@@ -60,7 +60,7 @@ In the preview:
 - To rebuild a menu you have seen, choose **More**, **Reference picture** and take a screenshot in the shape of the screen. The bar below sets how strong it is, or shows only what differs. The picture stays in your browser and never goes into the pack.
 - **View**, **Screen size**, **All screen sizes** shows the menu on phones, tablets and computers side by side, and says where something reaches over the edge.
 - **More**, **Save as picture** saves the whole screen in the size of the chosen device, or only the menu without anything behind it. **Copy picture** copies it for a chat.
-- **Examples from server code**, below the examples, takes pasted Java or JavaScript and fills in the forms that it sends.
+- **Examples from server code**, below the examples, takes pasted code and fills in the forms that it sends. It knows the same servers and the usual form libraries for PocketMine.
 - A button gets a sound with the property `sound_name`: choose one of the game or add an `.ogg`, `.wav` or `.mp3` file, which also makes it known to the game. **Try it** plays the ones of your pack; the game's own can only be heard in the game.
 - In the examples (the name of the menu above the preview), every button can open another example or go back. **Try it** then leads through your menus like the server would.
 - **Try it** behaves like the game: hover, press, scroll with the wheel, the bar or a finger. While editing, hold `Alt` to scroll a list, or choose an element further down in the list of elements.

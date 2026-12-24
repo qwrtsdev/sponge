@@ -4,7 +4,7 @@ import { describePack, manifestOf, setVersion } from '../core/pack/pack.ts'
 import { allowGameFiles, forgetGameFiles, GAME_VERSION, gameFilesAllowed } from '../storage/vanilla.ts'
 import { Button, Choice, Dialog, Icon, Switcher, Text, useVoice, mix } from './kit.tsx'
 import { drawing, general, setTheme, viewing } from './prefs.ts'
-import { LANGUAGES } from './ui/ServerCode.tsx'
+import { ENGINES } from '../core/templates/servers.ts'
 import { BACKDROPS, DEVICES } from './ui/UiEditor.tsx'
 import { useWorkspace, ws } from './workspace.ts'
 
@@ -79,7 +79,7 @@ function Editors() {
       <h3>{tr('Code')}</h3>
       <Check name={tr('Suggestions for this line')} note={tr('Below the code. A click adds it')} on={v.fits} set={(fits) => viewing.set({ fits })} />
       <h3>{tr('Code for the server')}</h3>
-      <Setting name={tr('Kind of server')}><Switcher label={tr('Kind of server')} value={general.use().language} options={LANGUAGES} onChange={(language) => general.set({ language })} /></Setting>
+      <Setting name={tr('Kind of server')}><Choice label={tr('Kind of server')} value={general.use().language} options={ENGINES} onChange={(language) => general.set({ language })} /></Setting>
     </>
   )
 }

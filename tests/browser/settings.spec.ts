@@ -19,7 +19,7 @@ test('settings open from the start page and with the keyboard, and work at once'
   await box.getByRole('button', { name: 'Editors' }).click()
   await box.getByLabel('Outlines').check()
   await box.getByLabel('Screen size').selectOption('phone')
-  await box.getByRole('button', { name: 'Script API' }).click()
+  await box.getByLabel('Kind of server').selectOption('js')
   await page.keyboard.press('Escape')
   await expect(box).toHaveCount(0)
   // the toolbar shows the same choices

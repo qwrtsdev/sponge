@@ -109,9 +109,9 @@ function ReadCode({ onClose }: { onClose: () => void }) {
   return (
     <div style={{ display: 'contents' }} onKeyDown={(e) => e.stopPropagation()}>
       <Dialog title={tr('Examples from server code')} className="wide" onClose={onClose}>
-        <p>{tr('Paste PowerNukkitX (Java) or Script API code. It is only read, never run.')}</p>
+        <p>{tr('Paste code that sends a form: Java, JavaScript, PHP, Python or Go. It is only read, never run.')}</p>
         <textarea className="field mono" data-first rows={12} spellCheck={false} aria-label={tr('Server code')} value={code} onChange={(e) => setCode(e.target.value)} />
-        {code.trim() && <p className={forms.length ? '' : 'muted'}>{forms.length ? tr(forms.length === 1 ? tr('{0} form found: {1}') : tr('{0} forms found: {1}'), forms.length, forms.map((f) => `${f.title.replace(/§./g, '') || '…'} (${f.buttons.length})`).join(', ')) : tr('No form found. Look for “new SimpleForm(” or “new ActionFormData()”.')}</p>}
+        {code.trim() && <p className={forms.length ? '' : 'muted'}>{forms.length ? tr(forms.length === 1 ? tr('{0} form found: {1}') : tr('{0} forms found: {1}'), forms.length, forms.map((f) => `${f.title.replace(/§./g, '') || '…'} (${f.buttons.length})`).join(', ')) : tr('No form found in it.')}</p>}
         <div className="ends">
           <Button onClick={onClose}>{tr('Cancel')}</Button>
           <Button main disabled={!forms.length} onClick={() => {

@@ -1131,11 +1131,9 @@ export const TH: Record<string, string> = {
   'From server code…': 'จากโค้ดเซิร์ฟเวอร์…',
   'Examples from server code': 'ตัวอย่างจากโค้ดเซิร์ฟเวอร์',
   'Form {0}': 'ฟอร์ม {0}',
-  'Paste PowerNukkitX (Java) or Script API code. It is only read, never run.': 'วางโค้ด PowerNukkitX (Java) หรือ Script API ระบบแค่อ่าน ไม่รันโค้ด',
   'Server code': 'โค้ดเซิร์ฟเวอร์',
   '{0} form found: {1}': 'พบ {0} ฟอร์ม: {1}',
   '{0} forms found: {1}': 'พบ {0} ฟอร์ม: {1}',
-  'No form found. Look for “new SimpleForm(” or “new ActionFormData()”.': 'ไม่พบฟอร์ม ต้องมี “new SimpleForm(” หรือ “new ActionFormData()”',
   'Add as examples': 'เพิ่มเป็นตัวอย่าง',
   'Table': 'ตาราง',
   'New text': 'ข้อความใหม่',
@@ -1347,4 +1345,6 @@ export const TH: Record<string, string> = {
   'Where the gradient ends': 'สีตอนจบ',
   'From top to bottom, or from left to right': 'บนลงล่าง หรือซ้ายไปขวา',
   'Fill level': 'ระดับที่เต็ม',
+  'Paste code that sends a form: Java, JavaScript, PHP, Python or Go. It is only read, never run.': 'วางโค้ดที่ส่งฟอร์ม: Java, JavaScript, PHP, Python หรือ Go ระบบแค่อ่าน ไม่รันโค้ด',
+  'No form found in it.': 'ไม่พบฟอร์มในโค้ด',
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createPack } from '../src/core/pack/create.ts'
-import { addHud, addMenu, markOf, PLACES, serverCode, type LayoutId } from '../src/core/templates/menus.ts'
+import { addHud, addMenu, markOf, PLACES, type LayoutId } from '../src/core/templates/menus.ts'
+import { serverCode } from '../src/core/templates/servers.ts'
 import { checkPack } from '../src/core/ui/check.ts'
 import { isVanillaFile } from '../src/core/ui/data/vanilla.ts'
 import { Library } from '../src/core/ui/library.ts'

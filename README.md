@@ -48,7 +48,7 @@ Double click a picture, paint it, and the menu has it:
 - **Pieces to drag in.** Windows, scroll areas, tabs, switches, buttons, progress bars, gradients, items and the player model.
 - **Four ready-made server menus.** Tiles, list, shop and question, with their pictures and the code for your server.
 - **Try it like a player.** Hover, press and scroll without starting the game, on phone, tablet and PC sizes.
-- **Read your server code.** Paste Java or Script API code, and the preview shows the forms that it sends.
+- **Read your server code.** Paste code for any of eight server types, and the preview shows the forms that it sends.
 - **Pixel editor.** Layers, palettes, animation frames, stretchable borders and glyph sheets, in the same pack.
 - **Code editor that knows JSON UI.** It shows what fits on the current line, tells you what the game would silently ignore, and solves many mistakes with a click.
 - **Texts and sounds.** All languages side by side with missing texts marked, and sounds you can hear and set on buttons.
@@ -111,7 +111,7 @@ const form = new ActionFormData()
   .button('') // this layout has three places, empty ones stay hidden
 ```
 
-You do not have to write this yourself. **Code for the server** makes it from your menu, for the Script API and for PowerNukkitX.
+You do not have to write this yourself. **Code for the server** makes it from your menu, for Geyser, the Script API, PocketMine, PowerNukkitX, Endstone, Nukkit, LeviLamina and Dragonfly.
 
 | Mark | Layout | Buttons to send |
 | :--- | :--- | :--- |
