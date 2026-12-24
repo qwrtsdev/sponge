@@ -1,4 +1,4 @@
-import { Fragment, createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type RefObject } from 'react'
+import { Fragment, createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { tr } from '../core/i18n.ts'
 import { ICONS } from './icons.ts'
@@ -26,6 +26,12 @@ export function Tool({ icon, label, keys, on, tiny, className = '', ...rest }: B
       <Icon name={icon} size={tiny ? 12 : 24} />
     </button>
   )
+}
+
+/** On a phone, where toolbars have room for less. The same width as .hide-phone in the style sheet. */
+export function useNarrow(): boolean {
+  const [m] = useState(() => matchMedia('(max-width: 640px)'))
+  return useSyncExternalStore((on) => (m.addEventListener('change', on), () => m.removeEventListener('change', on)), () => m.matches)
 }
 
 // ---- things that open ----

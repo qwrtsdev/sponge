@@ -1,3 +1,4 @@
+import type { El } from '../src/core/ui/build.ts'
 import { describe, expect, it } from 'vitest'
 import { createPack } from '../src/core/pack/create.ts'
 import { addHud, addMenu, markOf, PLACES, type LayoutId } from '../src/core/templates/menus.ts'
@@ -5,7 +6,7 @@ import { serverCode } from '../src/core/templates/servers.ts'
 import { checkPack } from '../src/core/ui/check.ts'
 import { isVanillaFile } from '../src/core/ui/data/vanilla.ts'
 import { Library } from '../src/core/ui/library.ts'
-import { builtinLibrary, findEl, openScreen, packSources } from '../src/core/ui/screen.ts'
+import { builtinLibrary, findEl, guiSize, openScreen, packSources } from '../src/core/ui/screen.ts'
 
 const ALL: LayoutId[] = ['grid', 'list', 'shop', 'question']
 const show = (pack: ReturnType<typeof createPack>, title: string, count: number, w = 480, h = 270) =>
@@ -60,5 +61,30 @@ describe('templates', () => {
     expect(js).toContain(".body('It\\'s\\nready')")
     expect(js.match(/form\.button/g)).toHaveLength(4)
     expect(() => new Function(js.replace(/^import.*$/m, '').replace('export ', ''))).not.toThrow()
+  })
+  // every menu, in both looks, on every screen, also with texts that are far too long
+  it.each((['sponge', 'minecraft'] as const).flatMap((style) => (Object.keys(PLACES) as LayoutId[]).map((id) => [id, style] as const)))('nothing is cut off or covered: %s as %s', (id, style) => {
+    const pack = createPack('T', '')
+    addMenu(pack, id, style)
+    const library = new Library(packSources(pack), builtinLibrary()), bad: string[] = []
+    for (const long of [false, true]) for (const [width, height, desktop] of [[1920, 1080, true], [1366, 768, true], [800, 600, true], [2400, 1080, false], [2048, 1536, false], [320, 210, false]] as const) {
+      const g = guiSize(width, height, desktop), words = 'A long text that says a lot. '.repeat(20), text = long ? 'Capture the flag deluxe\n1,204 playing now' : 'Bed Wars\n24 playing'
+      const row = { '#form_button_text': id === 'question' || id === 'shop' ? (long ? text : 'Stay') : text, '#form_button_texture': 'textures/a', '#control': 'button' }
+      const values = { '#title_text': markOf(id) + (long ? words : 'Games'), '#form_text': long ? words : 'Some text', '#form_button_length': 20, '#form_button_contents': 20 }
+      const s = openScreen(library, 'server_form.main_screen_content', { width: g.w, height: g.h, sample: { values, collections: { form_buttons: Array.from({ length: PLACES[id] || 8 }, () => row) }, factories: { server_form_factory: [{ control: 'long_form' }] } } }), box = (e: El) => s.layout.boxes.get(e)
+      const window = s.all.find((e) => e.name === id && box(e))!, w = box(window)!, where = `${long ? 'long ' : ''}${g.w}x${g.h}`
+      if (w.x < 0 || w.y < 0 || w.x + w.w > g.w || w.y + w.h > g.h) bad.push(`${where}: window ${w.w}x${w.h}`)
+      for (const e of s.all) {
+        const b = box(e)
+        let button: El | null = e, seen = true
+        for (let a: El | null = e; a; a = a.parent) if (!a.visible || a.offState) seen = false
+        if (e.type !== 'label' || !b || !seen || b.clip) continue
+        while (button && button.type !== 'button') button = button.parent
+        const o = button ? box(button)! : w, h = Math.max(b.h, (b.lines?.length ?? 1) * 10), icon = button && s.all.find((x) => x.name === 'icon' && x.parent === e.parent), i = icon && box(icon)
+        if (b.x < o.x - 0.5 || b.x + b.w > o.x + o.w + 0.5 || b.y < o.y - 0.5 || b.y + h > o.y + o.h + 0.5) bad.push(`${where}: ${e.name} ${b.w}x${h} in ${o.w}x${o.h}`)
+        if (i && i.x + i.w > b.x + 0.5 && i.x < b.x + b.w - 0.5 && i.y + i.h > b.y + 0.5) bad.push(`${where}: text on the icon`)
+      }
+    }
+    expect([...new Set(bad)]).toEqual([])
   })
 })

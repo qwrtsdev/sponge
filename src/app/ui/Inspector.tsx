@@ -90,10 +90,10 @@ function Panel({ el, count, stage, change, onArrange }: { el: El; count: number;
           </div>
         )}
         <div className="props">
-          <Row name="name" label={tr('Name')}>
+          <Row name="name" label={tr('Name')} value={el.name}>
             <Text label={tr('Name')} mono value={el.name} check={(v) => /^[\w$-]+$/.test(v)} onChange={(v) => rename(v, base)} />
           </Row>
-          <Row name="base" label={tr('Based on')}>
+          <Row name="base" label={tr('Based on')} value={base ?? ''}>
             <Text label={tr('Based on')} mono placeholder={tr('nothing')} value={base ?? ''} onChange={(v) => rename(el.name, v.trim().replace(/^@/, '') || null)} />
           </Row>
           {!base && (
@@ -214,9 +214,12 @@ function startValue(p: Property, el: El): Json {
   }
 }
 
-function Row({ label, children }: { name: string; label: string; children: ReactNode }) {
+/** Whether a value would be cut off in the narrow field beside its name. */
+const isLong = (v: Json | undefined, name = ''): boolean => (typeof v === 'string' ? v.length > (/texture|sound/.test(name) ? 8 : 14) : Array.isArray(v) && v.length === 2 && v.some((x) => typeof x === 'string' && x.length > 7))
+
+function Row({ label, children, value }: { name: string; label: string; children: ReactNode; value?: string }) {
   return (
-    <div className="prop" data-own="true">
+    <div className={`prop ${isLong(value) ? 'wide' : ''}`} data-own="true">
       <span className="key">{label}</span>
       {children}
     </div>
@@ -233,7 +236,7 @@ function Contents({ el }: { el: El }) {
       <summary>{tr('In it')}</summary>
       <div className="props">
         {found.map((g, i) => (
-          <div key={`${g.kind}${i}`} className="prop" data-own="true">
+          <div key={`${g.kind}${i}`} className={`prop ${isLong(g.value, g.kind) ? 'wide' : ''}`} data-own="true">
             <span className="key">{typeof g.value === 'number' ? tr('Fill level') : nameOf(g.kind)}</span>
             {typeof g.value === 'number' ? <input type="range" aria-label={tr('Fill level')} title={`${Math.round((1 - g.value) * 100)} %`} min={0} max={1} step={0.01} value={1 - g.value} onChange={(e) => set(g, Math.round((1 - Number(e.target.value)) * 100) / 100, true)} />
               : g.kind === 'text' ? <Text label={tr('Text: {0}', g.value)} value={g.value} onChange={(v) => set(g, v)} /> : <TexturePicker value={g.value} onChange={(v) => set(g, v)} />}
@@ -245,9 +248,9 @@ function Contents({ el }: { el: El }) {
   )
 }
 
-function PropRow({ label, help, own, value, from, onChange, children, tall }: { name: string; label: string; help?: string; own: Json | undefined; value: Json | undefined; from: string | null; onChange: (v: Json | undefined) => void; children: ReactNode; tall?: boolean }) {
+function PropRow({ name, label, help, own, value, from, onChange, children, tall }: { name: string; label: string; help?: string; own: Json | undefined; value: Json | undefined; from: string | null; onChange: (v: Json | undefined) => void; children: ReactNode; tall?: boolean }) {
   return (
-    <div className={`prop ${tall ? 'tall' : ''}`} data-own={own !== undefined}>
+    <div className={`prop ${isLong(value, name) ? 'wide' : tall ? 'tall' : ''}`} data-own={own !== undefined}>
       <span className="key" title={[help, own === undefined && from ? tr('Comes from {0}', from) : own === undefined && value === undefined ? tr('The game’s standard') : ''].filter(Boolean).join('\n')}>
         {label}
       </span>

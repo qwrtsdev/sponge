@@ -150,3 +150,29 @@ test('a pack opens where one left it: tabs, zoom and selection', async ({ page }
   await page.waitForFunction(() => window.ws.pack)
   await expect.poll(() => page.evaluate(() => window.ws.tabs)).toEqual(['ui/menus.json', 'textures/ui/icons/crown.png'])
 })
+
+test('nothing has to be scrolled sideways: the new pack dialog and the toolbar, on a phone too', async ({ page }) => {
+  const wide = (selector: string) => page.locator(selector).evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.className))
+  await page.goto('/app/')
+  for (const [width, height] of [[1300, 800], [390, 800], [340, 640]] as const) {
+    await page.setViewportSize({ width, height })
+    await page.evaluate(() => window.ws.close())
+    await page.getByText('Server menus').first().click()
+    const box = page.getByRole('dialog')
+    for (const look of ['Sponge', 'Minecraft']) {
+      await box.getByRole('button', { name: look, exact: true }).click()
+      await expect(box.locator('canvas')).toBeVisible()
+      expect([width, look, await wide('dialog[open], dialog[open] *')]).toEqual([width, look, []])
+    }
+    await box.getByRole('button', { name: 'Sponge', exact: true }).click()
+    await box.getByRole('button', { name: 'Create pack' }).click()
+    await expect(page.locator('.stage')).toBeVisible()
+    // one row, and everything in it is in sight
+    expect([width, await wide('.bar')]).toEqual([width, []])
+    expect((await page.locator('.bar').first().boundingBox())!.height).toBeLessThan(62)
+  }
+  // what the toolbar of a phone has no room for is in its menus
+  await page.locator('.bar').getByRole('button', { name: 'More' }).click()
+  await page.getByRole('menuitem', { name: 'Code for the server' }).click()
+  await expect(page.locator('.log')).toContainText('SimpleForm')
+})

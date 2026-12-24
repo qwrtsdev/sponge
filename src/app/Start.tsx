@@ -135,7 +135,7 @@ function NewPack({ kit, onClose }: { kit: Kit; onClose: () => void }) {
         <label className="label"><span>{tr('Description, shown in the game')}</span><input className="field" value={about} onChange={(e) => setAbout(e.target.value)} /></label>
         {looks && (
           <>
-            <div className="label"><span>{tr('Look')}</span><LookSwitch /></div>
+            <div className="label"><span>{tr('Default starter')}</span><LookSwitch /></div>
             <KitPicture kit={kit} style={style} key={style} />
             {style === 'minecraft' && ws.game.state !== 'on' && !gameFilesAllowed() && <p className="muted small">{tr('Shown with simple stand-ins until you load the game’s files in Settings, Storage. In the game it looks right in any case.')}</p>}
           </>
@@ -172,5 +172,5 @@ function KitPicture({ kit, style = 'sponge' }: { kit: Kit; style?: SkinId }) {
     })()
     return () => void (gone = true)
   }, [kit])
-  return <canvas ref={ref} width={800} height={450} aria-hidden />
+  return <canvas ref={ref} className="kit-picture" width={800} height={450} aria-hidden />
 }

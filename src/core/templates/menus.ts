@@ -22,6 +22,8 @@ const TEXT: JsonObject = { binding_name: '#form_button_text', ...own }
 /** An element without text belongs to a button the server does not use. */
 const HIDE_EMPTY: JsonObject[] = [TEXT, { binding_type: 'view', source_property_name: "(not (#form_button_text = ''))", target_property_name: '#visible' }, { binding_type: 'view', source_property_name: '(#visible)', target_property_name: '#enabled' }]
 const place = (at: string, x = 0, y = 0): JsonObject => ({ anchor_from: at, anchor_to: at, ...(x || y ? { offset: [x, y] } : {}) })
+/** No more lines than there is room for. The game cuts the rest off with dots, as on its own buttons. */
+const lines = (n: number): JsonObject => ({ max_size: ['100% - 6px', n * 10] })
 const row = (from: number, count: number, height: number, kind: string): JsonObject => ({ type: 'stack_panel', orientation: 'horizontal', size: ['100%', height], collection_name: 'form_buttons', controls: Array.from({ length: count }, (_, i) => ({ [`${kind}${i}@${NS}.${kind}`]: { collection_index: from + i } })) })
 
 const shared = (skin: Skin): JsonObject => ({
@@ -58,10 +60,11 @@ const shared = (skin: Skin): JsonObject => ({
   button_text: { type: 'label', text: '#form_button_text', color: skin.id === 'sponge' ? [1, 1, 1] : '$ink', ...skin.onButton, layer: 1, size: ['100% - 6px', 'default'], text_alignment: 'center', bindings: [TEXT] },
   form_text: { type: 'label', text: '#form_text', ...skin.onWindow, size: ['100%', 'default'], bindings: [{ binding_name: '#form_text' }] },
   /** Picture above, text below. */
-  tile_face: { type: 'panel', controls: [{ [`icon@${NS}.icon`]: { size: [20, 20], ...place('top_middle', 0, 3) } }, { [`text@${NS}.button_text`]: place('bottom_middle', 0, -4) }] },
+  tile_face: { type: 'panel', controls: [{ [`icon@${NS}.icon`]: { size: [20, 20], ...place('top_middle', 0, 3) } }, { [`text@${NS}.button_text`]: { ...place('bottom_middle', 0, -4), ...lines(2) } }] },
   /** Picture on the left, text beside it. */
-  line_face: { type: 'panel', controls: [{ [`icon@${NS}.icon`]: { size: [20, 20], ...place('left_middle', 6) } }, { [`text@${NS}.button_text`]: { size: ['100% - 38px', 'default'], text_alignment: 'left', ...place('left_middle', 32) } }] },
-  plain_face: { type: 'panel', controls: [{ [`text@${NS}.button_text`]: {} }] },
+  line_face: { type: 'panel', controls: [{ [`icon@${NS}.icon`]: { size: [20, 20], ...place('left_middle', 6) } }, { [`text@${NS}.button_text`]: { size: ['100% - 38px', 'default'], max_size: ['100% - 38px', 20], text_alignment: 'left', ...place('left_middle', 32) } }] },
+  plain_face: { type: 'panel', controls: [{ [`text@${NS}.button_text`]: lines(2) }] },
+  tab_face: { type: 'panel', controls: [{ [`text@${NS}.button_text`]: lines(1) }] },
 })
 
 const partsOf = (skin: Skin): Record<LayoutId, { window: JsonObject; elements: JsonObject }> => ({
@@ -88,20 +91,20 @@ const partsOf = (skin: Skin): Record<LayoutId, { window: JsonObject; elements: J
     },
   },
   shop: {
-    window: { $size: [300, 212] },
+    window: { $size: [300, 208] },
     elements: {
       shop_body: { type: 'panel', controls: [{ rows: {
         type: 'stack_panel',
         orientation: 'vertical',
         controls: [
           { tabs: row(0, 5, 22, 'tab') },
-          { money: { type: 'panel', size: ['100%', 14], controls: [{ [`text@${NS}.form_text`]: { text_alignment: 'center' } }] } },
-          ...[5, 9, 13].map((from, i) => ({ [`row${i}`]: row(from, 4, 47, 'ware') })),
+          { money: { type: 'panel', size: ['100%', 14], controls: [{ [`text@${NS}.form_text`]: { text_alignment: 'center', max_size: ['100%', 10] } }] } },
+          ...[5, 9, 13].map((from, i) => ({ [`row${i}`]: row(from, 4, 46, 'ware') })),
         ],
       } }] },
-      tab: { type: 'panel', size: ['20%', 22], bindings: HIDE_EMPTY, controls: [{ [`press@${NS}.button`]: { size: ['100% - 2px', 20], $face: `${NS}.plain_face` } }] },
-      ware: { type: 'panel', size: ['25%', 47], bindings: HIDE_EMPTY, controls: [{ [`press@${NS}.button`]: { size: ['100% - 3px', 45], $face: `${NS}.ware_face` } }] },
-      ware_face: { type: 'panel', controls: [{ [`icon@${NS}.icon`]: { size: [16, 16], ...place('top_middle', 0, 3) } }, { [`text@${NS}.button_text`]: place('bottom_middle', 0, -4) }] },
+      tab: { type: 'panel', size: ['20%', 22], bindings: HIDE_EMPTY, controls: [{ [`press@${NS}.button`]: { size: ['100% - 2px', 20], $face: `${NS}.tab_face` } }] },
+      ware: { type: 'panel', size: ['25%', 46], bindings: HIDE_EMPTY, controls: [{ [`press@${NS}.button`]: { size: ['100% - 3px', 44], $face: `${NS}.ware_face` } }] },
+      ware_face: { type: 'panel', controls: [{ [`icon@${NS}.icon`]: { size: [16, 16], ...place('top_middle', 0, 3) } }, { [`text@${NS}.button_text`]: { ...place('bottom_middle', 0, -4), ...lines(2) } }] },
     },
   },
   question: {
@@ -110,7 +113,7 @@ const partsOf = (skin: Skin): Record<LayoutId, { window: JsonObject; elements: J
       question_body: {
         type: 'panel',
         controls: [
-          { [`text@${NS}.form_text`]: { size: ['100% - 10px', 'default'], text_alignment: 'center', ...place('top_middle', 0, 8) } },
+          { [`text@${NS}.form_text`]: { size: ['100% - 10px', 'default'], max_size: ['100% - 10px', '100% - 38px'], text_alignment: 'center', ...place('top_middle', 0, 8) } },
           { answers: { ...row(0, 3, 28, 'answer'), size: ['100%c', 28], ...place('bottom_middle') } },
         ],
       },

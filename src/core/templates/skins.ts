@@ -39,7 +39,7 @@ const WHITE = [1, 1, 1], LIGHT = [0.8, 0.78, 0.72]
 
 const sponge: Skin = {
   id: 'sponge',
-  window: (title) => list({ back: own('window', { layer: 1 }) }, { bar: own('bar', { size: ['100% - 8px', 19], ...place('top_middle', 0, 4), layer: 2 }) }, { title: { type: 'label', ...title, color: WHITE, shadow: true, layer: 3, ...place('top_left', 11, 9) } }),
+  window: (title) => list({ back: own('window', { layer: 1 }) }, { bar: own('bar', { size: ['100% - 8px', 19], ...place('top_middle', 0, 4), layer: 2 }) }, { title: { type: 'label', ...title, max_size: ['100% - 40px', 10], color: WHITE, shadow: true, layer: 3, ...place('top_left', 11, 9) } }),
   close: { $close_button_offset: [-3, 3] },
   box: (more) => own('slot', more),
   cell: { size: 32, field: own('slot', { size: [30, 30] }) },
@@ -65,7 +65,7 @@ const EDGE = [0.075, 0.075, 0.075], GRAY = [0.3, 0.3, 0.3], DARK = [0.1216, 0.12
 
 const minecraft: Skin = {
   id: 'minecraft',
-  window: (title) => list({ inside: game('control', { size: ['100% - 8px', '100% - 8px'], alpha: 0.8, layer: 1 }) }, { back: game('dialog_background_hollow_3', { layer: 2 }) }, { title: { type: 'label', ...title, color: GRAY, layer: 3, ...place('top_middle', 0, 9) } }),
+  window: (title) => list({ inside: game('control', { size: ['100% - 8px', '100% - 8px'], alpha: 0.8, layer: 1 }) }, { back: game('dialog_background_hollow_3', { layer: 2 }) }, { title: { type: 'label', ...title, max_size: ['100% - 40px', 10], color: GRAY, layer: 3, ...place('top_middle', 0, 9) } }),
   close: {},
   box: (more) => game('control', { alpha: 0.8, ...more }),
   cell: { size: 18, field: game('cell_image') },

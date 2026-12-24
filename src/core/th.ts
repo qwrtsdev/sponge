@@ -1378,4 +1378,5 @@ export const TH: Record<string, string> = {
   'The game’s picture': 'รูปของเกม',
   'To begin with the game’s picture, load the game’s files in Settings, Storage.': 'ถ้าอยากเริ่มจากรูปของเกม ให้โหลดไฟล์ของเกมใน ตั้งค่า ที่เก็บข้อมูล',
   'Hand: move the view': 'มือ: เลื่อนมุมมอง',
+  'Default starter': 'แบบเริ่มต้น',
 }

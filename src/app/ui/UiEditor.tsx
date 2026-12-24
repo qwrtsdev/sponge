@@ -9,7 +9,7 @@ import { putComponent, takeComponent, type Component } from '../../core/ui/compo
 import { stackAxis } from '../../core/ui/layout.ts'
 import { keepComponent } from '../../storage/components.ts'
 import { guiSize, type Screen } from '../../core/ui/screen.ts'
-import { Choice, Edge, Floating, Button, MenuList, Pop, Tool, useVoice, type MenuItem } from '../kit.tsx'
+import { Choice, Edge, Floating, Button, MenuList, Pop, Tool, useNarrow, useVoice, type MenuItem } from '../kit.tsx'
 import { nextScene, sampleOf, type Scene } from '../scenes.ts'
 import { useWorkspace, ws } from '../workspace.ts'
 import { Inspector } from './Inspector.tsx'
@@ -51,13 +51,14 @@ const NEW: Record<string, { icon: string; label: string; body: JsonObject }> = {
   button: { icon: 'button', label: tr('Button'), body: {} },
 }
 
+const MODES = [['design', 'image', tr('Preview')], ['split', 'columns', tr('Preview and code')], ['code', 'code', tr('Code')]] as const
 const BASICS = Object.entries(NEW).map(([kind, n]) => ({ kind, icon: n.icon, label: n.label, key: ({ panel: 'R', label: 'T', image: 'I', stack: 'S', button: 'B' } as Record<string, string>)[kind]! }))
 
 let clipboard: { name: string; key: string; body: Json } | null = null
 
 export function UiEditor({ path }: { path: string }) {
   const w = useWorkspace(), { attempt, tell, ask } = useVoice()
-  const o = viewing.use(), option = viewing.set
+  const o = viewing.use(), option = viewing.set, narrow = useNarrow()
   const [play, setPlay] = useState(false), [hand, setHand] = useState(false), [state, setState] = useState<View['state']>('default'), [tick, setTick] = useState(0)
   const [menu, setMenu] = useState<{ el: El; x: number; y: number } | null>(null), [drawing, setDrawing] = useState<string | null>(null), [coding, setCoding] = useState(false), [screens, setScreens] = useState(false)
   const host = useRef<HTMLDivElement>(null), stage = useRef<Stage | null>(null), [slot, setSlot] = useState<HTMLElement | null>(null)
@@ -213,6 +214,7 @@ export function UiEditor({ path }: { path: string }) {
     tell(copy ? tr('Picture copied') : tr('Saved to your downloads'))
   })
   const more: (MenuItem | null)[] = [
+    ...(narrow && scene.kind === 'form' ? [{ label: tr('Code for the server'), icon: 'server', run: () => setCoding(true) }, null] : []),
     { label: tr('Reference picture…'), icon: 'layers', run: () => {
       const i = document.createElement('input')
       i.type = 'file'
@@ -232,7 +234,7 @@ export function UiEditor({ path }: { path: string }) {
     <div className="work" style={o.mode === 'code' ? { gridTemplateColumns: '1fr' } : undefined}>
       {slot && o.mode !== 'code' && createPortal(<Tree screen={screen} onMenu={(el, x, y) => setMenu({ el, x, y })} />, slot)}
       <div className="center">
-        <div className="bar">
+        <div className="bar roomy">
           <div className="group">
             {o.mode !== 'code' && (
               <Pop width={384} button={(b) => <Button icon="plus" disabled={play} {...b}>{tr('Add')}</Button>}>
@@ -244,8 +246,8 @@ export function UiEditor({ path }: { path: string }) {
             )}
           </div>
             {o.mode !== 'code' && <Tool icon="hand" label={tr('Hand: move the view')} keys="H" on={hand} onClick={() => setHand(!hand)} />}
-          {o.mode !== 'code' && <span className="sep" />}
-          <Pop width={350} button={(b) => <button type="button" className="btn plain" {...b}><span className="cut" style={{ maxWidth: 150 }}>{scene.name}</span></button>}>
+          {o.mode !== 'code' && <span className="sep hide-phone" />}
+          <Pop width={350} button={(b) => <button type="button" className="btn plain example" {...b}><span className="cut" style={{ maxWidth: 150 }}>{scene.name}</span></button>}>
             {() => (
               <>
                 <div style={{ padding: '4px 8px 8px' }}>
@@ -259,6 +261,7 @@ export function UiEditor({ path }: { path: string }) {
             <>
               <Pop menu button={(b) => <Tool icon="eye" label={tr('View')} on={state !== 'default' || o.outlines} {...b} />}>
                 {(close) => <MenuList close={close} items={[
+                  ...(narrow ? [{ label: tr('Show'), icon: 'columns', items: MODES.map(([m, icon, label]) => ({ label, icon, on: o.mode === m, run: () => option({ mode: m }) })) }] : []),
                   { label: tr('Screen size'), icon: 'computer', items: [...DEVICES.map((d) => ({ label: d[1], on: o.device === d[0], run: () => option({ device: d[0] }) })), null, { label: tr('All screen sizes'), run: () => setScreens(true) }] },
                   { label: tr('Button state'), icon: 'button', items: ([['default', tr('Normal')], ['hover', tr('Hovered')], ['pressed', tr('Pressed')]] as const).map(([id, label]) => ({ label, on: state === id, run: () => setState(id) })) },
                   { label: tr('Background'), icon: 'sun', items: BACKDROPS.map(([id, label]) => ({ label, on: o.backdrop === id, run: () => option({ backdrop: id }) })) },
@@ -271,9 +274,9 @@ export function UiEditor({ path }: { path: string }) {
             </>
           )}
           <span className="grow" />
-          {scene.kind === 'form' && <Tool icon="server" label={tr('Code for the server')} onClick={() => setCoding(true)} />}
-          <div className="group" role="group" aria-label={tr('View')}>
-            {([['design', 'image', tr('Preview')], ['split', 'columns', tr('Preview and code')], ['code', 'code', tr('Code')]] as const).map(([m, icon, label]) => <Tool key={m} icon={icon} label={label} on={o.mode === m} onClick={() => option({ mode: m })} />)}
+          {scene.kind === 'form' && <Tool icon="server" className={o.mode === 'code' ? '' : 'hide-phone'} label={tr('Code for the server')} onClick={() => setCoding(true)} />}
+          <div className={`group ${o.mode === 'code' ? '' : 'hide-phone'}`} role="group" aria-label={tr('View')}>
+            {MODES.map(([m, icon, label]) => <Tool key={m} icon={icon} label={label} on={o.mode === m} onClick={() => option({ mode: m })} />)}
           </div>
         </div>
         <div className={o.mode === 'split' ? 'split' : ''} style={o.mode === 'split' ? undefined : { display: 'flex', flex: 1, minHeight: 0 }}>
