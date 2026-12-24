@@ -606,3 +606,17 @@ test('an element can be saved as my own component and put into another pack', as
   await page.keyboard.press('Control+z')
   expect(await page.evaluate(() => [window.ws.pack.has('textures/ui/menus/bar.png'), window.ws.pack.text('ui/own.json').includes('bar')])).toEqual([false, false])
 })
+
+test('forms are read from the code of a server', async ({ page }) => {
+  await page.evaluate(() => window.ws.setScenes(window.ws.scenes, 0))
+  await page.locator('.bar').getByRole('button', { name: /Choose a game/ }).click()
+  await page.getByRole('button', { name: 'Read examples from server code…' }).click()
+  const box = page.getByRole('dialog', { name: 'Read examples from server code' })
+  await box.getByLabel('Server code').fill('hello')
+  await expect(box.getByText(/No form found/)).toBeVisible()
+  await box.getByLabel('Server code').fill('new ActionFormData().title("ui:grid:Games").button("§lSky\\nwars", "textures/ui/icons/crown"); new SimpleForm("Bye", "text");')
+  await expect(box.getByText('2 forms found: ui:grid:Games (1), Bye (0)')).toBeVisible()
+  await box.getByRole('button', { name: 'Add as examples' }).click()
+  await expect(box).toHaveCount(0)
+  expect(await page.evaluate(() => { const { ws } = window; return [ws.scenes.length, ws.currentScene.name, ws.currentScene.buttons] })).toEqual([6, 'Games', [{ text: '§lSky\nwars', picture: 'textures/ui/icons/crown' }]])
+})

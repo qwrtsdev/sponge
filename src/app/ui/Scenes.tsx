@@ -1,5 +1,7 @@
+import { useMemo, useState } from 'react'
 import { tr } from '../../core/i18n.ts'
-import { Button, Choice, Icon, Picker, Pop, Text, Tool } from '../kit.tsx'
+import { readForms } from '../../core/templates/read.ts'
+import { Button, Choice, Dialog, Icon, Picker, Pop, Text, Tool } from '../kit.tsx'
 import { newScene, titleMarks, type Scene } from '../scenes.ts'
 import { ws } from '../workspace.ts'
 import { RichText } from './RichText.tsx'
@@ -10,7 +12,7 @@ const KINDS = [['form', tr('Server menu')], ['hud', tr('Screen texts and scorebo
 /** Lets the user decide what the server "sends", so that menus can be tried without a server. */
 export function ScenePanel({ scene }: { scene: Scene }) {
   const put = (more: Partial<Scene>) => ws.setScenes(ws.scenes.map((s, i) => (i === ws.scene ? { ...s, ...more } : s)))
-  const marks = titleMarks(ws.pack!)
+  const marks = titleMarks(ws.pack!), [reading, setReading] = useState(false)
   return (
     <div className="stack scroll" style={{ gap: 12, padding: '4px 8px 8px', maxHeight: '62dvh' }}>
       <div className="row">
@@ -87,7 +89,38 @@ export function ScenePanel({ scene }: { scene: Scene }) {
         <Text label={tr('Further values')} area mono placeholder={'#my_value = 5'} value={Object.entries(scene.extra).map(([k, v]) => `${k} = ${v}`).join('\n')} onChange={(t) => put({ extra: Object.fromEntries(t.split('\n').filter((l) => l.includes('=')).map((l) => [l.slice(0, l.indexOf('=')).trim(), l.slice(l.indexOf('=') + 1).trim()])) })} />
       </details>
       <hr />
+      <Button plain onClick={() => setReading(true)}><Icon name="code" size={12} />{tr('Read examples from server code…')}</Button>
+      {reading && <ReadCode onClose={() => setReading(false)} />}
       <Button plain onClick={() => ws.setScenes([...ws.scenes, newScene({ name: tr('Example {0}', ws.scenes.length + 1) })], ws.scenes.length)}><Icon name="plus" size={12} />{tr('New example')}</Button>
+    </div>
+  )
+}
+
+/** Paste the code that sends a form, and the preview shows what it sends. */
+function ReadCode({ onClose }: { onClose: () => void }) {
+  const [code, setCode] = useState(''), forms = useMemo(() => readForms(code), [code]), used = new Set(ws.scenes.map((s) => s.name))
+  const nameOf = (title: string, i: number): string => {
+    const plain = title.replace(/^ui:\w+:|§./g, '').trim() || tr('Form {0}', i + 1)
+    let name = plain
+    for (let n = 2; used.has(name); n++) name = `${plain} ${n}`
+    used.add(name)
+    return name
+  }
+  return (
+    <div style={{ display: 'contents' }} onKeyDown={(e) => e.stopPropagation()}>
+      <Dialog title={tr('Read examples from server code')} className="wide" onClose={onClose}>
+        <p>{tr('Paste Java for PowerNukkitX or JavaScript for the Script API. Nothing is run, and it stays on this device.')}</p>
+        <textarea className="field mono" data-first rows={12} spellCheck={false} aria-label={tr('Server code')} value={code} onChange={(e) => setCode(e.target.value)} />
+        {code.trim() && <p className={forms.length ? '' : 'muted'}>{forms.length ? tr(forms.length === 1 ? tr('{0} form found: {1}') : tr('{0} forms found: {1}'), forms.length, forms.map((f) => `${f.title.replace(/§./g, '') || '…'} (${f.buttons.length})`).join(', ')) : tr('No form found. It should have “new SimpleForm(” or “new ActionFormData()” in it.')}</p>}
+        <div className="ends">
+          <Button onClick={onClose}>{tr('Cancel')}</Button>
+          <Button main disabled={!forms.length} onClick={() => {
+            const at = ws.scenes.length
+            ws.setScenes([...ws.scenes, ...forms.map((f, i) => newScene({ ...f, name: nameOf(f.title, i) }))], at)
+            onClose()
+          }}>{tr('Add as examples')}</Button>
+        </div>
+      </Dialog>
     </div>
   )
 }

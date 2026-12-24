@@ -1142,4 +1142,13 @@ export const TH: Record<string, string> = {
   'Add component': 'เพิ่มชิ้นส่วน',
   'Nothing saved yet. Right click an element in the preview and choose “Save to my components”.': 'ยังไม่มีอะไร คลิกขวาที่องค์ประกอบในภาพตัวอย่าง แล้วเลือก “บันทึกเป็นชิ้นส่วนของฉัน”',
   'Forget {0}': 'ลบ {0}',
+  'Read examples from server code…': 'อ่านตัวอย่างจากโค้ดเซิร์ฟเวอร์…',
+  'Read examples from server code': 'อ่านตัวอย่างจากโค้ดเซิร์ฟเวอร์',
+  'Form {0}': 'ฟอร์ม {0}',
+  'Paste Java for PowerNukkitX or JavaScript for the Script API. Nothing is run, and it stays on this device.': 'วางโค้ด Java ของ PowerNukkitX หรือ JavaScript ของ Script API โค้ดจะไม่ถูกรันและอยู่ในเครื่องนี้เท่านั้น',
+  'Server code': 'โค้ดเซิร์ฟเวอร์',
+  '{0} form found: {1}': 'พบ {0} ฟอร์ม: {1}',
+  '{0} forms found: {1}': 'พบ {0} ฟอร์ม: {1}',
+  'No form found. It should have “new SimpleForm(” or “new ActionFormData()” in it.': 'ไม่พบฟอร์ม ควรมี “new SimpleForm(” หรือ “new ActionFormData()” อยู่ในโค้ด',
+  'Add as examples': 'เพิ่มเป็นตัวอย่าง',
 }
