@@ -622,7 +622,8 @@ export class Stage {
   /** The innermost box at this place that children can be put into. */
   private containerAt(e: MouseEvent): El | null {
     let el = this.hit(e) ?? this.screen?.root ?? null
-    while (el && (!CONTAINERS.has(el.type) || !listTarget(ws.pack!, el))) el = el.parent
+    // a picture can hold children too, but what is drawn onto a background belongs to the panel around it
+    while (el && (!CONTAINERS.has(el.type) || el.type === 'image' || !listTarget(ws.pack!, el))) el = el.parent
     return el
   }
 
