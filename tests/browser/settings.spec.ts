@@ -79,3 +79,31 @@ test.describe('in a Thai browser', () => {
     await expect(page.getByRole('button', { name: 'สร้างแพ็กใหม่' })).toBeVisible()
   })
 })
+
+test('saves by itself when asked to, and does not try again and again when it fails', async ({ page }) => {
+  await page.goto('/app/')
+  await page.getByText('Server menus').click()
+  await page.getByRole('button', { name: 'Create pack' }).click()
+  await expect(page.locator('.tabs')).toContainText('menus.json')
+  const type = (n: number) => page.evaluate((n) => window.ws.pack.editText('notes.txt', 'Typing', `note ${n}`), n), state = page.locator('.bottom')
+  await type(1)
+  await page.waitForTimeout(1_600)
+  await expect(state).toContainText('1 file not saved')
+  await page.keyboard.press('Control+,')
+  await page.getByRole('dialog').getByRole('button', { name: 'Storage' }).click()
+  await page.getByRole('dialog').getByLabel('Save by itself').check()
+  await page.keyboard.press('Escape')
+  await expect(state).toContainText('Everything is saved')
+  // a store that refuses is asked once, until there is something new
+  await page.evaluate(() => {
+    Object.assign(window, { asked: 0 })
+    window.ws.store.save = async () => { (window as any).asked++; throw new Error('The disk is full') }
+  })
+  const asked = () => page.evaluate(() => (window as any).asked)
+  await type(2)
+  await expect(page.getByText('The disk is full')).toBeVisible()
+  await page.waitForTimeout(3_000)
+  expect(await asked()).toBe(1)
+  await type(3)
+  await expect.poll(asked).toBe(2)
+})

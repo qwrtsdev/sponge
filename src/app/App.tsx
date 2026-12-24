@@ -4,7 +4,7 @@ import { kindOf, manifestOf } from '../core/pack/pack.ts'
 import { fileIcon, Files } from './Files.tsx'
 import { History } from './History.tsx'
 import { Button, Dialog, Edge, Icon, MenuList, middle, Picker, Pop, Tool, useVoice, type MenuItem } from './kit.tsx'
-import { viewing } from './prefs.ts'
+import { general, viewing } from './prefs.ts'
 import { SITE } from './site.ts'
 import { UiEditor } from './ui/UiEditor.tsx'
 import { useWorkspace, ws } from './workspace.ts'
@@ -50,6 +50,18 @@ export function App({ settings }: { settings: () => void }) {
       document.title = HOME
     }
   }, [unsaved, title, w.store])
+
+  // saves by itself a moment after the last change. Not while another program changed the same file, and not again and again when it fails
+  const { autosave } = general.use(), failed = useRef(-1)
+  useEffect(() => {
+    if (!autosave || !unsaved || w.saving || w.conflicts.length || failed.current === pack.version) return
+    const t = setTimeout(() => void attempt(async () => {
+      failed.current = pack.version
+      await ws.save()
+      failed.current = -1
+    }), 1_200)
+    return () => clearTimeout(t)
+  }, [autosave, w.version])
 
   const latest = useRef({ save, undo, redo })
   latest.current = { save, undo, redo }

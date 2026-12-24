@@ -1040,4 +1040,6 @@ export const TH: Record<string, string> = {
   'Add layer': 'เพิ่มเลเยอร์',
   'Shade': 'ลงแสงเงา',
   'Add screen texts': 'เพิ่มข้อความบนจอ',
+  'Save by itself': 'บันทึกอัตโนมัติ',
+  'A moment after each change. The history can still take everything back': 'หลังแก้ไขครู่หนึ่ง และยังย้อนกลับทุกอย่างได้จากประวัติ',
 }

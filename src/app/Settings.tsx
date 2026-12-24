@@ -107,6 +107,8 @@ function Storage() {
           </Setting>
         </>
       )}
+      <h3>{tr('Saving')}</h3>
+      <Check name={tr('Save by itself')} note={tr('A moment after each change. The history can still take everything back')} on={general.use().autosave} set={(autosave) => general.set({ autosave })} />
       <h3>{tr('This browser')}</h3>
       <Setting name={tr('Space used')} note={tr('Packs, unsaved work and the game’s files')}><span className="num">{room ? size(room.used) : ''}</span></Setting>
       <Setting name={tr('Keep my packs when the disk is full')} note={room?.safe ? tr('The browser will not clear them by itself') : tr('Without this the browser may clear them. Export what matters')}>
