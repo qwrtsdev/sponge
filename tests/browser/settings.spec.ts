@@ -15,7 +15,7 @@ test('settings open from the start page and with the keyboard, and work at once'
   await page.keyboard.press('Control+,')
   await box.getByLabel('Name', { exact: true }).fill('Renamed')
   await box.getByLabel('Name', { exact: true }).press('Enter')
-  await expect(page).toHaveTitle(/Renamed/)
+  await expect(page).toHaveTitle('* Renamed - Sponge')
   await box.getByRole('button', { name: 'Editors' }).click()
   await box.getByLabel('Outline all elements').check()
   await box.getByLabel('Screen size').selectOption('phone')
@@ -29,6 +29,15 @@ test('settings open from the start page and with the keyboard, and work at once'
   await expect(page.locator('.log')).toContainText('ActionFormData')
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  // the title of a pack goes away with it
+  await expect(page).toHaveTitle('Sponge - Minecraft Bedrock pack editor')
+  await page.locator('.recent .item').first().click()
+  await expect(page).toHaveTitle('* Renamed - Sponge')
+  await page.keyboard.press('Control+s')
+  await expect(page).toHaveTitle('Renamed - Sponge')
+  await page.getByRole('button', { name: 'Menu', exact: true }).first().click()
+  await page.getByRole('menuitem', { name: 'All packs' }).click()
+  await expect(page).toHaveTitle('Sponge - Minecraft Bedrock pack editor')
 })
 
 test('buttons with depth sink without changing their size, also when pressed on the upper rim', async ({ page }) => {

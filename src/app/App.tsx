@@ -16,6 +16,9 @@ export function download(name: string, bytes: Uint8Array<ArrayBuffer> | Blob): v
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000)
 }
 
+/** The title of the start page, as index.html has it. */
+const HOME = document.title
+
 export function App({ settings }: { settings: () => void }) {
   const w = useWorkspace(), { attempt, tell, ask } = useVoice(), pack = w.pack!
   const [side, setSide] = useState(innerWidth > 900), [problems, setProblems] = useState(false), [commands, setCommands] = useState(false), [deploying, setDeploying] = useState(false)
@@ -36,10 +39,13 @@ export function App({ settings }: { settings: () => void }) {
   const redo = () => document.dispatchEvent(new CustomEvent('sponge:redo', { cancelable: true })) && ws.redo()
 
   useEffect(() => {
-    document.title = `${unsaved ? '• ' : ''}${title.replace(/§./g, '')}, Sponge`
+    document.title = `${unsaved ? '* ' : ''}${title.replace(/§./g, '')} - Sponge`
     const stop = (e: BeforeUnloadEvent) => void (unsaved && w.store?.kind !== 'browser' && e.preventDefault())
     addEventListener('beforeunload', stop)
-    return () => removeEventListener('beforeunload', stop)
+    return () => {
+      removeEventListener('beforeunload', stop)
+      document.title = HOME
+    }
   }, [unsaved, title, w.store])
 
   const latest = useRef({ save, undo, redo })
