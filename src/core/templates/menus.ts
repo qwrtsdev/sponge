@@ -137,7 +137,7 @@ const PARTS: Record<LayoutId, { window: JsonObject; elements: JsonObject }> = {
 
 // ---- pictures: the edge on top is light, the one below is thick and dark, like a block ----
 
-const ART_ROWS: Record<string, [string, number]> = {
+export const MENU_ART: Record<string, [string, number]> = {
   window: ['kkkkkkkkkkkk kaaaaaaaaaak kabbbbbbbbak kabbbbbbbbak kabbbbbbbbak kabbbbbbbbak kabbbbbbbbak kabbbbbbbbak kabbbbbbbbak kaaaaaaaaaak kccccccccccc kkkkkkkkkkkk'.replace('kccccccccccc', 'kcccccccccck'), 4],
   bar: ['yyyyyyyy yYYYYYYy yYYYYYYy yYYYYYYy yYYYYYYy yYYYYYYy zzzzzzzz zzzzzzzz', 3],
   button: ['kkkkkkkkkk kddddddddk keeeeeeeek keeeeeeeek keeeeeeeek keeeeeeeek keeeeeeeek kffffffffk kffffffffk kkkkkkkkkk', 4],
@@ -147,9 +147,9 @@ const ART_ROWS: Record<string, [string, number]> = {
 }
 const INKS: Record<string, string> = { k: '17150f', a: '4a463a', b: '2f2c24', c: '211f19', y: 'e0c04c', Y: '8a7226', z: '5e4d18', d: '6a6453', e: '524d3f', f: '37342a', g: '8d8569', h: '6e674f', i: '4b4636', j: '3d3a2f', l: '211f19', m: '4a463a' }
 
-function art(name: string): { bitmap: Bitmap; slices: number } {
-  const [rows, slices] = ART_ROWS[name]!, lines = rows.split(' ')
-  return { bitmap: createBitmap(lines[0]!.length, lines.length, Uint32Array.from(lines.join(''), (c) => parseHex(INKS[c]!)!)), slices }
+export function pictureOf([rows, slices]: readonly [string, number]): { bitmap: Bitmap; slices: number } {
+  const lines = rows.split(' ')
+  return { bitmap: createBitmap(lines[0]!.length, lines.length, Uint32Array.from(lines.join(''), (c) => (c === '.' ? 0 : parseHex(INKS[c]!)!))), slices }
 }
 
 // ---- putting it into a pack ----
@@ -165,9 +165,9 @@ function putMenu(pack: Pack, id: LayoutId): void {
   pack.editText(FILE, label, text)
   listFile(pack, FILE, label)
   hookForms(pack, label)
-  for (const name of Object.keys(ART_ROWS)) {
+  for (const name of Object.keys(MENU_ART)) {
     if (pack.has(`${ART}${name}.png`)) continue
-    const { bitmap, slices } = art(name)
+    const { bitmap, slices } = pictureOf(MENU_ART[name]!)
     pack.writeBitmap(`${ART}${name}.png`, bitmap)
     pack.editText(`${ART}${name}.json`, label, `${stringify({ nineslice_size: slices, base_size: [bitmap.width, bitmap.height] })}\n`)
   }
@@ -209,7 +209,7 @@ function putHud(pack: Pack): void {
     'scoreboard_sidebar/main/lists/horizontal_padding': { size: [0, 0] },
     'scoreboard_sidebar/main/lists/scores': { ignored: true },
   })
-  const { bitmap, slices } = art('slot')
+  const { bitmap, slices } = pictureOf(MENU_ART['slot']!)
   if (!pack.has(`${ART}slot.png`)) {
     pack.writeBitmap(`${ART}slot.png`, bitmap)
     pack.editText(`${ART}slot.json`, label, `${stringify({ nineslice_size: slices, base_size: [bitmap.width, bitmap.height] })}\n`)

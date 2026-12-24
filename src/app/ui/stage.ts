@@ -1,3 +1,4 @@
+import { isObject } from '../../core/ui/library.ts'
 import { tr } from '../../core/i18n.ts'
 import type { Json } from '../../core/json.ts'
 import type { El } from '../../core/ui/build.ts'
@@ -83,6 +84,8 @@ export class Stage {
   /** Zoomed or moved by hand. Until then the view fits itself again whenever the room changes. */
   private touched = false
   private hover: El | null = null
+  /** What was pressed in "Try it". It stays, so that the second tab can be edited too. */
+  private toggles = new Map<string, number>()
   private pressed: El | null = null
   private drag: Drag | null = null
   private scroll = new Map<string, number>()
@@ -195,7 +198,7 @@ export class Stage {
 
   private options() {
     const pack = ws.pack!, lang = pack.text('texts/en_US.lang')
-    return { width: this.view.width, height: this.view.height, sample: this.view.sample, scroll: this.scroll, translate: (key: string) => (lang && key ? langLine(lang, key) : undefined) }
+    return { width: this.view.width, height: this.view.height, sample: this.view.sample, scroll: this.scroll, chosen: this.toggles, translate: (key: string) => (lang && key ? langLine(lang, key) : undefined) }
   }
 
   private build(): void {
@@ -246,7 +249,7 @@ export class Stage {
   }
 
   private buttonOf(el: El | null): El | null {
-    for (let at = el; at; at = at.parent) if (at.type === 'button' || at.type === 'toggle') return at
+    for (let at = el; at; at = at.parent) if (at.type === 'button' || at.type === 'toggle' || at.type === 'dropdown') return at
     return null
   }
 
@@ -774,10 +777,19 @@ export class Stage {
     return el
   }
 
+  private switchOver(b: El): void {
+    const { builder } = this.screen!, { group, index } = builder.toggleOf(b)
+    if (group !== null) this.toggles.set(group, index)
+    else this.toggles.set(b.id, builder.value(b, '#toggle_state') ? 0 : 1)
+    // a choice closes the list it was made in
+    if (b.type !== 'dropdown') for (let at = b.parent; at; at = at.parent) if (isObject(at.props.property_bag) && at.props.property_bag['#is_dropdown'] === true) for (const e of this.screen!.all) if (e.type === 'dropdown') this.toggles.set(e.id, 0)
+  }
+
   private report(b: El): void {
     const maps = Array.isArray(b.props.button_mappings) ? b.props.button_mappings : [], action = maps.map((m) => (m as { to_button_id?: string }).to_button_id).find((t) => t)
     const i = this.screen!.builder.indexOf(b, 'form_buttons') ?? this.screen!.builder.indexOf(b)
     if (typeof b.props.sound_name === 'string') this.onSound(b.props.sound_name, Number(b.props.sound_volume ?? 1), Number(b.props.sound_pitch ?? 1))
+    if (b.type !== 'button') return this.switchOver(b)
     if (i !== undefined && this.onPress(i)) return
     this.onPlay(tr(i === undefined ? 'Pressed "{0}": {1}' : 'Pressed "{0}": {1}, button {2}', b.name, action ?? tr('does nothing'), i))
   }

@@ -46,4 +46,5 @@ Dragging only repeats what changed. Measured on a laptop with the game's files l
 
     npm run check          types
     npm test               core and bridge
+    node tools/game-test.ts   an addon that shows every menu and piece in the real game
     npm run test:browser   real browser. BROWSER=/path/to/brave uses an installed one

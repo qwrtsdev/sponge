@@ -73,10 +73,9 @@ test('time passes in the landscape and the text follows it, but not with reduced
   await page.waitForTimeout(300)
   expect(await picture()).toBe(await picture())
   expect(await page.locator('.torch').first().evaluate((e) => getComputedStyle(e).animationName)).toBe('none')
-  // torches and text do not cover each other
+  // torches and text do not cover each other, once the rock is drawn again for the new width
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.waitForTimeout(300)
-  expect(await page.evaluate(() => {
+  await expect.poll(() => page.evaluate(() => {
     const boxes = [...document.querySelectorAll('.ground :is(h2, h3, p, li, dt, dd)')].map((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect() })
     return [...document.querySelectorAll('.torch')].filter((t) => { const a = t.getBoundingClientRect(); return boxes.some((b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) }).length
   })).toBe(0)

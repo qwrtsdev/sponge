@@ -36,6 +36,7 @@ test('settings open from the start page and with the keyboard, and work at once'
   // the title of a pack goes away with it
   await expect(page).toHaveTitle('Sponge')
   await page.locator('.recent .item').first().click()
+  await page.waitForFunction(() => window.ws.pack)
   await expect(page).toHaveTitle('* Renamed - Sponge')
   await page.keyboard.press('Control+s')
   await expect(page).toHaveTitle('Renamed - Sponge')
@@ -138,6 +139,7 @@ test('a pack opens where one left it: tabs, zoom and selection', async ({ page }
   await page.waitForTimeout(400)
   await page.reload()
   await page.locator('.recent .item').first().click()
+  await page.waitForFunction(() => window.ws.pack)
   await expect(page.locator('.right')).toContainText('bar')
   expect(await now()).toEqual(before)
   // files that are gone are left out
@@ -145,5 +147,6 @@ test('a pack opens where one left it: tabs, zoom and selection', async ({ page }
   await page.waitForTimeout(500)
   await page.reload()
   await page.locator('.recent .item').first().click()
+  await page.waitForFunction(() => window.ws.pack)
   await expect.poll(() => page.evaluate(() => window.ws.tabs)).toEqual(['ui/menus.json', 'textures/ui/icons/crown.png'])
 })

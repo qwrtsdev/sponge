@@ -67,6 +67,7 @@ test('unsaved work survives a closed tab', async ({ page }) => {
   await page.waitForTimeout(700)
   await page.reload()
   await page.locator('.recent .item').first().click()
+  await page.waitForFunction(() => window.ws.pack)
   await expect.poll(async () => (await controls(page)).some((c) => c.bar2)).toBe(true)
 })
 
@@ -289,6 +290,7 @@ test('the right panel can be pulled wider in both editors, and keeps its width',
   await expect.poll(width).toBe(440)
   await page.reload()
   await page.locator('.recent .item').first().click()
+  await page.waitForFunction(() => window.ws.pack)
   await expect.poll(width).toBe(440)
   await edge.dblclick()
   await expect.poll(width).toBe(272) // the drawing was open the last time, and its panel is narrower
@@ -485,6 +487,7 @@ test('a reference picture lies over the preview, comes back with the pack and ne
   await page.waitForTimeout(300)
   await page.reload()
   await page.locator('.recent .item').first().click()
+  await page.waitForFunction(() => window.ws.pack)
   await bar.getByRole('button', { name: 'Show the reference picture' }).click()
   await expect.poll(async () => (await middle())[0]).toBeGreaterThan(plain[0]! + 60)
   await bar.getByRole('button', { name: 'Remove reference' }).click()

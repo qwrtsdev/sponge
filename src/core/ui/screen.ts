@@ -25,6 +25,7 @@ export interface ScreenOptions extends Omit<LayoutOptions, 'sample'> {
   sample: Sample
   hover?: string | null
   pressed?: string | null
+  chosen?: ReadonlyMap<string, number>
 }
 
 export function openScreen(library: Library, reference: string, o: ScreenOptions): Screen {

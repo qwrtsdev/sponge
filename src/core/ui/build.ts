@@ -68,6 +68,8 @@ export interface BuildOptions {
   /** Element ids that the mouse is over or holds down. */
   hover?: string | null
   pressed?: string | null
+  /** Toggles that were pressed: the chosen number of a group by its name, 0 or 1 of a single one by its id. */
+  chosen?: ReadonlyMap<string, number>
 }
 
 const MOST_ELEMENTS = 20_000
@@ -468,6 +470,26 @@ export class Builder {
   }
 
   value(el: El, name: string): Value {
+    return name === '#toggle_state' && el.type in SWITCHES ? this.toggled(el) : this.own(el, name)
+  }
+
+  /** Whether a toggle is on. Of a group only one is, and which one is known by its number. */
+  private toggled(el: El): Value {
+    const p = el.props, chosen = this.o.chosen, { group, index } = this.toggleOf(el)
+    if (group !== null) {
+      const want = chosen?.get(group) ?? p.toggle_group_default_selected
+      if (typeof want === 'number') return index === want
+    } else if (chosen?.has(el.id)) return chosen.get(el.id) === 1
+    return this.own(el, '#toggle_state') ?? this.data(el, '#toggle_state', null) ?? asValue(p.toggle_default_state)
+  }
+  toggleOf(el: El): { group: string | null; index: number } {
+    const p = el.props
+    if (!truthy(asValue(p.radio_toggle_group))) return { group: null, index: 0 }
+    const group = String(p.toggle_name ?? ''), all = this.all.filter((e) => e.type === 'toggle' && e.props.toggle_name === p.toggle_name)
+    return { group, index: typeof p.toggle_group_forced_index === 'number' ? p.toggle_group_forced_index : (this.indexOf(el) ?? all.indexOf(el)) }
+  }
+
+  private own(el: El, name: string): Value {
     const waiting = this.waiting.get(el), b = waiting?.get(name)
     if (b) {
       waiting!.delete(name) // also ends circles
@@ -539,7 +561,7 @@ export class Builder {
     el.enabled = flag('enabled', true)
     const names = STATES[el.type]
     if (!names) return
-    const on = el.type === 'toggle' && truthy(this.value(el, '#toggle_state') ?? asValue(el.props.toggle_default_state))
+    const on = el.type in SWITCHES && truthy(this.value(el, '#toggle_state'))
     const now = !el.enabled ? 'locked' : this.o.pressed === el.id ? 'pressed' : this.o.hover === el.id ? 'hover' : 'default'
     const wanted = names(on, now).map((n) => el.props[n]).find((n) => typeof n === 'string' && n && el.children.some((c) => c.name === n))
     const controlled = new Set(ALL_STATES.map((n) => el.props[n]).filter((n): n is string => typeof n === 'string' && n !== ''))
@@ -557,6 +579,7 @@ export class Builder {
   }
 }
 
+const SWITCHES = { toggle: 1, dropdown: 1 }
 /** Which children a control can show, best match first. */
 const STATES: Record<string, (on: boolean, now: string) => string[]> = {
   button: (_, now) => (now === 'default' ? ['default_control'] : [`${now}_control`, 'default_control']),
@@ -564,6 +587,7 @@ const STATES: Record<string, (on: boolean, now: string) => string[]> = {
     const side = on ? 'checked' : 'unchecked'
     return now === 'default' || now === 'pressed' ? [`${side}_control`] : [`${side}_${now}_control`, `${side}_control`]
   },
+  dropdown: (on, now) => STATES.toggle!(on, now),
   edit_box: (_, now) => (now === 'default' ? ['default_control'] : [`${now}_control`, 'default_control']),
   slider: (_, now) => (now === 'default' ? ['slider_track_control', 'default_control'] : [`slider_track_${now}_control`, 'default_control']),
   slider_box: (_, now) => (now === 'default' ? ['default_control'] : [`${now}_control`, 'default_control']),

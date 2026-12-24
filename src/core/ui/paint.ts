@@ -293,6 +293,15 @@ export class Painter {
     pen.restore()
   }
 
+  /** A simple drawing of ours for what only the game can show: colored boxes, as big as they fit. */
+  private figure(pen: Pen, box: Box, { w, h, parts }: Figure): void {
+    const k = Math.min(box.w / w, box.h / h), x = box.x + (box.w - w * k) / 2, y = box.y + (box.h - h * k) / 2
+    for (const [color, px, py, pw, ph] of parts) {
+      pen.fillStyle = color
+      pen.fillRect(x + px * k, y + py * k, pw * k, ph * k)
+    }
+  }
+
   /** Things the game draws with its own code, such as the player or an item: a hatched box with the name. */
   private custom(pen: Pen, el: El, box: Box): void {
     const renderer = String(el.props.renderer ?? '')
@@ -303,6 +312,22 @@ export class Painter {
       if (t) for (let i = 0; i < 10; i++) pen.drawImage(t.image, 0, 0, t.width, t.height, box.x + (row.left ? -i * 8 - 9 + box.w : i * 8), box.y, 9, 9)
       return
     }
+    if (renderer === 'gradient_renderer') {
+      const flat = el.props.gradient_direction === 'horizontal', g = pen.createLinearGradient(box.x, box.y, flat ? box.x + box.w : box.x, flat ? box.y : box.y + box.h)
+      for (const [at, c] of [[0, el.props.color1], [1, el.props.color2]] as const) {
+        const [r = 1, gr = 1, b = 1, a = 1] = Array.isArray(c) ? c.map(Number) : []
+        g.addColorStop(at, `rgb(${Math.round(r * 255)} ${Math.round(gr * 255)} ${Math.round(b * 255)} / ${a})`)
+      }
+      pen.fillStyle = g
+      return pen.fillRect(box.x, box.y, box.w, box.h)
+    }
+    if (renderer === 'inventory_item_renderer') {
+      const bag = el.props.property_bag, name = typeof bag === 'object' && bag && !Array.isArray(bag) ? String(bag['#item_name'] ?? '').replace(/^minecraft:/, '') : ''
+      const t = name && [`textures/items/${name}`, `textures/blocks/${name}`].map((n) => this.pictures.texture(n)).find(Boolean)
+      if (t) return pen.drawImage(t.image, 0, 0, t.width, Math.min(t.width, t.height), box.x, box.y, box.w, box.h)
+      return this.figure(pen, box, GEM)
+    }
+    if (/player_renderer$|^paper_doll_renderer$/.test(renderer)) return this.figure(pen, box, PERSON)
     // effects over the whole screen, such as the dark edges, would only be in the way
     if (WHOLE_SCREEN.has(renderer)) return
     pen.save()
@@ -330,6 +355,14 @@ export function onPixels(m: { a: number; d: number; e: number; f: number }, x: n
   return [(left - m.e) / m.a, (top - m.f) / m.d, (right - left) / m.a, (bottom - top) / m.d]
 }
 const put = (pen: Pen, image: Surface, sx: number, sy: number, sw: number, sh: number, x: number, y: number, w: number, h: number): void => pen.drawImage(image, sx, sy, sw, sh, ...onPixels(pen.getTransform(), x, y, w, h))
+
+interface Figure {
+  w: number
+  h: number
+  parts: [color: string, x: number, y: number, w: number, h: number][]
+}
+const GEM: Figure = { w: 16, h: 16, parts: [['#17150f', 4, 2, 8, 12], ['#17150f', 2, 4, 12, 8], ['#e0c04c', 5, 3, 6, 10], ['#e0c04c', 3, 5, 10, 6], ['#f5e39a', 5, 4, 3, 3], ['#8a7226', 8, 9, 3, 3]] }
+const PERSON: Figure = { w: 16, h: 32, parts: [['#d9a87c', 4, 0, 8, 8], ['#4b3524', 4, 0, 8, 2], ['#2b2118', 5, 4, 1, 1], ['#2b2118', 10, 4, 1, 1], ['#6f9c5a', 4, 8, 8, 12], ['#5f8a4c', 0, 8, 4, 12], ['#5f8a4c', 12, 8, 4, 12], ['#d9a87c', 0, 17, 4, 3], ['#d9a87c', 12, 17, 4, 3], ['#55608a', 4, 20, 4, 12], ['#4a547a', 8, 20, 4, 12]] }
 
 const ROWS: Record<string, { picture: string; left?: boolean }> = { heart_renderer: { picture: 'textures/ui/heart' }, hunger_renderer: { picture: 'textures/ui/hunger_full', left: true }, armor_renderer: { picture: 'textures/ui/armor_full' } }
 const WHOLE_SCREEN = new Set(['vignette_renderer', 'progress_indicator_renderer', 'cursor_renderer', 'camera_renderer', 'debug_screen_renderer', 'debug_overlay_renderer', 'splash_text_renderer', 'panorama_renderer', 'dirtscreen_renderer', 'mob_effects_renderer'])
