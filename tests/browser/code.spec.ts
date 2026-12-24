@@ -128,3 +128,32 @@ test('all files can be searched, and hits replaced one by one or all at once', a
   await page.keyboard.press('Escape')
   await expect(box).toHaveCount(0)
 })
+
+test('texts of all languages stand side by side, missing ones are marked', async ({ page }) => {
+  const file = (l: string) => page.evaluate((l) => window.ws.pack.text(`texts/${l}.lang`) as string, l)
+  await page.evaluate(() => {
+    const { ws } = window
+    ws.pack.editTexts('x', [['texts/en_US.lang', '## Menu\nmenu.title=Games\t## big\nmenu.back=Back\n'], ['texts/languages.json', '["en_US"]']])
+    ws.open('texts/en_US.lang')
+  })
+  await page.getByRole('button', { name: 'Language', exact: true }).click()
+  await page.getByPlaceholder('Find a language').fill('th_')
+  await page.getByRole('option').first().click()
+  await expect(page.getByText('Only missing ones (2)')).toBeVisible()
+  await expect(page.locator('.texts .missing')).toHaveCount(2)
+  await page.getByLabel('menu.back, th_TH').fill('กลับ')
+  await page.getByLabel('menu.back, th_TH').press('Enter')
+  await expect(page.getByText('Only missing ones (1)')).toBeVisible()
+  expect(await file('th_TH')).toBe('menu.back=กลับ\n')
+  await page.getByLabel('menu.title, en_US').fill('Play')
+  await page.getByLabel('menu.title, en_US').press('Enter')
+  expect(await file('en_US')).toBe('## Menu\nmenu.title=Play\t## big\nmenu.back=Back\n')
+  expect(await page.evaluate(() => window.ws.pack.json('texts/languages.json'))).toEqual(['en_US', 'th_TH'])
+  // the game has no Thai itself, so it needs the name, and then nothing is wrong
+  expect(await page.evaluate(() => window.ws.pack.json('texts/language_names.json'))).toEqual([['th_TH', 'ไทย']])
+  await expect(page.locator('.bottom')).not.toContainText('mistakes,')
+  await page.getByRole('button', { name: 'Delete menu.back in all languages' }).click()
+  await expect(page.locator('.texts tbody tr')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Text', exact: true }).click()
+  await expect(page.locator('.cm-content')).toContainText('menu.title=Play')
+})

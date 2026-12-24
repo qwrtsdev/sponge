@@ -5,7 +5,7 @@ import { isObject } from '../ui/library.ts'
 import type { Pack } from './pack.ts'
 
 /** Languages the game has itself. Others need a name in texts/language_names.json. */
-const LANGUAGES = new Set('en_US en_GB de_DE es_ES es_MX fr_FR fr_CA it_IT ja_JP ko_KR pt_BR pt_PT ru_RU zh_CN zh_TW nl_NL bg_BG cs_CZ da_DK el_GR fi_FI hu_HU id_ID nb_NO pl_PL sk_SK sv_SE tr_TR uk_UA'.split(' '))
+export const LANGUAGES = new Set('en_US en_GB de_DE es_ES es_MX fr_FR fr_CA it_IT ja_JP ko_KR pt_BR pt_PT ru_RU zh_CN zh_TW nl_NL bg_BG cs_CZ da_DK el_GR fi_FI hu_HU id_ID nb_NO pl_PL sk_SK sv_SE tr_TR uk_UA'.split(' '))
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, SEMVER = /^\d+\.\d+\.\d+(?:-[\w.-]+)?(?:\+[\w.-]+)?$/
 /** Filled in by a build script, such as "@VERSION@". */
 const isPlaceholder = (v: Json | undefined): boolean => typeof v === 'string' && /^(@.*@|\$\{.*\}|\{\{.*\}\})$/.test(v)

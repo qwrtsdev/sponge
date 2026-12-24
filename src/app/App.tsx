@@ -4,6 +4,7 @@ import { kindOf, manifestOf } from '../core/pack/pack.ts'
 import { Compare } from './Compare.tsx'
 import { fileIcon, Files } from './Files.tsx'
 import { History } from './History.tsx'
+import { Languages } from './Languages.tsx'
 import { Button, Dialog, Edge, Icon, MenuList, middle, Picker, Pop, Tool, useVoice, type MenuItem } from './kit.tsx'
 import { general, viewing } from './prefs.ts'
 import { Search } from './Search.tsx'
@@ -129,6 +130,8 @@ export function App({ settings }: { settings: () => void }) {
           <UiEditor key="ui" path={active} />
         ) : kind === 'texture' || kind === 'glyphs' ? (
           <Suspense fallback={<div />}><PixelEditor key={`${active} ${w.redrawn.get(active) ?? 0}`} path={active} /></Suspense>
+        ) : kind === 'lang' ? (
+          <Languages path={active} />
         ) : kind === 'sound' || kind === 'other' ? (
           <div className="empty"><p>{tr('Sponge cannot show this kind of file. It stays in the pack as it is.')}</p></div>
         ) : (
