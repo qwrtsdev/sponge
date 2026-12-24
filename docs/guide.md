@@ -55,6 +55,7 @@ In the preview:
 - The list of elements scrolls sideways too. Pull the edge of the left or right panel to change its width, double click it to go back.
 - The small colored sign beside a text opens an editor for it: colors, bold, slanted, and the icons of your glyph sheets, without writing `§` codes. Codes that you type or paste work too.
 - Lock an element with `L`, and clicks in the preview go through it, which helps with big backgrounds. `H` hides one while you edit. Both also have a sign in the list of elements, and neither changes the pack.
+- Right click an element and choose **Save to my components** to keep it with everything it is made from. The blocks above the preview put it into the selected element, in any pack.
 - To rebuild a menu you have seen, choose **More**, **Lay a reference picture over it** and take a screenshot in the shape of the screen. The bar below sets how strong it is, or shows only what differs. The picture stays in your browser and never goes into the pack.
 - **More**, **All screen sizes at once** shows the menu on phones, tablets and computers side by side, and says where something reaches over the edge.
 - **More** also saves the preview as a picture in the size of the chosen device, saves only the menu without anything behind it, or copies it for a chat.

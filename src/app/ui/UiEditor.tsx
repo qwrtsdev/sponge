@@ -6,9 +6,11 @@ import { rename, set, type Json, type JsonObject } from '../../core/json.ts'
 import type { El } from '../../core/ui/build.ts'
 import { arrange, type Arrange } from '../../core/ui/arrange.ts'
 import { addChild, addPixels, duplicateEl, freeName, listTarget, nodeValue, ownValue, removeEl, setProps, targetOf } from '../../core/ui/edit.ts'
+import { putComponent, takeComponent, type Component } from '../../core/ui/components.ts'
 import { stackAxis } from '../../core/ui/layout.ts'
+import { dropComponent, keepComponent, listComponents } from '../../storage/components.ts'
 import { guiSize, type Screen } from '../../core/ui/screen.ts'
-import { Choice, Edge, Floating, MenuList, Pop, Tool, useVoice, type MenuItem } from '../kit.tsx'
+import { Choice, Edge, Floating, Icon, MenuList, Pop, Tool, useVoice, type MenuItem } from '../kit.tsx'
 import { nextScene, sampleOf, type Scene } from '../scenes.ts'
 import { useWorkspace, ws } from '../workspace.ts'
 import { Inspector } from './Inspector.tsx'
@@ -162,6 +164,14 @@ export function UiEditor({ path }: { path: string }) {
     return () => (removeEventListener('keydown', down), removeEventListener('keyup', up))
   }, [act, attempt, draw, drawing, play])
 
+  const saveComponent = (el: El) => attempt(async () => {
+    const name = await ask({ title: tr('Save to my components'), text: tr('With everything it is made from, also its pictures. You can put it into any pack.'), yes: tr('Save'), field: { label: tr('Name'), value: el.name, check: (v) => (v.trim() ? null : tr('Write a name')) } })
+    if (name === null) return
+    const c = takeComponent(ws.pack!, ws.library, el, name.trim())
+    if (!c) throw new Error(tr('Only elements of your pack can be saved. This one belongs to the game'))
+    await keepComponent(c)
+    tell(tr('Saved. It is behind the blocks above the preview'))
+  })
   const items = (el: El): (MenuItem | null)[] => [
     { label: tr('Select parent'), icon: 'arrow-up', keys: 'Esc', off: !el.parent, run: act.parent },
     { label: tr('Show in the code'), icon: 'code', run: act.code },
@@ -172,6 +182,7 @@ export function UiEditor({ path }: { path: string }) {
     { label: tr('Duplicate'), icon: 'images', keys: 'Ctrl D', run: act.duplicate },
     { label: tr('Put into a panel'), icon: 'frame', run: act.wrap },
     { label: tr('Make it reusable'), icon: 'repeat', run: act.extract },
+    { label: tr('Save to my components…'), icon: 'blocks', run: () => void saveComponent(el) },
     null,
     { label: tr('In front of the others'), icon: 'arrow-up', run: () => act.layer(1) },
     { label: tr('Behind the others'), icon: 'arrow-down', run: () => act.layer(-1) },
@@ -211,6 +222,7 @@ export function UiEditor({ path }: { path: string }) {
         <div className="bar">
           <div className="group">
             {o.mode !== 'code' && Object.entries(NEW).map(([kind, n]) => <Tool key={kind} icon={n.icon} label={tr('Add {0}', n.label.toLowerCase())} keys={{ panel: 'R', label: 'T', image: 'I', stack: 'S', button: 'B' }[kind]!} on={drawing === kind} disabled={play} onClick={() => draw(kind)} />)}
+            {o.mode !== 'code' && <Pop width={290} button={(b) => <Tool icon="blocks" label={tr('My components')} disabled={play} {...b} />}>{(close) => <Components close={close} onPick={act.component} />}</Pop>}
           </div>
           {o.mode !== 'code' && <span className="sep" />}
           <Pop width={350} button={(b) => <button type="button" className="btn plain" {...b}><span className="cut" style={{ maxWidth: 150 }}>{scene.name}</span></button>}>
@@ -261,6 +273,19 @@ export function UiEditor({ path }: { path: string }) {
       {menu && <Floating menu at={() => menu} onClose={() => setMenu(null)}><MenuList items={items(menu.el)} close={() => setMenu(null)} /></Floating>}
     </div>
   )
+}
+
+/** What the person saved, for putting it into the selected element. */
+function Components({ close, onPick }: { close: () => void; onPick: (c: Component) => void }) {
+  const { attempt } = useVoice(), [all, setAll] = useState<Component[] | null>(null), look = () => attempt(async () => setAll(await listComponents()))
+  useEffect(() => void look(), [])
+  if (all && !all.length) return <p className="muted small" style={{ padding: 10 }}>{tr('Nothing saved yet. Right click an element in the preview and choose “Save to my components”.')}</p>
+  return all?.map((c) => (
+    <div key={c.name} className="row" style={{ gap: 2 }}>
+      <button type="button" className="item grow" onClick={() => (close(), onPick(c))}><Icon name="blocks" /><span className="cut">{c.name}</span></button>
+      <Tool tiny icon="trash" label={tr('Forget {0}', c.name)} onClick={() => void dropComponent(c.name).then(look)} />
+    </div>
+  ))
 }
 
 /** On the preview while there is a reference picture. Beside the canvas and not in it, because that takes every press. */
@@ -340,6 +365,13 @@ function actions(get: () => Stage | null, attempt: Attempt) {
       const into = listTarget(ws.pack!, el) && !['label', 'image'].includes(el.type) ? el : el.parent!, name = freeName(new Set(into.children.map((c) => c.name)), clipboard.name), base = clipboard.key.split('@')[1]
       const r = addChild(ws.pack!, ws.library, into, name + (base ? `@${base}` : ''), clipboard.body as JsonObject)
       ws.apply('Paste', r.edits)
+      ws.select([`${into.id}/${name}`])
+    }),
+    component: (c: Component) => void attempt(() => {
+      const s = get(), el = s?.chosen.at(-1), into = el && (listTarget(ws.pack!, el) && !['label', 'image'].includes(el.type) ? el : el.parent)
+      if (!into) throw new Error(tr('Select what it should go into first'))
+      let name = ''
+      ws.pack!.together('Add component', () => (name = putComponent(ws.pack!, ws.library, into, c)))
       ws.select([`${into.id}/${name}`])
     }),
     layer: (by: number) => run((el) => {
