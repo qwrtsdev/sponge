@@ -158,6 +158,7 @@ export function UiEditor({ path }: { path: string }) {
               <Pop menu button={(b) => <Tool icon="sun" label="Background" {...b} />}>
                 {(close) => <MenuList close={close} items={([['world', 'Landscape'], ['dark', 'Dark'], ['light', 'Light'], ['none', 'Checkered']] as const).map(([id, label]) => ({ label, on: o.backdrop === id, run: () => option({ backdrop: id }) }))} />}
               </Pop>
+              {screen?.all.some((e) => e.motions.length > 0) && <Tool icon="sparkles" label="Play animations" disabled={play} onClick={() => stage.current?.playAnimations()} />}
               <Tool icon={play ? 'pause' : 'play'} label={play ? 'Back to editing' : 'Try it'} keys="P" on={play} onClick={() => setPlay(!play)} />
             </>
           )}

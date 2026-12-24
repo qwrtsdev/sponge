@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { JsonObject } from '../src/core/json.ts'
+import { ease, valueAt } from '../src/core/ui/animate.ts'
 import type { Sample } from '../src/core/ui/build.ts'
+import { EASINGS } from '../src/core/ui/data/schema.ts'
 import { Library } from '../src/core/ui/library.ts'
 import { drawList } from '../src/core/ui/paint.ts'
 import { builtinLibrary, findEl, guiSize, openScreen, type Screen } from '../src/core/ui/screen.ts'
@@ -157,5 +159,23 @@ describe('a real server menu', () => {
     const s = open('Shop', ['A'])
     expect(findEl(s.root, 'long_form')!.visible).toBe(true)
     expect(findEl(s.root, 'grid')!.visible).toBe(false)
+  })
+})
+
+describe('animations', () => {
+  const fade = { anim_type: 'alpha', from: 0, to: 1, duration: 0.5, easing: 'linear', next: '@t.stay' }
+  const others = { fade, stay: { anim_type: 'wait', duration: 1, next: '@t.leave' }, leave: { anim_type: 'alpha', from: 1, to: 0, duration: 1 }, slide: { anim_type: 'offset', from: [0, '10%'], to: [20, '0px'], duration: 1 }, strip: { anim_type: 'flip_book', frame_count: 3, frame_step: 16, fps: 2, orientation: 'vertical', initial_uv: [0, 0] }, blink: { anim_type: 'alpha', from: 1, to: 0, duration: 1, next: '@t.back' }, back: { anim_type: 'alpha', from: 0, to: 1, duration: 1, next: '@t.blink' } }
+  const s = screen([{ a: { type: 'image', alpha: '@t.fade', anims: ['@t.slide'], uv: '@t.strip' } }, { b: { type: 'image', alpha: '@t.blink' } }], {}, others)
+  const el = findEl(s.root, 'a')!, at = (e: typeof el, prop: string, t: number) => valueAt(e.motions.find((m) => m.prop === prop)!, t)
+
+  it('shows elements as they are after coming in', () => expect(el.props).toMatchObject({ alpha: 1, offset: [20, '0px'], uv: [0, 0] }))
+  it('plays one after the other', () => {
+    expect([0, 0.25, 0.5, 1.4, 2, 9].map((t) => at(el, 'alpha', t))).toEqual([0, 0.5, 1, 1, 0.5, 0])
+    expect(at(el, 'offset', 0.5)).toEqual([10, '5% + 0px'])
+    expect([0, 0.5, 1, 1.5].map((t) => at(el, 'uv', t))).toEqual([[0, 0], [0, 16], [0, 32], [0, 0]])
+  })
+  it('repeats when the last one leads to the first', () => expect([0.5, 1.5, 2.5].map((t) => at(findEl(s.root, 'b')!, 'alpha', t))).toEqual([0.5, 0.5, 0.5]))
+  it('has easings that begin at 0 and end at 1', () => {
+    for (const e of EASINGS) expect([Math.abs(ease(e, 0)) < 0.002, Math.abs(ease(e, 1) - 1) < 0.002]).toEqual([true, true])
   })
 })

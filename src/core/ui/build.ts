@@ -1,4 +1,5 @@
 import type { Json, JsonObject, Path } from '../json.ts'
+import { atRest, motionsIn, type Motion } from './animate.ts'
 import { evaluate, ExprError, parseExpr, str, truthy, type Value } from './expr.ts'
 import { copiedFrom, isObject, mergeParts, splitKey, type Def, type Library, type Part } from './library.ts'
 
@@ -50,6 +51,8 @@ export interface El {
   enabled: boolean
   /** Hidden because the button is not hovered, pressed and so on. */
   offState: boolean
+  /** Animations of this element. Its properties hold the value at rest. */
+  motions: Motion[]
 }
 
 export interface Built {
@@ -297,6 +300,13 @@ export class Builder {
       visible: true,
       enabled: true,
       offState: false,
+      motions: [],
+    }
+    el.motions = motionsIn(this.library, props, controlsOf, (v) => scope.fill(v))
+    for (const m of el.motions) {
+      const rest = atRest(m)
+      if (rest === undefined) delete props[m.prop]
+      else props[m.prop] = rest
     }
     if (typeof props.type !== 'string' && (body || base)) this.note('warning', `"${name}" has no "type"`, where ?? (found.parts.at(-1) as Where | undefined) ?? null)
     this.all.push(el)

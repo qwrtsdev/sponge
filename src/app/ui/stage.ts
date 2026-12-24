@@ -1,5 +1,6 @@
 import type { Json } from '../../core/json.ts'
 import type { El } from '../../core/ui/build.ts'
+import { lengthOf, valueAt } from '../../core/ui/animate.ts'
 import { addPixels, listTarget, moveEl, ownValue, setProps, targetOf } from '../../core/ui/edit.ts'
 import { Layout, stackAxis, type Box } from '../../core/ui/layout.ts'
 import { drawList, newSurface, Painter, type Item, type Surface } from '../../core/ui/paint.ts'
@@ -118,6 +119,7 @@ export class Stage {
     if (old.play !== view.play) {
       this.scroll.clear()
       this.pressed = this.hover = null
+      this.clock = view.play ? performance.now() : null
     }
     this.rebuild()
   }
@@ -140,6 +142,7 @@ export class Stage {
 
   private run(): void {
     this.frame = 0
+    this.animate()
     const d = this.dirty
     this.dirty = { build: false, layout: false, paint: false, over: false }
     if (d.build) this.build()
@@ -152,6 +155,7 @@ export class Stage {
     if (d.build || d.layout || d.paint) this.paint()
     this.paintOver()
     if (d.build) this.onChange()
+    if (this.clock !== null || this.dirty.build) this.ask()
   }
 
   private options() {
@@ -378,6 +382,33 @@ export class Stage {
   }
 
   // ---- mouse ----
+
+  // ---- animations ----
+
+  /** When they began to play, or null. In "Try it" they always run, otherwise once on request. */
+  private clock: number | null = null
+  playAnimations(): void {
+    this.clock = performance.now()
+    this.ask()
+  }
+
+  /** Puts every animated element where it is at this moment. */
+  private animate(): void {
+    if (this.clock === null || !this.screen) return
+    const t = (performance.now() - this.clock) / 1000
+    let goesOn = false
+    for (const el of this.screen.all) for (const m of el.motions) {
+      const v = valueAt(m, t)
+      if (v !== undefined) el.props[m.prop] = v
+      if (m.prop === 'size' || m.prop === 'offset') this.dirty.layout = true
+      const endless = m.loop >= 0 || m.steps.at(-1)!.type.endsWith('flip_book')
+      if (t < lengthOf(m) || (endless && this.view.play)) goesOn = true
+    }
+    this.dirty.paint = true
+    if (goesOn) return
+    this.clock = null
+    if (!this.view.play) this.dirty.build = true // back to how it looks at rest
+  }
 
   private space = false
   key(e: KeyboardEvent, down: boolean): void {

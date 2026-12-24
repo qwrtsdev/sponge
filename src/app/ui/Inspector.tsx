@@ -10,6 +10,7 @@ import { parseLength } from '../../core/ui/size.ts'
 import { Button, Choice, Icon, Picker, Pop, Text, Tool, useVoice } from '../kit.tsx'
 import { ws } from '../workspace.ts'
 import type { Stage } from './stage.ts'
+import { Animations } from './Animations.tsx'
 import { TexturePicker } from './TexturePicker.tsx'
 
 const ALWAYS: Record<string, string[]> = {
@@ -125,6 +126,7 @@ function Panel({ el, count, stage, change }: { el: El; count: number; stage: Sta
       })}
 
       <Bindings el={el} own={own} change={change} />
+      <Animations el={el} stage={stage} />
 
       <div className="section">
         <Pop width={290} button={(b) => <Button icon="plus" {...b}>Add property</Button>}>

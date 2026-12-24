@@ -284,6 +284,7 @@ class Checker {
   }
 
   private animation(a: JsonObject, path: Path): void {
+    if (['alpha', 'offset', 'size', 'color', 'clip'].includes(String(a.anim_type)) && (a.from === undefined || a.to === undefined)) this.say('warning', 'The animation needs "from" and "to"', path)
     if (typeof a.anim_type === 'string' && !a.anim_type.startsWith('$') && !ANIMATIONS[a.anim_type]) this.say('error', `The game does not know the animation "${a.anim_type}"`, [...path, 'anim_type'])
     if (typeof a.easing === 'string' && !a.easing.startsWith('$') && !EASINGS.includes(a.easing)) this.say('warning', `"${a.easing}" is no easing, the game takes "linear"`, [...path, 'easing'])
     if (typeof a.next === 'string') {
