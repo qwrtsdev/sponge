@@ -6,8 +6,6 @@ export interface BridgeInfo {
   name: string
   folder: string
   deploy: string | null
-  /** Addresses of the live view for other devices, if the bridge has one. */
-  phone?: string[] | null
 }
 
 /** The other side of bridge/bridge.ts. {@link address} is "port.secret" from the page's address. */
@@ -75,11 +73,6 @@ export async function openBridge(address: string): Promise<Store & { info: Bridg
       void run()
       return () => stop.abort()
     },
-  }
-  if (info.phone) store.live = {
-    addresses: info.phone,
-    screen: async () => (await call('GET', 'view')).json(),
-    show: async (png) => void (await call('PUT', 'view', png)),
   }
   if (info.deploy) {
     store.deploy = async (onText) => {

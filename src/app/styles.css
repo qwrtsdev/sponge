@@ -169,7 +169,6 @@ dialog.screens { width: min(1240px, calc(100vw - 32px)); }
 .pick { display: grid; gap: 5px; min-width: 0; cursor: pointer; }
 .pick canvas { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: var(--corner); }
 .nowrap { white-space: nowrap; }
-.reference.live { left: auto; right: 12px; bottom: auto; top: 12px; translate: none; }
 .rich { width: min(560px, 100vw - 24px); }
 /* letters in their colors, below a field whose own letters cannot be seen */
 .colored { display: grid; border-radius: var(--corner); background: oklch(0.29 0.012 95); }
