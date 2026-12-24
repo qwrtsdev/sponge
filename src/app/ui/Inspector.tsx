@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from 'react'
 import { tr } from '../../core/i18n.ts'
 import { parse, type Json, type JsonObject } from '../../core/json.ts'
 import type { El } from '../../core/ui/build.ts'
+import { BINDING_RECIPES } from '../../core/ui/data/recipes.ts'
 import { ANCHORS, BINDINGS, propertiesFor, propertyOf, TYPES, type Property } from '../../core/ui/data/schema.ts'
 import { renameEl, setProps, sourceOf, targetOf } from '../../core/ui/edit.ts'
 import { parseExpr } from '../../core/ui/expr.ts'
@@ -403,10 +404,10 @@ function Bindings({ el, own, change }: { el: El; own: JsonObject; change: Change
             {(close) => (
               <Picker
                 placeholder={tr('What should happen?')}
-                options={RECIPES.map((r) => ({ id: r.name, note: r.note }))}
+                options={BINDING_RECIPES.map((r) => ({ id: r.name, note: r.note }))}
                 onPick={(id) => {
                   close()
-                  change({ bindings: [...list, ...RECIPES.find((r) => r.name === id)!.bindings] }, tr('Add binding'))
+                  change({ bindings: [...list, ...BINDING_RECIPES.find((r) => r.name === id)!.bindings] }, tr('Add binding'))
                 }}
               />
             )}
@@ -426,13 +427,4 @@ function Named({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 const without = (b: JsonObject, k: string, v: string): JsonObject => (v ? b : (Object.fromEntries(Object.entries(b).filter(([n]) => n !== k)) as JsonObject))
-
-const RECIPES: { name: string; note: string; bindings: JsonObject[] }[] = [
-  { name: tr('Show only when the title contains a word'), note: tr('For choosing a layout from the server'), bindings: [{ binding_name: '#title_text' }, { binding_type: 'view', source_property_name: "(not ((#title_text - 'shop') = #title_text))", target_property_name: '#visible' }] },
-  { name: tr('Text of a form button'), note: tr('Needs a list form_buttons above it'), bindings: [{ binding_name: '#form_button_text', binding_type: 'collection', binding_collection_name: 'form_buttons' }] },
-  { name: tr('Picture of a form button'), note: tr('Hidden while there is none'), bindings: [{ binding_name: '#form_button_texture', binding_name_override: '#texture', binding_type: 'collection', binding_collection_name: 'form_buttons' }, { binding_name: '#form_button_texture_file_system', binding_name_override: '#texture_file_system', binding_type: 'collection', binding_collection_name: 'form_buttons' }, { binding_type: 'view', source_property_name: "(not ((#texture = '') or (#texture = 'loading')))", target_property_name: '#visible' }] },
-  { name: tr('Hide a button without text'), note: tr('For layouts with a fixed number of places'), bindings: [{ binding_name: '#form_button_text', binding_type: 'collection', binding_collection_name: 'form_buttons' }, { binding_type: 'view', source_property_name: "(not (#form_button_text = ''))", target_property_name: '#visible' }] },
-  { name: tr('Tell the server which button was pressed'), note: tr('Every form button needs this'), bindings: [{ binding_type: 'collection_details', binding_collection_name: 'form_buttons' }] },
-  { name: tr('Hide it when another element is hidden'), note: tr('Write the name of that element'), bindings: [{ binding_type: 'view', source_control_name: 'name', source_property_name: '(#visible)', target_property_name: '#visible' }] },
-]
 

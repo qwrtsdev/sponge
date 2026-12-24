@@ -76,6 +76,8 @@ function Editors() {
       <h3>{tr('Drawing')}</h3>
       <Check name={tr('Pixel grid')} on={d.grid} set={(grid) => drawing.set({ grid })} />
       <Check name={tr('Show the frame before')} note={tr('Faintly, while you draw an animation')} on={d.onion} set={(onion) => drawing.set({ onion })} />
+      <h3>{tr('Code')}</h3>
+      <Check name={tr('Show what fits on the current line')} note={tr('Below the code. A click adds it')} on={v.fits} set={(fits) => viewing.set({ fits })} />
       <h3>{tr('Code for the server')}</h3>
       <Setting name={tr('Kind of server')}><Switcher label={tr('Kind of server')} value={general.use().language} options={LANGUAGES} onChange={(language) => general.set({ language })} /></Setting>
     </>
@@ -119,6 +121,7 @@ function Storage() {
 
 const KEYS: [string, [string, string][]][] = [
   ['Everywhere', [[tr('Save'), 'Ctrl S'], [tr('Find anything'), 'Ctrl K'], [tr('Settings'), 'Ctrl ,'], [tr('Undo'), 'Ctrl Z'], [tr('Redo'), 'Ctrl Shift Z'], [tr('Move the view'), tr('Space and drag')], [tr('Show everything'), 'Ctrl 0']]],
+  [tr('Code'), [[tr('Suggestions'), 'Ctrl Space'], [tr('Next mistake'), 'F8'], [tr('Go to what a name means'), tr('F12, Ctrl and click')], [tr('Find in the file'), 'Ctrl F']]],
   [tr('Menus'), [[tr('Add panel, text, picture, stack, button'), 'R T I S B'], [tr('Move by one pixel, by ten'), tr('Arrows, Shift')], [tr('Duplicate'), 'Ctrl D'], [tr('Copy, cut, paste'), 'Ctrl C X V'], [tr('Delete'), 'Del'], [tr('Try it'), 'P']]],
   [tr('Drawing'), [[tr('Pencil, eraser, fill, pick color'), 'B E G I'], [tr('Line, rectangle, ellipse, lighten'), 'L U O D'], [tr('Select, freely, by color, move'), 'M Q W V'], [tr('Thinner, thicker'), '[ ]'], [tr('Swap colors'), 'X'], [tr('Frame before, after'), ', .'], [tr('Select all, nothing'), 'Ctrl A, Esc']]],
 ]

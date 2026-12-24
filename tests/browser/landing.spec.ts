@@ -45,6 +45,7 @@ test('the Thai page works the same and hands its language on to the editor', asy
   await page.goto('/')
   await page.getByRole('link', { name: 'ไทย' }).click()
   await expect(page.locator('html')).toHaveAttribute('lang', 'th')
+  await expect(page.locator('#menu')).toBeVisible()
   await page.getByRole('button', { name: 'ร้านค้า' }).click()
   const b = (await page.locator('#menu').boundingBox())!
   await page.mouse.click(b.x + b.width * 0.2, b.y + b.height * 0.42)

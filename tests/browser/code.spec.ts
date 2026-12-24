@@ -1,0 +1,65 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const FILE = 'ui/menus.json', text = (p: Page) => p.evaluate((f) => window.ws.pack.text(f) as string, FILE)
+/** Writes something wrong into the file and shows the place. */
+const spoil = (p: Page, from: string, to: string) => p.evaluate(([f, a, b]) => {
+  window.ws.pack.editText(f, 'x', window.ws.pack.text(f).replace(a, b))
+  window.ws.show(f, ['window', 'controls', 2, 'title', 'type'])
+}, [FILE, from, to])
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/app/')
+  await page.getByText('Server menus').click()
+  await page.getByRole('button', { name: 'Create pack' }).click()
+  await page.getByRole('button', { name: 'Preview and code' }).click()
+  await expect(page.locator('.cm-content')).toBeVisible()
+})
+
+test('shows what fits on the current line, and a click writes it', async ({ page }) => {
+  await page.evaluate((f) => window.ws.show(f, ['window', 'controls', 2, 'title', 'text']), FILE)
+  const fits = page.getByRole('region', { name: 'Fits here' })
+  await expect(fits).toContainText('Add to "title"')
+  await fits.getByRole('button', { name: 'text_alignment', exact: true }).click()
+  await expect.poll(() => text(page)).toContain('"text_alignment": "center"')
+  // the cursor is there now, so the panel offers the values
+  await expect(fits).toContainText('Values for "text_alignment"')
+  await fits.getByRole('button', { name: 'right', exact: true }).click()
+  await expect.poll(() => text(page)).toContain('"text_alignment": "right"')
+  await expect(page.locator('footer')).toContainText('No mistakes found')
+  await fits.getByRole('button', { name: 'Close' }).click()
+  await expect(fits).toHaveCount(0)
+})
+
+test('a mistake is solved from the code, and all clear ones at once from the list', async ({ page }) => {
+  const before = await text(page)
+  await spoil(page, '"type": "label"', '"type": "text"')
+  await page.locator('.cm-lintRange-error').first().hover()
+  await page.getByRole('button', { name: 'Change to "label"' }).click()
+  await expect.poll(() => text(page)).toBe(before)
+
+  await spoil(page, '"type": "label"', '"type": "text"')
+  await spoil(page, '"offset": [11, 9]', '"offset": ["11", 9]')
+  await page.locator('footer').getByText('2 mistakes').click()
+  await page.getByRole('button', { name: 'Solve 2 at once' }).click()
+  await expect.poll(() => text(page)).toBe(before)
+  await expect(page.locator('footer')).toContainText('No mistakes found')
+})
+
+test('names lead to what they mean', async ({ page }) => {
+  const picture = page.locator('.cm-line', { hasText: 'textures/ui/menus/window' }).first()
+  await page.evaluate((f) => window.ws.show(f, ['window', 'controls', 0, 'back', 'texture']), FILE)
+  await picture.getByText('textures/ui/menus/window').hover()
+  await expect(page.locator('.explain canvas')).toBeVisible()
+  await page.keyboard.press('F12')
+  await expect(page.locator('.tab[data-on=true]')).toContainText('window.png')
+})
+
+test('a color is chosen beside its numbers', async ({ page }) => {
+  await page.evaluate((f) => window.ws.show(f, ['window', 'controls', 2, 'title', 'color']), FILE)
+  const field = page.locator('.swatch-in-text').first()
+  await field.evaluate((e: HTMLInputElement) => {
+    e.value = '#ff8000'
+    e.dispatchEvent(new Event('change'))
+  })
+  await expect.poll(() => text(page)).toContain('"color": [1, 0.502, 0]')
+})

@@ -26,7 +26,8 @@ React and Vite for the page, plain TypeScript for everything else, no state libr
 2. `build.ts` turns one screen into elements: variables, conditions, factories, collections. Every element remembers which text it came from, which is how an edit finds its line.
 3. `layout.ts` and `size.ts` compute boxes.
 4. `paint.ts` sorts by layer and draws on a canvas.
-5. `check.ts` looks for mistakes: unknown names, missing pictures, wrong types.
+5. `check.ts` looks for mistakes: unknown names, missing pictures, wrong types. A finding can carry a fix, which returns the new text of every file it changes. `safe` ones have only one meaning and may run together. `pack/check.ts` does the same for all files that are not menus.
+6. `suggest.ts` knows what can be written at a place of a file. Autocompletion and the panel below the code both ask it.
 
 Dragging only repeats what changed. Measured on a laptop with the game's files loaded: a menu of 973 elements builds in 13 ms, the HUD with 1,758 elements in 21 ms, painting takes under 1 ms, and dragging, zooming and drawing stay at 60 frames per second.
 

@@ -2,15 +2,18 @@ import { tr } from '../core/i18n.ts'
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { bracketMatching, foldGutter, foldKeymap, HighlightStyle, indentOnInput, indentUnit, StreamLanguage, syntaxHighlighting } from '@codemirror/language'
-import { linter, lintGutter, type Diagnostic } from '@codemirror/lint'
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
 import { Annotation, EditorState } from '@codemirror/state'
 import { drawSelection, EditorView, highlightActiveLine, keymap, lineNumbers } from '@codemirror/view'
 import { tags } from '@lezer/highlight'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { nodeAt, parse, pathAt, unitOf } from '../core/json.ts'
 import { kindOf } from '../core/pack/pack.ts'
 import { ANCHORS, ANIMATIONS, BINDING_CONDITIONS, BINDING_TYPES, BINDINGS, EASINGS, OPERATIONS, PROPERTIES, propertyOf, TYPES } from '../core/ui/data/schema.ts'
+import { suggest } from '../core/suggest.ts'
+import { codeHelp } from './codeHelp.ts'
+import { Fits } from './Fits.tsx'
+import { viewing } from './prefs.ts'
 import { useWorkspace, ws } from './workspace.ts'
 
 /** JSON as the game writes it, with comments. The official JSON mode refuses those. */
@@ -76,6 +79,10 @@ function complete(c: CompletionContext): CompletionResult | null {
   const doc = c.state.doc.toString(), path = pathAt(parse(doc).root, word.from + 1), isKey = !/:\s*$/.test(doc.slice(Math.max(0, word.from - 40), word.from)) && !/[[,]\s*$/.test(doc.slice(Math.max(0, word.from - 40), word.from).replace(/.*[{]/s, '')) && /[{,]\s*$/.test(doc.slice(0, word.from).replace(/\/\/[^\n]*\n\s*$/, ''))
   const list = (names: Iterable<string>, detail?: (n: string) => string | undefined) => ({ from: word.from + 1, options: [...names].map((label) => ({ label, detail: detail?.(label)?.slice(0, 70) ?? '' })), validFor: /^[^"\n]*$/ })
   const text = word.text.slice(1), key = String(path.findLast((s) => typeof s === 'string') ?? '')
+  if (kindOf(ws.active!) !== 'ui') {
+    const found = suggest(ws.active!, doc, word.from + 1, ws.pack!, ws.library).filter((g) => (g.kind === 'value') !== isKey).flatMap((g) => g.items)
+    return found.length ? list(found.map((i) => i.label), (n) => found.find((i) => i.label === n)?.help) : null
+  }
   if (text.includes('@') || key === 'grid_item_template') {
     const at = word.from + 1 + (text.lastIndexOf('@') + 1)
     return { from: at, options: [...ws.library.defs.keys()].map((label) => ({ label, detail: ws.library.defs.get(label)!.parts.at(-1)!.origin === 'pack' ? tr('your pack') : tr('the game') })), validFor: /^[\w.]*$/ }
@@ -95,6 +102,7 @@ function complete(c: CompletionContext): CompletionResult | null {
 }
 
 export default function Code({ path }: { path: string }) {
+  const [at, setAt] = useState(0), { fits } = viewing.use()
   const host = useRef<HTMLDivElement>(null), view = useRef<EditorView | null>(null), { version, reveal } = useWorkspace(), isJson = ['ui', 'json', 'nineslice', 'manifest'].includes(kindOf(path, ws.pack!.has))
 
   useEffect(() => {
@@ -108,20 +116,12 @@ export default function Code({ path }: { path: string }) {
           keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...searchKeymap, ...historyKeymap, ...foldKeymap, ...completionKeymap, indentWithTab]),
           ...(isJson
             ? [
-                jsonc, syntaxHighlighting(colors), lintGutter(), autocompletion({ override: [complete] }),
-                linter(
-                  (e): Diagnostic[] => {
-                    const root = parse(e.state.doc.toString()).root, size = e.state.doc.length
-                    return ws.findings.filter((f) => f.file === path && f.level !== 'info').map((f) => {
-                      const n = f.at ? null : nodeAt(root, f.path), from = Math.min(size, f.at?.from ?? n?.offset ?? 0), to = Math.min(size, f.at?.to ?? (n ? n.offset + Math.min(n.length, 60) : from))
-                      return { from, to: Math.max(from, to), severity: f.level === 'error' ? 'error' : 'warning', message: f.message + (f.hint ? `\n${f.hint}` : '') }
-                    })
-                  },
-                  { delay: 400 },
-                ),
+                jsonc, syntaxHighlighting(colors), autocompletion({ override: [complete] }),
               ]
             : []),
+          ...codeHelp(path, isJson),
           EditorView.updateListener.of((u) => {
+            if (u.selectionSet || u.docChanged) setAt(u.state.selection.main.head)
             if (u.docChanged && !u.transactions.some((t) => t.annotation(fromOutside))) ws.apply('~Typing', new Map([[path, u.state.doc.toString()]]), true)
           }),
         ],
@@ -147,9 +147,14 @@ export default function Code({ path }: { path: string }) {
     const v = view.current
     if (!v || !reveal || reveal.file !== path) return
     const n = nodeAt(parse(v.state.doc.toString()).root, reveal.path), at = Math.min(v.state.doc.length, reveal.at ?? n?.offset ?? 0)
-    v.dispatch({ selection: { anchor: at }, effects: EditorView.scrollIntoView(at, { y: 'center' }) })
+    v.dispatch({ selection: { anchor: at }, effects: EditorView.scrollIntoView(at, at >= v.viewport.from && at <= v.viewport.to ? { y: 'nearest', yMargin: 40 } : { y: 'center' }) })
     v.focus()
   }, [reveal, path])
 
-  return <div ref={host} className="code" />
+  return (
+    <div className="code">
+      <div ref={host} className="text" />
+      {fits && isJson && <Fits path={path} at={at} />}
+    </div>
+  )
 }

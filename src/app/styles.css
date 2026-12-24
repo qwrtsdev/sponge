@@ -153,7 +153,25 @@ dialog form, .stack { display: grid; gap: 14px; }
 .finding.warning::before { background: var(--accent-edge); }
 .finding > * { grid-column: 2; }
 @media (hover: hover) and (pointer: fine) { .finding:hover { background: var(--hover); } }
-.code { flex: 1; min-height: 0; overflow: hidden; }
+.code { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
+.code > .text { flex: 1; min-height: 0; }
+/* always the same height, so that the code does not jump while the cursor moves */
+.fits { flex: none; display: flex; flex-direction: column; height: 158px; background: var(--panel); border-top: 1px solid var(--line); }
+.fits .head { gap: 12px; }
+.fits .scroll { flex: 1; min-height: 0; padding: 0 12px 10px; }
+.fit { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding-block: 5px; }
+.fit > span { flex: 0 0 100%; }
+.fit .btn { min-height: 26px; padding: 1px 8px 3px; font: 400 12.5px var(--mono); }
+.explain { max-width: 340px; padding: 8px 10px; font: 13px/1.45 var(--text); }
+.explain canvas { display: block; margin-bottom: 6px; border-radius: 3px; }
+input.swatch-in-text { width: 14px; min-width: 0; height: 14px; min-height: 0; margin-inline-end: 5px; padding: 0; border: 0; vertical-align: -2px; background: none; cursor: pointer; }
+/* CodeMirror paints a thick colored bar beside its messages; the mark in the margin says it already */
+.code .cm-diagnostic { display: block; padding: 8px 10px; border: 0; font: 13px/1.45 var(--text); }
+.code .cm-diagnosticAction { min-height: 26px; margin-inline-start: 10px; padding: 2px 9px 4px; border-radius: var(--corner); background: var(--accent); color: var(--on-accent); box-shadow: inset 0 -2px 0 var(--accent-edge); font: 500 12.5px var(--text); }
+.code .cm-panel.cm-panel-lint ul { max-height: 180px; }
+.found { display: flex; align-items: center; gap: 8px; padding-inline-end: 12px; }
+.found .finding { flex: 1; min-width: 0; }
+.found .btn { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
 .code .cm-editor { height: 100%; font-size: 13px; }
 .code .cm-scroller { font-family: var(--mono); line-height: 1.55; }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); flex: 1; min-height: 0; }

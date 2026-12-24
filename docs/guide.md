@@ -54,6 +54,17 @@ In the preview:
 - The name in the toolbar opens the scene: title, text, buttons and values the server would send.
 - **Settings, Storage** loads the game's own menus. Then the preview also shows what your pack changes in them, such as the scoreboard and the texts on the screen.
 
+## Code
+
+Every file of the pack can be edited as text. Sponge knows what belongs where:
+
+- **Fits here**, below the code, shows what can be written on the current line: properties the element does not have yet, values for the property the cursor is in, new children, ready-made bindings. A click writes it. It also knows the manifest and the lists for textures and sounds. Switch it off with its cross, or in Settings, Editors.
+- Mistakes are underlined. Point at one to read what the game does with it, and to solve it with a click. `F8` goes to the next one. The list at the bottom left solves all clear cases at once, and undo takes every step back.
+- Point at a name to read what it means, or to see a picture. `Ctrl` and click, or `F12`, goes to the element or picture behind it.
+- Colors have a small field in front of their numbers.
+
+What is checked: the menus with everything the game would silently ignore, the manifest (uuids, versions, modules), language files, texture and sound lists, texture sets, glyph sheets and picture sizes. Rules come from the [Bedrock Wiki](https://wiki.bedrock.dev) and [Microsoft's documentation](https://learn.microsoft.com/minecraft/creator/). Notes such as “fine if it is one of the game” appear only in the list.
+
 ## Drawing
 
 Open any picture. Besides the usual tools there are layers, palettes, dithering, mirrored drawing and a repeated view for seamless textures.

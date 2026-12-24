@@ -168,20 +168,27 @@ function Side({ split }: { split: boolean }) {
 }
 
 function Problems({ onClose }: { onClose: () => void }) {
-  const { findings } = useWorkspace(), order = { error: 0, warning: 1, info: 2 }
+  const { findings } = useWorkspace(), order = { error: 0, warning: 1, info: 2 }, { tell } = useVoice(), safe = findings.filter((f) => f.fix?.safe).length
   return (
     <section className="sheet" style={{ bottom: 28 }} aria-label={tr('Mistakes')}>
-      <div className="head"><h3>{tr('Mistakes')}</h3><Tool tiny icon="close" label={tr('Close')} onClick={onClose} /></div>
+      <div className="head">
+        <h3>{tr('Mistakes')}</h3>
+        {safe > 1 && <Button main onClick={() => tell(tr('{0} solved. Undo takes them back one by one', ws.fixAll()))}>{tr('Solve {0} at once', safe)}</Button>}
+        <Tool tiny icon="close" label={tr('Close')} onClick={onClose} />
+      </div>
       <div className="scroll">
         {[...findings].sort((a, b) => order[a.level] - order[b.level]).slice(0, 300).map((f, i) => (
-          <button key={i} type="button" className={`finding ${f.level}`} onClick={() => {
-            viewing.set({ mode: 'split' })
-            ws.show(f.file, f.path, f.at?.from)
-          }}>
-            <span>{f.message}</span>
-            {f.hint && <span className="muted small">{f.hint}</span>}
-            <span className="muted small mono">{middle(`${f.file}  ${f.path.filter((p) => typeof p === 'string' && p !== 'controls').join(' > ')}`, 90)}</span>
-          </button>
+          <div key={i} className="found">
+            <button type="button" className={`finding ${f.level}`} onClick={() => {
+              viewing.set({ mode: 'split' })
+              ws.show(f.file, f.path, f.at?.from)
+            }}>
+              <span>{f.message}</span>
+              {f.hint && <span className="muted small">{f.hint}</span>}
+              <span className="muted small mono">{middle(`${f.file}  ${f.path.filter((p) => typeof p === 'string' && p !== 'controls').join(' > ')}`, 90)}</span>
+            </button>
+            {f.fix && <Button onClick={() => ws.fix(f)}>{f.fix.label}</Button>}
+          </div>
         ))}
         {!findings.length && <p className="empty">{tr('The game should accept everything in this pack.')}</p>}
       </div>
