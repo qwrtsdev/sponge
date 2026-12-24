@@ -13,7 +13,7 @@ Checked on the start page, both editors, the search, the settings and the dialog
 | Ease out, under 200 ms, exits not slower than entrances | Done |
 | Nothing moves for keyboard actions and reduced motion | Done |
 | Things that open grow from what opened them, from 0.95 | Done |
-| Press feedback 0.97 | Done |
+| Press feedback | Done. What has a thick lower edge sinks onto it, flat buttons shrink to 0.97 |
 | Hover styles only with a real pointer | Done |
 | Text contrast at least 4.5 | Done, measured |
 | Every control has a name, focus is visible | Done, measured |
