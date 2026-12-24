@@ -2,6 +2,7 @@ import { tr } from '../../core/i18n.ts'
 import { Button, Choice, Icon, Picker, Pop, Text, Tool } from '../kit.tsx'
 import { newScene, titleMarks, type Scene } from '../scenes.ts'
 import { ws } from '../workspace.ts'
+import { RichText } from './RichText.tsx'
 import { TexturePicker } from './TexturePicker.tsx'
 
 const KINDS = [['form', tr('Server menu')], ['hud', tr('Screen texts and scoreboard')], ['element', tr('One element or screen')]] as const
@@ -29,10 +30,10 @@ export function ScenePanel({ scene }: { scene: Scene }) {
           </Pop>
         </div>
       )}
-      <label className="label">
+      <div className="label">
         <span>{tr('Title')}</span>
-        <Text label={tr('Title')} value={scene.title} onChange={(title) => put({ title })} />
-      </label>
+        <RichText label={tr('Title')} value={scene.title} onChange={(title) => put({ title })} />
+      </div>
       {marks.length > 0 && scene.kind === 'form' && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
           {marks.map((m) => (
@@ -43,17 +44,17 @@ export function ScenePanel({ scene }: { scene: Scene }) {
         </div>
       )}
       {scene.kind !== 'hud' && (
-        <label className="label">
+        <div className="label">
           <span>{tr('Text')}</span>
-          <Text label={tr('Text')} area value={scene.text} onChange={(text) => put({ text })} />
-        </label>
+          <RichText label={tr('Text')} area value={scene.text} onChange={(text) => put({ text })} />
+        </div>
       )}
       {scene.kind === 'hud' && (
         <>
-          <label className="label"><span>{tr('Subtitle')}</span><Text label={tr('Subtitle')} value={scene.subtitle} onChange={(subtitle) => put({ subtitle })} /></label>
-          <label className="label"><span>{tr('Line above the hotbar')}</span><Text label={tr('Line above the hotbar')} value={scene.actionbar} onChange={(actionbar) => put({ actionbar })} /></label>
-          <label className="label"><span>{tr('Scoreboard title')}</span><Text label={tr('Scoreboard title')} value={scene.sidebar.title} onChange={(title) => put({ sidebar: { ...scene.sidebar, title } })} /></label>
-          <label className="label"><span>{tr('Scoreboard lines')}</span><Text label={tr('Scoreboard lines')} area value={scene.sidebar.lines.join('\n')} onChange={(t) => put({ sidebar: { ...scene.sidebar, lines: t.split('\n') } })} /></label>
+          <div className="label"><span>{tr('Subtitle')}</span><RichText label={tr('Subtitle')} value={scene.subtitle} onChange={(subtitle) => put({ subtitle })} /></div>
+          <div className="label"><span>{tr('Line above the hotbar')}</span><RichText label={tr('Line above the hotbar')} value={scene.actionbar} onChange={(actionbar) => put({ actionbar })} /></div>
+          <div className="label"><span>{tr('Scoreboard title')}</span><RichText label={tr('Scoreboard title')} value={scene.sidebar.title} onChange={(title) => put({ sidebar: { ...scene.sidebar, title } })} /></div>
+          <div className="label"><span>{tr('Scoreboard lines')}</span><RichText label={tr('Scoreboard lines')} area value={scene.sidebar.lines.join('\n')} onChange={(t) => put({ sidebar: { ...scene.sidebar, lines: t.split('\n') } })} /></div>
         </>
       )}
       {scene.kind !== 'hud' && (
@@ -70,7 +71,7 @@ export function ScenePanel({ scene }: { scene: Scene }) {
                 <div key={i} className="row" style={{ gap: 5, alignItems: 'start' }}>
                   <span className="muted small num" style={{ width: 14, paddingTop: 5 }}>{i}</span>
                   <div className="grow" style={{ display: 'grid', gap: 4 }}>
-                    <Text label={tr('Text of button {0}', i)} value={b.text.replaceAll('\n', '\\n')} placeholder={tr('no text')} onChange={(t) => set({ text: t.replaceAll('\\n', '\n') })} />
+                    <RichText label={tr('Text of button {0}', i)} value={b.text} placeholder={tr('no text')} onChange={(text) => set({ text })} />
                     <TexturePicker value={b.picture} onChange={(picture) => set({ picture })} />
                   </div>
                   <Tool tiny icon="close" label={tr('Remove button {0}', i)} onClick={() => put({ buttons: scene.buttons.filter((_, n) => n !== i) })} />

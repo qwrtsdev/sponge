@@ -53,6 +53,7 @@ In the preview:
 - Double click a picture to open it in the pixel editor, or select it and press `Enter`. If the picture belongs to the game, Sponge offers to make your own in its place.
 - Hold `Shift` and draw a box to select everything in it, or `Shift` and click to add single elements. Then move, copy or delete them together, or line them up on any side and give them the same gaps with the signs at the top of the right panel. They follow the element that was selected last. A single element is placed in what is around it.
 - The list of elements scrolls sideways too. Pull the edge of the left or right panel to change its width, double click it to go back.
+- The small colored sign beside a text opens an editor for it: colors, bold, slanted, and the icons of your glyph sheets, without writing `§` codes. Codes that you type or paste work too.
 - Lock an element with `L`, and clicks in the preview go through it, which helps with big backgrounds. `H` hides one while you edit. Both also have a sign in the list of elements, and neither changes the pack.
 - **Try it** behaves like the game: hover, press, scroll with the wheel, the bar or a finger. While editing, hold `Alt` to scroll a list, or choose an element further down in the list of elements.
 - The name in the toolbar opens the scene: title, text, buttons and values the server would send.

@@ -14,6 +14,7 @@ import { Button, Choice, Icon, Picker, Pop, Text, Tool, useVoice } from '../kit.
 import { ws } from '../workspace.ts'
 import type { Stage } from './stage.ts'
 import { Animations } from './Animations.tsx'
+import { RichText } from './RichText.tsx'
 import { TexturePicker } from './TexturePicker.tsx'
 
 const ALWAYS: Record<string, string[]> = {
@@ -319,16 +320,14 @@ function Color({ v, set, label }: { v: Json | undefined; set: (v: Json, join?: b
   )
 }
 
-const SECTION = '0123456789abcdefgmnpqstuvw'
 function Words({ v, set }: { v: string; set: (v: string) => void }) {
   return (
     <div style={{ display: 'grid', gap: 4 }}>
-      <Text label="text" area value={v} onChange={set} />
+      <RichText label={tr('Text')} area value={v} onChange={set} />
       <div className="row" style={{ gap: '2px 8px', flexWrap: 'wrap' }}>
         <Pop width={300} button={(b) => <Button plain {...b}><Icon name="server" size={12} />{tr('Server value')}</Button>}>
           {(close) => <Picker placeholder={tr('Find value')} options={Object.entries(BINDINGS).map(([id, note]) => ({ id, note: tr(note) }))} onPick={(id) => (close(), set(id))} />}
         </Pop>
-        <span className="muted small">{tr('{0} to {1}, §a … color it', `§${SECTION[0]}`, `§${SECTION[5]}`)}</span>
       </div>
     </div>
   )

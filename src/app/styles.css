@@ -61,7 +61,7 @@ dialog.settings { width: min(760px, calc(100vw - 32px)); }
 .keys > div { display: flex; justify-content: space-between; gap: 20px; padding: 5px 0; }
 .keys > div + div { border-top: 1px solid var(--line); }
 .keys dd { margin: 0; color: var(--muted); white-space: nowrap; }
-dialog form, .stack { display: grid; gap: 14px; }
+dialog form, .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .ends { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
 .toast { position: fixed; left: 50%; bottom: calc(40px + env(safe-area-inset-bottom)); translate: -50%; z-index: 50; display: flex; align-items: center; gap: 12px; max-width: min(560px, calc(100vw - 24px)); padding: 9px 14px; border-radius: 5px; background: var(--ink); color: var(--page); box-shadow: var(--shadow); animation: toast var(--normal) var(--ease-out); }
 .toast.bad { background: var(--bad); color: light-dark(oklch(0.98 0.02 28), oklch(0.2 0.06 28)); }
@@ -119,6 +119,14 @@ dialog form, .stack { display: grid; gap: 14px; }
 .node .icon { color: var(--muted); }
 .node[aria-selected='true'] { background: var(--accent-soft); }
 .node[aria-selected='true'] .icon { color: var(--accent-ink); }
+.rich { width: min(560px, 100vw - 24px); }
+/* letters in their colors, below a field whose own letters cannot be seen */
+.colored { display: grid; border-radius: var(--corner); background: oklch(0.29 0.012 95); }
+.colored > * { grid-area: 1 / 1; margin: 0; padding: 9px 11px; border: 0; font: 400 16px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; scrollbar-gutter: stable; letter-spacing: 0; }
+.colored > div { height: 114px; overflow: hidden; color: oklch(0.96 0.01 95); pointer-events: none; }
+.colored > textarea { height: 114px; resize: none; overflow-y: scroll; background: none; color: transparent; caret-color: oklch(0.96 0.01 95); }
+.colored > textarea::selection { background: oklch(0.8 0.12 98 / 0.35); }
+.glyphs { display: flex; flex-wrap: wrap; gap: 2px; max-height: 128px; }
 .arrange { display: flex; flex-wrap: wrap; margin: 0 -4px 10px; }
 .node.off > :not(.marks) { opacity: 0.5; }
 /* lock and eye: at the edge of the panel, also when the names are scrolled sideways. Only where they matter */

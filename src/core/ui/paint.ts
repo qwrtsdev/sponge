@@ -88,6 +88,15 @@ export class Painter {
       if (w === undefined) widths.set(c, (w = Math.ceil(ruler.measureText(c).width)))
       return w
     }
+    // where the visible part of each cell begins and how wide it is, once per sheet
+    const cells = new WeakMap<Texture, { x: number; w: number }[]>()
+    outside.glyph = (char) => {
+      const t = this.pictures.texture(sheetOf(char))
+      if (!t) return null
+      let all = cells.get(t)
+      if (!all) cells.set(t, (all = inkOf(t)))
+      return { ...all[char.charCodeAt(0) & 255]!, h: t.width / 16 }
+    }
   }
 
   /** {@link pen} must be set up so that one unit is one pixel of the game's screen. */
@@ -315,6 +324,19 @@ const ROWS: Record<string, { picture: string; left?: boolean }> = { heart_render
 const WHOLE_SCREEN = new Set(['vignette_renderer', 'progress_indicator_renderer', 'cursor_renderer', 'camera_renderer', 'debug_screen_renderer', 'debug_overlay_renderer', 'splash_text_renderer', 'panorama_renderer', 'dirtscreen_renderer', 'mob_effects_renderer'])
 
 const ORDER = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~’‘“”–—·•✔✘×→←']
+
+/** The game leaves out empty columns on both sides of a character. A pixel that is hardly visible counts. */
+function inkOf(t: Texture): { x: number; w: number }[] {
+  const size = t.width / 16, px = penOf(t.image).getImageData(0, 0, t.width, t.height).data
+  return Array.from({ length: 256 }, (_, i) => {
+    let from = size, to = -1
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (px[(((i >> 4) * size + y) * t.width + (i & 15) * size + x) * 4 + 3]) {
+      from = Math.min(from, x)
+      to = Math.max(to, x)
+    }
+    return { x: to < 0 ? 0 : from, w: to < 0 ? 0 : to - from + 1 }
+  })
+}
 
 /** Characters of the private range come from the pack's own sheets, 16 x 16 per file. */
 export const sheetOf = (char: string): string => `font/glyph_${(char.charCodeAt(0) >> 8).toString(16).toUpperCase()}`

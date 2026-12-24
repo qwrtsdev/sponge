@@ -389,3 +389,47 @@ test('elements line up on every side and get the same gaps, as one step', async 
   const [px, , pw] = await page.evaluate((id) => { const b = window.stage.boxOf(window.stage.find(id)); return [b.x, b.y, b.w] }, GRID)
   await expect.poll(async () => { const b = (await boxes())[2]!; return Math.abs(b[0]! + b[2]! / 2 - (px! + pw! / 2)) }).toBeLessThanOrEqual(1)
 })
+
+test('texts get colors, formats and icons without writing codes', async ({ page }) => {
+  await page.evaluate(() => window.ws.setScenes(window.ws.scenes, 0))
+  // a glyph sheet with one icon, seven pixels wide
+  await page.evaluate(() => {
+    const px = new Uint32Array(256 * 256)
+    for (let y = 4; y < 12; y++) for (let x = 5; x < 12; x++) px[y * 256 + 16 + x] = 0xff00ffff
+    window.ws.pack.writeBitmap('font/glyph_E1.png', { width: 256, height: 256, px })
+  })
+  await page.locator('.bar').getByRole('button', { name: /Choose a game/ }).click()
+  const open = () => page.getByRole('button', { name: 'Colors and icons: Text of button 1' }).click(), box = page.getByRole('dialog', { name: 'Text of button 1' }), field = box.getByRole('textbox')
+  const value = () => page.evaluate(() => window.ws.currentScene.buttons[1].text as string)
+  await open()
+  await expect(field).toHaveValue('Duels\n8 playing') // the codes are not in the way
+  await field.press('Control+a')
+  await field.pressSequentially('Hi you')
+  await field.press('Control+a')
+  await box.getByRole('button', { name: 'Take colors and formats away' }).click()
+  await page.keyboard.press('Shift+Home')
+  for (let i = 0; i < 4; i++) await page.keyboard.press('Shift+ArrowLeft')
+  await field.evaluate((e: HTMLTextAreaElement) => e.setSelectionRange(0, 2))
+  await box.getByRole('button', { name: '§a', exact: true }).click()
+  await field.press('Control+b')
+  await field.evaluate((e: HTMLTextAreaElement) => e.setSelectionRange(6, 6))
+  await box.getByRole('button', { name: '\\uE101' }).click()
+  await field.pressSequentially('§c!') // typed codes work too
+  await expect(field).toHaveValue('Hi you\ue101!')
+  await box.getByRole('button', { name: 'Use this text' }).click()
+  expect(await value()).toBe('§a§lHi §ryou\ue101§c!')
+  // the preview draws the icon, as wide as its visible part
+  await page.keyboard.press('Escape')
+  const icon = () => page.evaluate(() => window.stage.items.flatMap((i: Any) => i.box.lines?.flatMap((l: Any) => l.glyphs) ?? []).find((g: Any) => g.char === '\ue101')?.advance)
+  await expect.poll(icon).toBe(8)
+  const yellow = await page.locator('.stage canvas').first().evaluate((c: HTMLCanvasElement) => { const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === 255 && d[i + 1] === 255 && d[i + 2] === 0) n++; return n })
+  expect(yellow).toBeGreaterThan(100)
+  // cancel changes nothing
+  await page.locator('.bar').getByRole('button', { name: /Choose a game/ }).click()
+  await open()
+  await field.fill('gone')
+  await page.keyboard.press('Escape')
+  await expect(box).toHaveCount(0)
+  await expect(page.getByLabel('Text of button 1', { exact: true })).toBeVisible() // the panel behind stays open
+  expect(await value()).toBe('§a§lHi §ryou\ue101§c!')
+})
