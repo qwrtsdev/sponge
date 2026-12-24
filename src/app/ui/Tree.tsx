@@ -7,6 +7,11 @@ import { Icon, Tool, useVoice } from '../kit.tsx'
 import { useWorkspace, ws } from '../workspace.ts'
 import { CONTAINERS } from './stage.ts'
 
+/** Where the name of a row begins, and how far its text goes. */
+const startOf = (depth: number): number => 8 + depth * 11
+const pen = document.createElement('canvas').getContext('2d')!
+const endOf = (depth: number, name: string): number => startOf(depth) + 40 + Math.ceil(pen.measureText(name).width) + 14
+
 const ROW = matchMedia('(pointer: coarse)').matches ? 40 : 26
 export const TYPE_ICONS: Record<string, string> = { panel: 'panel', image: 'image', label: 'label', button: 'button', grid: 'grid-3x3', factory: 'server', scroll_view: 'arrows-vertical', custom: 'user', toggle: 'switch', edit_box: 'text-cursor', input_panel: 'mouse', slider: 'sliders', dropdown: 'chevron-down', screen: 'tablet' }
 export const iconOf = (el: El): string => (el.type === 'stack_panel' ? (el.props.orientation === 'horizontal' ? 'columns' : 'rows') : (TYPE_ICONS[el.type] ?? 'panel'))
@@ -44,6 +49,12 @@ export function Tree({ screen, onMenu }: { screen: Screen | null; onMenu: (el: E
     return out
   }, [screen, open, find, all, selected])
 
+  // as wide as its longest name, so that deep elements can be scrolled to instead of being cut
+  const wide = useMemo(() => {
+    pen.font = `14px ${getComputedStyle(document.body).fontFamily}`
+    return rows.reduce((most, { el, depth }) => Math.max(most, endOf(depth, el.name)), 0)
+  }, [rows])
+
   useLayoutEffect(() => {
     const b = box.current!, watch = new ResizeObserver(() => setHeight(b.clientHeight))
     watch.observe(b)
@@ -55,6 +66,9 @@ export function Tree({ screen, onMenu }: { screen: Screen | null; onMenu: (el: E
     if (at < 0) return
     if (at * ROW < b.scrollTop) b.scrollTop = at * ROW - ROW
     else if ((at + 1) * ROW > b.scrollTop + b.clientHeight) b.scrollTop = (at + 2) * ROW - b.clientHeight
+    // sideways only when its name is not in sight
+    const { el, depth } = rows[at]!, from = startOf(depth), to = endOf(depth, el.name)
+    if (from < b.scrollLeft || to > b.scrollLeft + b.clientWidth) b.scrollLeft = Math.max(0, Math.min(from - 24, to - b.clientWidth + 24, from))
   }, [at, main])
 
   const toggle = (id: string) =>
@@ -115,7 +129,7 @@ export function Tree({ screen, onMenu }: { screen: Screen | null; onMenu: (el: E
         <input className="field" type="search" placeholder={tr('Find element')} aria-label={tr('Find element')} value={find} onChange={(e) => setFind(e.target.value)} />
       </div>
       <div ref={box} className="tree scroll" role="tree" tabIndex={0} aria-label={tr('Elements')} onKeyDown={keys} onScroll={(e) => setScroll(e.currentTarget.scrollTop)}>
-        <div style={{ height: rows.length * ROW, position: 'relative' }}>
+        <div style={{ height: rows.length * ROW, width: wide, minWidth: '100%', position: 'relative' }}>
           {some.map(({ el, depth }, i) => (
             <div
               key={el.id}

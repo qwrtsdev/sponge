@@ -234,6 +234,9 @@ export const TH: Record<string, string> = {
   'Frame before, after': 'เฟรมก่อนหน้า ถัดไป',
   'Select all, nothing': 'เลือกทั้งหมด ไม่เลือก',
 
+  'Width of the panel': 'ความกว้างของแผง',
+  'Pull to make the panel wider. Double click: back to normal': 'ลากเพื่อขยายแผง ดับเบิลคลิกเพื่อกลับเป็นปกติ',
+
   // ---- menu editor ----
   'Fade in': 'ค่อย ๆ ปรากฏ',
   'When the menu opens': 'เมื่อเมนูเปิด',

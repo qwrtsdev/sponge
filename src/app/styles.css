@@ -116,6 +116,9 @@ dialog form, .stack { display: grid; gap: 14px; }
 .node:focus-within .more, .node[aria-selected='true'] .more { opacity: 1; }
 @media (hover: hover) and (pointer: fine) { .node:hover:not([aria-selected='true']) { background: var(--hover); } .node:hover .more { opacity: 1; } }
 @media (pointer: coarse) { .node { height: 40px; } }
+.edge { position: absolute; z-index: 9; inset: 0 auto 0 calc(var(--side) - 4px); width: 8px; cursor: col-resize; touch-action: none; }
+.edge:focus-visible { outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) { .edge:hover { background: linear-gradient(var(--accent-edge), var(--accent-edge)) center / 2px 100% no-repeat; } }
 .divider { flex: none; height: 5px; margin: -2px 0; z-index: 2; cursor: row-resize; touch-action: none; background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat; }
 
 .work { display: grid; min-width: 0; min-height: 0; grid-template-columns: minmax(0, 1fr) 300px; }
@@ -212,6 +215,7 @@ input.swatch-in-text { width: 14px; min-width: 0; height: 14px; min-height: 0; m
   .work { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 42%; }
   .right { border: 0; border-top: 1px solid var(--line); }
   .body.with-side { grid-template-columns: minmax(0, 1fr); }
+  .edge { display: none; }
   .body.with-side > .side { position: absolute; inset: 0 auto 0 0; z-index: 8; width: min(300px, 86vw); box-shadow: var(--shadow); }
   .paint { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) 38%; }
   .tools { grid-template-columns: none; grid-auto-flow: column; overflow-x: auto; border: 0; border-bottom: 1px solid var(--line); }

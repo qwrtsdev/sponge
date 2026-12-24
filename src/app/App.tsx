@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { tr } from '../core/i18n.ts'
 import { kindOf, manifestOf } from '../core/pack/pack.ts'
 import { fileIcon, Files } from './Files.tsx'
@@ -23,6 +23,7 @@ const HOME = document.title
 
 export function App({ settings }: { settings: () => void }) {
   const w = useWorkspace(), { attempt, tell, ask } = useVoice(), pack = w.pack!
+  const [wide, setWide] = useState(() => Number(localStorage.getItem('sponge:side')) || NORMAL)
   const [side, setSide] = useState(innerWidth > 900), [problems, setProblems] = useState(false), [commands, setCommands] = useState(false), [deploying, setDeploying] = useState(false)
   const active = w.active && pack.has(w.active) ? w.active : null, kind = active ? kindOf(active, pack.has) : null, title = manifestOf(pack)?.name || w.project!.name
   const errors = w.findings.filter((f) => f.level === 'error').length, warnings = w.findings.filter((f) => f.level === 'warning').length, unsaved = pack.unsaved.size
@@ -101,7 +102,8 @@ export function App({ settings }: { settings: () => void }) {
         <Button main icon="save" disabled={w.saving || !unsaved} onClick={() => void save()}>{w.saving ? tr('Saving') : tr('Save')}</Button>
       </header>
 
-      <div className={`body ${side ? 'with-side' : ''}`}>
+      <div className={`body ${side ? 'with-side' : ''}`} style={{ '--side': `${wide}px` } as CSSProperties}>
+        {side && <Width wide={wide} set={setWide} />}
         {side && <aside className="side"><Side split={kind === 'ui' && !active!.endsWith('_ui_defs.json')} /></aside>}
         {!active ? (
           <div className="empty"><p>{tr('Open a file on the left, or press Ctrl K to find one.')}</p></div>
@@ -141,6 +143,31 @@ export function App({ settings }: { settings: () => void }) {
     </div>
   )
 }
+
+/** The edge of the left panel. Pulls it wider, for deep lists and long names. */
+function Width({ wide, set }: { wide: number; set: (w: number) => void }) {
+  const to = (w: number) => {
+    const next = Math.round(Math.max(200, Math.min(innerWidth * 0.6, w)))
+    set(next)
+    localStorage.setItem('sponge:side', String(next))
+  }
+  return (
+    <div
+      className="edge"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={tr('Width of the panel')}
+      aria-valuenow={wide}
+      tabIndex={0}
+      title={tr('Pull to make the panel wider. Double click: back to normal')}
+      onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+      onPointerMove={(e) => e.buttons && to(e.clientX - e.currentTarget.parentElement!.getBoundingClientRect().left)}
+      onDoubleClick={() => to(NORMAL)}
+      onKeyDown={(e) => (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && to(wide + (e.key === 'ArrowLeft' ? -20 : 20))}
+    />
+  )
+}
+const NORMAL = 264
 
 /** Files above, elements below, with a line between them that can be moved. */
 function Side({ split }: { split: boolean }) {

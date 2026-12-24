@@ -141,3 +141,26 @@ test('a list scrolls with the wheel, its bar and the selection, and is cut only 
   await page.evaluate((id) => window.ws.select([id]), (await line(9)).id)
   await expect.poll(async () => (await line(9)).seen).toBe(29)
 })
+
+test('deep elements can be seen: the list scrolls sideways and the panel can be pulled wider', async ({ page }) => {
+  await page.evaluate(() => window.ws.setScenes(window.ws.scenes, 1))
+  await page.waitForTimeout(300)
+  const id = await page.evaluate(() => window.stage.screen.all.findLast((e: Any) => e.name === 'text' && e.id.includes('list_line') && window.stage.reallyShown(e)).id as string)
+  await page.evaluate((id) => window.ws.select([id]), id)
+  const tree = page.locator('.tree').nth(1), row = tree.locator('.node[aria-selected=true]'), name = row.locator('.cut').first()
+  const inSight = async () => {
+    const t = (await tree.boundingBox())!, n = (await name.boundingBox())!, cut = await name.evaluate((e) => e.scrollWidth > e.clientWidth)
+    return !cut && n.x >= t.x && n.x + n.width <= t.x + t.width
+  }
+  await expect(name).toHaveText('text')
+  await expect.poll(inSight).toBe(true)
+
+  const edge = page.getByRole('separator', { name: 'Width of the panel' }), e = (await edge.boundingBox())!, before = (await tree.boundingBox())!.width
+  await page.mouse.move(e.x + 4, 500)
+  await page.mouse.down()
+  await page.mouse.move(e.x + 160, 500, { steps: 4 })
+  await page.mouse.up()
+  await expect.poll(async () => (await tree.boundingBox())!.width).toBeGreaterThan(before + 140)
+  await edge.dblclick()
+  await expect.poll(async () => (await tree.boundingBox())!.width).toBe(before)
+})
