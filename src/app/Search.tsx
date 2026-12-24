@@ -45,7 +45,7 @@ export function Search({ onClose }: { onClose: () => void }) {
               <div className="row file-row"><Icon name={fileIcon(path)} size={12} /><span className="mono small cut grow">{path}</span><span className="muted small num">{hits.length}</span><Button plain onClick={() => replace([path])}>{tr('Replace here')}</Button></div>
               {some.map((h) => (
                 <div key={h.from} className="found">
-                  <button type="button" className="hit" onClick={() => (viewing.get().mode === 'design' && viewing.set({ mode: 'split' }), ws.show(path, [], h.from))}>
+                  <button type="button" className="hit" onClick={() => (viewing.get().mode === 'design' && viewing.set({ mode: viewing.get().code }), ws.show(path, [], h.from))}>
                     <span className="muted num">{h.line}</span><code className="cut">{h.around.slice(0, h.at)}<mark>{h.around.slice(h.at, h.at + h.to - h.from)}</mark>{h.around.slice(h.at + h.to - h.from)}</code>
                   </button>
                   <Tool tiny icon="repeat" label={tr('Replace this one, line {0}', h.line)} onClick={() => replace([path], h)} />

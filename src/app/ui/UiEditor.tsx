@@ -16,7 +16,7 @@ import { Inspector } from './Inspector.tsx'
 import { ScenePanel } from './Scenes.tsx'
 import type { Chosen } from '../Code.tsx'
 import { download } from '../App.tsx'
-import { general, viewing } from '../prefs.ts'
+import { general, viewing, type Mode } from '../prefs.ts'
 import { playSound } from '../Sounds.tsx'
 import { Screens } from './Screens.tsx'
 import { putHudPiece, type HudPiece } from '../../core/templates/hud.ts'
@@ -53,7 +53,7 @@ const NEW: Record<string, { icon: string; label: string; body: JsonObject }> = {
   button: { icon: 'button', label: tr('Button'), body: {} },
 }
 
-const MODES = [['design', 'image', tr('Preview')], ['split', 'columns', tr('Preview and code')], ['code', 'code', tr('Code')]] as const
+const MODES = [['design', 'image', tr('Preview')], ['split', 'columns', tr('Code beside the preview')], ['below', 'rows', tr('Code below the preview')], ['code', 'code', tr('Code')]] as const
 const BASICS = Object.entries(NEW).map(([kind, n]) => ({ kind, icon: n.icon, label: n.label, key: ({ panel: 'R', label: 'T', image: 'I', stack: 'S', button: 'B' } as Record<string, string>)[kind]! }))
 
 let clipboard: { name: string; key: string; body: Json } | null = null
@@ -215,6 +215,7 @@ export function UiEditor({ path }: { path: string }) {
     else download(`${scene.name.replace(/§./g, '').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'menu'}.png`, await picture)
     tell(copy ? tr('Picture copied') : tr('Saved to your downloads'))
   })
+  const show = (mode: Mode) => option({ mode, ...(mode === 'split' || mode === 'below' ? { code: mode } : {}) }), both = o.mode === 'split' || o.mode === 'below'
   const more: (MenuItem | null)[] = [
     ...(narrow && scene.kind !== 'element' ? [{ label: tr('Code for the server'), icon: 'server', run: () => setCoding(true) }, null] : []),
     { label: tr('Reference picture…'), icon: 'layers', run: () => {
@@ -233,7 +234,7 @@ export function UiEditor({ path }: { path: string }) {
   ]
 
   return (
-    <div className="work" style={o.mode === 'code' ? { gridTemplateColumns: '1fr' } : undefined}>
+    <div className="work" data-dock={o.dock} style={o.mode === 'code' ? { gridTemplateColumns: '1fr' } : undefined}>
       {slot && o.mode !== 'code' && createPortal(<Tree screen={screen} onMenu={(el, x, y) => setMenu({ el, x, y })} />, slot)}
       <div className="center">
         <div className="bar roomy">
@@ -263,7 +264,7 @@ export function UiEditor({ path }: { path: string }) {
             <>
               <Pop menu button={(b) => <Tool icon="eye" label={tr('View')} on={state !== 'default' || o.outlines} {...b} />}>
                 {(close) => <MenuList close={close} items={[
-                  ...(narrow ? [{ label: tr('Show'), icon: 'columns', items: MODES.map(([m, icon, label]) => ({ label, icon, on: o.mode === m, run: () => option({ mode: m }) })) }] : []),
+                  ...(narrow ? [{ label: tr('Show'), icon: 'columns', items: MODES.map(([m, icon, label]) => ({ label, icon, on: o.mode === m, run: () => show(m) })) }] : []),
                   { label: tr('Screen size'), icon: 'computer', items: [...DEVICES.map((d) => ({ label: d[1], on: o.device === d[0], run: () => option({ device: d[0] }) })), null, { label: tr('All screen sizes'), run: () => setScreens(true) }] },
                   { label: tr('Button state'), icon: 'button', items: ([['default', tr('Normal')], ['hover', tr('Hovered')], ['pressed', tr('Pressed')]] as const).map(([id, label]) => ({ label, on: state === id, run: () => setState(id) })) },
                   { label: tr('Background'), icon: 'sun', items: BACKDROPS.map(([id, label]) => ({ label, on: o.backdrop === id, run: () => option({ backdrop: id }) })) },
@@ -278,10 +279,10 @@ export function UiEditor({ path }: { path: string }) {
           <span className="grow" />
           {scene.kind !== 'element' && <Tool icon="server" className={o.mode === 'code' ? '' : 'hide-phone'} label={tr('Code for the server')} onClick={() => setCoding(true)} />}
           <div className={`group ${o.mode === 'code' ? '' : 'hide-phone'}`} role="group" aria-label={tr('View')}>
-            {MODES.map(([m, icon, label]) => <Tool key={m} icon={icon} label={label} on={o.mode === m} onClick={() => option({ mode: m })} />)}
+            {MODES.map(([m, icon, label]) => <Tool key={m} icon={icon} label={label} on={o.mode === m} onClick={() => show(m)} />)}
           </div>
         </div>
-        <div className={o.mode === 'split' ? 'split' : ''} style={o.mode === 'split' ? undefined : { display: 'flex', flex: 1, minHeight: 0 }}>
+        <div className={both ? `split ${o.mode}` : ''} style={both ? undefined : { display: 'flex', flex: 1, minHeight: 0 }}>
           {o.mode !== 'code' && (
             <div className="view"><div ref={host} className="stage" style={{ flex: 1 }} tabIndex={0} role="application" aria-label={tr('Preview')} onDragOver={(e) => e.dataTransfer.types.includes('text/sponge-texture') && e.preventDefault()} onDrop={(e) => {
               const texture = e.dataTransfer.getData('text/sponge-texture'), s = stage.current
@@ -290,10 +291,11 @@ export function UiEditor({ path }: { path: string }) {
               {stage.current && !screen?.root && <div className="empty" style={{ position: 'absolute', inset: 0 }}><p>{ws.game.state === 'on' || scene.kind === 'element' ? tr('There is no element "{0}".', view.root) : tr('This needs the game’s files. Turn them on in Settings.')}</p></div>}
             </div>{ws.reference && !play && <ReferenceBar />}</div>
           )}
+          {both && <Edge of="script" />}
           {o.mode !== 'design' && <Suspense fallback={<div className="code" />}><Code path={path} chosen={place.current} /></Suspense>}
         </div>
       </div>
-      {o.mode !== 'code' && <Edge of="dock" />}
+      {o.mode !== 'code' && <Edge of="dock" open={o.dock} onOpen={(dock) => option({ dock })} />}
       {o.mode !== 'code' && <div className="right"><Inspector stage={stage.current} screen={screen} version={tick + w.version} onArrange={act.arrange} /></div>}
       {screens && <Screens path={path} scene={scene} onClose={() => setScreens(false)} />}
       {missing && <OwnPicture name={missing} onClose={() => setMissing(null)} />}

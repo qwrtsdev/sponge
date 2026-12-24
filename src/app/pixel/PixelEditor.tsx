@@ -14,7 +14,7 @@ import { download } from '../App.tsx'
 import { newUiFile } from '../Files.tsx'
 import { NewGlyphs } from '../Glyphs.tsx'
 import { Button, Choice, Dialog, Edge, Icon, MenuList, Pop, Text, Tool, useVoice, type MenuItem } from '../kit.tsx'
-import { drawing } from '../prefs.ts'
+import { drawing, viewing } from '../prefs.ts'
 import { useWorkspace, ws } from '../workspace.ts'
 import { inkIn, lettering, letterTop, PixelStage, readPicture, stamp, type PixelOptions, type ToolName } from './stage.ts'
 
@@ -152,6 +152,7 @@ function Editor({ doc, path }: { doc: PixelDoc; path: string }) {
     }
   }, [doc, attempt])
 
+  const { dock } = viewing.use()
   const s = stage.current, frames = doc.cells?.kind === 'frames'
   const edits: (MenuItem | null)[] = [
     { label: tr('Turn and flip'), icon: 'rotate', items: [
@@ -191,7 +192,7 @@ function Editor({ doc, path }: { doc: PixelDoc; path: string }) {
   const brushy = ['pencil', 'eraser', 'line', 'rect', 'ellipse', 'shade'].includes(o.tool)
 
   return (
-    <div className="paint">
+    <div className="paint" data-dock={dock}>
       <div className="tools" role="toolbar" aria-label={tr('Tools')}>
         {TOOLS.map(([id, icon, label, key]) => <Tool key={id} icon={icon} label={label} keys={key} on={o.tool === id} onClick={() => option({ tool: id })} />)}
       </div>
@@ -243,7 +244,7 @@ function Editor({ doc, path }: { doc: PixelDoc; path: string }) {
           <button type="button" onClick={() => s?.fit()} title={tr('Fit (Ctrl 0)')}>{Math.round((s?.zoom ?? 1) * 100)}%</button>
         </div>
       </div>
-      <Edge of="dock" />
+      <Edge of="dock" open={dock} onOpen={(dock) => viewing.set({ dock })} />
       <div className="right scroll">
         <Colors o={o} option={option} doc={doc} />
         <Layers doc={doc} />

@@ -176,3 +176,52 @@ test('nothing has to be scrolled sideways: the new pack dialog and the toolbar, 
   await page.getByRole('menuitem', { name: 'Code for the server' }).click()
   await expect(page.locator('.log')).toContainText('SimpleForm')
 })
+
+for (const [name, width, height] of [['computer', 1300, 800], ['iPad upright', 834, 1194], ['phone', 390, 800]] as const) {
+  test(`the dock is put away by a tap or by pulling, and comes back as it was: ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.goto('/app/')
+    await page.getByText('Server menus').first().click()
+    await page.getByRole('button', { name: 'Create pack' }).click()
+    const dock = page.locator('.right'), edge = page.locator('.edge.dock'), lying = width <= 900, size = async () => { const r = (await dock.boundingBox())!; return Math.round(lying ? r.height : r.width) }
+    await expect(dock).toBeVisible()
+    const before = await size(), stage = (await page.locator('.stage').boundingBox())!
+    await edge.hover()
+    await edge.getByRole('button', { name: 'Hide the panel' }).click()
+    await expect(dock).toBeHidden()
+    const bigger = (await page.locator('.stage').boundingBox())!
+    expect(lying ? bigger.height > stage.height + 100 : bigger.width > stage.width + 100).toBe(true)
+    // it stays away after a reload, until the grip is tapped
+    await page.reload()
+    await page.locator('.recent .item').first().click()
+    await expect(edge).toBeVisible()
+    await expect(dock).toBeHidden()
+    await edge.getByRole('button', { name: 'Show the panel' }).click()
+    await expect(dock).toBeVisible()
+    expect(await size()).toBe(before)
+    // pulled together
+    const r = (await edge.boundingBox())!, x = r.x + r.width / 2, y = lying ? r.y + r.height / 2 : r.y + 40
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(lying ? x : width - 15, lying ? height - 40 : y, { steps: 8 })
+    await page.mouse.up()
+    await expect(dock).toBeHidden()
+    await edge.getByRole('button', { name: 'Show the panel' }).click()
+    await expect(dock).toBeVisible()
+    expect(Math.abs((await size()) - before)).toBeLessThan(2)
+  })
+}
+
+test('the code stands beside or below the preview', async ({ page }) => {
+  await page.goto('/app/')
+  await page.getByText('Server menus').first().click()
+  await page.getByRole('button', { name: 'Create pack' }).click()
+  const box = async (s: string) => (await page.locator(s).first().boundingBox())!
+  await page.getByRole('button', { name: 'Code below the preview' }).click()
+  await expect(page.locator('.cm-editor')).toBeVisible()
+  let [stage, code] = [await box('.stage'), await box('.code')]
+  expect([code.y >= stage.y + stage.height - 2, stage.height > 150, Math.abs(code.width - stage.width) < 3]).toEqual([true, true, true])
+  await page.getByRole('button', { name: 'Code beside the preview' }).click()
+  ;[stage, code] = [await box('.stage'), await box('.code')]
+  expect([code.x >= stage.x + stage.width - 2, stage.width > 150, Math.abs(code.height - stage.height) < 3]).toEqual([true, true, true])
+})

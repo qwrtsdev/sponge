@@ -103,7 +103,7 @@ test('the preview fits itself again beside the code, unless it was zoomed by han
     return at(2) === at(c.width - 3)
   })
   await expect.poll(seen).toBe(true)
-  await page.getByRole('button', { name: 'Preview and code' }).click()
+  await page.getByRole('button', { name: 'Code beside the preview' }).click()
   await expect(page.locator('.cm-content')).toBeVisible()
   await expect.poll(seen).toBe(true)
 })

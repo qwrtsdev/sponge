@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/app/')
   await page.getByText('Server menus').click()
   await page.getByRole('button', { name: 'Create pack' }).click()
-  await page.getByRole('button', { name: 'Preview and code' }).click()
+  await page.getByRole('button', { name: 'Code beside the preview' }).click()
   await expect(page.locator('.cm-content')).toBeVisible()
 })
 

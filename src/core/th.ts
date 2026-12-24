@@ -234,7 +234,6 @@ export const TH: Record<string, string> = {
   'Frame before, after': 'เฟรมก่อนหน้า ถัดไป',
   'Select all, nothing': 'เลือกทั้งหมด ไม่เลือก',
 
-  'Width of the panel': 'ความกว้างของแผง',
   'Drag to resize, double click to reset': 'ลากเพื่อปรับขนาด ดับเบิลคลิกเพื่อคืนค่า',
 
   // ---- menu editor ----
@@ -403,7 +402,6 @@ export const TH: Record<string, string> = {
   'Back to editing': 'กลับไปแก้ไข',
   'View': 'มุมมอง',
   'Preview': 'ตัวอย่าง',
-  'Preview and code': 'ตัวอย่างและโค้ด',
   'Code': 'โค้ด',
   'There is no element "{0}".': 'ไม่มีองค์ประกอบ "{0}"',
   'This needs the game’s files. Turn them on in Settings.': 'ส่วนนี้ต้องใช้ไฟล์ของเกม เปิดได้ในตั้งค่า',
@@ -1392,4 +1390,9 @@ export const TH: Record<string, string> = {
   'Sends the title of “{0}”.': 'ส่งไตเติลของ “{0}”',
   'Add to the screen': 'เพิ่มบนจอ',
   'What is new': 'มีอะไรใหม่',
+  'Size of the panel': 'ขนาดแผง',
+  'Hide the panel': 'ซ่อนแผง',
+  'Show the panel': 'แสดงแผง',
+  'Code beside the preview': 'โค้ดข้างตัวอย่าง',
+  'Code below the preview': 'โค้ดใต้ตัวอย่าง',
 }

@@ -28,7 +28,7 @@ const HOME = document.title
 
 export function App({ settings }: { settings: () => void }) {
   const w = useWorkspace(), { attempt, tell, ask } = useVoice(), pack = w.pack!
-  const [side, setSide] = useState(innerWidth > 900), [problems, setProblems] = useState(false), [commands, setCommands] = useState(false), [deploying, setDeploying] = useState(false), [comparing, setComparing] = useState(false), [searching, setSearching] = useState(false)
+  const { side } = viewing.use(), setSide = (on: boolean) => viewing.set({ side: on }), [problems, setProblems] = useState(false), [commands, setCommands] = useState(false), [deploying, setDeploying] = useState(false), [comparing, setComparing] = useState(false), [searching, setSearching] = useState(false)
   const active = w.active && pack.has(w.active) ? w.active : null, kind = active ? kindOf(active, pack.has) : null, title = manifestOf(pack)?.name || w.project!.name
   const errors = w.findings.filter((f) => f.level === 'error').length, warnings = w.findings.filter((f) => f.level === 'warning').length, unsaved = pack.unsaved.size
 
@@ -42,6 +42,13 @@ export function App({ settings }: { settings: () => void }) {
     if (unsaved && (await ask({ title: tr('Go back to all packs?'), text: tr('Unsaved changes stay in this browser for next time.'), yes: tr('Go back') })) === null) return
     ws.close()
   }
+  // on a small screen the list lies over the menu, so it is only there when it is asked for. An iPad gets there by being turned
+  useEffect(() => {
+    const small = matchMedia('(max-width: 900px)'), away = () => small.matches && viewing.set({ side: false })
+    away()
+    small.addEventListener('change', away)
+    return () => small.removeEventListener('change', away)
+  }, [])
   const undo = () => document.dispatchEvent(new CustomEvent('sponge:undo', { cancelable: true })) && ws.undo()
   const redo = () => document.dispatchEvent(new CustomEvent('sponge:redo', { cancelable: true })) && ws.redo()
 
@@ -123,8 +130,9 @@ export function App({ settings }: { settings: () => void }) {
       </header>
 
       <div className={`body ${side ? 'with-side' : ''}`}>
-        {side && <Edge of="side" />}
+        <Edge of="side" open={side} onOpen={setSide} />
         {side && <aside className="side"><Side split={kind === 'ui' && !active!.endsWith('_ui_defs.json')} /></aside>}
+        {side && <div className="beside" onClick={() => setSide(false)} />}
         {!active ? (
           <div className="empty"><p>{tr('Open a file on the left or press Ctrl K.')}</p></div>
         ) : kind === 'ui' && !/_(ui_defs|global_variables)\.json$/.test(active) ? (
@@ -209,7 +217,7 @@ function Problems({ onClose }: { onClose: () => void }) {
         {[...findings].sort((a, b) => order[a.level] - order[b.level]).slice(0, 300).map((f, i) => (
           <div key={i} className="found">
             <button type="button" className={`finding ${f.level}`} onClick={() => {
-              viewing.set({ mode: 'split' })
+              viewing.set({ mode: viewing.get().code })
               ws.show(f.file, f.path, f.at?.from)
             }}>
               <span>{f.message}</span>

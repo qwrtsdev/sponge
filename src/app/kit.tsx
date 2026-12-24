@@ -316,47 +316,80 @@ export function Text({ value, onChange, placeholder, mono, label, check, area }:
   )
 }
 
-type Panel = 'side' | 'dock'
-/** Part of the window that one panel may take. The styles have the same number, for windows that get smaller later. */
-const MOST = 0.42
-const widthOf = (p: Panel): number => Number(localStorage.getItem(`sponge:${p}`)) || 0
-const setWidth = (p: Panel, w: number): void => (w ? document.documentElement.style.setProperty(`--${p}`, `${w}px`) : void document.documentElement.style.removeProperty(`--${p}`))
-for (const p of ['side', 'dock'] as const) setWidth(p, widthOf(p))
+type Panel = 'side' | 'dock' | 'script'
+/** Part of the window that a panel may take. The styles have the same numbers, for windows that get smaller later. */
+const MOST: Record<Panel, number> = { side: 0.42, dock: 0.42, script: 0.75 }
+/** Pulled smaller than this, a panel is put away. */
+const AWAY = 110
+const setSize = (name: string, px: number): void => (px ? document.documentElement.style.setProperty(`--${name}`, `${px}px`) : void document.documentElement.style.removeProperty(`--${name}`))
+for (const p of ['side', 'dock', 'dock-h', 'script', 'script-h']) setSize(p, Number(localStorage.getItem(`sponge:${p}`)) || 0)
 
 /**
- * The edge of a panel, "side" on the left or "dock" on the right. Pulls it wider or narrower. The width is a CSS variable, so nothing
- * is built again while it moves; without one the panel has its normal width.
+ * The edge of a panel: "side" on the left, "dock" on the right or at the bottom of a small screen, "script" for the code beside or below the preview.
+ * Pulls it bigger or smaller. The size is a CSS variable, so nothing is built again while it moves; without one the panel has its
+ * normal size. With {@link onOpen} the panel can be put away: by a tap on the grip, or by pulling it together.
  */
-export function Edge({ of }: { of: Panel }) {
-  const ref = useRef<HTMLDivElement>(null)
+export function Edge({ of, open = true, onOpen }: { of: Panel; open?: boolean; onOpen?: (open: boolean) => void }) {
+  const ref = useRef<HTMLDivElement>(null), pull = useRef<{ x: number; y: number; moved: boolean; grip: boolean; open: boolean; size: number } | null>(null)
+  const tap = useRef(0)
+  const lying = () => ref.current!.offsetWidth > ref.current!.offsetHeight
   // stands right before its panel
-  const now = () => ref.current!.nextElementSibling!.getBoundingClientRect().width
-  const to = (w: number) => {
-    const next = w && Math.round(Math.max(200, Math.min(innerWidth * MOST, w)))
-    setWidth(of, next)
-    return next
+  const now = () => { const r = ref.current!.nextElementSibling!.getBoundingClientRect(); return lying() ? r.height : r.width }
+  const to = (size: number): void => {
+    const flat = lying(), all = ref.current!.parentElement!.getBoundingClientRect(), name = flat ? `${of}-h` : of
+    const next = size && Math.round(Math.max(flat ? 120 : of === 'side' ? 200 : 240, Math.min((flat ? all.height * 0.8 : innerWidth * MOST[of]), size)))
+    setSize(name, next)
+    localStorage.setItem(`sponge:${name}`, String(next))
   }
-  const keep = (w: number) => localStorage.setItem(`sponge:${of}`, String(w))
   return (
     <div
       ref={ref}
       className={`edge ${of}`}
+      data-open={open}
       role="separator"
-      aria-orientation="vertical"
-      aria-label={tr('Width of the panel')}
+      aria-label={tr('Size of the panel')}
       tabIndex={0}
       title={tr('Drag to resize, double click to reset')}
       // otherwise a double click marks text, and the next pull drags that text
       onMouseDown={(e) => e.preventDefault()}
-      onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
-      onPointerMove={(e) => {
-        if (!e.buttons) return
-        const r = e.currentTarget.parentElement!.getBoundingClientRect()
-        keep(to(of === 'side' ? e.clientX - r.left : r.right - e.clientX))
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId)
+        pull.current = { x: e.clientX, y: e.clientY, moved: false, grip: !!(e.target as Element).closest('.grip'), open, size: open ? now() : 0 }
       }}
-      onDoubleClick={() => keep(to(0))}
-      onKeyDown={(e) => (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && (e.stopPropagation(), keep(to(now() + ((e.key === 'ArrowLeft') === (of === 'side') ? -20 : 20))))}
-    />
+      onPointerMove={(e) => {
+        const p = pull.current
+        if (!p || (!p.moved && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 5)) return
+        p.moved = true
+        const r = e.currentTarget.parentElement!.getBoundingClientRect(), size = lying() ? r.bottom - e.clientY : of === 'side' ? e.clientX - r.left : r.right - e.clientX
+        const wanted = !onOpen || size > AWAY
+        if (wanted !== p.open) onOpen!((p.open = wanted))
+        // one that is put away comes back as big as it was
+        if (wanted || p.size) to(wanted ? size : p.size)
+      }}
+      onPointerUp={(e) => {
+        const p = pull.current
+        pull.current = null
+        if (!p || p.moved || !p.grip) return
+        // a mouse may click twice, which means the normal size as everywhere on the edge. So the first click waits a moment
+        const twice = tap.current
+        clearTimeout(tap.current)
+        tap.current = 0
+        if (twice) to(0)
+        else if (e.pointerType === 'mouse' && open) tap.current = window.setTimeout(() => ((tap.current = 0), onOpen?.(false)), 220)
+        else onOpen?.(!open)
+      }}
+      onPointerCancel={() => (pull.current = null)}
+      onDoubleClick={(e) => (e.target as Element).closest('.grip') || to(0)}
+      onKeyDown={(e) => {
+        const by = { ArrowLeft: -20, ArrowRight: 20, ArrowUp: 20, ArrowDown: -20 }[e.key]
+        if (!by || !open) return
+        e.stopPropagation()
+        e.preventDefault()
+        to(now() + (of === 'side' || lying() ? by : -by))
+      }}
+    >
+      {onOpen && <button type="button" className="grip" aria-expanded={open} aria-label={open ? tr('Hide the panel') : tr('Show the panel')} title={open ? tr('Hide the panel') : tr('Show the panel')} onClick={(e) => e.detail === 0 && onOpen(!open)}><Icon name="chevron-right" size={12} /></button>}
+    </div>
   )
 }
 
