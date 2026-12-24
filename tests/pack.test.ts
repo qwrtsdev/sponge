@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { zipSync } from 'fflate'
-import { createPack } from '../src/core/pack/create.ts'
+import { readFileSync } from 'node:fs'
+import { createPack, spongeIcon } from '../src/core/pack/create.ts'
 import { describePack, setVersion, checkPath, kindOf, manifestOf, Pack, raiseVersion } from '../src/core/pack/pack.ts'
 import { findPacks, subFiles, unzip, zipPack } from '../src/core/pack/zip.ts'
 
@@ -92,4 +93,8 @@ describe('what players read about a pack', () => {
     expect((list.json('manifest.json') as any).modules[0].version).toEqual([2, 3, 4])
     expect((text.json('manifest.json') as any).header.version).toBe('2.3.4')
   })
+})
+
+it('the logo of the page is the one that new packs get', () => {
+  for (const [file, scale] of [['icon', 4], ['icon-512', 32]] as const) expect(Buffer.from(spongeIcon(scale)).equals(readFileSync(`public/${file}.png`))).toBe(true)
 })

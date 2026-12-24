@@ -19,7 +19,7 @@ const SPONGE = [
   'oyyyyyyddyyyyyod',
   'oyyhyyyyyyyyyyod',
   'oyyyyyyyyyyddyod',
-  'oyyyddyyhyyddyod',
+  'oyyyydyyhyyddyod',
   'oyyyyyyyyyyyyyod',
   'oooooooooooooood',
   '.ddddddddddddddd',
