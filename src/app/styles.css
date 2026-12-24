@@ -132,6 +132,7 @@ dialog { width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 32px);
 dialog[open] { opacity: 1; scale: 1; }
 @starting-style { dialog[open] { opacity: 0; scale: 0.97; } }
 dialog::backdrop { background: oklch(0.1 0.01 95 / 0.5); }
+dialog.wide { width: min(760px, calc(100vw - 32px)); }
 dialog h2 { font-size: 22px; }
 dialog form, .stack { display: grid; gap: 14px; }
 .ends { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
@@ -149,7 +150,7 @@ dialog form, .stack { display: grid; gap: 14px; }
 .start .actions .btn { justify-content: flex-start; min-height: 44px; padding-inline: 16px; font-size: 15px; gap: 12px; }
 .start h2 { font-size: 22px; margin-bottom: 14px; }
 .start .kits { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin-bottom: 44px; }
-.card { display: grid; gap: 3px; padding: 10px; border: 0; border-radius: 6px; background: var(--panel); box-shadow: inset 0 -3px 0 var(--edge), inset 0 0 0 1px var(--line); text-align: start; transition: scale var(--fast) var(--ease-out), background-color var(--fast); }
+.card { display: grid; align-content: start; gap: 3px; padding: 10px; border: 0; border-radius: 6px; background: var(--panel); box-shadow: inset 0 -3px 0 var(--edge), inset 0 0 0 1px var(--line); text-align: start; transition: scale var(--fast) var(--ease-out), background-color var(--fast); }
 .card canvas { width: 100%; aspect-ratio: 16 / 9; border-radius: var(--corner); margin-bottom: 6px; background: var(--sunken); }
 .card strong { font-weight: 600; }
 @media (hover: hover) and (pointer: fine) { .card:hover { background: var(--raised); } }

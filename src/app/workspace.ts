@@ -1,16 +1,15 @@
 import { useSyncExternalStore } from 'react'
-import { parse, type Json, type JsonObject, type Path } from '../core/json.ts'
+import type { Path } from '../core/json.ts'
 import { createPack } from '../core/pack/create.ts'
 import { kindOf, manifestOf, Pack, raiseVersion, type Files } from '../core/pack/pack.ts'
 import { findPacks, subFiles, unzip, zipPack } from '../core/pack/zip.ts'
-import { bytesOf, type Bitmap } from '../core/pixel/image.ts'
+import { bytesOf } from '../core/pixel/image.ts'
 import { PixelDoc } from '../core/pixel/doc.ts'
 import { checkPack, type Finding } from '../core/ui/check.ts'
-import { standIn, unknownPicture } from '../core/ui/data/pictures.ts'
 import { isVanillaFile } from '../core/ui/data/vanilla.ts'
 import type { Edits } from '../core/ui/edit.ts'
-import { isObject, Library } from '../core/ui/library.ts'
-import { newSurface, sliceOf, type Pictures, type Texture } from '../core/ui/paint.ts'
+import { Library } from '../core/ui/library.ts'
+import type { Pictures, Texture } from '../core/ui/paint.ts'
 import { builtinLibrary, packSources } from '../core/ui/screen.ts'
 import { db } from '../storage/db.ts'
 import { bridgeProject, browserStore, changesOf, dropDrafts, keepDrafts, loadDrafts, projectOfFolder, protectStorage, rememberProject, storeOf, type Project } from '../storage/projects.ts'
@@ -18,6 +17,7 @@ import { mayWrite } from '../storage/folder.ts'
 import type { Store } from '../storage/store.ts'
 import { gameFilesAllowed, gameSidecar, gameTexture, loadGameUi } from '../storage/vanilla.ts'
 import { loadScenes, type Scene } from './scenes.ts'
+import { placeholder, textureOf } from './textures.ts'
 
 /** Layers and frames of a picture, kept in the browser because a PNG cannot hold them. */
 interface KeptArt {
@@ -100,9 +100,9 @@ class Workspace {
     this.changed()
   }
 
-  async create(name: string, description: string, fill?: (pack: Pack) => void): Promise<void> {
+  async create(name: string, description: string, fill?: (pack: Pack) => Promise<void>): Promise<void> {
     const pack = createPack(name, description), id = crypto.randomUUID()
-    fill?.(pack)
+    await fill?.(pack)
     const store = browserStore(id, name)
     await store.save(changesOf(new Map(pack.entries())))
     await this.start(pack, { id, name, kind: 'browser', opened: Date.now() }, store, false)
@@ -282,8 +282,7 @@ class Workspace {
         return t
       }
       if (this.game.state !== 'on' || name.startsWith('font/')) {
-        const stand = standIn(name), guess = /^textures\/(ui|items|blocks|gui|misc|entity|map|particle)\//.test(name)
-        const t = stand ? { ...textureOf(stand.bitmap, undefined), slices: sliceOf(stand.slices) } : guess ? textureOf(unknownPicture(), undefined) : null
+        const t = placeholder(name)
         this.textures.set(name, t)
         return t
       }
@@ -394,13 +393,6 @@ const same = (a: ArrayLike<number>, b: ArrayLike<number>): boolean => {
   if (a.length !== b.length) return false
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false
   return true
-}
-
-function textureOf(b: Bitmap, sidecar: string | undefined): Texture {
-  const image = newSurface(b.width, b.height), side = sidecar ? (parse(sidecar).value as Json) : null, s: JsonObject = isObject(side ?? undefined) ? (side as JsonObject) : {}
-  ;(image.getContext('2d') as OffscreenCanvasRenderingContext2D).putImageData(new ImageData(bytesOf(b) as Uint8ClampedArray<ArrayBuffer>, b.width, b.height), 0, 0)
-  const base = Array.isArray(s.base_size) ? ([Number(s.base_size[0]) || b.width, Number(s.base_size[1]) || b.height] as const) : ([b.width, b.height] as const)
-  return { image, width: b.width, height: b.height, slices: sliceOf(s.nineslice_size), base }
 }
 
 export const ws = new Workspace()

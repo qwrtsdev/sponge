@@ -10,6 +10,7 @@ import { sampleOf } from '../scenes.ts'
 import { useWorkspace, ws } from '../workspace.ts'
 import { Inspector } from './Inspector.tsx'
 import { ScenePanel } from './Scenes.tsx'
+import { ServerCode } from './ServerCode.tsx'
 import { Stage, type View } from './stage.ts'
 import { Tree } from './Tree.tsx'
 
@@ -41,7 +42,7 @@ export function UiEditor({ path }: { path: string }) {
   const w = useWorkspace(), { attempt, tell } = useVoice()
   const [o, setO] = useState(() => kept('sponge:view', { device: 'pc', mode: 'design' as 'design' | 'split' | 'code', outlines: false, backdrop: 'world' as View['backdrop'] }))
   const [play, setPlay] = useState(false), [state, setState] = useState<View['state']>('default'), [tick, setTick] = useState(0)
-  const [menu, setMenu] = useState<{ el: El; x: number; y: number } | null>(null), [drawing, setDrawing] = useState<string | null>(null)
+  const [menu, setMenu] = useState<{ el: El; x: number; y: number } | null>(null), [drawing, setDrawing] = useState<string | null>(null), [coding, setCoding] = useState(false)
   const host = useRef<HTMLDivElement>(null), stage = useRef<Stage | null>(null), slot = document.getElementById('side-slot')
   const option = (more: Partial<typeof o>) => setO((old) => {
     const next = { ...old, ...more }
@@ -163,6 +164,7 @@ export function UiEditor({ path }: { path: string }) {
             </>
           )}
           <span className="grow" />
+          {scene.kind === 'form' && <Tool icon="server" label="Code for the server" onClick={() => setCoding(true)} />}
           <div className="group" role="group" aria-label="View">
             {([['design', 'image', 'Preview'], ['split', 'columns', 'Preview and code'], ['code', 'code', 'Code']] as const).map(([m, icon, label]) => <Tool key={m} icon={icon} label={label} on={o.mode === m} onClick={() => option({ mode: m })} />)}
           </div>
@@ -180,6 +182,7 @@ export function UiEditor({ path }: { path: string }) {
         </div>
       </div>
       {o.mode !== 'code' && <div className="right"><Inspector stage={stage.current} screen={screen} version={tick + w.version} /></div>}
+      {coding && <ServerCode scene={scene} onClose={() => setCoding(false)} />}
       {menu && <Floating menu at={() => menu} onClose={() => setMenu(null)}><MenuList items={items(menu.el)} close={() => setMenu(null)} /></Floating>}
     </div>
   )

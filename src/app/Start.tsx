@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { canOpenFolders, pickFolder, readChosen, readDropped } from '../storage/folder.ts'
 import { forgetProject, listProjects, type Project } from '../storage/projects.ts'
 import { Button, Dialog, Icon, Tool, useVoice } from './kit.tsx'
-import { KITS, KitPicture, type Kit } from './kits.tsx'
+import { fillKit, KITS, KitPicture, type Kit } from './kits.tsx'
 import { ws } from './workspace.ts'
 
 const ago = (t: number): string => {
@@ -48,7 +48,7 @@ export function Start() {
         <div className="brand"><img className="pixels" src="./icon.png" width={64} height={64} alt="" /><h1>Sponge</h1></div>
         <p>Build menus, textures and icons for Minecraft Bedrock. Your packs stay on this device.</p>
         <div className="actions">
-          <Button main icon="plus" onClick={() => setKit(KITS[0]!)}>New pack</Button>
+          <Button main icon="plus" onClick={() => setKit(KITS.at(-1)!)}>New pack</Button>
           {canOpenFolders() && <Button icon="folder" onClick={() => void open(async () => {
             const f = await pickFolder()
             if (f) await ws.openFolder(f)
@@ -105,12 +105,12 @@ export function Start() {
 function NewPack({ kit, onClose }: { kit: Kit; onClose: () => void }) {
   const { attempt } = useVoice(), [name, setName] = useState('My pack'), [about, setAbout] = useState('')
   return (
-    <Dialog title={kit.id === 'empty' ? 'New pack' : `New pack with ${kit.name.toLowerCase()}`} onClose={onClose}>
+    <Dialog title={kit.id === 'empty' ? 'New pack' : `New pack: ${kit.name.toLowerCase()}`} onClose={onClose}>
       <form onSubmit={(e) => {
         e.preventDefault()
         void attempt(async () => {
-          await ws.create(name.trim(), about.trim(), kit.fill)
-          if (kit.scenes) ws.setScenes(kit.scenes, 0)
+          await ws.create(name.trim(), about.trim(), (pack) => fillKit(pack, kit))
+          if (kit.scenes.length) ws.setScenes(structuredClone(kit.scenes), 0)
           if (kit.open) ws.open(kit.open)
           await ws.save()
         })

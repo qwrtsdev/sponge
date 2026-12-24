@@ -4,6 +4,8 @@ import { checkPath, kindOf, type Kind } from '../core/pack/pack.ts'
 import { createBitmap } from '../core/pixel/image.ts'
 import { encodePng } from '../core/pixel/png.ts'
 import { Floating, Icon, MenuList, Pop, Tool, useVoice, type MenuItem } from './kit.tsx'
+import { fillKit, LAYOUT_NAMES, sceneFor } from './kits.tsx'
+import { markOf, type LayoutId } from '../core/templates/menus.ts'
 import { Thumb } from './ui/TexturePicker.tsx'
 import { useWorkspace, ws } from './workspace.ts'
 
@@ -48,6 +50,13 @@ export function Files() {
       ws.open(path)
     })
   }
+  /** A ready-made menu for the pack that is open. */
+  const addLayout = (id: LayoutId) => attempt(async () => {
+    await fillKit(pack, { layouts: [id], hud: false })
+    ws.setScenes([...ws.scenes, sceneFor(id)], ws.scenes.length)
+    ws.open('ui/menus.json')
+    tell(`Added. Titles that begin with ${markOf(id)} show it`)
+  })
   const badName = (v: string, end: string): string | null => {
     try {
       checkPath(v)
@@ -80,7 +89,7 @@ export function Files() {
       <div className="head">
         <h3>Files</h3>
         <Pop menu button={(b) => <Tool tiny icon="plus" label="New file" {...b} />}>
-          {(close) => <MenuList close={close} items={[{ label: 'UI file', icon: 'layout', run: () => void make('ui') }, { label: 'Picture', icon: 'image', run: () => void make('texture') }, { label: 'Glyph sheet', icon: 'grid-3x3', run: () => void make('glyphs') }, { label: 'Texts or other', icon: 'file-text', run: () => void make('text') }]} />}
+          {(close) => <MenuList close={close} items={[...(Object.keys(LAYOUT_NAMES) as LayoutId[]).map((id) => ({ label: `Menu: ${LAYOUT_NAMES[id][0].toLowerCase()}`, icon: 'layout', run: () => void addLayout(id) })), null, { label: 'UI file', icon: 'layout', run: () => void make('ui') }, { label: 'Picture', icon: 'image', run: () => void make('texture') }, { label: 'Glyph sheet', icon: 'grid-3x3', run: () => void make('glyphs') }, { label: 'Texts or other', icon: 'file-text', run: () => void make('text') }]} />}
         </Pop>
       </div>
       <div style={{ padding: '0 8px 6px' }}>
