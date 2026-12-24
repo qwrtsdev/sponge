@@ -7,11 +7,14 @@
     <meta name="description" content="Draw the menus of your Minecraft Bedrock server in the browser. Drag them into place, paint their textures, and save a resource pack. Free, without an account." />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="/icon.png" />
+    <!-- here and not in a file, because browsers decide about it before files arrive -->
+    <style>@view-transition { navigation: auto; } @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }</style>
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2" />
     <link rel="stylesheet" href="/src/site/site.css" />
   </head>
   <body>
     <header class="wide">
-      <a class="home" href="./"><img src="/icon.png" width="40" height="40" alt="" />Sponge</a>
+      <a class="home" href="./"><img class="logo" src="/icon.png" width="40" height="40" alt="" /><span>Sponge</span></a>
       <nav aria-label="On this page">
         <a href="#menus">Menus</a>
         <a href="#textures">Textures</a>
@@ -19,6 +22,8 @@
         <a href="#questions">Questions</a>
       </nav>
     </header>
+
+    <div class="depth" aria-hidden="true"></div>
 
     <main>
       <section class="sky wide">
@@ -29,7 +34,7 @@
           <p class="aside">Free, no account. Your packs stay on your device.</p>
         </div>
         <div class="demo">
-          <canvas id="menu" role="img" aria-label="A server menu, drawn live by Sponge"></canvas>
+          <div class="screen"><canvas id="menu" hidden role="img" aria-label="A server menu, drawn live by Sponge"></canvas></div>
           <div class="controls">
             <div class="switcher" id="layouts" role="group" aria-label="Menu">
               <button type="button" value="grid" aria-pressed="true">Games</button>
@@ -94,7 +99,7 @@
               <button type="button" value="java" aria-pressed="true">PowerNukkitX</button>
               <button type="button" value="js" aria-pressed="false">Script API</button>
             </div>
-            <pre id="code" tabindex="0" aria-label="Code for the menu at the top"></pre>
+            <div class="panel"><pre id="code" tabindex="0" aria-label="Code for the menu at the top"></pre></div>
           </div>
         </div>
       </section>
@@ -103,9 +108,9 @@
         <div class="wide">
           <h2>Before you start</h2>
           <dl>
-            <div><dt>What does it cost?</dt><dd>Nothing. Sponge is free software, and the packs you make with it are yours.</dd></div>
-            <div><dt>Where are my packs?</dt><dd>In your browser, on your device. Nothing is uploaded. Export a .mcpack whenever you want.</dd></div>
-            <div><dt>Which browser do I need?</dt><dd>Any current one. Saving straight into a folder needs Chrome or Edge.</dd></div>
+            <div><dt>May I sell what I make?</dt><dd>Yes. Packs you make with Sponge are yours.</dd></div>
+            <div><dt>How do I get my pack out?</dt><dd>Export it as .mcpack, which Minecraft opens by itself. Chrome and Edge can also save straight into a folder.</dd></div>
+            <div><dt>What if I clear my browser?</dt><dd>Packs that were only kept there are gone. Export the ones that matter.</dd></div>
             <div><dt>Does it work without internet?</dt><dd>Yes, once you have opened the editor.</dd></div>
             <div><dt>Is the preview exactly the game?</dt><dd>Close, but it is a rebuild. Look at a finished menu once in Minecraft.</dd></div>
             <div><dt>Can it change every menu?</dt><dd>Forms and the texts on the screen, yes. Not the new CustomForm of the Script API, which the game draws without JSON.</dd></div>

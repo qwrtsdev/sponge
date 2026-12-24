@@ -8,7 +8,7 @@ test('the landing page shows a live menu and leads to the editor', async ({ page
   await expect(pack).not.toBeChecked()
   const plain = await picture()
   await expect(pack).toBeChecked()
-  expect(await picture()).not.toBe(plain)
+  await expect.poll(picture).not.toBe(plain)
 
   await page.getByRole('button', { name: 'Shop' }).click()
   await expect(page.locator('#mark')).toHaveText('ui:shop:')
@@ -34,4 +34,9 @@ test('the address works without the last slash, and nothing sticks out on a phon
   await page.setViewportSize({ width: 360, height: 740 })
   await page.goto('/')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+  // the depth counts down to the bedrock
+  const depth = () => page.locator('.depth').evaluate((e) => getComputedStyle(e).getPropertyValue('--y'))
+  expect(await depth()).toBe('64')
+  await page.evaluate(() => scrollTo({ top: 1e6, behavior: 'instant' }))
+  await expect.poll(depth).toBe('-59')
 })

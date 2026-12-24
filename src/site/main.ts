@@ -12,22 +12,53 @@ const plain = menuPainter(createPack('Plain', '', () => '')), kit = createPack('
 await fillKit(kit, KITS[0]!).catch(() => {}) // without icons it still works
 const drawn = menuPainter(kit)
 
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 let layout: LayoutId = 'grid', language: 'java' | 'js' = 'java', hover: string | null = null, pressed: string | null = null, now: Drawn | null = null, scale = 0
 
+/** Draws the menu as it is now onto a canvas of the right size. */
+function paint(on: CanvasRenderingContext2D): void {
+  on.resetTransform()
+  on.clearRect(0, 0, canvas.width, canvas.height)
+  on.imageSmoothingEnabled = false
+  on.scale(scale, scale)
+  now = (packBox.checked ? drawn : plain)(on, sceneFor(layout), W, H, { hover, pressed })
+}
+
+let run = 0
 function draw(): void {
-  const dots = devicePixelRatio || 1, fits = Math.max(1, Math.floor((canvas.parentElement!.clientWidth * dots) / W))
+  run++ // a menu that is still changing is finished at once
+  const dots = devicePixelRatio || 1, fits = Math.max(1, Math.floor((canvas.parentElement!.clientWidth * dots) / W + 0.001))
   if (fits !== scale) {
     // whole pixels only, so that nothing gets blurred
     scale = fits
     canvas.width = W * scale
     canvas.height = H * scale
     canvas.style.width = `${(W * scale) / dots}px`
+    canvas.hidden = false
   }
-  pen.resetTransform()
-  pen.clearRect(0, 0, canvas.width, canvas.height)
-  pen.imageSmoothingEnabled = false
-  pen.scale(scale, scale)
-  now = (packBox.checked ? drawn : plain)(pen, sceneFor(layout), W, H, { hover, pressed })
+  paint(pen)
+}
+
+/** One menu turns into the next block by block. The new one can be used from the first moment. */
+function dissolve(): void {
+  if (calm || !scale) return draw()
+  const id = ++run, start = performance.now(), next = document.createElement('canvas'), size = 8 * scale, blocks: [number, number][] = []
+  next.width = canvas.width
+  next.height = canvas.height
+  paint(next.getContext('2d')!)
+  for (let y = 0; y < next.height; y += size) for (let x = 0; x < next.width; x += size) blocks.splice(Math.floor(Math.random() * (blocks.length + 1)), 0, [x, y])
+  const all = blocks.length, step = (): void => {
+    if (id !== run) return
+    const left = Math.max(0, 1 - (performance.now() - start) / 420) ** 2 * all // fast at first, then it settles
+    pen.resetTransform()
+    while (blocks.length > left) {
+      const [x, y] = blocks.pop()!
+      pen.clearRect(x, y, size, size)
+      pen.drawImage(next, x, y, size, size, x, y, size, size)
+    }
+    if (blocks.length) requestAnimationFrame(step)
+  }
+  step()
 }
 
 function write(): void {
@@ -76,14 +107,42 @@ choose('layouts', (v) => {
 choose('languages', (v) => void (language = v as typeof language))
 
 /** The page opens with what players get today and then puts the pack on, once. Whoever is faster than that keeps their choice. */
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, turn = calm ? 0 : window.setTimeout(() => show(true), 1400)
+const turn = calm ? 0 : window.setTimeout(() => show(true), 1400)
 function show(withPack: boolean): void {
   clearTimeout(turn)
   packBox.checked = withPack
-  draw()
+  dissolve()
 }
 packBox.addEventListener('change', () => show(packBox.checked))
 packBox.checked = calm
 new ResizeObserver(draw).observe(canvas.parentElement!)
 draw()
 write()
+
+/** The pictures of the editor come into focus from big pixels, once, when they are first seen. */
+for (const image of calm ? [] : document.querySelectorAll<HTMLImageElement>('picture img')) {
+  const cover = document.createElement('canvas'), blocks = [48, 24, 12, 6], pens = cover.getContext('2d')!
+  const show = (size: number): void => {
+    cover.width = Math.ceil(image.clientWidth / size)
+    cover.height = Math.ceil(image.clientHeight / size)
+    pens.drawImage(image, 0, 0, cover.width, cover.height)
+  }
+  new IntersectionObserver(async (entries, seen) => {
+    const ratio = Math.max(...entries.map((e) => (e.isIntersecting ? e.intersectionRatio : -1)))
+    if (ratio < 0) return
+    await image.decode().catch(() => {})
+    if (!cover.isConnected && blocks.length === 4) {
+      show(blocks[0]!)
+      image.after(cover)
+    }
+    if (ratio < 0.3) return
+    seen.disconnect()
+    const next = (): void => {
+      blocks.shift()
+      if (!blocks.length) return cover.remove()
+      show(blocks[0]!)
+      setTimeout(next, 80)
+    }
+    next()
+  }, { threshold: [0, 0.3] }).observe(image)
+}

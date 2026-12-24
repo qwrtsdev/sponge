@@ -6,7 +6,6 @@ import { general, setTheme } from './prefs.ts'
 import { Settings } from './Settings.tsx'
 import { SITE } from './site.ts'
 import { Start } from './Start.tsx'
-import './styles.css'
 import { useWorkspace, ws } from './workspace.ts'
 
 setTheme(general.get().theme)
