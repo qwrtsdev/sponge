@@ -1,0 +1,89 @@
+@import '../app/base.css';
+
+/* A dig through a world: sky, grass, dirt, stone, deep stone, bedrock. Below the grass the text is light in both themes. */
+:root {
+  --sky: light-dark(oklch(0.84 0.072 240), oklch(0.27 0.052 262));
+  --sky-ink: light-dark(oklch(0.27 0.075 255), oklch(0.94 0.02 250));
+  --sky-soft: light-dark(oklch(0.38 0.07 252), oklch(0.79 0.04 250));
+  --cloud: light-dark(oklch(1 0 0 / 0.72), oklch(0.75 0.05 255 / 0.13));
+  --grass: light-dark(oklch(0.62 0.13 134), oklch(0.43 0.09 137));
+  --dirt: light-dark(oklch(0.42 0.055 54), oklch(0.29 0.036 54));
+  --stone: light-dark(oklch(0.37 0.006 95), oklch(0.255 0.006 95));
+  --deep: light-dark(oklch(0.285 0.014 262), oklch(0.205 0.012 262));
+  --bed: light-dark(oklch(0.2 0.006 95), oklch(0.155 0.005 95));
+  --side: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
+}
+html { scroll-behavior: smooth; }
+body { background: var(--bed); font-size: 17px; line-height: 1.6; }
+/* the sky reaches behind the notch and the header */
+body::before { content: ''; position: absolute; z-index: -1; inset: 0 0 auto; height: 1100px; background: url('/landing/grain.png'), var(--sky); }
+.wide { width: min(1240px, 100% - 2 * var(--side)); margin-inline: auto; }
+
+header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-block: 20px; color: var(--sky-ink); }
+.home { display: flex; align-items: center; gap: 12px; color: inherit; font: 600 28px/1 var(--pixel); text-decoration: none; }
+.home img { image-rendering: pixelated; }
+nav { display: flex; gap: 6px; }
+nav a { display: flex; align-items: center; min-height: 44px; padding-inline: 12px; border-radius: var(--corner); color: inherit; text-decoration: none; }
+
+h1, h2 { font-family: var(--text); font-weight: 750; letter-spacing: -0.02em; line-height: 1.08; text-wrap: balance; hyphens: none; }
+h1 { font-size: clamp(2.5rem, 1.5rem + 3.6vw, 4.25rem); }
+h2 { font-size: clamp(1.9rem, 1.4rem + 1.7vw, 2.75rem); }
+.say { display: grid; justify-items: start; gap: 18px; max-width: 34em; }
+.say p, .say li { max-width: 60ch; }
+.btn.big { min-height: 52px; padding: 10px 24px 13px; font-size: 18px; font-weight: 600; text-decoration: none; }
+.btn.big:active { padding-block: 11px 10px; }
+.aside { font-size: 15px; }
+
+.sky { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; gap: 24px 56px; padding-block: clamp(28px, 5vw, 72px) 132px; color: var(--sky-ink); }
+.sky::before { content: ''; position: absolute; z-index: -1; inset: 0 calc(50% - 50vw) auto; height: 128px; background: var(--cloud); mask: url('/landing/clouds.png') 50% 0 repeat-x; }
+.sky .say > p:first-of-type { font-size: 1.15em; }
+.sky .aside { color: var(--sky-soft); }
+.demo { display: grid; justify-items: center; gap: 14px; min-width: 0; }
+.demo canvas { aspect-ratio: 304 / 216; width: 100%; touch-action: manipulation; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 22px; }
+.controls label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; font-weight: 500; cursor: pointer; }
+.sky .switcher, .sky .check:not(:checked) { background: light-dark(oklch(0.27 0.075 255 / 0.14), oklch(0 0 0 / 0.3)); }
+.sky .switcher button { color: var(--sky-ink); }
+.switcher button { min-height: 36px; font-size: 15px; }
+
+.grass { position: relative; z-index: 1; height: 128px; margin-top: -64px; margin-bottom: -64px; background: url('/landing/grain.png'), var(--grass); mask: url('/landing/grass.png') 50% 0 repeat-x; pointer-events: none; }
+.layer { position: relative; }
+.layer > .wide { color-scheme: dark; color: oklch(0.93 0.012 95); padding-block: clamp(88px, 10vw, 136px); }
+.dirt > .wide { color: oklch(0.94 0.018 70); }
+.deep > .wide { color: oklch(0.93 0.012 262); }
+.layer:not(.dirt)::before { content: ''; position: absolute; inset: -63px 0 auto; height: 64px; background: inherit; mask: var(--shape) 50% 0 repeat-x; pointer-events: none; }
+.dirt { background: url('/landing/grain.png'), var(--dirt); }
+.stone { --shape: url('/landing/edge-1.png'); background: url('/landing/grain.png'), var(--stone); }
+.deep { --shape: url('/landing/edge-2.png'); background: url('/landing/grain.png'), var(--deep); }
+.bedrock { --shape: url('/landing/edge-3.png'); background: url('/landing/bedrock.png'), var(--bed); }
+.two { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: 32px 64px; }
+.turned > .say { order: 1; }
+.turned { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+picture img { display: block; width: 100%; height: auto; border-radius: 5px; box-shadow: 0 0 0 1px oklch(1 0 0 / 0.12), 0 2px 3px oklch(0 0 0 / 0.14), 0 10px 20px oklch(0 0 0 / 0.16), 0 28px 48px oklch(0 0 0 / 0.16); }
+ul { display: grid; gap: 8px; margin: 4px 0 0; padding-inline-start: 20px; }
+li::marker { content: '■  '; font-size: 0.6em; color: var(--accent); }
+
+pre { margin: 0; font: 14px/1.6 var(--mono); }
+code { font: 0.94em var(--mono); padding: 1px 5px; border-radius: var(--corner); background: oklch(0 0 0 / 0.28); }
+.diff { width: 100%; padding: 12px 0; border-radius: 5px; background: oklch(0 0 0 / 0.3); overflow: auto; }
+.diff > * { display: block; padding: 2px 16px; text-decoration: none; }
+.diff del { color: oklch(0.8 0.1 28); background: oklch(0.6 0.18 28 / 0.16); }
+.diff ins { color: oklch(0.85 0.11 140); background: oklch(0.6 0.16 140 / 0.16); }
+.diff del::before { content: '- '; }
+.diff ins::before { content: '+ '; }
+.code { display: grid; justify-items: start; gap: 12px; min-width: 0; }
+.code pre { width: 100%; height: 440px; padding: 18px 20px; border-radius: 5px; background: oklch(0 0 0 / 0.34); overflow: auto; scrollbar-width: thin; }
+
+dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 34px 56px; margin: 40px 0 52px; }
+dt { font-weight: 650; }
+dd { margin: 4px 0 0; color: oklch(0.8 0.012 95); }
+footer { margin-top: 88px; font-size: 14px; color: oklch(0.72 0.012 95); }
+.bedrock > .wide { padding-bottom: max(40px, env(safe-area-inset-bottom)); }
+
+@media (hover: hover) and (pointer: fine) { nav a:hover { background: light-dark(oklch(0.27 0.075 255 / 0.1), oklch(1 0 0 / 0.09)); } }
+@media (max-width: 900px) {
+  .sky, .two, .turned { grid-template-columns: minmax(0, 1fr); }
+  .turned > .say { order: 0; }
+  nav, .sky::before { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

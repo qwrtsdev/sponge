@@ -17,7 +17,7 @@ test.beforeEach(async ({ page }) => {
   page.on('pageerror', (e) => {
     throw e
   })
-  await page.goto('/')
+  await page.goto('/app/')
   await page.getByText('Server menus').click()
   await page.getByRole('button', { name: 'Create pack' }).click()
   await expect(page.locator('.tree').nth(1)).toContainText('menus_factory')

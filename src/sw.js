@@ -5,8 +5,9 @@ self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((all) =>
 self.addEventListener('fetch', (e) => {
   const { request } = e, here = new URL('./', self.location).href
   if (request.method !== 'GET' || !request.url.startsWith(here)) return
-  // the page itself comes fresh if possible, everything else has its version in its name
-  if (request.mode === 'navigate') e.respondWith(fetch(request).catch(() => caches.match('./index.html')))
+  // the page itself comes fresh if possible, everything else has its version in its name. Without a network the landing page leads
+  // to the editor, which is all that is kept
+  if (request.mode === 'navigate') e.respondWith(fetch(request).catch(() => (request.url.startsWith(`${here}app`) ? caches.match('./app/index.html') : Response.redirect(`${here}app/`))))
   // hosts often answer with "Vary: Origin", which would hide our own files from us
   else e.respondWith(caches.match(request, { ignoreVary: true }).then((r) => r ?? fetch(request)))
 })

@@ -20,7 +20,7 @@ async function drag(p: Page, a: [number, number], b: [number, number]): Promise<
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/app/')
   await page.getByText('Server menus').click()
   await page.getByRole('button', { name: 'Create pack' }).click()
   // the pack is there once its first file is open

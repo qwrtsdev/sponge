@@ -3,6 +3,7 @@ import { kindOf, manifestOf } from '../core/pack/pack.ts'
 import { fileIcon, Files } from './Files.tsx'
 import { Button, Dialog, Icon, MenuList, middle, Picker, Pop, Tool, useVoice, type MenuItem } from './kit.tsx'
 import { viewing } from './prefs.ts'
+import { SITE } from './site.ts'
 import { UiEditor } from './ui/UiEditor.tsx'
 import { useWorkspace, ws } from './workspace.ts'
 
@@ -77,7 +78,7 @@ export function App({ settings }: { settings: () => void }) {
   return (
     <div className="app">
       <header className="top">
-        <Pop menu button={(b) => <button type="button" className="tool" aria-label="Menu" title="Menu" {...b}><img className="pixels" src="./icon.png" width={24} height={24} alt="" /></button>}>{(close) => <MenuList items={main} close={close} />}</Pop>
+        <Pop menu button={(b) => <button type="button" className="tool" aria-label="Menu" title="Menu" {...b}><img className="pixels" src={`${SITE}icon.png`} width={24} height={24} alt="" /></button>}>{(close) => <MenuList items={main} close={close} />}</Pop>
         <Tool icon="folder" label="Files" on={side} onClick={() => setSide(!side)} />
         <div className="tabs grow" role="tablist">
           {w.tabs.map((t) => (

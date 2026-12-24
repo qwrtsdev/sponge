@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 test('settings open from the start page and with the keyboard, and work at once', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/app/')
   await page.getByRole('button', { name: 'Settings' }).click()
   const box = page.getByRole('dialog', { name: 'Settings' })
   await expect(box.getByRole('button', { name: 'Pack', exact: true })).toHaveCount(0)
@@ -41,7 +41,7 @@ test('settings open from the start page and with the keyboard, and work at once'
 })
 
 test('buttons with depth sink without changing their size, also when pressed on the upper rim', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/app/')
   const button = page.getByRole('button', { name: 'New pack' }), look = () => button.evaluate((e) => ({ box: JSON.stringify(e.getBoundingClientRect()), text: e.lastChild!.parentElement!.querySelector('.icon')!.getBoundingClientRect().top })), up = await look()
   const b = (await button.boundingBox())!
   await page.mouse.move(b.x + b.width / 2, b.y + 0.5)

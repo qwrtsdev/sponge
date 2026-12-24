@@ -634,8 +634,8 @@ export class Stage {
 
   private report(b: El): void {
     const maps = Array.isArray(b.props.button_mappings) ? b.props.button_mappings : [], action = maps.map((m) => (m as { to_button_id?: string }).to_button_id).find((t) => t)
-    const i = this.screen!.builder.value(b, '#collection_index')
-    this.onPlay(`Pressed "${b.name}": ${action ?? 'does nothing'}${typeof i === 'number' ? `, button ${i}` : ''}`)
+    const i = this.screen!.builder.indexOf(b, 'form_buttons') ?? this.screen!.builder.indexOf(b)
+    this.onPlay(`Pressed "${b.name}": ${action ?? 'does nothing'}${i === undefined ? '' : `, button ${i}`}`)
   }
 
   private wheel(e: WheelEvent): void {

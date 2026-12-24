@@ -1,13 +1,7 @@
-import { useEffect, useRef } from 'react'
-import { createPack } from '../core/pack/create.ts'
 import type { Pack } from '../core/pack/pack.ts'
 import { addHud, addMenu, markOf, PLACES, type LayoutId } from '../core/templates/menus.ts'
-import { Library } from '../core/ui/library.ts'
-import { drawList, Painter, type Texture } from '../core/ui/paint.ts'
-import { builtinLibrary, openScreen, packSources } from '../core/ui/screen.ts'
-import { DEFAULT_SCENES, newScene, sampleOf, type Scene } from './scenes.ts'
-import { drawWorld } from './ui/world.ts'
-import { findTexture } from './textures.ts'
+import { DEFAULT_SCENES, newScene, type Scene } from './scenes.ts'
+import { SITE } from './site.ts'
 
 export interface Kit {
   id: string
@@ -25,9 +19,9 @@ const fill = (id: LayoutId, buttons: Scene['buttons']) => [...buttons, ...Array.
 const b = (text: string, picture = '') => ({ text, picture })
 
 const SCENES: Record<LayoutId, Scene> = {
-  grid: newScene({ name: 'Choose a game', title: `${markOf('grid')}Games`, buttons: fill('grid', [b('§lBed Wars\n§r§e24 playing', icon('bedwars')), b('§lDuels\n§r§e8 playing', icon('duels')), b('§lArchery\n§r§e2 playing', icon('archer')), b('Lobbies', icon('lobby')), b('Profile', icon('profile')), b('Settings', icon('settings'))]) }),
+  grid: newScene({ name: 'Choose a game', title: `${markOf('grid')}Games`, buttons: fill('grid', [b('§lBed Wars\n§r§e24 playing', icon('bedwars')), b('§lDuels\n§r§e8 playing', icon('duels')), b('§lArchery\n§r§e2 playing', icon('archer')), b('Lobbies', icon('lobby')), b('Best players', icon('crown')), b('Rewards', icon('chest')), b('Profile', icon('profile')), b('My numbers', icon('stats')), b('Settings', icon('settings'))]) }),
   list: newScene({ name: 'List with a text', title: `${markOf('list')}Bed Wars`, text: '§fProtect your bed.\n\n§7While it stands you come back to life. The last team wins.', buttons: [b('Solo\n§78 teams of 1', icon('bedwars')), b('Duo\n§78 teams of 2', icon('bedwars')), b('Team\n§74 teams of 4', icon('bedwars')), b('My numbers', icon('stats')), b('Back', icon('back'))] }),
-  shop: newScene({ name: 'Shop', title: `${markOf('shop')}Item shop`, text: '§f42 Iron   §63 Gold   §b0 Diamonds', buttons: fill('shop', [b('§eFavorites'), b('Blocks'), b('Weapons'), b('Armor'), b('Tools'), b('Wool x16\n§f4 Iron', 'textures/blocks/wool_colored_white'), b('Sword\n§f10 Iron', 'textures/items/stone_sword'), b('Bow\n§c12 Gold', 'textures/items/bow_standby'), b('Pickaxe\n§f10 Iron', 'textures/items/iron_pickaxe'), b('Apple\n§63 Gold', 'textures/items/apple_golden'), b('Pearl\n§c4 Diamonds', 'textures/items/ender_pearl')]) }),
+  shop: newScene({ name: 'Shop', title: `${markOf('shop')}Item shop`, text: '§f42 Iron   §63 Gold   §b0 Diamonds', buttons: fill('shop', [b('§eFavorites'), b('Blocks'), b('Weapons'), b('Armor'), b('Tools'), b('Wool x16\n§f4 Iron', 'textures/blocks/wool_colored_white'), b('Sword\n§f10 Iron', 'textures/items/stone_sword'), b('Bow\n§c12 Gold', 'textures/items/bow_standby'), b('Pickaxe\n§f10 Iron', 'textures/items/iron_pickaxe'), b('Apple\n§63 Gold', 'textures/items/apple_golden'), b('Pearl\n§c4 Diamonds', 'textures/items/ender_pearl'), b('Chest\n§f24 Iron', icon('chest')), b('Tracker\n§63 Gold', icon('compass'))]) }),
   question: newScene({ name: 'Question', title: `${markOf('question')}Leave the match?`, text: '§fYour team keeps playing without you.', buttons: fill('question', [b('§aStay'), b('§cLeave')]) }),
 }
 const HUD = newScene({ ...DEFAULT_SCENES[1]! })
@@ -47,37 +41,8 @@ export const KITS: Kit[] = [
 export async function fillKit(pack: Pack, kit: Pick<Kit, 'layouts' | 'hud'>): Promise<void> {
   for (const id of kit.layouts) addMenu(pack, id)
   if (kit.hud) addHud(pack)
-  if (kit.layouts.some((l) => l !== 'question' && l !== 'shop')) await Promise.all(ICONS.map(async (name) => {
+  if (kit.layouts.some((l) => l !== 'question')) await Promise.all(ICONS.map(async (name) => {
     const path = `${icon(name)}.png`
-    if (!pack.has(path)) pack.write(path, new Uint8Array(await (await fetch(`./kits/${name}.png`)).arrayBuffer()))
+    if (!pack.has(path)) pack.write(path, new Uint8Array(await (await fetch(`${SITE}kits/${name}.png`)).arrayBuffer()))
   }))
-}
-
-/** The card of a kit shows the real thing: the same engine draws the kit's own files. */
-export function KitPicture({ kit }: { kit: Kit }) {
-  const ref = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    let gone = false
-    void (async () => {
-      const pack = createPack('Preview', '', () => ''), scene = kit.scenes[0]
-      await fillKit(pack, kit).catch(() => {})
-      const c = ref.current
-      if (gone || !c) return
-      const w = 400, h = 225, pen = c.getContext('2d')!, known = new Map<string, Texture | null>()
-      c.width = w * 2
-      c.height = h * 2
-      pen.imageSmoothingEnabled = false
-      pen.scale(2, 2)
-      pen.drawImage(drawWorld(w, h), 0, 0)
-      if (!scene) return
-      const { sample, root } = sampleOf(scene, {}), screen = openScreen(new Library(packSources(pack), builtinLibrary()), root, { width: w, height: h, sample })
-      const painter = new Painter({ texture: (name) => {
-        if (!known.has(name)) known.set(name, findTexture(pack, name))
-        return known.get(name)!
-      } })
-      if (screen.root) painter.paint(pen, drawList(screen.root, screen.layout), screen.builder)
-    })()
-    return () => void (gone = true)
-  }, [kit])
-  return <canvas ref={ref} width={800} height={450} aria-hidden />
 }

@@ -3,14 +3,120 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Sponge - Minecraft Bedrock pack editor</title>
-    <meta name="description" content="Edit Minecraft Bedrock resource packs in the browser: menus, textures, icons and glyphs. Everything stays on your device." />
+    <title>Sponge - Minecraft Bedrock menu and texture editor</title>
+    <meta name="description" content="Draw the menus of your Minecraft Bedrock server in the browser. Drag them into place, paint their textures, and save a resource pack. Free, without an account." />
     <meta name="color-scheme" content="light dark" />
-    <link rel="icon" href="./icon.png" />
-    <link rel="manifest" href="./app.webmanifest" />
+    <link rel="icon" href="/icon.png" />
+    <link rel="stylesheet" href="/src/site/site.css" />
   </head>
   <body>
-    <div id="app"></div>
-    <script type="module" src="/src/app/main.tsx"></script>
+    <header class="wide">
+      <a class="home" href="./"><img src="/icon.png" width="40" height="40" alt="" />Sponge</a>
+      <nav aria-label="On this page">
+        <a href="#menus">Menus</a>
+        <a href="#textures">Textures</a>
+        <a href="#server">Server</a>
+        <a href="#questions">Questions</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="sky wide">
+        <div class="say">
+          <h1>Draw the menus of your Bedrock server</h1>
+          <p>Sponge edits Minecraft Bedrock resource packs in your browser. Drag menus into place, paint their textures and icons, and save a pack for your players.</p>
+          <a class="btn main big" href="./app/">Open the editor</a>
+          <p class="aside">Free, no account. Your packs stay on your device.</p>
+        </div>
+        <div class="demo">
+          <canvas id="menu" role="img" aria-label="A server menu, drawn live by Sponge"></canvas>
+          <div class="controls">
+            <div class="switcher" id="layouts" role="group" aria-label="Menu">
+              <button type="button" value="grid" aria-pressed="true">Games</button>
+              <button type="button" value="shop" aria-pressed="false">Shop</button>
+              <button type="button" value="list" aria-pressed="false">Teams</button>
+              <button type="button" value="question" aria-pressed="false">Question</button>
+            </div>
+            <label><input type="checkbox" class="check" id="pack" />With the pack</label>
+          </div>
+          <p class="aside" id="heard" role="status">The same form from the server, without and with a resource pack.</p>
+        </div>
+      </section>
+
+      <div class="grass" aria-hidden="true"></div>
+
+      <section class="layer dirt" id="menus">
+        <div class="wide two">
+          <div class="say">
+            <h2>Drag it, and one line changes</h2>
+            <p>A Bedrock menu is a JSON file. Sponge shows it the way the game does and writes back only what you changed. Comments and order stay, and undo gives back the exact old file.</p>
+            <pre class="diff"><del>"offset": [0, 4],</del><ins>"offset": [10, 5],</ins></pre>
+            <ul>
+              <li>Finds mistakes and suggests the right name</li>
+              <li>Shows titles, scoreboard and hotbar too, not only forms</li>
+              <li>Writes and plays animations</li>
+            </ul>
+          </div>
+          <picture>
+            <source srcset="/landing/menus-light.webp" media="(prefers-color-scheme: light)" />
+            <img src="/landing/menus-dark.webp" width="1200" height="780" loading="lazy" alt="The menu editor: a shop menu with its title bar selected, and the fields for size and place beside it" />
+          </picture>
+        </div>
+      </section>
+
+      <section class="layer stone" id="textures">
+        <div class="wide two turned">
+          <div class="say">
+            <h2>Paint the textures in the next tab</h2>
+            <p>Pencil, fill, layers, palettes, selections: a full pixel editor that saves into the same pack. The menu beside it changes as you draw.</p>
+            <ul>
+              <li>Borders that keep their size, for panels and buttons</li>
+              <li>Frames for animated textures</li>
+              <li>Glyph sheets, for icons in chat and item names</li>
+            </ul>
+          </div>
+          <picture>
+            <source srcset="/landing/textures-light.webp" media="(prefers-color-scheme: light)" />
+            <img src="/landing/textures-dark.webp" width="1200" height="780" loading="lazy" alt="The pixel editor with an icon of a bed, its palette and its layers" />
+          </picture>
+        </div>
+      </section>
+
+      <section class="layer deep" id="server">
+        <div class="wide two">
+          <div class="say">
+            <h2>Your server keeps sending plain forms</h2>
+            <p>The pack looks at the title. One that begins with <code id="mark">ui:grid:</code> gets your layout, every other form stays as it is. Players without the pack see the plain form, and its buttons do the same.</p>
+            <p>On a live server, the bridge that comes with Sponge saves into your pack folder and starts your own deploy command.</p>
+          </div>
+          <div class="code">
+            <div class="switcher" id="languages" role="group" aria-label="Language">
+              <button type="button" value="java" aria-pressed="true">PowerNukkitX</button>
+              <button type="button" value="js" aria-pressed="false">Script API</button>
+            </div>
+            <pre id="code" tabindex="0" aria-label="Code for the menu at the top"></pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="layer bedrock" id="questions">
+        <div class="wide">
+          <h2>Before you start</h2>
+          <dl>
+            <div><dt>What does it cost?</dt><dd>Nothing. Sponge is free software, and the packs you make with it are yours.</dd></div>
+            <div><dt>Where are my packs?</dt><dd>In your browser, on your device. Nothing is uploaded. Export a .mcpack whenever you want.</dd></div>
+            <div><dt>Which browser do I need?</dt><dd>Any current one. Saving straight into a folder needs Chrome or Edge.</dd></div>
+            <div><dt>Does it work without internet?</dt><dd>Yes, once you have opened the editor.</dd></div>
+            <div><dt>Is the preview exactly the game?</dt><dd>Close, but it is a rebuild. Look at a finished menu once in Minecraft.</dd></div>
+            <div><dt>Can it change every menu?</dt><dd>Forms and the texts on the screen, yes. Not the new CustomForm of the Script API, which the game draws without JSON.</dd></div>
+          </dl>
+          <a class="btn main big" href="./app/">Open the editor</a>
+          <footer>
+            <p>Free software under the <a href="https://www.gnu.org/licenses/agpl-3.0.html">AGPL-3.0</a>. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
+          </footer>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/site/main.ts"></script>
   </body>
 </html>

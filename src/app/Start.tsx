@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPack } from '../core/pack/create.ts'
 import { canOpenFolders, pickFolder, readChosen, readDropped } from '../storage/folder.ts'
 import { forgetProject, listProjects, type Project } from '../storage/projects.ts'
 import { Button, Dialog, Icon, Tool, useVoice } from './kit.tsx'
-import { fillKit, KITS, KitPicture, type Kit } from './kits.tsx'
+import { fillKit, KITS, type Kit } from './kits.ts'
+import { menuPainter } from './preview.ts'
+import { SITE } from './site.ts'
+import { drawWorld } from './ui/world.ts'
 import { ws } from './workspace.ts'
 
 const ago = (t: number): string => {
@@ -45,7 +49,7 @@ export function Start({ settings }: { settings: () => void }) {
   return (
     <main className="start" aria-busy={busy}>
       <section className="left">
-        <div className="brand"><img className="pixels" src="./icon.png" width={64} height={64} alt="" /><h1>Sponge</h1></div>
+        <a className="brand" href={SITE}><img className="pixels" src={`${SITE}icon.png`} width={64} height={64} alt="" /><h1>Sponge</h1></a>
         <p>Build menus, textures and icons for Minecraft Bedrock. Your packs stay on this device.</p>
         <div className="actions">
           <Button main icon="plus" onClick={() => setKit(KITS.at(-1)!)}>New pack</Button>
@@ -127,4 +131,25 @@ function NewPack({ kit, onClose }: { kit: Kit; onClose: () => void }) {
       </form>
     </Dialog>
   )
+}
+
+/** The card of a kit shows the real thing: the same engine draws the kit's own files. */
+function KitPicture({ kit }: { kit: Kit }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    let gone = false
+    void (async () => {
+      const pack = createPack('Preview', '', () => '')
+      await fillKit(pack, kit).catch(() => {})
+      const pen = ref.current?.getContext('2d'), w = 400, h = 225
+      if (gone || !pen) return
+      pen.resetTransform()
+      pen.imageSmoothingEnabled = false
+      pen.scale(2, 2)
+      pen.drawImage(drawWorld(w, h), 0, 0)
+      if (kit.scenes[0]) menuPainter(pack)(pen, kit.scenes[0], w, h)
+    })()
+    return () => void (gone = true)
+  }, [kit])
+  return <canvas ref={ref} width={800} height={450} aria-hidden />
 }

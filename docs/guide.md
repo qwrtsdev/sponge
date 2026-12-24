@@ -7,7 +7,9 @@ Sponge edits Minecraft Bedrock resource packs in the browser: menus (JSON UI), t
     npm install
     npm run dev
 
-Vite prints the address. For normal use, build once with `npm run build` and serve `dist/` from any web server. After the first visit the built page also opens without a network.
+Vite prints the address. `/` is the landing page, the editor is at `/app/`.
+
+To put it online, build once with `npm run build` and serve the folder `dist/` from any web server, also from a subfolder of a site. Nothing has to run on the server. After the first visit the editor also opens without a network.
 
 ## Three ways to open a pack
 

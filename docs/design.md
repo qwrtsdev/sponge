@@ -23,3 +23,9 @@ Checked on the start page, both editors, the search, the settings and the dialog
 | Grain on large fills | Not used: it would falsify colors beside a drawing |
 | Staggered lists, rolling numbers, shared elements | Not used: a tool that is used all day should not perform |
 | Skeletons | Not needed: everything is local and shows in under 0.1 s |
+
+## The landing page
+
+A dig through a world: sky, grass, dirt, stone, deep stone and, at the end, bedrock. The sky follows day and night of the system. The one thing to remember is the menu in the sky, which is real: the page opens with the plain form a server sends and then puts the pack on. Everything else stays quiet.
+
+Here large areas do have grain, in blocks of 4 pixels, because nobody judges colors beside it. Pictures of the editor are in `public/landing/`, taken at 1200 x 780 in both themes.

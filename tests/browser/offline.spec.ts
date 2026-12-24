@@ -5,7 +5,7 @@ test.use({ baseURL: 'http://localhost:5176' })
 test('the finished page works without a network and blocks nothing of its own', async ({ page, context }) => {
   const blocked: string[] = []
   page.on('console', (m) => /Content Security|Refused/.test(m.text()) && blocked.push(m.text()))
-  await page.goto('/')
+  await page.goto('/app/')
   await page.evaluate(async () => {
     const w = await navigator.serviceWorker.ready
     if (!navigator.serviceWorker.controller && w.active?.state !== 'activated') await new Promise((done) => w.active!.addEventListener('statechange', done, { once: true }))

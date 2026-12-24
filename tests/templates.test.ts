@@ -26,6 +26,7 @@ describe('templates', () => {
         expect(s.layout.boxes.get(title)!.text).toBe('Hello')
         // every button is there and stays inside the window
         const buttons = s.all.filter((e) => e.name === 'press' && s.layout.boxes.has(e) && findEl(e.parent, 'press') === e && s.builder.value(e, '#visible') !== false).map((e) => s.layout.boxes.get(e)!)
+        expect(s.all.filter((e) => e.name === 'press' && findEl(e.parent, 'press') === e).map((e) => s.builder.indexOf(e, 'form_buttons'))).toContain(1)
         for (const b of id === 'list' ? [] : buttons) expect([b.w > 20, b.x >= window.x, b.x + b.w <= window.x + window.w, b.y >= window.y, b.y + b.h <= window.y + window.h]).toEqual([true, true, true, true, true])
         // two lines of text do not cover the picture
         for (const e of s.all.filter((e) => e.name === 'icon' && s.layout.boxes.has(e))) {

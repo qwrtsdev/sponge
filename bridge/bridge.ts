@@ -129,7 +129,8 @@ export async function createBridge(o: Options): Promise<{ server: Server; token:
       response.writeHead(503, { 'content-type': 'text/plain' }).end('Run "npm run build" first.')
       return
     }
-    const wanted = resolve(site, '.' + decodeURIComponent(path === '/' ? '/index.html' : path))
+    if (path === '/app') return void response.writeHead(302, { location: '/app/' }).end()
+    const wanted = resolve(site, '.' + decodeURIComponent(path.endsWith('/') ? `${path}index.html` : path))
     if (!wanted.startsWith(site + sep) || !existsSync(wanted)) return void response.writeHead(404).end()
     const bytes = await readFile(wanted)
     response.writeHead(200, { 'content-type': TYPES[extname(wanted)] ?? 'application/octet-stream', 'x-content-type-options': 'nosniff' }).end(bytes)
@@ -223,7 +224,7 @@ if (import.meta.main) {
     process.exit(1)
   })
   server.listen(Number(values.port), '127.0.0.1', () => {
-    const at = values.dev ? `http://localhost:5173/#bridge=${values.port}.${token}` : `http://127.0.0.1:${values.port}/#bridge=${values.port}.${token}`
+    const at = values.dev ? `http://localhost:5173/app/#bridge=${values.port}.${token}` : `http://127.0.0.1:${values.port}/app/#bridge=${values.port}.${token}`
     console.log(`Folder:  ${resolve(folder)}\nDeploy:  ${values.deploy ?? 'off'}\n\nOpen this address. It holds a secret, so do not share it:\n\n  ${at}\n`)
   })
 }

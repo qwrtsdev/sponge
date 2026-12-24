@@ -4,6 +4,7 @@ import { App } from './App.tsx'
 import { useVoice, Voices } from './kit.tsx'
 import { general, setTheme } from './prefs.ts'
 import { Settings } from './Settings.tsx'
+import { SITE } from './site.ts'
 import { Start } from './Start.tsx'
 import './styles.css'
 import { useWorkspace, ws } from './workspace.ts'
@@ -18,7 +19,7 @@ if (address) {
 }
 
 // the bridge runs on this computer anyway and must never be answered from a cache
-if (import.meta.env.PROD && !address) void navigator.serviceWorker?.register('./sw.js').catch(() => {})
+if (import.meta.env.PROD && !address) void navigator.serviceWorker?.register(`${SITE}sw.js`).catch(() => {})
 
 // lets tests look inside
 if (import.meta.env.DEV) Object.assign(window, { ws })

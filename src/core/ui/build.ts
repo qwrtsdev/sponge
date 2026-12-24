@@ -461,6 +461,11 @@ export class Builder {
   }
 
   /** The value of a "#" name of an element. Works out bindings when they are needed, in whatever order that is. */
+  /** Which entry of a collection an element belongs to. Without a name: of the closest one around it. */
+  indexOf(el: El, collection = ''): number | undefined {
+    return this.indices.get(el)?.[collection]
+  }
+
   value(el: El, name: string): Value {
     const waiting = this.waiting.get(el), b = waiting?.get(name)
     if (b) {

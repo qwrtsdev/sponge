@@ -9,11 +9,14 @@ React and Vite for the page, plain TypeScript for everything else, no state libr
       ui/             the engine for JSON UI, see below
       templates/      ready-made menus and the code for the server
     src/storage/    IndexedDB, folders, the bridge, the game's files
-    src/app/        the page
+    index.html      the landing page, with src/site/. Its menu is drawn by the same engine, without React
+    app/index.html  the editor
+    src/app/        the editor's code
       workspace.ts    the open pack and everything derived from it, one object
       prefs.ts        choices of the person, shared by toolbar and settings
       ui/             menu editor: stage (canvas), tree, inspector, scenes
       pixel/          pixel editor
+    tools/          landing-art.ts draws the block textures of the landing page
     bridge/         small local server for folders and deploying
     tests/          Vitest for core and bridge, tests/browser for Playwright
 
