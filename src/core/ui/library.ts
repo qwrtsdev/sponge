@@ -8,6 +8,8 @@ export interface Part {
   path: Path
   origin: Origin
   body: JsonObject
+  /** From a key such as "panel/title": the names below the element that this part changes. */
+  inside?: string[]
 }
 
 /** Everything known under one name, such as "common.button". The last part wins where parts disagree. */
@@ -36,12 +38,18 @@ export const isObject = (v: Json | undefined): v is JsonObject => typeof v === '
 
 /** The elements of all UI files together, merged the way the game does it: by namespace, later files over earlier ones. */
 export class Library {
-  readonly defs = new Map<string, Def>()
-  readonly globals: JsonObject = Object.create(null) as JsonObject
+  readonly defs: Map<string, Def>
+  readonly globals: JsonObject
   /** File to its namespace. */
-  readonly namespaces = new Map<string, string>()
+  readonly namespaces: Map<string, string>
+  private readonly borrowed: ReadonlyMap<string, Def> | null
 
-  constructor(files: Iterable<SourceFile>) {
+  /** {@link base} holds the game's own files. It is never changed, so it is read once and used for every edit of the pack. */
+  constructor(files: Iterable<SourceFile>, base?: Library) {
+    this.defs = new Map(base?.defs)
+    this.globals = Object.assign(Object.create(null) as JsonObject, base?.globals)
+    this.namespaces = new Map(base?.namespaces)
+    this.borrowed = base?.defs ?? null
     for (const f of files) this.add(f)
   }
 
@@ -53,14 +61,22 @@ export class Library {
       return
     }
     if (file.path.endsWith('_ui_defs.json')) return
-    const namespace = typeof root.namespace === 'string' ? root.namespace : ''
+    // a file at the place of one of the game's files belongs to the same namespace, whatever it says
+    const namespace = this.namespaces.get(file.path) ?? (typeof root.namespace === 'string' ? root.namespace : '')
     this.namespaces.set(file.path, namespace)
     for (const [key, body] of Object.entries(root)) {
       if (key === 'namespace' || !isObject(body)) continue
-      const { name, base } = splitKey(key), id = `${namespace}.${name}`
-      const part: Part = { file: file.path, path: [key], origin: file.origin, body }
+      const { name: full, base } = splitKey(key), [name = '', ...inside] = full.split('/'), id = `${namespace}.${name}`
+      const part: Part = { file: file.path, path: [key], origin: file.origin, body, ...(inside.length ? { inside } : {}) }
       const known = this.defs.get(id)
-      if (known) {
+      if (inside.length && !known) continue
+      if (known && !inside.length && base && base !== known.base) {
+        // a different "@" is a new definition, nothing of the old one stays
+        this.defs.set(id, { id, namespace, name, base, parts: [part] })
+        continue
+      }
+      if (known && this.borrowed?.get(id) === known) this.defs.set(id, { ...known, base: base ?? known.base, parts: [...known.parts, part] })
+      else if (known) {
         known.parts.push(part)
         if (base) known.base = base
       } else this.defs.set(id, { id, namespace, name, base, parts: [part] })
@@ -78,17 +94,38 @@ export function mergeParts(parts: Part[]): JsonObject {
   if (parts.length === 1 && !parts[0]!.body.modifications) return parts[0]!.body
   const out: JsonObject = Object.create(null) as JsonObject
   for (const p of parts) {
+    if (p.inside) {
+      changeInside(out, p.inside, p.body)
+      continue
+    }
     for (const [k, v] of Object.entries(p.body)) if (k !== 'modifications') out[k] = v
     if (Array.isArray(p.body.modifications)) for (const m of p.body.modifications) if (isObject(m)) modify(out, m)
   }
   return out
 }
 
+/** Changes a child, grandchild and so on. Everything on the way is copied, because other elements may use the same objects. */
+function changeInside(out: JsonObject, [name, ...rest]: string[], body: JsonObject): void {
+  if (!Array.isArray(out.controls)) return
+  out.controls = out.controls.map((c) => {
+    if (!isObject(c)) return c
+    const key = Object.keys(c)[0] ?? '', old = c[key]
+    if (splitKey(key).name !== name || !isObject(old)) return c
+    const copy: JsonObject = Object.assign(Object.create(null) as JsonObject, old)
+    if (rest.length) changeInside(copy, rest, body)
+    else {
+      for (const [k, v] of Object.entries(body)) if (k !== 'modifications') copy[k] = v
+      if (Array.isArray(body.modifications)) for (const m of body.modifications) if (isObject(m)) modify(copy, m)
+    }
+    return { [key]: copy }
+  })
+}
+
 const items = (v: Json | undefined): Json[] => (Array.isArray(v) ? v : v === undefined ? [] : [v])
 
 /** One entry of "modifications". Unknown operations and targets that do not exist change nothing, as in the game. */
 export function modify(out: JsonObject, m: JsonObject): boolean {
-  const array = String(m.array_name ?? ''), list = [...(Array.isArray(out[array]) ? (out[array] as Json[]) : [])]
+  const array = String(m.array_name ?? 'controls'), list = [...(Array.isArray(out[array]) ? (out[array] as Json[]) : [])]
   const nameOf = (i: Json): string => (isObject(i) ? (splitKey(Object.keys(i)[0] ?? '').name) : '')
   const place = (): number => {
     if (typeof m.control_name === 'string') return list.findIndex((i) => nameOf(i) === splitKey(m.control_name as string).name || Object.keys(isObject(i) ? i : {})[0] === m.control_name)

@@ -71,6 +71,8 @@ const MOST_DEPTH = 120
 
 export class Scope {
   readonly own = new Map<string, Json>()
+  /** From "$name|default". Any plain value further out wins over these. */
+  readonly defaults = new Map<string, Json>()
   private readonly ready = new Map<string, Json | undefined>()
   private readonly busy = new Set<string>()
   readonly parent: Scope | null
@@ -79,23 +81,40 @@ export class Scope {
     this.parent = parent
   }
 
-  has(name: string): boolean {
-    return this.own.has(name) || (this.parent?.has(name) ?? false)
-  }
-
-  /** "$text": "$text" means the one of the parent, so a name that is being looked up already is searched further out. */
   get(name: string): Json | undefined {
     if (this.ready.has(name)) return this.ready.get(name)
-    if (!this.own.has(name) || this.busy.has(name)) return this.parent?.get(name)
+    let sure = true
+    for (let at: Scope | null = this; at; at = at.parent) {
+      // "$text": "$text" means the one further out, so a name that is being looked up is passed over
+      if (at.busy.has(name)) sure = false
+      else if (at.own.has(name)) return this.keep(name, at.work(name, at.own.get(name)!), sure)
+    }
+    for (let at: Scope | null = this; at; at = at.parent) if (at.defaults.has(name)) return this.keep(name, at.work(name, at.defaults.get(name)!), sure)
+    return undefined
+  }
+
+  private keep(name: string, v: Json | undefined, sure: boolean): Json | undefined {
+    if (sure && !this.busy.size) this.ready.set(name, v)
+    return v
+  }
+
+  private work(name: string, raw: Json): Json | undefined {
+    if (this.ready.has(name)) return this.ready.get(name)
+    if (typeof raw !== 'object' && !(typeof raw === 'string' && raw.includes('$'))) return raw
+    if (this.busy.has(name)) return undefined
     this.busy.add(name)
-    const v = this.fill(this.own.get(name)!)
+    const v = this.fill(raw)
     this.busy.delete(name)
-    if (!this.busy.size) this.ready.set(name, v)
     return v
   }
 
   set(name: string, value: Json): void {
     this.own.set(name, value)
+    this.ready.clear()
+  }
+
+  setDefault(name: string, value: Json): void {
+    this.defaults.set(name, value)
     this.ready.clear()
   }
 
@@ -243,9 +262,15 @@ export class Builder {
         raw[k] = v
         if (k === 'controls') controlsOf = l.namespace
       }
-      for (const [k, v] of conditional(l.body, scope)) if (!k.startsWith('$')) raw[k] = v
     }
-    if (raw.ignored !== undefined && truthy(asValue(this.calculated(scope.fill(raw.ignored), where)))) return null
+    const blocks = levels.findLast((l) => l.body.variables !== undefined)
+    if (blocks) for (const [k, v] of conditional(blocks.body, scope)) if (!k.startsWith('$')) raw[k] = v
+    if (raw.ignored !== undefined) {
+      // the variables around the element count, not the ones it sets itself
+      const names = typeof raw.ignored === 'string' ? (raw.ignored.match(/\$[\w.]+/g) ?? []) : []
+      const from = names.every((n) => outer.get(n) !== undefined) ? outer : scope
+      if (truthy(asValue(this.calculated(from.fill(raw.ignored), where)))) return null
+    }
 
     const props: JsonObject = Object.create(null) as JsonObject
     for (const [k, v] of Object.entries(raw)) {
@@ -335,28 +360,19 @@ export class Builder {
     return null
   }
 
+  /** First what the definitions say, then the blocks of "variables" whose condition holds. */
   private addVariables(scope: Scope, levels: Level[]): void {
-    const explicit = new Set(scope.own.keys())
+    let blocks: JsonObject | null = null
     for (const l of levels) {
-      for (const [k, v] of Object.entries(l.body)) {
-        if (!k.startsWith('$')) continue
-        const bar = k.indexOf('|')
-        if (bar < 0) {
-          scope.set(k, v)
-          explicit.add(k)
-        } else {
-          const name = k.slice(0, bar)
-          if (!explicit.has(name) && !scope.parent?.has(name)) scope.set(name, v)
-        }
-      }
-      for (const [k, v] of conditional(l.body, scope)) {
-        if (!k.startsWith('$')) continue
-        const name = k.replace(/\|default$/, '')
-        if (name !== k && (explicit.has(name) || scope.parent?.has(name))) continue
-        scope.set(name, v)
-        explicit.add(name)
+      for (const k in l.body) {
+        if (k === 'variables') blocks = l.body
+        if (k.charCodeAt(0) !== 36) continue
+        const v = l.body[k]!
+        if (k.endsWith('|default')) scope.setDefault(k.slice(0, -8), v)
+        else scope.set(k, v)
       }
     }
+    if (blocks) for (const [k, v] of conditional(blocks, scope)) if (k.startsWith('$')) scope.set(k.replace(/\|default$/, ''), v)
   }
 
   // ---- children made by the game ----
@@ -414,9 +430,8 @@ export class Builder {
     const s = this.o.sample
     if (list !== null) {
       const i = this.indices.get(el)?.[list] ?? this.indices.get(el)?.['']
-      const v = i === undefined ? undefined : s.collections[list]?.[i]?.[name]
+      const v = s.collections[list]?.[i ?? 0]?.[name]
       if (v !== undefined) return v
-      if (i !== undefined && s.collections[list] && name.startsWith('#')) return s.values[name]
     }
     return s.values[name]
   }
@@ -447,7 +462,7 @@ export class Builder {
     if (b.binding_type === 'view') {
       let source: El | null = el
       if (typeof b.source_control_name === 'string') {
-        source = this.search(el, b.source_control_name)
+        source = this.search(el, b.source_control_name, b.resolve_sibling_scope === true)
         if (!source) {
           this.note('warning', `"${el.name}" reads from "${b.source_control_name}", which does not exist`, where)
           return undefined
@@ -460,6 +475,7 @@ export class Builder {
   }
 
   private calculate(el: El, text: string, where: Where | null, list: string | null): Value {
+    if (!text) return undefined
     const read = (name: string): Value => (name.startsWith('$') ? asValue(el.scope.get(name)) : list === null ? (this.value(el, name) ?? this.data(el, name, null)) : this.data(el, name, list))
     if (/^#[\w.]+$/.test(text)) return read(text)
     try {
@@ -470,23 +486,21 @@ export class Builder {
     }
   }
 
-  /** The element with this name that is closest in the tree. */
-  private search(el: El, name: string): El | null {
+  /**
+   * Finds the element a binding reads from. The game takes the first one it meets from the top, layer by layer. With
+   * "resolve_sibling_scope" it only looks below the parent.
+   */
+  private search(el: El, name: string, siblings: boolean): El | null {
     const all = this.byName.get(name)
     if (!all) return null
-    if (all.length === 1) return all[0]!
-    const above = new Map<El, number>()
-    for (let at: El | null = el; at; at = at.parent) above.set(at, at.depth)
-    let best: El | null = null, closest = -1
+    let best: El | null = null
     for (const c of all) {
-      if (c === el) continue
-      let at: El | null = c
-      while (at && !above.has(at)) at = at.parent
-      const d = at ? above.get(at)! : -1
-      if (d > closest) {
-        closest = d
-        best = c
+      if (siblings) {
+        let at: El | null = c
+        while (at && at !== el.parent) at = at.parent
+        if (!at) continue
       }
+      if (!best || c.depth < best.depth) best = c
     }
     return best
   }
@@ -495,7 +509,7 @@ export class Builder {
   private states(el: El): void {
     const flag = (name: string, fallback: boolean): boolean => {
       const own = el.props[name], bound = this.value(el, `#${name}`)
-      if (bound !== undefined) return truthy(bound)
+      if (bound !== undefined) return typeof bound === 'boolean' ? bound : true // anything but true and false counts as true
       if (own === undefined) return fallback
       return truthy(typeof own === 'string' ? this.calculate(el, own, el.where, null) : asValue(own))
     }
@@ -547,10 +561,9 @@ function* conditional(body: JsonObject, scope: Scope): Generator<[string, Json]>
   if (!Array.isArray(body.variables)) return
   for (const v of body.variables) {
     if (!isObject(v)) continue
-    if (v.requires !== undefined) {
-      const need = scope.fill(v.requires)
-      if (!truthy(typeof need === 'string' && need.startsWith('(') ? safely(need) : asValue(need))) continue
-    }
+    // without a condition the game skips the entry
+    const need = v.requires === undefined ? undefined : scope.fill(v.requires)
+    if (!truthy(typeof need === 'string' && need.startsWith('(') ? safely(need) : asValue(need))) continue
     for (const [k, i] of Object.entries(v)) if (k !== 'requires') yield [k, i]
   }
 }

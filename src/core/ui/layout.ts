@@ -2,7 +2,7 @@ import type { Json } from '../json.ts'
 import { asValue, gridSize, type Builder, type El, type Sample } from './build.ts'
 import { str } from './expr.ts'
 import { parseLength, usesChildren, type Length } from './size.ts'
-import { layoutText, textSize, type Line } from './text.ts'
+import { layoutText, LINE_HEIGHT, textSize, type Line } from './text.ts'
 
 export interface Box {
   x: number
@@ -63,17 +63,27 @@ export class Layout {
   run(root: El): Map<El, Box> {
     const screen: Pair = [this.o.width, this.o.height]
     this.place(root, 0, 0, screen, screen, 0, null, null)
+    // a scroll bar that is not needed disappears, and the window next to it grows
+    if (this.gone.size) {
+      this.sizes.clear()
+      this.boxes.clear()
+      this.settled = true
+      this.place(root, 0, 0, screen, screen, 0, null, null)
+    }
     return this.boxes
   }
 
-  shown = (el: El): boolean => el.visible && !el.offState
+  private readonly gone = new Set<El>()
+  private settled = false
+
+  shown = (el: El): boolean => el.visible && !el.offState && !this.gone.has(el)
 
   // ---- sizes ----
 
   private length(el: El, name: string, axis: Axis): Length | null {
     const v = el.props[name], one = Array.isArray(v) ? v[axis] : v
     const bound = name === 'size' ? this.builder.value(el, axis === X ? '#size_binding_x' : '#size_binding_y') : undefined
-    if (typeof bound === 'number' || (typeof bound === 'string' && bound)) return parseLength(bound)
+    if (typeof bound === 'number') return { ...DEFAULT, special: null, parent: bound }
     return one === undefined || one === null || typeof one === 'object' || (typeof v === 'string' && v.startsWith('@')) ? null : parseLength(one as Json)
   }
 
@@ -89,9 +99,12 @@ export class Layout {
     this.busy.add(guard)
     let v = this.wanted(el, axis, parent, this.length(el, 'size', axis) ?? { ...DEFAULT }, stack)
     const least = this.length(el, 'min_size', axis), most = this.length(el, 'max_size', axis)
-    if (most && most.special !== 'default') v = Math.min(v, this.wanted(el, axis, parent, most, stack))
-    if (least && least.special !== 'default') v = Math.max(v, this.wanted(el, axis, parent, least, stack))
+    const top = most && !most.special ? this.wanted(el, axis, parent, most, stack) : Infinity
+    // when the two contradict each other, the biggest allowed size wins
+    if (v > top) v = top
+    else if (least && !least.special) v = Math.max(v, this.wanted(el, axis, parent, least, stack))
     v = Math.max(0, v)
+    if (el.props[axis === X ? 'inherit_max_sibling_width' : 'inherit_max_sibling_height'] === true) v = Math.max(v, this.biggestSibling(el, axis, parent, () => true))
     this.busy.delete(guard)
     mine.set(key, v)
     return v
@@ -99,19 +112,25 @@ export class Layout {
 
   private wanted(el: El, axis: Axis, parent: Pair, l: Length, stack: { axis: Axis; rest: number } | null): number {
     const room = parent[axis] ?? 0
-    if (l.special === 'fill') return stack?.axis === axis ? stack.rest : room
+    if (l.special === 'fill') return stack?.axis === axis ? stack.rest : 0
     if (l.special === 'default') return this.natural(el, axis, parent)
     let v = l.px + l.parent * room
     if (usesChildren(l)) {
       const sizes = this.childSizes(el, axis, parent)
       v += l.children * sizes.reduce((a, b) => a + b, 0) + l.biggestChild * Math.max(0, ...sizes)
     }
-    if (l.sibling) v += l.sibling * Math.max(0, ...(el.parent?.children ?? []).filter((c) => c !== el && this.shown(c)).map((c) => this.measure(c, axis, parent)))
+    if (l.sibling) v += this.biggestSibling(el, axis, parent, (c) => !this.length(c, 'size', axis)?.sibling)
     if (l.width && axis === Y) v += l.width * this.measure(el, X, parent)
     if (l.height && axis === X) v += l.height * this.measure(el, Y, parent)
     if (l.width && axis === X) v += l.width * room
     if (l.height && axis === Y) v += l.height * room
     return v
+  }
+
+  private biggestSibling(el: El, axis: Axis, parent: Pair, counts: (c: El) => boolean): number {
+    let most = 0
+    for (const c of el.parent?.children ?? []) if (c !== el && this.shown(c) && counts(c)) most = Math.max(most, this.measure(c, axis, parent))
+    return most
   }
 
   private childSizes(el: El, axis: Axis, parent: Pair): number[] {
@@ -197,15 +216,18 @@ export class Layout {
     for (const axis of [X, Y] as const) {
       const room = parent[axis] ?? 0
       if (stack?.axis === axis) pos[axis]! += stack.at
-      else pos[axis]! += from[axis] * room - to[axis] * own[axis]!
-      pos[axis]! += this.offset(el, axis, parent, own)
+      // across a stack, children stand at its left or top
+      else if (!stack || el.parent?.props.use_child_anchors === true) pos[axis]! += from[axis] * room - to[axis] * own[axis]!
+      if (!stack || el.parent?.props.use_child_anchors === true) pos[axis]! += this.offset(el, axis, parent, own)
     }
     const [x, y] = pos as [number, number]
-    const box: Box = { x, y, w, h, layer: layer + (Number(asValue(el.props.layer)) || 0), clip }
+    const box: Box = { x, y, w, h, layer: layer + (Number.isInteger(asValue(el.props.layer)) ? Number(el.props.layer) : 0), clip }
     if (el.type === 'label') {
       box.fontScale = this.fontScale(el)
       box.text = this.text(el)
       box.lines = this.lines(el, (w + 0.01) / box.fontScale)
+      const room = Math.max(1, Math.floor((h / box.fontScale + 0.01) / LINE_HEIGHT))
+      if (h > 0 && box.lines.length > room) box.lines = shorten(box.lines.slice(0, room))
     }
     this.boxes.set(el, box)
     if (!this.shown(el)) return
@@ -215,7 +237,10 @@ export class Layout {
 
   private offset(el: El, axis: Axis, parent: Pair, own: number[]): number {
     const bound = this.builder.value(el, axis === X ? '#anchored_offset_value_x' : '#anchored_offset_value_y')
-    if (typeof bound === 'number') return bound
+    if (typeof bound === 'number' && el.props.use_anchored_offset === true) {
+      const from = (ANCHOR[String(el.props.anchor_from)] ?? ANCHOR.center!)[axis]
+      return bound * (parent[axis] ?? 0) * (from === 1 ? -1 : 1) // inward from the edge
+    }
     const l = this.length(el, 'offset', axis)
     if (!l) return 0
     return l.px + l.parent * (parent[axis] ?? 0) + l.width * own[X]! + l.height * own[Y]!
@@ -267,11 +292,11 @@ export class Layout {
     const handle = below(el, String(el.props.scrollbar_box ?? '')), track = handle?.parent && this.boxes.get(handle.parent), hb = handle && this.boxes.get(handle)
     if (!most && el.props.scrollbar_always_visible !== true) {
       const bar = below(el, String(el.props.scroll_box_and_track_panel ?? ''))
-      if (bar) for (const d of family(bar)) this.boxes.delete(d)
+      if (bar && !this.settled) this.gone.add(bar)
       return
     }
     if (!handle || !track || !hb) return
-    const share = c.h > 0 ? Math.min(1, v.h / c.h) : 1, before = { ...hb }
+    const share = c.h > 0 ? Math.min(1, Math.max(0.1, v.h / c.h)) : 1, before = { ...hb }
     hb.h = track.h * share
     hb.y = track.y + (most ? (at / most) * (track.h - hb.h) : 0)
     for (const d of family(handle)) {
@@ -283,7 +308,15 @@ export class Layout {
   }
 }
 
-const DEFAULT: Length = { px: 0, parent: 0, children: 0, biggestChild: 0, sibling: 0, width: 0, height: 0, special: 'default' }
+/** Text that is too long for its box ends in three dots. */
+function shorten(lines: Line[]): Line[] {
+  const last = lines[lines.length - 1]!, glyphs = last.glyphs.slice(0, -1), like = glyphs.at(-1) ?? last.glyphs[0]
+  if (!like) return lines
+  for (let i = 0; i < 3; i++) glyphs.push({ ...like, char: '.', advance: 2 })
+  return [...lines.slice(0, -1), { glyphs, width: glyphs.reduce((n, g) => n + g.advance, 0) - 1 }]
+}
+
+const DEFAULT: Length = { px: 0, parent: 0, children: 0, biggestChild: 0, sibling: 0, width: 0, height: 0, special: 'default', loose: false }
 
 export const stackAxis = (el: El): Axis => (el.props.orientation === 'horizontal' ? X : Y)
 

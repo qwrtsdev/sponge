@@ -8,7 +8,7 @@ export type Expr =
   | { op: 'value'; value: Value }
   | { op: 'name'; name: string }
   | { op: 'not' | 'negative'; a: Expr }
-  | { op: '+' | '-' | '*' | '/' | '=' | '<' | '>' | '<=' | '>=' | 'and' | 'or'; a: Expr; b: Expr }
+  | { op: '+' | '-' | '*' | '/' | '=' | '<' | '>' | 'and' | 'or'; a: Expr; b: Expr }
 
 export class ExprError extends Error {
   readonly at: number
@@ -18,7 +18,7 @@ export class ExprError extends Error {
   }
 }
 
-const TOKEN = /\s*(?:('(?:[^'\\]|\\.)*')|(\d+(?:\.\d+)?|\.\d+)|([#$][\w.|]+)|(<=|>=|!=|==|&&|\|\||[()+\-*/=<>!])|([A-Za-z_][\w.]*))/y
+const TOKEN = /\s*(?:('[^']*'|"[^"]*")|(\d+(?:\.\d+)?|\.\d+)|([#$][\w.|:]+)|(<=|>=|!=|==|&&|\|\||[()+\-*/=<>!])|([A-Za-z_][\w.]*))/y
 const known = new Map<string, Expr | ExprError>()
 
 export function parseExpr(text: string): Expr {
@@ -61,8 +61,8 @@ class Parser {
     return e
   }
 
-  /** From loosest to tightest. The game's own files always use brackets, so this only matters for sloppy ones. */
-  private static readonly LEVELS = [['or', '||'], ['and', '&&'], ['=', '==', '!=', '<', '>', '<=', '>='], ['+', '-'], ['*', '/']]
+  /** From loosest to tightest. In the game "and" and "or" have the same rank. */
+  private static readonly LEVELS = [['or', 'and'], ['=', '<', '>'], ['+', '-'], ['*', '/']]
 
   private level(n: number): Expr {
     const operators = Parser.LEVELS[n]
@@ -70,23 +70,24 @@ class Parser {
     let a = this.level(n + 1)
     for (;;) {
       const t = this.tokens[this.i]
+      if (t && UNKNOWN[t.text]) throw new ExprError(`The game does not know ${t.text}. Write ${UNKNOWN[t.text]}`, t.at)
       if (!t || t.kind === 1 || !operators.includes(t.text)) return a
       this.i++
-      const b = this.level(n + 1)
-      if (t.text === '!=') a = { op: 'not', a: { op: '=', a, b } }
-      else a = { op: ({ '||': 'or', '&&': 'and', '==': '=' }[t.text] ?? t.text) as '+', a, b }
+      a = { op: t.text as '+', a, b: this.level(n + 1) }
     }
   }
 
   private single(): Expr {
     const t = this.tokens[this.i++]
     if (!t) throw new ExprError('Something is missing at the end', this.text.length)
-    if (t.kind === 1) return { op: 'value', value: t.text.slice(1, -1).replace(/\\(.)/g, (_, c: string) => (c === 'n' ? '\n' : c)) }
-    if (t.kind === 2) return { op: 'value', value: Number(t.text) }
+    if (t.kind === 1) return { op: 'value', value: t.text.slice(1, -1) }
+    // 1.5 counts as 1: only numbers that begin with the point keep their fraction
+    if (t.kind === 2) return { op: 'value', value: t.text.startsWith('.') ? Number(t.text) : Number.parseInt(t.text, 10) }
     if (t.kind === 3) return { op: 'name', name: t.text }
-    if (t.text === 'not' || t.text === '!') return { op: 'not', a: this.single() }
+    if (t.text === 'not') return { op: 'not', a: this.single() }
     if (t.text === '-') return { op: 'negative', a: this.single() }
-    if (t.text === 'true' || t.text === 'false') return { op: 'value', value: t.text === 'true' }
+    if (t.text === '+') return this.single()
+    if (/^(true|yes|false|no)$/i.test(t.text)) return { op: 'value', value: /^(true|yes)$/i.test(t.text) }
     if (t.text === '(') {
       const e = this.level(0)
       const end = this.tokens[this.i]
@@ -100,11 +101,24 @@ class Parser {
   }
 }
 
-export const truthy = (v: Value): boolean => v === true || (typeof v === 'number' && v !== 0) || (typeof v === 'string' && v !== '' && v !== 'false' && v !== '0')
+const UNKNOWN: Record<string, string> = { '>=': '(not (a < b))', '<=': '(not (a > b))', '!=': '(not (a = b))', '==': 'a = b', '&&': 'a and b', '||': 'a or b' }
 
-const isNumber = (v: Value): boolean => typeof v === 'number' || typeof v === 'boolean'
-const num = (v: Value): number => (typeof v === 'number' ? v : v === true ? 1 : typeof v === 'string' ? Number.parseFloat(v) || 0 : 0)
+/** Any text that is not empty counts as true, also the text "false". */
+export const truthy = (v: Value): boolean => v !== undefined && v !== '' && v !== 0 && v !== false
+
+const isNumber = (v: Value): v is number | boolean => typeof v === 'number' || typeof v === 'boolean'
 export const str = (v: Value): string => (v === undefined ? '' : typeof v === 'number' ? String(Math.round(v * 1e6) / 1e6) : String(v))
+const encoder = new TextEncoder(), decoder = new TextDecoder()
+
+/** Text that comes out of a calculation is read again: '042' becomes 42, and '#name' the value of that name. */
+function again(text: string, get: (name: string) => Value): Value {
+  if (/^#[\w.]+$/.test(text)) return get(text)
+  if (/^(true|yes)$/i.test(text)) return true
+  if (/^(false|no)$/i.test(text)) return false
+  const n = /^\s*([+-]?\d+)(?=$|[.+\-*/<=>])/.exec(text)
+  if (n) return Number(n[1])
+  return /^\s*[+-]?\.\d+\s*$/.test(text) ? Number(text) : text
+}
 
 export function evaluate(e: Expr, get: (name: string) => Value): Value {
   switch (e.op) {
@@ -115,45 +129,46 @@ export function evaluate(e: Expr, get: (name: string) => Value): Value {
     case 'not':
       return !truthy(evaluate(e.a, get))
     case 'negative':
-      return -num(evaluate(e.a, get))
+      return -Number(evaluate(e.a, get) ?? 0) || 0
     case 'and':
       return truthy(evaluate(e.a, get)) && truthy(evaluate(e.b, get))
     case 'or':
       return truthy(evaluate(e.a, get)) || truthy(evaluate(e.b, get))
   }
-  const a = evaluate(e.a, get), b = evaluate(e.b, get), numbers = isNumber(a) && isNumber(b)
-  switch (e.op) {
-    case '=':
-      return numbers ? num(a) === num(b) : str(a) === str(b)
-    case '+':
-      return numbers ? num(a) + num(b) : str(a) + str(b)
-    case '-':
-      // taking a text away from a text removes it wherever it is; the usual trick to look for a marker in a title
-      return numbers || (isNumber(a) && isNumber(b)) ? num(a) - num(b) : str(b) === '' ? str(a) : str(a).split(str(b)).join('')
-    case '*':
-      return typeof a === 'string' && a.includes('%') ? format(a, b) : typeof b === 'string' && b.includes('%') ? format(b, a) : num(a) * num(b)
-    case '/':
-      return num(b) === 0 ? 0 : num(a) / num(b)
-    case '<':
-      return num(a) < num(b)
-    case '>':
-      return num(a) > num(b)
-    case '<=':
-      return num(a) <= num(b)
-    case '>=':
-      return num(a) >= num(b)
+  const a = evaluate(e.a, get), b = evaluate(e.b, get)
+  if (e.op === '=') {
+    if (a === undefined || b === undefined || typeof a === 'boolean' || typeof b === 'boolean') return truthy(a) === truthy(b)
+    return typeof a === typeof b ? a === b : !truthy(a) && !truthy(b)
   }
-}
-
-/** '%.5s' * text keeps the first five bytes. */
-function format(pattern: string, v: Value): string {
-  return pattern.replace(/%(?:\.(\d+))?([sdf])/g, (_, digits: string | undefined, kind: string) => {
-    if (kind === 'd') return String(Math.trunc(num(v)))
-    if (kind === 'f') return num(v).toFixed(digits ? Number(digits) : 6)
-    if (digits === undefined) return str(v)
-    const bytes = new TextEncoder().encode(str(v)).subarray(0, Number(digits))
-    return new TextDecoder().decode(bytes).replace(/\ufffd+$/, '')
-  })
+  if (e.op === '<' || e.op === '>') {
+    const [x, y] = isNumber(a) && isNumber(b) ? [Number(a), Number(b)] : typeof a === 'string' && typeof b === 'string' ? [a, b] : [Number(truthy(a)), Number(truthy(b))]
+    return e.op === '<' ? x < y : x > y
+  }
+  if (isNumber(a) && isNumber(b)) {
+    const x = Number(a), y = Number(b)
+    if (e.op !== '/') return e.op === '+' ? x + y : e.op === '-' ? x - y : x * y
+    if (y === 0) return x
+    return Number.isInteger(x) && Number.isInteger(y) ? Math.trunc(x / y) : x / y
+  }
+  // from here on at least one side is text
+  const text = (v: Value) => (typeof v === 'number' && !Number.isInteger(v) ? '' : str(v))
+  switch (e.op) {
+    case '+':
+      return again(text(a) + text(b), get)
+    case '-':
+      if (typeof a === 'number') return a
+      // takes the text away wherever it is: the usual way to look for a marker in a title
+      return again(typeof b === 'string' && b !== '' ? str(a).split(b).join('') : str(a), get)
+    case '*': {
+      if (typeof a === 'number') return a
+      const cut = /^%\.(\d+)s$/.exec(str(a))
+      if (cut) return again(decoder.decode(encoder.encode(text(b)).subarray(0, Number(cut[1]))).replace(/\ufffd+$/, ''), get)
+      return typeof b === 'string' ? b : ''
+    }
+    case '/':
+      if (typeof a === 'string' && typeof b === 'string') return b ? a.split(b).length - 1 : 0
+      return 0
+  }
 }
 
 /** Names the expression uses, for the inspector and the checks. */

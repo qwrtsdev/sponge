@@ -1,0 +1,327 @@
+import type { Json } from '../json.ts'
+import type { Builder, El } from './build.ts'
+import { FONT_HEIGHT, letter, LINE_HEIGHT } from './font.ts'
+import { isTen, type Box, type Layout } from './layout.ts'
+import { isGlyph, outside } from './text.ts'
+
+export type Surface = HTMLCanvasElement | OffscreenCanvas
+type Pen = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
+
+export interface Texture {
+  image: Surface
+  width: number
+  height: number
+  /** Borders that keep their size: left, top, right, bottom, in pixels of the picture. */
+  slices: readonly [number, number, number, number] | null
+  /** The size the borders are measured in; pictures may be drawn with more detail. */
+  base: readonly [number, number]
+}
+
+export interface Pictures {
+  /** Null: there is no such picture. Undefined: it is still loading. */
+  texture(path: string): Texture | null | undefined
+}
+
+/** One thing to draw, in the order it has to be drawn. */
+export interface Item {
+  el: El
+  box: Box
+  kind: 'image' | 'label' | 'custom'
+}
+
+/** What is visible, back to front. */
+export function drawList(root: El, layout: Layout): Item[] {
+  const out: Item[] = []
+  const visit = (el: El) => {
+    const box = layout.boxes.get(el)
+    if (!box || !layout.shown(el)) return
+    if (el.type === 'image' || el.type === 'label' || el.type === 'custom') out.push({ el, box, kind: el.type })
+    for (const c of el.children) visit(c)
+  }
+  visit(root)
+  // sort keeps the order of equal layers: later in the file is in front
+  return out.sort((a, b) => a.box.layer - b.box.layer)
+}
+
+export function newSurface(width: number, height: number): Surface {
+  if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(width, height)
+  const c = document.createElement('canvas')
+  c.width = width
+  c.height = height
+  return c
+}
+const penOf = (s: Surface): Pen => s.getContext('2d', { willReadFrequently: false }) as Pen
+
+const FALLBACK = '600 8px "Atkinson Hyperlegible Next Variable", sans-serif'
+
+type Color = readonly [number, number, number]
+const WHITE: Color = [1, 1, 1]
+
+function colorOf(v: Json | undefined): Color {
+  if (Array.isArray(v) && v.length >= 3) return [Number(v[0]) || 0, Number(v[1]) || 0, Number(v[2]) || 0]
+  return typeof v === 'string' ? (NAMED[v] ?? WHITE) : WHITE
+}
+const NAMED: Record<string, Color> = { white: [1, 1, 1], black: [0, 0, 0], red: [1, 0, 0], green: [0, 1, 0], blue: [0, 0, 1], yellow: [1, 1, 0], gray: [0.5, 0.5, 0.5], grey: [0.5, 0.5, 0.5], orange: [1, 0.6, 0.2], cyan: [0, 1, 1], purple: [0.5, 0, 0.5], brown: [0.4, 0.3, 0.2], nil: [1, 1, 1] }
+const css = (c: Color): string => `rgb(${c.map((n) => Math.round(Math.max(0, Math.min(1, n)) * 255)).join(' ')})`
+
+/** Draws a screen into any canvas. Keeps colored copies of pictures and letters, so drawing again is cheap. */
+export class Painter {
+  private readonly tinted = new WeakMap<Surface, Map<string, Surface>>()
+  private readonly sheets = new Map<string, Surface>()
+  private readonly missing: Surface
+  private readonly pictures: Pictures
+
+  constructor(pictures: Pictures) {
+    this.pictures = pictures
+    this.missing = newSurface(2, 2)
+    const pen = penOf(this.missing)
+    pen.fillStyle = '#000'
+    pen.fillRect(0, 0, 2, 2)
+    pen.fillStyle = '#f0f'
+    pen.fillRect(0, 0, 1, 1)
+    pen.fillRect(1, 1, 1, 1)
+    const ruler = penOf(newSurface(1, 1))
+    ruler.font = FALLBACK
+    const widths = new Map<string, number>()
+    outside.width = (c) => {
+      let w = widths.get(c)
+      if (w === undefined) widths.set(c, (w = Math.ceil(ruler.measureText(c).width)))
+      return w
+    }
+  }
+
+  /** {@link pen} must be set up so that one unit is one pixel of the game's screen. */
+  paint(pen: Pen, items: Item[], builder: Builder): void {
+    pen.imageSmoothingEnabled = false
+    let clip: Box['clip'] = null
+    pen.save()
+    for (const { el, box, kind } of items) {
+      if (box.w <= 0 || box.h <= 0) continue
+      if (box.clip !== clip) {
+        pen.restore()
+        pen.save()
+        clip = box.clip
+        if (clip) {
+          pen.beginPath()
+          pen.rect(clip.x, clip.y, clip.w, clip.h)
+          pen.clip()
+        }
+      }
+      const alpha = this.alpha(el, builder)
+      if (alpha <= 0) continue
+      pen.globalAlpha = alpha
+      if (kind === 'image') this.image(pen, el, box, builder)
+      else if (kind === 'label') this.label(pen, el, box, builder)
+      else this.custom(pen, el, box)
+    }
+    pen.restore()
+    pen.globalAlpha = 1
+  }
+
+  private alpha(el: El, builder: Builder): number {
+    const one = (e: El): number => {
+      const bound = builder.value(e, '#alpha'), v = typeof bound === 'number' ? bound : e.props.alpha
+      return (typeof v === 'number' ? v : 1) * (Array.isArray(e.props.color) && typeof e.props.color[3] === 'number' ? e.props.color[3] : 1)
+    }
+    let a = one(el)
+    for (let p = el.parent; p; p = p.parent) if (p.props.propagate_alpha === true) a *= one(p)
+    return Math.min(1, a)
+  }
+
+  // ---- pictures ----
+
+  private tint(image: Surface, color: Color, gray: boolean): Surface {
+    if (color[0] >= 1 && color[1] >= 1 && color[2] >= 1 && !gray) return image
+    let all = this.tinted.get(image)
+    if (!all) this.tinted.set(image, (all = new Map()))
+    const key = css(color) + (gray ? 'g' : '')
+    let out = all.get(key)
+    if (!out) {
+      if (all.size > 64) all.clear()
+      out = newSurface(image.width, image.height)
+      const pen = penOf(out)
+      if (gray) pen.filter = 'grayscale(1)'
+      pen.drawImage(image, 0, 0)
+      pen.filter = 'none'
+      pen.globalCompositeOperation = 'multiply'
+      pen.fillStyle = css(color)
+      pen.fillRect(0, 0, out.width, out.height)
+      pen.globalCompositeOperation = 'destination-in'
+      pen.drawImage(image, 0, 0)
+      all.set(key, out)
+    }
+    return out
+  }
+
+  private image(pen: Pen, el: El, box: Box, builder: Builder): void {
+    const p = el.props, bound = builder.value(el, '#texture')
+    const path = String(typeof bound === 'string' && bound ? bound : (p.texture ?? ''))
+    if (!path || path.startsWith('#')) return
+    const t = this.pictures.texture(path)
+    if (t === undefined) return
+    if (!t) {
+      pen.drawImage(this.missing, box.x, box.y, box.w, box.h)
+      return
+    }
+    const boundColor = builder.value(el, '#color')
+    const image = this.tint(t.image, colorOf(typeof boundColor === 'string' ? boundColor : p.color), p.grayscale === true)
+    // the part of the picture that is shown, in its own pixels
+    const kx = t.width / t.base[0], ky = t.height / t.base[1]
+    let sx = 0, sy = 0, sw = t.width, sh = t.height
+    if (Array.isArray(p.uv)) [sx, sy] = [Number(p.uv[0]) * kx || 0, Number(p.uv[1]) * ky || 0]
+    if (Array.isArray(p.uv_size)) [sw, sh] = [Number(p.uv_size[0]) * kx || sw, Number(p.uv_size[1]) * ky || sh]
+    let { x, y, w, h } = box
+
+    const ratio = builder.value(el, '#clip_ratio') ?? (typeof p.clip_ratio === 'number' ? p.clip_ratio : undefined)
+    pen.save()
+    if (typeof ratio === 'number' && ratio > 0 && typeof p.clip_direction === 'string') {
+      const cut = Math.min(1, ratio), from = p.clip_direction
+      pen.beginPath()
+      if (from === 'right') pen.rect(x + w * cut, y, w * (1 - cut), h)
+      else if (from === 'up') pen.rect(x, y, w, h * (1 - cut))
+      else if (from === 'down') pen.rect(x, y + h * cut, w, h * (1 - cut))
+      else if (from === 'center') pen.rect(x + (w * cut) / 2, y + (h * cut) / 2, w * (1 - cut), h * (1 - cut))
+      else pen.rect(x, y, w * (1 - cut), h)
+      pen.clip()
+    }
+    pen.imageSmoothingEnabled = p.bilinear === true
+    const slices = sliceOf(p.nineslice_size) ?? (p.uv_size ? null : t.slices)
+    if (slices) this.nineslice(pen, image, [sx, sy, sw, sh], box, slices, kx, ky)
+    else if (p.tiled === true || p.tiled === 'x' || p.tiled === 'y') {
+      const scale = Array.isArray(p.tiled_scale) ? p.tiled_scale.map(Number) : [1, 1]
+      const tw = p.tiled === 'y' ? w : (sw / kx) * (scale[0] || 1), th = p.tiled === 'x' ? h : (sh / ky) * (scale[1] || 1)
+      pen.beginPath()
+      pen.rect(x, y, w, h)
+      pen.clip()
+      if (tw > 0.5 && th > 0.5) for (let ty = y; ty < y + h; ty += th) for (let tx = x; tx < x + w; tx += tw) pen.drawImage(image, sx, sy, sw, sh, tx, ty, tw, th)
+    } else {
+      if (p.fill === true) {
+        const k = Math.max(w / sw, h / sh), cw = w / k, ch = h / k
+        ;[sx, sy, sw, sh] = [sx + (sw - cw) / 2, sy + (sh - ch) / 2, cw, ch]
+      } else if (p.keep_ratio !== false) {
+        // the game keeps the shape of a picture inside the box
+        const k = Math.min(w / sw, h / sh)
+        if (Math.abs(w / sw - h / sh) > 1e-3 && !p.uv_size) [x, y, w, h] = [x + (w - sw * k) / 2, y + (h - sh * k) / 2, sw * k, sh * k]
+      }
+      pen.drawImage(image, sx, sy, sw, sh, x, y, w, h)
+    }
+    pen.restore()
+  }
+
+  private nineslice(pen: Pen, image: Surface, [sx, sy, sw, sh]: readonly number[], b: Box, [l, t, r, bottom]: readonly [number, number, number, number], kx: number, ky: number): void {
+    const xs = [0, l * kx, sw! - r * kx, sw!], ys = [0, t * ky, sh! - bottom * ky, sh!]
+    // a box smaller than its borders squeezes them
+    const fx = Math.min(1, b.w / Math.max(1e-3, l + r)), fy = Math.min(1, b.h / Math.max(1e-3, t + bottom))
+    const dx = [0, l * fx, b.w - r * fx, b.w], dy = [0, t * fy, b.h - bottom * fy, b.h]
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 3; col++) {
+        const pw = xs[col + 1]! - xs[col]!, ph = ys[row + 1]! - ys[row]!, w = dx[col + 1]! - dx[col]!, h = dy[row + 1]! - dy[row]!
+        if (pw > 0 && ph > 0 && w > 0 && h > 0) pen.drawImage(image, sx! + xs[col]!, sy! + ys[row]!, pw, ph, b.x + dx[col]!, b.y + dy[row]!, w, h)
+      }
+    }
+  }
+
+  // ---- text ----
+
+  /** All letters of our font side by side, in one color. */
+  private sheet(color: string): Surface {
+    let s = this.sheets.get(color)
+    if (!s) {
+      if (this.sheets.size > 200) this.sheets.clear()
+      s = newSurface(256 * 6, FONT_HEIGHT)
+      const pen = penOf(s)
+      pen.fillStyle = color
+      ORDER.forEach((c, i) => letter(c)!.rows.forEach((row, y) => {
+        for (let x = 0; x < 6; x++) if ((row >> x) & 1) pen.fillRect(i * 6 + x, y, 1, 1)
+      }))
+      this.sheets.set(color, s)
+    }
+    return s
+  }
+
+  private label(pen: Pen, el: El, box: Box, builder: Builder): void {
+    const p = el.props, scale = box.fontScale ?? 1, ten = isTen(el), bound = builder.value(el, '#color')
+    const base = colorOf(typeof bound === 'string' ? bound : el.enabled ? p.color : (p.locked_color ?? p.color)), step = (LINE_HEIGHT + (Number(p.line_padding) || 0)) * scale
+    const align = String(p.text_alignment ?? 'left')
+    const lines = box.lines ?? []
+    lines.forEach((line, i) => {
+      const y = box.y + i * step
+      let x = box.x + (align === 'left' ? 0 : align === 'right' ? box.w - line.width * scale : (box.w - line.width * scale) / 2)
+      for (const g of line.glyphs) {
+        const color = g.color ?? css(base)
+        if (p.shadow === true) this.letter(pen, g.char, x + scale, y + scale, scale, shade(color), g.bold, g.italic, ten)
+        this.letter(pen, g.char, x, y, scale, color, g.bold, g.italic, ten)
+        x += g.advance * scale
+      }
+    })
+  }
+
+  private letter(pen: Pen, char: string, x: number, y: number, scale: number, color: string, bold: boolean, italic: boolean, ten: boolean): void {
+    if (char === ' ') return
+    if (isGlyph(char)) {
+      const code = char.charCodeAt(0), t = this.pictures.texture(sheetOf(char)), g = outside.glyph(char)
+      if (!t || !g) return
+      const cell = t.width / 16
+      // one pixel of the picture is one pixel of the screen, in the middle of the line
+      pen.drawImage(t.image, (code & 15) * cell + g.x, ((code >> 4) & 15) * cell, g.w, cell, x, y + (LINE_HEIGHT * scale - cell * scale) / 2 - scale, g.w * scale, cell * scale)
+      return
+    }
+    const c = ten ? char.toUpperCase() : char, l = letter(c)
+    pen.save()
+    if (italic) pen.transform(1, 0, -0.2, 1, 0.2 * (y + 7 * scale), 0)
+    if (l) {
+      const at = ORDER.indexOf(c) * 6, s = this.sheet(color)
+      pen.imageSmoothingEnabled = false
+      pen.drawImage(s, at, 0, l.width, FONT_HEIGHT, x, y, l.width * scale, FONT_HEIGHT * scale)
+      if (bold || ten) pen.drawImage(s, at, 0, l.width, FONT_HEIGHT, x + scale, y, l.width * scale, FONT_HEIGHT * scale)
+    } else {
+      pen.translate(x, y + 7 * scale)
+      pen.scale(scale, scale)
+      pen.font = FALLBACK
+      pen.fillStyle = color
+      pen.fillText(c, 0, 0)
+    }
+    pen.restore()
+  }
+
+  /** Things the game draws with its own code, such as the player or an item: a hatched box with the name. */
+  private custom(pen: Pen, el: El, box: Box): void {
+    pen.save()
+    pen.globalAlpha *= 0.35
+    pen.fillStyle = '#8a93a6'
+    pen.fillRect(box.x, box.y, box.w, box.h)
+    pen.globalAlpha = 1
+    if (box.w > 40 && box.h > 10) {
+      pen.fillStyle = '#fff'
+      pen.font = FALLBACK
+      pen.textAlign = 'center'
+      pen.fillText(String(el.props.renderer ?? 'custom').replace(/_renderer$/, '').replaceAll('_', ' '), box.x + box.w / 2, box.y + box.h / 2 + 3, box.w - 4)
+    }
+    pen.restore()
+  }
+}
+
+const ORDER = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~’‘“”–—·•✔✘×→←']
+
+/** Characters of the private range come from the pack's own sheets, 16 x 16 per file. */
+export const sheetOf = (char: string): string => `font/glyph_${(char.charCodeAt(0) >> 8).toString(16).toUpperCase()}`
+
+/** The game draws the shadow of text in a quarter of its brightness. */
+const shades = new Map<string, string>()
+function shade(color: string): string {
+  let s = shades.get(color)
+  if (!s) {
+    const n = color.startsWith('#') ? [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)) : (color.match(/\d+/g) ?? []).map(Number)
+    shades.set(color, (s = `rgb(${n.map((v) => Math.floor(v / 4)).join(' ')})`))
+  }
+  return s
+}
+
+/** "nineslice_size": 5, [5, 3] or [left, top, right, bottom]. */
+export function sliceOf(v: Json | undefined): readonly [number, number, number, number] | null {
+  if (typeof v === 'number') return v > 0 ? [v, v, v, v] : null
+  if (!Array.isArray(v)) return null
+  const n = v.map(Number)
+  if (n.length === 4) return n as unknown as [number, number, number, number]
+  return n.length === 2 ? [n[0]!, n[1]!, n[0]!, n[1]!] : null
+}

@@ -2,8 +2,8 @@ import { FONT_HEIGHT, letter, LINE_HEIGHT } from './font.ts'
 
 /** Colors of the "§" codes in Bedrock. */
 export const CODES: Record<string, string> = {
-  0: '#000000', 1: '#0000aa', 2: '#00aa00', 3: '#00aaaa', 4: '#aa0000', 5: '#aa00aa', 6: '#ffaa00', 7: '#c6c6c6', 8: '#555555', 9: '#5555ff', a: '#55ff55', b: '#55ffff', c: '#ff5555', d: '#ff55ff', e: '#ffff55', f: '#ffffff',
-  g: '#ddd605', h: '#e3d4d1', i: '#cecaca', j: '#443a3b', m: '#971607', n: '#b4684d', p: '#deb12d', q: '#47a036', s: '#2cbaa8', t: '#21497b', u: '#9a5cc6', v: '#eb7114',
+  0: '#000000', 1: '#0000aa', 2: '#00aa00', 3: '#00aaaa', 4: '#aa0000', 5: '#aa00aa', 6: '#ffaa00', 7: '#aaaaaa', 8: '#555555', 9: '#447fff', a: '#55ff55', b: '#55ffff', c: '#ff5555', d: '#ff55ff', e: '#ffff55', f: '#ffffff',
+  g: '#f0cf17', h: '#d9ccb8', i: '#a9b4b7', j: '#8f727d', m: '#ee222c', n: '#c87363', p: '#ffbf1e', q: '#13a045', s: '#5fecff', t: '#577bff', u: '#b66cdd', v: '#ff6a00', w: '#8cb3ff',
 }
 
 export interface Glyph {
@@ -27,17 +27,23 @@ export interface TextStyle {
   ten: boolean
 }
 
-/** How wide letters are that our font does not have. Set by the drawing side, which can ask the browser. */
-export const outside = { width: (_: string): number => 6 }
+/** What only the drawing side can know: widths of letters our font does not have, and pictures from glyph sheets. */
+export const outside = {
+  width: (_: string): number => 5,
+  /** Where the visible part of a character of the pack's own sheets begins, and its size. Null: there is no such sheet. */
+  glyph: (_: string): { x: number; w: number; h: number } | null => null,
+}
+
+/** Steps of the game's font where they are not 6. Shapes may differ from ours, line breaks must not. */
+const STEPS: Record<string, number> = {}
+for (const [n, all] of [[2, "!',.:;i|"], [3, '`l'], [4, ' "()*I[]t{}'], [5, '<>fk'], [7, '@~']] as const) for (const c of all) STEPS[c] = n
 
 export const isGlyph = (c: string): boolean => c >= '\ue000' && c <= '\uf8ff'
-/** Pictures in the private range fill a square cell. */
-const GLYPH_SIZE = 8
-
 function advanceOf(char: string, bold: boolean, style: TextStyle): number {
-  if (isGlyph(char)) return GLYPH_SIZE + 1
-  const l = letter(style.ten ? char.toUpperCase() : char)
-  return (l ? l.width : outside.width(char)) + 1 + (bold ? 1 : 0) + (style.ten && char !== ' ' ? 1 : 0)
+  if (isGlyph(char)) return (outside.glyph(char)?.w ?? 8) + 1
+  if (style.ten) char = char.toUpperCase()
+  const step = STEPS[char] ?? (letter(char) ? 6 : outside.width(char) + 1)
+  return step + (bold ? 1 : 0) + (style.ten && char !== ' ' ? 1 : 0)
 }
 
 /** Breaks text into lines that fit into {@link most} font pixels. Codes such as "§a" color the letters and take no room. */
