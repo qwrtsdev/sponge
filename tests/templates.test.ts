@@ -51,6 +51,11 @@ describe('templates', () => {
     const java = serverCode(f, 'java'), js = serverCode(f, 'js')
     expect(java).toContain('new SimpleForm("ui:grid:Play \\"now\\"", "It\'s\\nready")')
     expect(java).toContain('for (int i = 3; i < 9; i++)')
+    // pictures share their folder, and buttons without one need no helper for it
+    expect(java).toContain('picture("apple"), p -> chosen(p, 0)')
+    expect(java).toContain('"textures/items/" + name')
+    expect(serverCode({ ...f, buttons: [{ text: 'A', picture: 'textures/a/b' }, { text: 'B', picture: 'textures/ab/c' }] }, 'java')).toContain('"textures/" + name')
+    expect(serverCode({ ...f, buttons: [{ text: 'A', picture: '' }] }, 'java')).not.toContain('ButtonImage')
     expect(js).toContain(".body('It\\'s\\nready')")
     expect(js.match(/form\.button/g)).toHaveLength(4)
     expect(() => new Function(js.replace(/^import.*$/m, '').replace('export ', ''))).not.toThrow()

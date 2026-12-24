@@ -230,20 +230,28 @@ export function serverCode(f: FormSample, language: 'java' | 'js'): string {
   // empty ones at the end are filled up by a loop
   const used = f.buttons.slice(0, f.buttons.findLastIndex((b) => b.text || b.picture) + 1)
   if (language === 'java') {
-    const q = (s: string) => quote(s, '"')
+    const q = (s: string) => quote(s, '"'), pictures = used.map((b) => b.picture).filter(Boolean)
+    // the folder that all pictures share is written only once
+    let folder = pictures[0]?.replace(/[^/]*$/, '') ?? ''
+    while (!pictures.every((p) => p.startsWith(folder))) folder = folder.replace(/[^/]*\/$/, '')
     return [
       '// PowerNukkitX',
       'import org.powernukkitx.Player;',
-      'import org.powernukkitx.form.element.simple.ButtonImage;',
+      ...(pictures.length ? ['import org.powernukkitx.form.element.simple.ButtonImage;'] : []),
       'import org.powernukkitx.form.window.SimpleForm;',
       '',
       'void openMenu(Player player) {',
       `    SimpleForm form = new SimpleForm(${q(f.title)}, ${q(f.text)});`,
-      ...used.map((b, i) => (b.text || b.picture ? `    form.addButton(${q(b.text)}, ${b.picture ? `new ButtonImage(ButtonImage.Type.PATH, ${q(b.picture)}), ` : ''}p -> p.sendMessage("Button ${i}"));` : '    form.addButton(""); // stays empty')),
+      ...used.map((b, i) => (b.text || b.picture ? `    form.addButton(${q(b.text)}, ${b.picture ? `picture(${q(b.picture.slice(folder.length))}), ` : ''}p -> chosen(p, ${i}));` : '    form.addButton(""); // stays empty')),
       ...(places > used.length ? [`    for (int i = ${used.length}; i < ${places}; i++) form.addButton(""); // the layout has ${places} places`] : []),
       '    form.send(player);',
       '}',
       '',
+      'void chosen(Player player, int button) {',
+      '    player.sendMessage("Button " + button);',
+      '}',
+      '',
+      ...(pictures.length ? ['ButtonImage picture(String name) {', `    return new ButtonImage(ButtonImage.Type.PATH, ${folder ? `${q(folder)} + ` : ''}name);`, '}', ''] : []),
     ].join('\n')
   }
   const q = (s: string) => quote(s, "'")
