@@ -286,6 +286,16 @@ export class Painter {
 
   /** Things the game draws with its own code, such as the player or an item: a hatched box with the name. */
   private custom(pen: Pen, el: El, box: Box): void {
+    const renderer = String(el.props.renderer ?? '')
+    const row = ROWS[renderer]
+    if (row) {
+      // ten small pictures in a row, as for a player with full health
+      const t = this.pictures.texture(row.picture)
+      if (t) for (let i = 0; i < 10; i++) pen.drawImage(t.image, 0, 0, t.width, t.height, box.x + (row.left ? -i * 8 - 9 + box.w : i * 8), box.y, 9, 9)
+      return
+    }
+    // effects over the whole screen, such as the dark edges, would only be in the way
+    if (WHOLE_SCREEN.has(renderer)) return
     pen.save()
     pen.globalAlpha *= 0.35
     pen.fillStyle = '#8a93a6'
@@ -295,11 +305,14 @@ export class Painter {
       pen.fillStyle = '#fff'
       pen.font = FALLBACK
       pen.textAlign = 'center'
-      pen.fillText(String(el.props.renderer ?? 'custom').replace(/_renderer$/, '').replaceAll('_', ' '), box.x + box.w / 2, box.y + box.h / 2 + 3, box.w - 4)
+      pen.fillText((renderer || 'custom').replace(/_renderer$/, '').replaceAll('_', ' '), box.x + box.w / 2, box.y + box.h / 2 + 3, box.w - 4)
     }
     pen.restore()
   }
 }
+
+const ROWS: Record<string, { picture: string; left?: boolean }> = { heart_renderer: { picture: 'textures/ui/heart' }, hunger_renderer: { picture: 'textures/ui/hunger_full', left: true }, armor_renderer: { picture: 'textures/ui/armor_full' } }
+const WHOLE_SCREEN = new Set(['vignette_renderer', 'progress_indicator_renderer', 'cursor_renderer', 'camera_renderer', 'debug_screen_renderer', 'debug_overlay_renderer', 'splash_text_renderer', 'panorama_renderer', 'dirtscreen_renderer', 'mob_effects_renderer'])
 
 const ORDER = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~’‘“”–—·•✔✘×→←']
 
