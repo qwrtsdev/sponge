@@ -70,3 +70,19 @@ it('runs the one command and tells how it ended', async () => {
   const r = await call('POST', '/bridge/deploy', {}, 'rm -rf something')
   expect(r.body.toString()).toBe('done\n\n[exit 3]\n')
 })
+it('tells about files that other programs change', async () => {
+  const seen = await new Promise<string>((done, fail) => {
+    let text = ''
+    const r = request({ port, host: '127.0.0.1', path: '/bridge/changes', headers: { authorization: `Bearer ${TOKEN}` } }, (res) => {
+      res.on('data', (d: Buffer) => {
+        text += d.toString()
+        if (text.includes('ui/watched.json')) done(text), r.destroy()
+      })
+      setTimeout(() => void writeFile(join(folder, 'ui/watched.json'), '{}'), 100)
+    })
+    r.on('error', (e) => text.includes('watched') || fail(e))
+    r.end()
+    setTimeout(() => done(`nothing, only ${JSON.stringify(text)}`), 2_000)
+  })
+  expect(seen).toContain('ui/watched.json\n')
+})

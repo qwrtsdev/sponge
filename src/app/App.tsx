@@ -216,7 +216,7 @@ function Commands({ items, close }: { items: (MenuItem | null)[]; close: () => v
 
 function Deploy({ onClose }: { onClose: () => void }) {
   const [log, setLog] = useState(''), [state, setState] = useState<'ready' | 'running' | 'done' | 'failed'>('ready'), end = useRef<HTMLPreElement>(null), info = (ws.store as { info?: { deploy: string } }).info
-  useEffect(() => end.current?.scrollTo(0, end.current.scrollHeight), [log])
+  useEffect(() => void end.current?.scrollTo(0, end.current.scrollHeight), [log])
   const run = async () => {
     setState('running')
     setLog('')

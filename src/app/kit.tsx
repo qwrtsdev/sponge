@@ -303,7 +303,7 @@ export function Picker({ options, onPick, placeholder, empty }: { options: { id:
   const [typed, setTyped] = useState(''), [at, setAt] = useState(0), list = useRef<HTMLDivElement>(null)
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean)
   const found = options.filter((o) => words.every((w) => o.id.toLowerCase().includes(w) || o.label?.toLowerCase().includes(w) || o.note?.toLowerCase().includes(w))).slice(0, 200)
-  useEffect(() => list.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' }), [at, typed])
+  useEffect(() => void list.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' }), [at, typed])
   return (
     <>
       <input
