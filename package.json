@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "check": "tsc --noEmit",
     "test": "vitest run",
-    "bridge": "node bridge/bridge.ts"
+    "bridge": "node bridge/bridge.ts",
+    "test:browser": "playwright test"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
