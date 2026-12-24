@@ -10,7 +10,9 @@ import { CONTAINERS } from './stage.ts'
 /** Where the name of a row begins, and how far its text goes. */
 const startOf = (depth: number): number => 8 + depth * 11
 const pen = document.createElement('canvas').getContext('2d')!
-const endOf = (depth: number, name: string): number => startOf(depth) + 40 + Math.ceil(pen.measureText(name).width) + 14
+/** Room for lock and eye behind the name. */
+const MARKS = 44
+const endOf = (depth: number, name: string): number => startOf(depth) + 40 + Math.ceil(pen.measureText(name).width) + 14 + MARKS
 
 const ROW = matchMedia('(pointer: coarse)').matches ? 40 : 26
 export const TYPE_ICONS: Record<string, string> = { panel: 'panel', image: 'image', label: 'label', button: 'button', grid: 'grid-3x3', factory: 'server', scroll_view: 'arrows-vertical', custom: 'user', toggle: 'switch', edit_box: 'text-cursor', input_panel: 'mouse', slider: 'sliders', dropdown: 'chevron-down', screen: 'tablet' }
@@ -160,7 +162,7 @@ export function Tree({ screen, onMenu }: { screen: Screen | null; onMenu: (el: E
                 <span style={{ width: 16, flex: 'none' }} />
               )}
               <Icon name={iconOf(el)} size={12} />
-              <span className="cut">{el.name}</span>
+              <span className="cut" style={{ flex: 'none' }}>{el.name}</span>
               <span className="cut grow muted small">{note(el)}</span>
               <span className="marks">
                 {([['locked', 'unlock', tr('Lock'), 'lock', tr('Unlock')], ['hidden', 'eye', tr('Hide while editing'), 'eye-off', tr('Show again')]] as const).map(([mark, icon, label, iconOn, labelOn]) => {

@@ -291,6 +291,8 @@ test('the right panel can be pulled wider in both editors, and keeps its width',
   await page.locator('.recent .item').first().click()
   await expect.poll(width).toBe(440)
   await edge.dblclick()
+  await expect.poll(width).toBe(272) // the drawing was open the last time, and its panel is narrower
+  await page.evaluate(() => window.ws.open('ui/menus.json'))
   await expect.poll(width).toBe(300)
   // never so wide that the drawing is gone, and every button of the bar stays in sight
   await pull(1000)
