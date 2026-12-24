@@ -10,6 +10,7 @@ const POLICY = [
   "default-src 'self'",
   "connect-src 'self' https://raw.githubusercontent.com http://127.0.0.1:*",
   "img-src 'self' data: blob:",
+  "media-src 'self' blob:",
   "font-src 'self' data:",
   "style-src 'self' 'unsafe-inline'", // the code editor writes its own styles
   "object-src 'none'",

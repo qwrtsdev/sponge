@@ -620,3 +620,37 @@ test('forms are read from the code of a server', async ({ page }) => {
   await expect(box).toHaveCount(0)
   expect(await page.evaluate(() => { const { ws } = window; return [ws.scenes.length, ws.currentScene.name, ws.currentScene.buttons] })).toEqual([6, 'Games', [{ text: '§lSky\nwars', picture: 'textures/ui/icons/crown' }]])
 })
+
+test('a sound is added, set on a button and heard in Try it', async ({ page }) => {
+  // a short beep as a WAV file
+  const n = 800, wav = Buffer.alloc(44 + n)
+  wav.write('RIFF', 0); wav.writeUInt32LE(36 + n, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 32); wav.writeUInt16LE(8, 34); wav.write('data', 36); wav.writeUInt32LE(n, 40)
+  for (let i = 0; i < n; i++) wav[44 + i] = i % 16 < 8 ? 200 : 60
+  await page.evaluate(() => {
+    const played: string[] = []
+    Object.assign(window, { played })
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) { played.push(`${this.src.slice(0, 4)} ${this.volume} ${this.playbackRate}`); return Promise.resolve() }
+  })
+  const played = () => page.evaluate(() => (window as any).played as string[])
+  await page.evaluate((id) => window.ws.select([id]), `${GRID}/close`)
+  await page.getByRole('button', { name: 'Choose a sound' }).click()
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Add a sound file…' }).click()])
+  await chooser.setFiles({ name: 'My beep.wav', mimeType: 'audio/wav', buffer: wav })
+  await expect(page.getByLabel('sound_name', { exact: true })).toHaveValue('ui.my_beep')
+  await expect.poll(played).toEqual(['blob 1 1'])
+  expect(await text(page)).toContain('"sound_name": "ui.my_beep"')
+  // the game's own cannot be heard here, and that is said
+  await page.getByLabel('sound_name', { exact: true }).fill('random.click')
+  await page.getByLabel('sound_name', { exact: true }).press('Enter')
+  await page.getByRole('button', { name: 'Listen' }).click()
+  await expect(page.getByText('random.click is a sound of the game')).toBeVisible()
+  await page.keyboard.press('Control+z')
+  await expect(page.getByLabel('sound_name', { exact: true })).toHaveValue('ui.my_beep')
+  await page.getByRole('button', { name: 'Try it' }).click()
+  const at = await page.evaluate((id) => { const { stage } = window, b = stage.boxOf(stage.find(id)), r = document.querySelector('.stage')!.getBoundingClientRect(); return [r.x + stage.pan.x + (b.x + b.w / 2) * stage.zoom, r.y + stage.pan.y + (b.y + b.h / 2) * stage.zoom] as [number, number] }, `${GRID}/close`)
+  await page.mouse.click(...at)
+  await expect.poll(async () => (await played()).length).toBe(2)
+  await page.keyboard.press('Escape')
+  await page.evaluate(() => window.ws.open('sounds/ui/my_beep.wav'))
+  await expect(page.getByText('The game knows it as ui.my_beep')).toBeVisible()
+})

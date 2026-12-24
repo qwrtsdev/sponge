@@ -62,6 +62,7 @@ In the preview:
 - **More**, **All screen sizes at once** shows the menu on phones, tablets and computers side by side, and says where something reaches over the edge.
 - **More** also saves the preview as a picture in the size of the chosen device, saves only the menu without anything behind it, or copies it for a chat.
 - **Read examples from server code**, below the examples, takes pasted Java or JavaScript and fills in the forms that it sends.
+- A button gets a sound with the property `sound_name`: choose one of the game or add an `.ogg`, `.wav` or `.mp3` file, which also makes it known to the game. **Try it** plays the ones of your pack; the game's own can only be heard in the game.
 - In the examples (the name of the menu above the preview), every button can open another example or go back. **Try it** then leads through your menus like the server would.
 - **Try it** behaves like the game: hover, press, scroll with the wheel, the bar or a finger. While editing, hold `Alt` to scroll a list, or choose an element further down in the list of elements.
 - The name in the toolbar opens the scene: title, text, buttons and values the server would send.

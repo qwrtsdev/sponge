@@ -7,6 +7,7 @@ import { encodePng } from '../core/pixel/png.ts'
 import { Floating, Icon, MenuList, Pop, Tool, useVoice, type MenuItem } from './kit.tsx'
 import { fillKit, LAYOUT_NAMES, sceneFor } from './kits.ts'
 import { markOf, type LayoutId } from '../core/templates/menus.ts'
+import { newSound } from './Sounds.tsx'
 import { Recolor } from './Recolor.tsx'
 import { Thumb } from './ui/TexturePicker.tsx'
 import { useWorkspace, ws } from './workspace.ts'
@@ -94,7 +95,10 @@ export function Files() {
       <div className="head">
         <h3>{tr('Files')}</h3>
         <Pop menu button={(b) => <Tool tiny icon="plus" label={tr('New file')} {...b} />}>
-          {(close) => <MenuList close={close} items={[...(Object.keys(LAYOUT_NAMES) as LayoutId[]).map((id) => ({ label: tr('Menu: {0}', LAYOUT_NAMES[id][0].toLowerCase()), icon: 'layout', run: () => void addLayout(id) })), null, { label: tr('UI file'), icon: 'layout', run: () => void make('ui') }, { label: tr('Picture'), icon: 'image', run: () => void make('texture') }, { label: tr('Glyph sheet'), icon: 'grid-3x3', run: () => void make('glyphs') }, { label: tr('Texts or other'), icon: 'file-text', run: () => void make('text') }]} />}
+          {(close) => <MenuList close={close} items={[...(Object.keys(LAYOUT_NAMES) as LayoutId[]).map((id) => ({ label: tr('Menu: {0}', LAYOUT_NAMES[id][0].toLowerCase()), icon: 'layout', run: () => void addLayout(id) })), null, { label: tr('UI file'), icon: 'layout', run: () => void make('ui') }, { label: tr('Picture'), icon: 'image', run: () => void make('texture') }, { label: tr('Glyph sheet'), icon: 'grid-3x3', run: () => void make('glyphs') }, { label: tr('Texts or other'), icon: 'file-text', run: () => void make('text') }, { label: tr('Sound file…'), icon: 'zap', run: () => void attempt(async () => {
+            const name = await newSound()
+            if (name) tell(tr('Added. Its name is {0}', name))
+          }) }]} />}
         </Pop>
       </div>
       <div style={{ padding: '0 8px 6px' }}>

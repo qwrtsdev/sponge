@@ -14,6 +14,7 @@ import { Button, Choice, Icon, Picker, Pop, Text, Tool, useVoice } from '../kit.
 import { ws } from '../workspace.ts'
 import type { Stage } from './stage.ts'
 import { Animations } from './Animations.tsx'
+import { SoundField } from '../Sounds.tsx'
 import { RichText } from './RichText.tsx'
 import { TexturePicker } from './TexturePicker.tsx'
 
@@ -22,6 +23,8 @@ const ALWAYS: Record<string, string[]> = {
   image: ['texture', 'color', 'keep_ratio'],
   stack_panel: ['orientation'],
   grid: ['grid_dimensions', 'grid_item_template', 'collection_name'],
+  button: ['sound_name'],
+  toggle: ['sound_name'],
 }
 const BASIC = ['size', 'offset', 'anchor_from', 'anchor_to', 'layer', 'visible', 'alpha']
 const GROUPS: Property['group'][] = ['Layout', 'Text', 'Picture', 'Look', 'List', 'Behavior', 'Input', 'Advanced']
@@ -260,6 +263,7 @@ function Field({ p, v, el, set }: { p: Property; v: Json | undefined; el: El; se
     case 'child':
       return <Choice label={label} value={asText(now)} options={[['', 'none'], ...new Set([...(now ? [asText(now)] : []), ...el.children.map((c) => c.name)])]} onChange={(t) => set(t)} />
     case 'text':
+      if (p.name === 'sound_name') return <SoundField value={asText(now)} onChange={(t) => set(t || undefined)} />
       return p.name === 'text' ? <Words v={asText(now)} set={set} /> : <Text label={label} mono value={asText(now)} onChange={(t) => set(t)} />
     case 'slices':
       return <Text label={label} value={asText(now)} check={(t) => t === '' || isSlices(t)} onChange={(t) => set(t === '' ? undefined : (JSON.parse(t) as Json))} placeholder={tr('4 or [4,4,4,6]')} />

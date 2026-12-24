@@ -9,6 +9,7 @@ import { Button, Dialog, Edge, Icon, MenuList, middle, Picker, Pop, Tool, useVoi
 import { general, viewing } from './prefs.ts'
 import { Search } from './Search.tsx'
 import { SITE } from './site.ts'
+import { SoundFile } from './Sounds.tsx'
 import { UiEditor } from './ui/UiEditor.tsx'
 import { useWorkspace, ws } from './workspace.ts'
 
@@ -132,7 +133,9 @@ export function App({ settings }: { settings: () => void }) {
           <Suspense fallback={<div />}><PixelEditor key={`${active} ${w.redrawn.get(active) ?? 0}`} path={active} /></Suspense>
         ) : kind === 'lang' ? (
           <Languages path={active} />
-        ) : kind === 'sound' || kind === 'other' ? (
+        ) : kind === 'sound' ? (
+          <SoundFile key={active} path={active} />
+        ) : kind === 'other' ? (
           <div className="empty"><p>{tr('Sponge cannot show this kind of file. It stays in the pack as it is.')}</p></div>
         ) : (
           <div className="center" style={{ display: 'flex', minHeight: 0, minWidth: 0 }}><Suspense fallback={<div className="code" />}><Code path={active} /></Suspense></div>

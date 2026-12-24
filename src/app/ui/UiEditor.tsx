@@ -18,6 +18,7 @@ import { ScenePanel } from './Scenes.tsx'
 import type { Chosen } from '../Code.tsx'
 import { download } from '../App.tsx'
 import { viewing } from '../prefs.ts'
+import { playSound } from '../Sounds.tsx'
 import { Screens } from './Screens.tsx'
 import { LiveView } from './LiveView.tsx'
 import { ServerCode } from './ServerCode.tsx'
@@ -90,6 +91,7 @@ export function UiEditor({ path }: { path: string }) {
     if (import.meta.env.DEV) Object.assign(window, { stage: s }) // lets tests look inside
     s.onChange = () => setTick((t) => t + 1)
     s.onPlay = (text) => tell(text)
+    s.onSound = playSound
     s.onPress = (button) => {
       const next = nextScene(ws.scenes, ws.scene, way.current, button)
       if (next === null) return false
