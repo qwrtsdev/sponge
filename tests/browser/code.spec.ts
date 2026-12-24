@@ -63,3 +63,39 @@ test('a color is chosen beside its numbers', async ({ page }) => {
   })
   await expect.poll(() => text(page)).toContain('"color": [1, 0.502, 0]')
 })
+
+test('the selected element is highlighted in its code, with a way back to its line', async ({ page }) => {
+  const GRID = 'main_screen_content/menus_factory/menus_root[0]/grid', marked = page.locator('.cm-chosen'), inSight = async () => {
+    const t = (await page.locator('.cm-scroller').boundingBox())!, m = await marked.first().boundingBox()
+    return !!m && m.y >= t.y && m.y < t.y + t.height
+  }
+  await page.evaluate((id) => window.ws.select([id]), `${GRID}/title`)
+  await expect(marked.first()).toContainText('"title"')
+  await expect(marked.last()).toContainText('}')
+  expect(await inSight()).toBe(true)
+  // another element: the code follows
+  await page.evaluate((id) => window.ws.select([id]), `${GRID}/bar`)
+  await expect(marked.first()).toContainText('"bar"')
+  await expect.poll(inSight).toBe(true)
+  await expect(page.getByRole('region', { name: 'Fits here' })).toContainText('Add to "bar"')
+
+  // scrolled away: a button leads back
+  const back = page.getByRole('button', { name: /^bar, line \d+$/ })
+  await expect(back).toHaveCount(0)
+  await page.locator('.cm-scroller').evaluate((e) => e.scrollTo(0, 0))
+  await back.click()
+  await expect.poll(inSight).toBe(true)
+  await expect(back).toHaveCount(0)
+
+  // chosen in the preview alone, then the code is opened
+  await page.getByRole('button', { name: 'Preview', exact: true }).click()
+  await page.evaluate((id) => window.ws.select([id]), `${GRID}/title`)
+  await page.waitForTimeout(200)
+  await page.getByRole('button', { name: 'Code', exact: true }).click()
+  await expect(marked.first()).toContainText('"title"')
+  await expect.poll(inSight).toBe(true)
+
+  // nothing selected, nothing marked
+  await page.evaluate(() => window.ws.select([]))
+  await expect(marked).toHaveCount(0)
+})

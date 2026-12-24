@@ -281,6 +281,8 @@ export const TH: Record<string, string> = {
   'Draw your own {0}?': 'วาด {0} ของคุณเองไหม',
   'Your pack does not have this picture yet. A new one takes the place of the game’s picture everywhere. It starts empty.': 'แพ็กของคุณยังไม่มีรูปนี้ รูปใหม่จะแทนที่รูปของเกมทุกที่ และเริ่มจากภาพว่าง',
   'Create picture': 'สร้างรูป',
+  '{0} is in {1}': '{0} อยู่ใน {1}',
+  '{0}, line {1}': '{0} บรรทัด {1}',
   'Show in the code': 'ดูในโค้ด',
   'Based on': 'ต่อยอดจาก',
   'nothing': 'ไม่มี',

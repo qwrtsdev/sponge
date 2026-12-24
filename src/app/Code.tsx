@@ -7,11 +7,12 @@ import { Annotation, EditorState } from '@codemirror/state'
 import { drawSelection, EditorView, highlightActiveLine, keymap, lineNumbers } from '@codemirror/view'
 import { tags } from '@lezer/highlight'
 import { useEffect, useRef, useState } from 'react'
-import { nodeAt, parse, pathAt, unitOf } from '../core/json.ts'
+import { nodeAt, parse, pathAt, unitOf, type Path } from '../core/json.ts'
 import { kindOf } from '../core/pack/pack.ts'
 import { ANCHORS, ANIMATIONS, BINDING_CONDITIONS, BINDING_TYPES, BINDINGS, EASINGS, OPERATIONS, PROPERTIES, propertyOf, TYPES } from '../core/ui/data/schema.ts'
 import { suggest } from '../core/suggest.ts'
-import { codeHelp } from './codeHelp.ts'
+import { codeHelp, markChosen } from './codeHelp.ts'
+import { Button } from './kit.tsx'
 import { Fits } from './Fits.tsx'
 import { viewing } from './prefs.ts'
 import { useWorkspace, ws } from './workspace.ts'
@@ -101,7 +102,14 @@ function complete(c: CompletionContext): CompletionResult | null {
   return p?.editor.kind === 'choice' ? list(p.editor.of) : null
 }
 
-export default function Code({ path }: { path: string }) {
+/** The selected element of the preview, and where it is written. */
+export interface Chosen {
+  file: string
+  path: Path
+  name: string
+}
+
+export default function Code({ path, chosen = null }: { path: string; chosen?: Chosen | null }) {
   const [at, setAt] = useState(0), { fits } = viewing.use()
   const host = useRef<HTMLDivElement>(null), view = useRef<EditorView | null>(null), { version, reveal } = useWorkspace(), isJson = ['ui', 'json', 'nineslice', 'manifest'].includes(kindOf(path, ws.pack!.has))
 
@@ -149,11 +157,46 @@ export default function Code({ path }: { path: string }) {
     const n = nodeAt(parse(v.state.doc.toString()).root, reveal.path), at = Math.min(v.state.doc.length, reveal.at ?? n?.offset ?? 0)
     v.dispatch({ selection: { anchor: at }, effects: EditorView.scrollIntoView(at, at >= v.viewport.from && at <= v.viewport.to ? { y: 'nearest', yMargin: 40 } : { y: 'center' }) })
     v.focus()
+    // done, so that it does not come back when the code is opened again
+    ws.reveal = null
+    revealed.current = true // only for the effects of this very moment
+    queueMicrotask(() => (revealed.current = false))
   }, [reveal, path])
+
+  // the block of the selected element: colored, and in sight as soon as another one is selected or the code is opened
+  const revealed = useRef(false), shown = useRef(''), [away, setAway] = useState<string | null>(null), key = chosen ? `${chosen.file} ${chosen.path.join('/')}` : ''
+  const blockOf = (v: EditorView): { from: number; to: number } | null => {
+    const n = chosen?.file === path ? nodeAt(parse(v.state.doc.toString()).root, chosen.path) : undefined, whole = n?.parent?.type === 'property' ? n.parent : n
+    return whole ? { from: whole.offset, to: Math.min(v.state.doc.length, whole.offset + whole.length) } : null
+  }
+  const jump = (v: EditorView, focus: boolean) => {
+    const block = blockOf(v)
+    if (!block) return
+    v.dispatch({ selection: { anchor: v.state.doc.lineAt(block.from).to }, effects: EditorView.scrollIntoView(block.from, { y: 'start', yMargin: 60 }) })
+    if (focus) v.focus()
+  }
+  useEffect(() => {
+    const v = view.current
+    if (!v) return
+    const block = blockOf(v)
+    v.dispatch({ effects: markChosen.of(block) })
+    if (key !== shown.current && !revealed.current) jump(v, false)
+    shown.current = key
+    // a way back when the block is out of sight or in another file
+    const look = () => {
+      const b = blockOf(v), top = v.scrollDOM.scrollTop, line = b && v.lineBlockAt(b.from)
+      if (chosen && chosen.file !== path && ws.pack?.has(chosen.file)) setAway(tr('{0} is in {1}', chosen.name, chosen.file))
+      else setAway(b && line && (line.bottom < top || line.top > top + v.scrollDOM.clientHeight) ? tr('{0}, line {1}', chosen!.name, v.state.doc.lineAt(b.from).number) : null)
+    }
+    const frame = requestAnimationFrame(look)
+    v.scrollDOM.addEventListener('scroll', look, { passive: true })
+    return () => (cancelAnimationFrame(frame), v.scrollDOM.removeEventListener('scroll', look))
+  }, [key, version, path])
 
   return (
     <div className="code">
       <div ref={host} className="text" />
+      {away && <Button className="away" icon="arrow-right" onClick={() => (chosen!.file === path ? jump(view.current!, true) : ws.show(chosen!.file, chosen!.path))}>{away}</Button>}
       {fits && isJson && <Fits path={path} at={at} />}
     </div>
   )

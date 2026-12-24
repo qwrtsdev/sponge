@@ -142,10 +142,7 @@ const FILMS: Record<string, (f: Film, say: (s: string) => string) => Promise<voi
     await p.waitForTimeout(400)
     const b = (await p.locator('.stage').boundingBox())!, fit = Math.min((b.width - 28) / 480, (b.height - 28) / 270), z = fit > 1 ? Math.floor(fit * 4) / 4 : fit
     const gui = (x: number, y: number): Spot => ({ x: b.x + (b.width - 480 * z) / 2 + x * z, y: b.y + (b.height - 270 * z) / 2 + y * z })
-    await p.evaluate(() => (window as any).ws.select(['main_screen_content/menus_factory/menus_root[0]/grid/title']))
-    await button('Show in the code').click()
-    await p.waitForTimeout(500)
-    await p.evaluate(() => (window as any).ws.select([]))
+    // the code jumps to the title by itself as soon as it is clicked
 
     await f.wait(0.7)
     f.look({ x: 470, y: 420 }, 1.5)

@@ -1,11 +1,28 @@
 import { forceLinting, linter, lintGutter, lintKeymap, type Diagnostic } from '@codemirror/lint'
-import type { Extension } from '@codemirror/state'
+import { RangeSetBuilder, StateEffect, StateField, type Extension } from '@codemirror/state'
 import { Decoration, EditorView, hoverTooltip, keymap, MatchDecorator, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view'
 import { tr } from '../core/i18n.ts'
 import { nodeAt, parse, pathAt, stringify } from '../core/json.ts'
 import { ANIMATIONS, BINDINGS, propertyOf, TYPES } from '../core/ui/data/schema.ts'
 import type { Def } from '../core/ui/library.ts'
 import { ws } from './workspace.ts'
+
+/** Colors the lines of the element that is selected in the preview. */
+export const markChosen = StateEffect.define<{ from: number; to: number } | null>()
+const chosenLine = Decoration.line({ class: 'cm-chosen' })
+const chosenLines = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(now, tr) {
+    now = now.map(tr.changes)
+    for (const e of tr.effects) if (e.is(markChosen)) {
+      const lines = new RangeSetBuilder<Decoration>()
+      if (e.value) for (let n = tr.state.doc.lineAt(e.value.from).number, last = tr.state.doc.lineAt(e.value.to).number; n <= last; n++) lines.add(tr.state.doc.line(n).from, tr.state.doc.line(n).from, chosenLine)
+      now = lines.finish()
+    }
+    return now
+  },
+  provide: (f) => EditorView.decorations.from(f),
+})
 
 /** The text in quotes at a place, and whether it is a name in front of a colon. */
 function wordAt(view: EditorView, pos: number): { from: number; to: number; text: string; isKey: boolean } | null {
@@ -129,6 +146,7 @@ const mistakes = (file: string): Extension[] => [
 /** Everything in the code editor that knows the game. */
 export const codeHelp = (file: string, isJson: boolean): Extension[] => [
   ...mistakes(file),
+  chosenLines,
   ...(isJson ? [
     explain(file), swatches,
     keymap.of([{ key: 'F12', run: (v) => follow(v, v.state.selection.main.head, file) }]),

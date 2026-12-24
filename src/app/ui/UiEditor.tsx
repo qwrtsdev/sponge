@@ -12,6 +12,7 @@ import { sampleOf } from '../scenes.ts'
 import { useWorkspace, ws } from '../workspace.ts'
 import { Inspector } from './Inspector.tsx'
 import { ScenePanel } from './Scenes.tsx'
+import type { Chosen } from '../Code.tsx'
 import { viewing } from '../prefs.ts'
 import { ServerCode } from './ServerCode.tsx'
 import { pictureOf, Stage, type View } from './stage.ts'
@@ -84,6 +85,13 @@ export function UiEditor({ path }: { path: string }) {
   useEffect(() => stage.current?.rebuild(), [w.version])
 
   const screen: Screen | null = stage.current?.screen ?? null
+  // where the selected element is written. Kept while only the code is open, which has no preview to ask
+  const place = useRef<Chosen | null>(null)
+  if (!w.selected.length) place.current = null
+  else if (screen) {
+    const el = stage.current!.chosen.at(-1), t = el && ws.pack ? targetOf(ws.pack, el) : null
+    if (el) place.current = t && ws.pack!.has(t.file) ? { file: t.file, path: t.path, name: el.name } : null
+  }
   const draw = useCallback((kind: string) => {
     const s = stage.current
     if (!s) return
@@ -193,7 +201,7 @@ export function UiEditor({ path }: { path: string }) {
               {stage.current && !screen?.root && <div className="empty" style={{ position: 'absolute', inset: 0 }}><p>{ws.game.state === 'on' || scene.kind === 'element' ? tr('There is no element "{0}".', view.root) : tr('This part of the game needs the game’s own files. Turn them on in the menu.')}</p></div>}
             </div>
           )}
-          {o.mode !== 'design' && <Suspense fallback={<div className="code" />}><Code path={path} /></Suspense>}
+          {o.mode !== 'design' && <Suspense fallback={<div className="code" />}><Code path={path} chosen={place.current} /></Suspense>}
         </div>
       </div>
       {o.mode !== 'code' && <div className="right"><Inspector stage={stage.current} screen={screen} version={tick + w.version} /></div>}
