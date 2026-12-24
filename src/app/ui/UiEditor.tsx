@@ -14,6 +14,7 @@ import { useWorkspace, ws } from '../workspace.ts'
 import { Inspector } from './Inspector.tsx'
 import { ScenePanel } from './Scenes.tsx'
 import type { Chosen } from '../Code.tsx'
+import { download } from '../App.tsx'
 import { viewing } from '../prefs.ts'
 import { ServerCode } from './ServerCode.tsx'
 import { pictureOf, Stage, type View } from './stage.ts'
@@ -159,6 +160,27 @@ export function UiEditor({ path }: { path: string }) {
     { label: tr('Delete'), icon: 'trash', keys: 'Del', bad: true, run: act.remove },
   ]
 
+  // as big as on the chosen device
+  const shot = (only: boolean, copy = false) => attempt(async () => {
+    const picture = stage.current!.picture(guiSize(device[2], device[3], device[4]).scale, only)
+    if (copy) await navigator.clipboard.write([new ClipboardItem({ 'image/png': picture })])
+    else download(`${scene.name.replace(/§./g, '').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'menu'}.png`, await picture)
+    tell(copy ? tr('The picture is copied') : tr('The picture is in your downloads'))
+  })
+  const more: (MenuItem | null)[] = [
+    { label: ws.reference ? tr('Another reference picture…') : tr('Lay a reference picture over it…'), icon: 'layers', run: () => {
+      const i = document.createElement('input')
+      i.type = 'file'
+      i.accept = 'image/*'
+      i.onchange = () => i.files?.[0] && void attempt(() => ws.setReference(i.files![0]!))
+      i.click()
+    } },
+    null,
+    { label: tr('Save the preview as picture'), icon: 'image', run: () => void shot(false) },
+    { label: tr('Save only the menu, nothing behind it'), icon: 'crop', run: () => void shot(true) },
+    { label: tr('Copy the preview as picture'), icon: 'copy', run: () => void shot(false, true) },
+  ]
+
   return (
     <div className="work" style={o.mode === 'code' ? { gridTemplateColumns: '1fr' } : undefined}>
       {slot && o.mode !== 'code' && createPortal(<Tree screen={screen} onMenu={(el, x, y) => setMenu({ el, x, y })} />, slot)}
@@ -187,6 +209,7 @@ export function UiEditor({ path }: { path: string }) {
                 {(close) => <MenuList close={close} items={BACKDROPS.map(([id, label]) => ({ label, on: o.backdrop === id, run: () => option({ backdrop: id }) }))} />}
               </Pop>
               {screen?.all.some((e) => e.motions.length > 0) && <Tool icon="sparkles" label={tr('Play animations')} disabled={play} onClick={() => stage.current?.playAnimations()} />}
+              <Pop menu button={(b) => <Tool icon="more-vertical" label={tr('More')} {...b} />}>{(close) => <MenuList close={close} items={more} />}</Pop>
               <Tool data-tour="try" icon={play ? 'pause' : 'play'} label={play ? tr('Back to editing') : tr('Try it')} keys="P" on={play} onClick={() => setPlay(!play)} />
             </>
           )}
@@ -198,12 +221,12 @@ export function UiEditor({ path }: { path: string }) {
         </div>
         <div className={o.mode === 'split' ? 'split' : ''} style={o.mode === 'split' ? undefined : { display: 'flex', flex: 1, minHeight: 0 }}>
           {o.mode !== 'code' && (
-            <div ref={host} className="stage" style={{ flex: 1 }} tabIndex={0} role="application" aria-label={tr('Preview')} onDragOver={(e) => e.dataTransfer.types.includes('text/sponge-texture') && e.preventDefault()} onDrop={(e) => {
+            <div className="view"><div ref={host} className="stage" style={{ flex: 1 }} tabIndex={0} role="application" aria-label={tr('Preview')} onDragOver={(e) => e.dataTransfer.types.includes('text/sponge-texture') && e.preventDefault()} onDrop={(e) => {
               const texture = e.dataTransfer.getData('text/sponge-texture'), s = stage.current
               if (texture && s?.screen?.root) void attempt(() => create(s, 'image', s.chosen.at(-1) ?? s.screen!.root!, { x: 0, y: 0, w: 0, h: 0 }, { texture }))
             }}>
               {stage.current && !screen?.root && <div className="empty" style={{ position: 'absolute', inset: 0 }}><p>{ws.game.state === 'on' || scene.kind === 'element' ? tr('There is no element "{0}".', view.root) : tr('This part of the game needs the game’s own files. Turn them on in the menu.')}</p></div>}
-            </div>
+            </div>{ws.reference && !play && <ReferenceBar />}</div>
           )}
           {o.mode !== 'design' && <Suspense fallback={<div className="code" />}><Code path={path} chosen={place.current} /></Suspense>}
         </div>
@@ -212,6 +235,22 @@ export function UiEditor({ path }: { path: string }) {
       {o.mode !== 'code' && <div className="right"><Inspector stage={stage.current} screen={screen} version={tick + w.version} onArrange={act.arrange} /></div>}
       {coding && <ServerCode scene={scene} onClose={() => setCoding(false)} />}
       {menu && <Floating menu at={() => menu} onClose={() => setMenu(null)}><MenuList items={items(menu.el)} close={() => setMenu(null)} /></Floating>}
+    </div>
+  )
+}
+
+/** On the preview while there is a reference picture. Beside the canvas and not in it, because that takes every press. */
+function ReferenceBar() {
+  const { reference: r } = useWorkspace(), { ask, attempt } = useVoice()
+  if (!r) return null
+  return (
+    <div className="reference" role="group" aria-label={tr('Reference picture')}>
+      <Tool icon={r.shown ? 'eye' : 'eye-off'} label={r.shown ? tr('Hide the reference picture') : tr('Show the reference picture')} onClick={() => ws.changeReference({ shown: !r.shown })} />
+      <input type="range" aria-label={tr('How strong it is')} title={tr('How strong it is')} min={0} max={100} step={5} value={Math.round(r.opacity * 100)} disabled={!r.shown || r.compare} onChange={(e) => ws.changeReference({ opacity: Number(e.target.value) / 100 })} />
+      <Tool icon="shade" label={tr('Show only what differs')} on={r.compare} disabled={!r.shown} onClick={() => ws.changeReference({ compare: !r.compare })} />
+      <Tool icon="close" label={tr('Take the reference picture away')} onClick={() => void attempt(async () => {
+        if ((await ask({ title: tr('Take the reference picture away?'), yes: tr('Take away') })) !== null) await ws.setReference(null)
+      })} />
     </div>
   )
 }

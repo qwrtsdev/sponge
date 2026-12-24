@@ -435,3 +435,59 @@ test('texts get colors, formats and icons without writing codes', async ({ page 
   await expect(page.getByLabel('Text of button 1', { exact: true })).toBeVisible() // the panel behind stays open
   expect(await value()).toBe('§a§lHi §ryou\ue101§c!')
 })
+
+test('the preview can be saved and copied as a picture', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const size = (bytes: Buffer) => [bytes.readUInt32BE(16), bytes.readUInt32BE(20)], pick = async (name: string) => {
+    await page.locator('.bar').getByRole('button', { name: 'More' }).click()
+    await page.getByRole('menuitem', { name }).click()
+  }
+  const save = async (name: string) => {
+    const [file] = await Promise.all([page.waitForEvent('download'), pick(name)])
+    return { name: file.suggestedFilename(), bytes: await import('node:fs/promises').then(async (fs) => fs.readFile(await file.path())) }
+  }
+  // what is only hidden for editing is in the picture
+  await page.evaluate((id) => window.ws.toggleMark('hidden', [id]), GRID)
+  const whole = await save('Save the preview as picture')
+  expect([whole.name, size(whole.bytes)]).toEqual(['Choose a game.png', [1920, 1080]])
+  const [w, h] = size((await save('Save only the menu, nothing behind it')).bytes)
+  const box = await page.evaluate((id) => { const b = window.stage.boxOf(window.stage.find(id)); return [b.w * 4, b.h * 4] }, GRID)
+  expect([w, h]).toEqual(box)
+  await pick('Copy the preview as picture')
+  await expect(page.getByText('The picture is copied')).toBeVisible()
+  expect(await page.evaluate(async () => (await navigator.clipboard.read())[0]!.types)).toContain('image/png')
+})
+
+test('a reference picture lies over the preview, comes back with the pack and never goes into it', async ({ page }) => {
+  const before = await page.evaluate(() => window.ws.pack.paths().length as number)
+  const middle = () => page.locator('.stage canvas').first().evaluate((c: HTMLCanvasElement) => [...c.getContext('2d')!.getImageData(c.width / 2, c.height / 2, 1, 1).data].slice(0, 3))
+  // browsers round a little when they mix colors
+  const like = (want: number[]) => expect.poll(async () => { const is = await middle(); return is.every((v, i) => Math.abs(v - want[i]!) <= 3) ? 'like it' : is.join() }).toBe('like it')
+  const plain = await middle(), choose = async () => {
+    await page.locator('.bar').getByRole('button', { name: 'More' }).click()
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('menuitem', { name: /reference picture/ }).click()])
+    // red, in the shape of the screen
+    const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 480; c.height = 270; const p = c.getContext('2d')!; p.fillStyle = '#f00'; p.fillRect(0, 0, 480, 270); return c.toDataURL('image/png').split(',')[1]! })
+    await chooser.setFiles({ name: 'screen.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
+  }
+  await choose()
+  const bar = page.getByRole('group', { name: 'Reference picture' })
+  await expect(bar).toBeVisible()
+  await expect.poll(async () => (await middle())[0]).toBeGreaterThan(plain[0]! + 60)
+  await bar.getByRole('slider').fill('100')
+  await like([255, 0, 0])
+  // the slider does not move the preview behind it, and clicks on the bar select nothing
+  expect(await page.evaluate(() => window.ws.selected.length)).toBe(1)
+  await bar.getByRole('button', { name: 'Show only what differs' }).click()
+  await like([255 - plain[0]!, plain[1]!, plain[2]!])
+  expect(await page.evaluate(() => window.ws.pack.paths().length)).toBe(before)
+  await page.waitForTimeout(300)
+  await page.reload()
+  await page.locator('.recent .item').first().click()
+  await bar.getByRole('button', { name: 'Show the reference picture' }).click()
+  await expect.poll(async () => (await middle())[0]).toBeGreaterThan(plain[0]! + 60)
+  await bar.getByRole('button', { name: 'Take the reference picture away' }).click()
+  await page.getByRole('button', { name: 'Take away' }).click()
+  await expect(bar).toHaveCount(0)
+  await like(plain)
+})

@@ -322,6 +322,15 @@ export class Stage {
     pen.rect(0, 0, width, height)
     if (this.view.root !== '' && !this.drag) pen.clip()
     this.painter.paint(pen, this.items, this.screen.builder)
+    const ref = this.view.play ? null : ws.reference
+    if (ref?.shown) {
+      // as big as it fits, in the middle
+      const { image, opacity, compare } = ref, k = Math.min(width / image.width, height / image.height), w = image.width * k, h = image.height * k
+      pen.globalAlpha = compare ? 1 : opacity
+      pen.globalCompositeOperation = compare ? 'difference' : 'source-over'
+      pen.imageSmoothingEnabled = z * k < 1
+      pen.drawImage(image, (width - w) / 2, (height - h) / 2, w, h)
+    }
     pen.restore()
   }
 
@@ -799,12 +808,18 @@ export class Stage {
     ws.apply(tr('Move with the arrow keys'), edits, true)
   }
 
-  /** A picture of the whole screen, for showing it to others. */
-  async picture(scale: number): Promise<Blob> {
-    const s = newSurface(this.view.width * scale, this.view.height * scale), pen = s.getContext('2d') as OffscreenCanvasRenderingContext2D
-    pen.setTransform(scale, 0, 0, scale, 0, 0)
-    this.backdrop(pen as unknown as CanvasRenderingContext2D)
-    if (this.screen?.root) this.painter.paint(pen, this.items, this.screen.builder)
+  /**
+   * A picture for showing it to others, also with what is hidden while editing. With {@link only} it is cut to the menu, without anything
+   * behind it.
+   */
+  async picture(scale: number, only: boolean): Promise<Blob> {
+    const { screen, view } = this, items = screen?.root ? drawList(screen.root, screen.layout) : [], seen = items.map((i) => i.box).filter((b) => b.w > 0 && b.h > 0)
+    const x = Math.max(0, Math.floor(Math.min(...seen.map((b) => b.x)))), y = Math.max(0, Math.floor(Math.min(...seen.map((b) => b.y))))
+    const part = only && seen.length ? { x, y, w: Math.min(view.width, Math.ceil(Math.max(...seen.map((b) => b.x + b.w)))) - x, h: Math.min(view.height, Math.ceil(Math.max(...seen.map((b) => b.y + b.h)))) - y } : { x: 0, y: 0, w: view.width, h: view.height }
+    const s = newSurface(part.w * scale, part.h * scale), pen = s.getContext('2d') as OffscreenCanvasRenderingContext2D
+    pen.setTransform(scale, 0, 0, scale, -part.x * scale, -part.y * scale)
+    if (!only && view.backdrop !== 'none') this.backdrop(pen as unknown as CanvasRenderingContext2D)
+    if (screen) this.painter.paint(pen, items, screen.builder)
     return s instanceof OffscreenCanvas ? s.convertToBlob({ type: 'image/png' }) : new Promise((done) => s.toBlob((b) => done(b!)))
   }
 }

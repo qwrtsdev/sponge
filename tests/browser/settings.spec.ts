@@ -85,6 +85,7 @@ test('saves by itself when asked to, and does not try again and again when it fa
   await page.getByText('Server menus').click()
   await page.getByRole('button', { name: 'Create pack' }).click()
   await expect(page.locator('.tabs')).toContainText('menus.json')
+  await expect(page.getByRole('dialog')).toHaveCount(0) // creating ends with a save
   const type = (n: number) => page.evaluate((n) => window.ws.pack.editText('notes.txt', 'Typing', `note ${n}`), n), state = page.locator('.bottom')
   await type(1)
   await page.waitForTimeout(1_600)

@@ -37,6 +37,17 @@ export interface Look {
   x: number
   y: number
 }
+/** A picture that lies over the preview, such as a screenshot that somebody rebuilds. Kept in the browser, never in the pack. */
+export interface Reference {
+  image: ImageBitmap
+  opacity: number
+  shown: boolean
+  /** Shows how both differ: black where they are the same. */
+  compare: boolean
+}
+// no file can have this name
+const REFERENCE = 'reference:'
+
 /** Where somebody was in a pack. Comes back with it. */
 interface Place {
   tabs: string[]
@@ -73,6 +84,7 @@ class Workspace {
   /** Ids of elements that cannot be picked in the preview, or are not drawn while editing. The pack does not know about it. */
   readonly locked = new Set<string>()
   readonly hidden = new Set<string>()
+  reference: Reference | null = null
   private placeTimer = 0
 
   private listeners = new Set<() => void>()
@@ -116,6 +128,17 @@ class Workspace {
   isMarked(mark: 'locked' | 'hidden', el: El | null): boolean {
     if (this[mark].size) for (let at = el; at; at = at.parent) if (this[mark].has(at.id)) return true
     return false
+  }
+  /** Takes a picture as reference, or none. */
+  async setReference(file: Blob | null): Promise<void> {
+    const id = [this.project!.id, REFERENCE]
+    this.reference = file && { image: await createImageBitmap(file), opacity: 0.5, shown: true, compare: false }
+    this.changed()
+    await (file ? db.put('art', id, file) : db.delete('art', id))
+  }
+  changeReference(more: Partial<Reference>): void {
+    if (this.reference) this.reference = { ...this.reference, ...more }
+    this.changed()
   }
   private keepPlace(): void {
     clearTimeout(this.placeTimer)
@@ -172,6 +195,12 @@ class Workspace {
     this.scene = 0
     const first = pack.paths().find((p) => kindOf(p) === 'ui' && !p.endsWith('_ui_defs.json') && !p.endsWith('server_form.json')) ?? pack.paths().find((p) => kindOf(p) === 'ui' && !p.endsWith('_ui_defs.json')) ?? pack.paths().find((p) => p.startsWith('textures/') && p.endsWith('.png'))
     if (!this.restorePlace(project.id, pack) && first) this.open(first)
+    // looked at when everything else is there
+    void db.get<Blob>('art', [project.id, REFERENCE]).then(async (kept) => {
+      if (!kept || this.project?.id !== project.id) return
+      this.reference = { image: await createImageBitmap(kept), opacity: 0.5, shown: false, compare: false }
+      this.changed()
+    }).catch(() => {})
     await rememberProject({ ...project, opened: Date.now() })
     if (store.kind === 'browser') void protectStorage()
     if (gameFilesAllowed()) void this.loadGame()
@@ -240,6 +269,7 @@ class Workspace {
     this.looks.clear()
     this.locked.clear()
     this.hidden.clear()
+    this.reference = null
     clearTimeout(this.placeTimer)
     this.tabs = []
     this.active = null
