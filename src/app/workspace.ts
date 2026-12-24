@@ -6,6 +6,7 @@ import { kindOf, manifestOf, Pack, raiseVersion, type Files } from '../core/pack
 import { findPacks, subFiles, unzip, zipPack } from '../core/pack/zip.ts'
 import { bytesOf } from '../core/pixel/image.ts'
 import { PixelDoc } from '../core/pixel/doc.ts'
+import { checkFiles } from '../core/pack/check.ts'
 import { checkPack, type Finding } from '../core/ui/check.ts'
 import { isVanillaFile } from '../core/ui/data/vanilla.ts'
 import type { Edits } from '../core/ui/edit.ts'
@@ -54,6 +55,9 @@ class Workspace {
   private library_: { version: number; library: Library } | null = null
   private findings_: { version: number; game: Library | null; findings: Finding[] } | null = null
   private uiVersion = 0
+  /** Counts every change in the pack, menus or not. */
+  private packVersion = 0
+  private files_: { version: number; findings: Finding[] } | null = null
   private docs = new Map<string, { doc: PixelDoc; saved: number }>()
   private stopWatching: (() => void) | null = null
   private stopListening: (() => void) | null = null
@@ -77,11 +81,13 @@ class Workspace {
     this.store = store
     this.pack = pack
     this.uiVersion++
+    this.packVersion++
     if (isNew) for (const p of pack.paths()) pack.unsaved.add(p)
     else for (const d of await loadDrafts(project.id)) d.bytes ? pack.write(d.path, d.bytes) : pack.delete(d.path)
     this.stopListening = pack.subscribe((paths) => {
       for (const p of paths) {
         if (/^ui\//.test(p)) this.uiVersion++
+        this.packVersion++
         this.textures.delete(p.replace(/\.\w+$/, ''))
       }
       this.selected = this.selected.slice()
@@ -233,7 +239,8 @@ class Workspace {
   get findings(): Finding[] {
     if (!this.pack) return []
     if (this.findings_?.version !== this.uiVersion || this.findings_.game !== this.gameLibrary) this.findings_ = { version: this.uiVersion, game: this.gameLibrary, findings: checkPack(this.pack, this.library, isVanillaFile, !!this.gameLibrary) }
-    return this.findings_.findings
+    if (this.files_?.version !== this.packVersion) this.files_ = { version: this.packVersion, findings: checkFiles(this.pack) }
+    return [...this.findings_.findings, ...this.files_.findings]
   }
 
   get currentScene(): Scene {
@@ -347,6 +354,23 @@ class Workspace {
   // ---- changing and saving ----
 
   /** One undo step for one or several files. */
+  /** Does what a finding suggests. */
+  fix(f: Finding): void {
+    if (f.fix) this.apply(f.fix.label, f.fix.make(this.pack!))
+  }
+
+  /** Solves everything where only one thing can be meant. Looks again after every step, because one change can solve or move others. */
+  fixAll(): number {
+    let n = 0
+    for (const seen = new Set<string>(); n < 500; n++) {
+      const f = this.findings.find((x) => x.fix?.safe && !seen.has(`${x.file} ${x.path.join('/')} ${x.message}`))
+      if (!f) break
+      seen.add(`${f.file} ${f.path.join('/')} ${f.message}`)
+      this.fix(f)
+    }
+    return n
+  }
+
   apply(label: string, edits: Edits, join = false): void {
     for (const [path, text] of edits) this.pack!.editText(path, label, text, { file: path, selected: this.selected }, join)
   }

@@ -1,11 +1,21 @@
 import { tr } from '../i18n.ts'
-import { parse, type Json, type JsonObject, type Path } from '../json.ts'
+import { parse, remove, rename, set, stringify, type Json, type JsonObject, type Path } from '../json.ts'
 import { kindOf, type Pack } from '../pack/pack.ts'
 import { ExprError, parseExpr } from './expr.ts'
-import { isObject, modify, splitKey, type Library, type Origin } from './library.ts'
+import { freeName } from './edit.ts'
+import { isObject, mergeParts, modify, splitKey, type Def, type Library, type Origin } from './library.ts'
 import { ANCHORS, ANIMATIONS, BINDING_CONDITIONS, BINDING_TYPES, COLORS, EASINGS, isKnown, OPERATIONS, PROPERTIES, TYPES, WRONG_TYPES } from './data/schema.ts'
 import { parseLength } from './size.ts'
 import { bodyOf } from './build.ts'
+
+/** A change that solves a finding, on one click. */
+export interface Fix {
+  label: string
+  /** Only one thing can be meant, so it may be done together with all others of this kind. */
+  safe: boolean
+  /** The new text of every file that changes. */
+  make: (pack: Pack) => Map<string, string>
+}
 
 export interface Finding {
   level: 'error' | 'warning' | 'info'
@@ -16,7 +26,19 @@ export interface Finding {
   path: Path
   /** Place in the text, for mistakes that keep the file from being read. */
   at?: { from: number; to: number }
+  fix?: Fix
 }
+
+const quoted = (v: Json): string => (typeof v === 'string' ? `"${v}"` : stringify(v))
+/** Writes a value at a place of a file. */
+export const setting = (file: string, path: Path, value: Json, safe = false, label = tr('Change to {0}', quoted(value))): Fix => ({ label, safe, make: (pack) => new Map([[file, set(pack.text(file)!, path, value)]]) })
+export const dropping = (file: string, path: Path, safe = false): Fix => ({ label: tr('Remove it'), safe, make: (pack) => new Map([[file, remove(pack.text(file)!, path)]]) })
+const naming = (file: string, path: Path, key: string, safe = false): Fix => ({ label: tr('Rename to {0}', key), safe, make: (pack) => new Map([[file, rename(pack.text(file)!, path, key)]]) })
+const DEFS = 'ui/_ui_defs.json'
+const listing = (file: string): Fix => ({ label: tr('Add it to {0}', DEFS), safe: true, make: (pack) => {
+  const text = pack.text(DEFS) ?? '{\n  "ui_defs": []\n}\n', now = (parse(text).value as { ui_defs?: Json[] } | undefined)?.ui_defs
+  return new Map([[DEFS, set(text, ['ui_defs'], [...(Array.isArray(now) ? now : []), file])]])
+} })
 
 /** Names of files in the game itself. Known without Mojang's files, so that "is this listed?" can be answered. */
 export type IsVanilla = (path: string) => boolean
@@ -29,11 +51,11 @@ export function checkPack(pack: Pack, library: Library, isVanilla: IsVanilla, va
     defs.ui_defs.forEach((d, i) => {
       if (typeof d !== 'string') return
       listed.add(d)
-      const say = (level: Finding['level'], message: string) => out.push({ level, message, file: 'ui/_ui_defs.json', path: ['ui_defs', i] })
+      const say = (level: Finding['level'], message: string, fix: Fix) => out.push({ level, message, file: DEFS, path: ['ui_defs', i], fix })
       if (pack.has(d)) return
       const other = ui.find((p) => p.toLowerCase() === d.toLowerCase())
-      if (other) say('error', tr('"{0}" is written differently from the file "{1}"', d, other))
-      else if (!isVanilla(d)) say('warning', tr('The file "{0}" does not exist', d))
+      if (other) say('error', tr('"{0}" is written differently from the file "{1}"', d, other), setting(DEFS, ['ui_defs', i], other, true))
+      else if (!isVanilla(d)) say('warning', tr('The file "{0}" does not exist', d), dropping(DEFS, ['ui_defs', i]))
     })
   }
   const owners = new Map<string, string>()
@@ -41,11 +63,14 @@ export function checkPack(pack: Pack, library: Library, isVanilla: IsVanilla, va
     const text = pack.text(file)!, parsed = parse(text)
     for (const p of parsed.problems) out.push({ level: 'error', message: p.message, hint: tr('The game ignores the whole file until this is fixed'), file, path: [], at: { from: p.from, to: p.to } })
     const comma = trailingComma(text)
-    if (comma >= 0) out.push({ level: 'error', message: tr('A comma stands before a closing bracket'), hint: tr('The game refuses files with such a comma. Remove it'), file, path: [], at: { from: comma, to: comma + 1 } })
+    if (comma >= 0) out.push({ level: 'error', message: tr('A comma stands before a closing bracket'), hint: tr('The game refuses files with such a comma. Remove it'), file, path: [], at: { from: comma, to: comma + 1 }, fix: { label: tr('Remove it'), safe: true, make: (p) => {
+      const now = p.text(file)!, at = trailingComma(now)
+      return new Map([[file, at < 0 ? now : now.slice(0, at) + now.slice(at + 1)]])
+    } } })
     if (!isObject(parsed.value) || file.endsWith('_ui_defs.json') || file.endsWith('_global_variables.json')) continue
     const vanilla = isVanilla(file)
-    if (!vanilla && !listed.has(file)) out.push({ level: 'error', message: tr('The game never loads this file'), hint: tr('Add it to ui/_ui_defs.json'), file, path: [] })
-    if (!vanilla && typeof parsed.value.namespace !== 'string') out.push({ level: 'error', message: tr('The file has no "namespace"'), file, path: [] })
+    if (!vanilla && !listed.has(file)) out.push({ level: 'error', message: tr('The game never loads this file'), file, path: [], fix: listing(file) })
+    if (!vanilla && typeof parsed.value.namespace !== 'string') out.push({ level: 'error', message: tr('The file has no "namespace"'), file, path: [], fix: setting(file, ['namespace'], file.split('/').pop()!.replace(/\W.*$/, ''), false, tr('Add {0}', '"namespace"')) })
     const checker = new Checker(out, file, String(library.namespaces.get(file) ?? parsed.value.namespace ?? ''), library, pack, vanilla, vanillaLoaded)
     for (const [key, body] of Object.entries(parsed.value)) {
       if (key === 'namespace') continue
@@ -84,9 +109,15 @@ class Checker {
     this.vanillaLoaded = vanillaLoaded
   }
 
-  say(level: Finding['level'], message: string, path: Path, hint?: string): void {
-    this.out.push({ level, message, file: this.file, path, ...(hint ? { hint } : {}) })
+  say(level: Finding['level'], message: string, path: Path, hint?: string, fix?: Fix): void {
+    this.out.push({ level, message, file: this.file, path, ...(hint ? { hint } : {}), ...(fix ? { fix } : {}) })
   }
+  /** "Did you mean …" as a hint and as a fix that writes it. */
+  private mean(level: Finding['level'], message: string, path: Path, wanted: string | undefined, make: (wanted: string) => Fix): void {
+    this.say(level, message, path, wanted ? tr('Did you mean "{0}"?', wanted) : undefined, wanted ? make(wanted) : undefined)
+  }
+  private set = (path: Path, value: Json, safe = false, label?: string): Fix => setting(this.file, path, value, safe, label)
+  private add = (path: Path, value: Json): Fix => setting(this.file, path, value, false, tr('Add {0}', `"${String(path.at(-1))}": ${quoted(value)}`))
 
   /** Everything the element has, with what it inherits. Null if a part of it is not known. */
   private inherited(base: string | null, body: JsonObject): { props: JsonObject; whole: boolean } {
@@ -119,14 +150,14 @@ class Checker {
       else if (!this.library.find(base, this.namespace)) {
         const own = !base.includes('.') || this.ownsNamespace(base.split('.')[0]!)
         if (!own && !this.vanillaLoaded) this.say('info', tr('"{0}" is probably an element of the game', base), path, tr('Load the game’s files to check it and to see it here'))
-        else this.say('error', tr('There is no element "{0}"', base), path, suggestion(base, this.library))
+        else this.mean('error', tr('There is no element "{0}"', base), path, closest(base, this.library.defs.keys()), (id) => naming(this.file, path, `${key.slice(0, key.indexOf('@'))}@${id}`))
       }
     }
     if (name.includes('.') && !name.startsWith('$')) this.say('error', tr('"{0}": names must not contain a point', name), path)
     const { props, whole } = this.inherited(base, body)
     const overrides = top && this.vanillaFile
-    if (typeof props.type !== 'string' && whole && !overrides && !name.includes('/')) this.say('error', tr('"{0}" has no "type"', name), path, tr('The game leaves it out, together with everything in it'))
-    else if (typeof body.type === 'string' && !body.type.startsWith('$') && !TYPES[body.type]) this.say('error', tr('The game does not know the type "{0}"', body.type), [...path, 'type'], WRONG_TYPES[body.type] ? tr('Did you mean "{0}"?', WRONG_TYPES[body.type]) : undefined)
+    if (typeof props.type !== 'string' && whole && !overrides && !name.includes('/')) this.say('error', tr('"{0}" has no "type"', name), path, tr('The game leaves it out, together with everything in it'), this.add([...path, 'type'], Array.isArray(body.controls) ? 'panel' : body.texture !== undefined ? 'image' : body.text !== undefined ? 'label' : 'panel'))
+    else if (typeof body.type === 'string' && !body.type.startsWith('$') && !TYPES[body.type]) this.mean('error', tr('The game does not know the type "{0}"', body.type), [...path, 'type'], WRONG_TYPES[body.type] ?? closest(body.type, Object.keys(TYPES)), (t) => this.set([...path, 'type'], t, !!WRONG_TYPES[body.type as string]))
     const type = typeof props.type === 'string' ? props.type : ''
 
     for (const [k, v] of Object.entries(body)) {
@@ -135,18 +166,59 @@ class Checker {
         this.expressions(v, at)
         continue
       }
-      if (!isKnown(k)) this.say('warning', tr('The game does not know the property "{0}"', k), at, near(k))
+      if (!isKnown(k)) this.mean('warning', tr('The game does not know the property "{0}"', k), at, OLD_NAMES[k] ?? closest(k, PROPERTY_NAMES), (n) => (body[n] === undefined ? naming(this.file, at, n) : dropping(this.file, at)))
       this.property(k, v, at, props, type, parentType)
     }
+    if (top) this.origin(base, name, path)
+    if (top && name.includes('/')) this.inside(name, path)
+    if (body.visible === false && body.bindings === undefined && body.ignored === undefined && !this.vanillaFile) this.say('info', tr('Hidden elements still cost time. "ignored" does not'), [...path, 'visible'], undefined, {
+      label: tr('Change to {0}', '"ignored": true'), safe: false, make: (pack) => new Map([[this.file, set(rename(pack.text(this.file)!, [...path, 'visible'], 'ignored'), [...path, 'ignored'], true)]]),
+    })
     if (parentType === 'stack_panel' && !this.usesAnchors(path)) for (const k of ['offset', 'anchor_from', 'anchor_to']) if (body[k] !== undefined) {
       this.say('warning', tr('"{0}" does nothing here, because a stack places its children itself', k), [...path, k], tr('Put the element into a panel, or set "use_child_anchors" on the stack'))
       break
     }
-    if ((body.anchor_from === undefined) !== (body.anchor_to === undefined) && !base) this.say('info', tr('Only one of the two anchors is set, the other one is the center'), path)
-    if (type === 'image' && props.clip_ratio !== undefined && props.clip_direction === undefined) this.say('warning', tr('"clip_ratio" does nothing without "clip_direction"'), path)
-    if (type === 'edit_box' && props.max_length === undefined && whole) this.say('warning', tr('Nothing can be typed without "max_length"'), path)
+    if ((body.anchor_from === undefined) !== (body.anchor_to === undefined) && !base) this.say('info', tr('Only one of the two anchors is set, the other one is the center'), path, undefined, body.anchor_from === undefined ? this.add([...path, 'anchor_from'], body.anchor_to!) : this.add([...path, 'anchor_to'], body.anchor_from))
+    if (type === 'image' && props.clip_ratio !== undefined && props.clip_direction === undefined) this.say('warning', tr('"clip_ratio" does nothing without "clip_direction"'), path, undefined, this.add([...path, 'clip_direction'], 'left'))
+    if (type === 'edit_box' && props.max_length === undefined && whole) this.say('warning', tr('Nothing can be typed without "max_length"'), path, undefined, this.add([...path, 'max_length'], 100))
     if (Array.isArray(body.controls)) this.children(body.controls, [...path, 'controls'], type)
     if (body.modifications !== undefined) this.modifications(name, body.modifications, [...path, 'modifications'])
+  }
+
+  /** An element that ends up at itself again is dropped without a word. */
+  private origin(base: string | null, name: string, path: Path): void {
+    const self = `${this.namespace}.${name}`, seen = new Set<string>()
+    for (let at = base, ns = this.namespace; at && !at.startsWith('$'); ) {
+      const def = this.library.find(at, ns)
+      if (!def || seen.has(def.id)) return
+      if (def.id === self && !this.vanillaFile) return this.say('error', tr('"{0}" inherits from itself', name), path, tr('The game leaves it out, together with everything in it'))
+      seen.add(def.id)
+      ns = def.id.split('.')[0]!
+      at = def.base
+    }
+  }
+
+  /** "window/body/list" changes a child of a child. With a name that is not there, the change is lost. */
+  private inside(key: string, path: Path): void {
+    const [first = '', ...steps] = key.split('/')
+    let def = this.library.find(first, this.namespace), body: JsonObject | null = def ? mergeParts(def.parts.filter((p) => !p.inside)) : null
+    // our stand-ins for the game's menus do not have every child
+    const real = (d: Def | undefined): boolean => !d?.parts.some((p) => p.origin === 'builtin')
+    for (const [i, step] of steps.entries()) {
+      // the children may come from what it is based on
+      for (let turns = 0; body && !Array.isArray(body.controls) && def?.base && !def.base.startsWith('$') && turns < 20; turns++) {
+        def = this.library.find(def.base, def.namespace)
+        body = def ? mergeParts(def.parts.filter((p) => !p.inside)) : null
+      }
+      if (!body || !Array.isArray(body.controls) || !real(def)) return
+      const children = body.controls.flatMap((c) => (isObject(c) ? Object.entries(c) : [])), names = children.map(([k]) => splitKey(k).name)
+      if (names.some((n) => n.startsWith('$'))) return
+      const child = children[names.indexOf(step)]
+      if (!child) return this.mean('error', tr('"{0}" has no child "{1}"', [first, ...steps.slice(0, i)].join('/'), step), path, closest(step, names), (n) => naming(this.file, path, key.replace(`/${step}`, `/${n}`)))
+      const base = splitKey(child[0]).base
+      def = base && !base.startsWith('$') ? this.library.find(base, this.namespace) : undefined
+      body = isObject(child[1]) && Array.isArray(child[1].controls) ? child[1] : def ? mergeParts(def.parts) : isObject(child[1]) && !base ? child[1] : null
+    }
   }
 
   private ownsNamespace(ns: string): boolean {
@@ -166,7 +238,7 @@ class Checker {
       const keys = isObject(c) ? Object.keys(c) : []
       if (keys.length !== 1) return this.say('error', tr('Every entry of "controls" is an object with exactly one name'), [...path, i])
       const key = keys[0]!, body = (c as JsonObject)[key]!, { name } = splitKey(key)
-      if (names.has(name) && !name.startsWith('$')) this.say('warning', tr('There are two elements named "{0}" side by side', name), [...path, i, key], tr('Bindings and states only find the first one'))
+      if (names.has(name) && !name.startsWith('$')) this.say('warning', tr('There are two elements named "{0}" side by side', name), [...path, i, key], tr('Bindings and states only find the first one'), naming(this.file, [...path, i, key], key.replace(name, freeName(names, name))))
       names.add(name)
       if (isObject(body)) this.element(key, body, [...path, i, key], type)
       else this.say('error', tr('"{0}" must be an object', key), [...path, i, key])
@@ -175,6 +247,10 @@ class Checker {
 
   private property(k: string, v: Json, at: Path, props: JsonObject, type: string, parentType: string | null): void {
     if (typeof v === 'string' && v.startsWith('$')) return
+    if ((k === 'text' || k === 'texture') && typeof v === 'string' && /^[^($#][^$]*\$[a-z_]\w*/i.test(v)) {
+      const [, before = '', name = '', after = ''] = /^([^$]*)(\$\w+)(.*)$/s.exec(v) ?? []
+      return this.say('warning', tr('A variable is only replaced when it stands alone or in an expression'), at, undefined, after || before.includes("'") ? undefined : this.set(at, `('${before}' + ${name})`))
+    }
     switch (k) {
       case 'size':
       case 'min_size':
@@ -186,23 +262,23 @@ class Checker {
           if (typeof one === 'string' && (one.includes('$') || one.startsWith('('))) return this.expressions(one, [...at, i])
           const l = parseLength(one)
           if (!l) return this.say('error', tr('The game cannot read "{0}"', String(one)), [...at, i], tr('Write for example 20, "50%", "100% - 4px", "100%c" or "fill"'))
-          if (l.loose) this.say('error', tr('"{0}" has a number without a unit, which the game drops', String(one)), [...at, i], tr('Write "px" behind it, or a number without quotes'))
-          if (l.special === 'fill' && k === 'size' && parentType !== null && parentType !== 'stack_panel' && parentType !== '') this.say('warning', tr('"fill" only works inside a stack; here the size becomes 0'), [...at, i], 'Use "100%"')
+          if (l.loose) this.say('error', tr('"{0}" has a number without a unit, which the game drops', String(one)), [...at, i], tr('Write "px" behind it, or a number without quotes'), /^\s*-?[\d.]+\s*$/.test(String(one)) ? this.set([...at, i], Number(one), true) : undefined)
+          if (l.special === 'fill' && k === 'size' && parentType !== null && parentType !== 'stack_panel' && parentType !== '') this.say('warning', tr('"fill" only works inside a stack; here the size becomes 0'), [...at, i], undefined, this.set([...at, i], '100%'))
         })
         return
       }
       case 'anchor_from':
       case 'anchor_to':
-        if (typeof v !== 'string' || !(ANCHORS as readonly string[]).includes(v)) this.say('warning', tr('"{0}" is no anchor, so the game takes "center"', String(v)), at)
+        if (typeof v !== 'string' || !(ANCHORS as readonly string[]).includes(v)) this.mean('warning', tr('"{0}" is no anchor, so the game takes "center"', String(v)), at, anchorLike(String(v)), (a) => this.set(at, a))
         return
       case 'layer':
-        if (typeof v !== 'number' || !Number.isInteger(v)) this.say('warning', tr('"layer" must be a whole number, otherwise it counts as 0'), at)
+        if (typeof v !== 'number' || !Number.isInteger(v)) this.say('warning', tr('"layer" must be a whole number, otherwise it counts as 0'), at, undefined, Number.isFinite(Number(v)) ? this.set(at, Math.round(Number(v)), true) : undefined)
         return
       case 'color':
       case 'locked_color':
         if (typeof v === 'string' && v.startsWith('@')) return this.reference(v, at)
         if (typeof v === 'string' ? !(COLORS as readonly string[]).includes(v) : !Array.isArray(v) || v.length < 3 || v.some((n) => typeof n === 'number' && (n < 0 || n > 1))) {
-          this.say('warning', tr('The game does not know this color, so it takes white'), at, tr('Write [red, green, blue], each from 0 to 1'))
+          this.say('warning', tr('The game does not know this color, so it takes white'), at, tr('Write [red, green, blue], each from 0 to 1'), this.color(v, at))
         }
         return
       case 'texture':
@@ -227,6 +303,9 @@ class Checker {
       case 'grid_rescaling_type':
         if (v === 'vertical' && props.grid_item_template !== undefined) this.say('error', tr('"vertical" can crash the game'), at)
         return
+      case 'property_bag':
+        if (isObject(v)) for (const bad of ['size', 'offset', 'alpha']) if (v[bad] !== undefined) this.say('warning', tr('"{0}" has no effect in "property_bag"', bad), [...at, bad], tr('Write it directly into the element'))
+        return
       case 'anims':
         if (Array.isArray(v)) v.forEach((a, i) => typeof a === 'string' && this.reference(a, [...at, i]))
         return
@@ -236,25 +315,34 @@ class Checker {
     }
   }
 
+  /** 0 to 255 and "#rrggbb" are what people know from elsewhere. */
+  private color(v: Json, at: Path): Fix | undefined {
+    const hex = typeof v === 'string' ? /^#?([0-9a-f]{6})$/i.exec(v)?.[1] : undefined, of255 = (n: number) => Math.round((n / 255) * 1000) / 1000
+    if (hex) return this.set(at, [0, 2, 4].map((i) => of255(Number.parseInt(hex.slice(i, i + 2), 16))), true)
+    if (Array.isArray(v) && v.length >= 3 && v.every((n) => typeof n === 'number' && n >= 0 && n <= 255) && v.some((n) => (n as number) > 1)) return this.set(at, (v as number[]).slice(0, 3).map(of255))
+    const name = typeof v === 'string' ? closest(v, COLORS) : undefined
+    return name ? this.set(at, name) : undefined
+  }
+
   private stateChild(k: string, v: string, at: Path, props: JsonObject): void {
     if (!Array.isArray(props.controls) || k === 'text_control') return
     const names = props.controls.map((c) => (isObject(c) ? splitKey(Object.keys(c)[0] ?? '').name : ''))
-    if (!names.includes(v) && !names.some((n) => n.startsWith('$'))) this.say('error', tr('There is no child named "{0}"', v), at)
+    if (!names.includes(v) && !names.some((n) => n.startsWith('$'))) this.mean('error', tr('There is no child named "{0}"', v), at, closest(v, names), (n) => this.set(at, n))
   }
 
   private texture(v: string, at: Path): void {
     if (!v || v.startsWith('#') || v.startsWith('(')) return
     if (this.pack.texturePath(v)) return
-    if (/\.(png|tga)$/i.test(v)) return this.say('warning', tr('Write the path of a picture without its ending'), at)
+    if (/\.(png|tga)$/i.test(v)) return this.say('warning', tr('Write the path of a picture without its ending'), at, undefined, this.set(at, v.replace(/\.(png|tga)$/i, ''), true))
     const other = this.pack.paths().find((p) => p.toLowerCase().replace(/\.\w+$/, '') === v.toLowerCase())
-    if (other) this.say('error', tr('The file is called "{0}"', other), at, tr('Big and small letters count'))
+    if (other) this.say('error', tr('The file is called "{0}"', other), at, tr('Big and small letters count'), this.set(at, other.replace(/\.\w+$/, ''), true))
     else if (/^textures\/ui\//.test(v) && !this.vanillaLoaded) this.say('info', tr('The pack has no picture "{0}"', v), at, tr('Fine if it is one of the game'))
   }
 
   private reference(v: string, at: Path): void {
     const name = v.replace(/^@/, '')
     if (name.includes('$') || this.library.find(name, this.namespace)) return
-    if (this.vanillaLoaded || this.ownsNamespace(name.split('.')[0]!)) this.say('error', tr('There is no animation "{0}"', name), at)
+    if (this.vanillaLoaded || this.ownsNamespace(name.split('.')[0]!)) this.mean('error', tr('There is no animation "{0}"', name), at, closest(name, [...this.library.defs.values()].filter((d) => d.parts.at(-1)?.body.anim_type !== undefined).map((d) => d.id)), (n) => this.set(at, `@${n}`))
   }
 
   private expressions(v: Json, at: Path): void {
@@ -264,6 +352,8 @@ class Checker {
     } catch (e) {
       this.say('error', (e as ExprError).message, at, tr('The game treats an expression with a mistake as missing'))
     }
+    const divided = /(#\w*text\w*)\s*\//i.exec(v.replace(/'[^']*'/g, "''"))
+    if (divided) this.say('warning', tr('Dividing a text such as {0} can freeze the game', divided[1]), at)
     const float = /(?<![\w.#$'])(\d+\.\d*[1-9])(?![\w'])/.exec(v.replace(/'[^']*'/g, "''"))
     if (float) this.say('warning', tr('The game reads {0} as {1} in an expression', float[1], Number.parseInt(float[1]!, 10)), at, tr('Only numbers that begin with the point keep their fraction, such as {0}', float[1]!.startsWith('0') ? float[1]!.slice(1) : '.5'))
     if (/\bnot\s+[#$'][\w.]+\s*=/.test(v)) this.say('warning', tr('"not" only belongs to the next word here'), at, 'Write (not (a = b))')
@@ -272,25 +362,25 @@ class Checker {
   private binding(b: JsonObject, at: Path): void {
     const type = typeof b.binding_type === 'string' ? b.binding_type : 'global'
     if (type.startsWith('$')) return
-    if (!BINDING_TYPES.includes(type)) this.say('warning', tr('"{0}" is no kind of binding, the game takes "global"', type), [...at, 'binding_type'])
-    if (typeof b.binding_condition === 'string' && !b.binding_condition.startsWith('$') && !BINDING_CONDITIONS.includes(b.binding_condition)) this.say('warning', tr('"{0}" is no condition', b.binding_condition), [...at, 'binding_condition'])
+    if (!BINDING_TYPES.includes(type)) this.mean('warning', tr('"{0}" is no kind of binding, the game takes "global"', type), [...at, 'binding_type'], closest(type, BINDING_TYPES), (t) => this.set([...at, 'binding_type'], t))
+    if (typeof b.binding_condition === 'string' && !b.binding_condition.startsWith('$') && !BINDING_CONDITIONS.includes(b.binding_condition)) this.mean('warning', tr('"{0}" is no condition', b.binding_condition), [...at, 'binding_condition'], closest(b.binding_condition, BINDING_CONDITIONS), (c) => this.set([...at, 'binding_condition'], c))
     if (type === 'view') {
       for (const k of ['source_property_name', 'target_property_name']) if (typeof b[k] !== 'string') this.say('error', tr('The binding needs "{0}"', k), at)
       const source = b.source_property_name
       if (typeof source === 'string' && !source.includes('#') && !source.includes('$')) this.say('error', tr('The binding reads no value, because no name with # is in it'), [...at, 'source_property_name'])
       if (source !== undefined) this.expressions(source, [...at, 'source_property_name'])
-    } else if (type === 'collection' && b.binding_collection_name === undefined) this.say('error', tr('The binding needs "binding_collection_name"'), at)
+    } else if (type === 'collection' && b.binding_collection_name === undefined) this.say('error', tr('The binding needs "binding_collection_name"'), at, undefined, this.add([...at, 'binding_collection_name'], 'form_buttons'))
     else if (type === 'global' && b.binding_name === undefined) this.say('error', tr('The binding needs "binding_name"'), at)
     if (b.binding_name !== undefined) this.expressions(b.binding_name, [...at, 'binding_name'])
   }
 
   private animation(a: JsonObject, path: Path): void {
     if (['alpha', 'offset', 'size', 'color', 'clip'].includes(String(a.anim_type)) && (a.from === undefined || a.to === undefined)) this.say('warning', tr('The animation needs "from" and "to"'), path)
-    if (typeof a.anim_type === 'string' && !a.anim_type.startsWith('$') && !ANIMATIONS[a.anim_type]) this.say('error', tr('The game does not know the animation "{0}"', a.anim_type), [...path, 'anim_type'])
-    if (typeof a.easing === 'string' && !a.easing.startsWith('$') && !EASINGS.includes(a.easing)) this.say('warning', tr('"{0}" is no easing, the game takes "linear"', a.easing), [...path, 'easing'])
+    if (typeof a.anim_type === 'string' && !a.anim_type.startsWith('$') && !ANIMATIONS[a.anim_type]) this.mean('error', tr('The game does not know the animation "{0}"', a.anim_type), [...path, 'anim_type'], closest(a.anim_type, Object.keys(ANIMATIONS)), (t) => this.set([...path, 'anim_type'], t))
+    if (typeof a.easing === 'string' && !a.easing.startsWith('$') && !EASINGS.includes(a.easing)) this.mean('warning', tr('"{0}" is no easing, the game takes "linear"', a.easing), [...path, 'easing'], closest(a.easing, EASINGS), (e) => this.set([...path, 'easing'], e))
     if (typeof a.next === 'string') {
       this.reference(a.next, [...path, 'next'])
-      if (a.destroy_at_end !== undefined) this.say('warning', tr('"next" is not played, because "destroy_at_end" removes the element first'), [...path, 'next'])
+      if (a.destroy_at_end !== undefined) this.say('warning', tr('"next" is not played, because "destroy_at_end" removes the element first'), [...path, 'next'], undefined, dropping(this.file, [...path, 'destroy_at_end']))
     }
   }
 
@@ -303,7 +393,7 @@ class Checker {
     list.forEach((m, i) => {
       const here = [...at, i]
       if (!isObject(m)) return this.say('error', tr('This entry is not an object'), here, drops)
-      if (typeof m.operation !== 'string' || !OPERATIONS.includes(m.operation)) return this.say('error', tr('The game does not know the operation "{0}"', String(m.operation ?? '')), here, drops)
+      if (typeof m.operation !== 'string' || !OPERATIONS.includes(m.operation)) return this.say('error', tr('The game does not know the operation "{0}"', String(m.operation ?? '')), here, drops, typeof m.operation === 'string' && closest(m.operation, OPERATIONS) ? this.set([...here, 'operation'], closest(m.operation, OPERATIONS)!) : undefined)
       if (m.array_name === undefined && m.control_name === undefined) return this.say('error', tr('The entry needs "array_name" or "control_name"'), here, drops)
       if (/insert|replace/.test(m.operation) && m.value === undefined) return this.say('error', tr('"{0}" needs "value"', m.operation), here, drops)
       if (!vanilla.length) {
@@ -349,12 +439,12 @@ function closest(name: string, all: Iterable<string>): string | undefined {
   return best
 }
 
-function near(property: string): string | undefined {
-  const c = closest(property, PROPERTY_NAMES)
-  return c ? tr('Did you mean "{0}"?', c) : undefined
-}
-function suggestion(id: string, library: Library): string | undefined {
-  const c = closest(id, library.defs.keys())
-  return c ? tr('Did you mean "{0}"?', c) : undefined
-}
 const PROPERTY_NAMES = PROPERTIES.map((p) => p.name)
+/** Names from old versions of the game, and what does their work today. */
+const OLD_NAMES: Record<string, string> = { z_order: 'layer', alignment: 'anchor_from', clip: 'clips_children' }
+/** People write "top_center" or "middle_left"; the game has one order of words. */
+const anchorLike = (v: string): string | undefined => {
+  const words = v.toLowerCase().split(/[^a-z]+/), up = words.find((w) => /^(top|bottom)$/.test(w)), side = words.find((w) => /^(left|right)$/.test(w))
+  const guess = up ? `${up}_${side ?? 'middle'}` : side ? `${side}_middle` : words.some((w) => /^(center|centre|middle)$/.test(w)) ? 'center' : undefined
+  return guess ?? closest(v, ANCHORS)
+}
