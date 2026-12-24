@@ -30,14 +30,14 @@ test('settings open from the start page and with the keyboard, and work at once'
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   // the title of a pack goes away with it
-  await expect(page).toHaveTitle('Sponge - Minecraft Bedrock pack editor')
+  await expect(page).toHaveTitle('Sponge')
   await page.locator('.recent .item').first().click()
   await expect(page).toHaveTitle('* Renamed - Sponge')
   await page.keyboard.press('Control+s')
   await expect(page).toHaveTitle('Renamed - Sponge')
   await page.getByRole('button', { name: 'Menu', exact: true }).first().click()
   await page.getByRole('menuitem', { name: 'All packs' }).click()
-  await expect(page).toHaveTitle('Sponge - Minecraft Bedrock pack editor')
+  await expect(page).toHaveTitle('Sponge')
 })
 
 test('buttons with depth sink without changing their size, also when pressed on the upper rim', async ({ page }) => {
