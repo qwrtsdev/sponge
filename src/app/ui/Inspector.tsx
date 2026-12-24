@@ -33,7 +33,7 @@ export function Inspector({ stage, screen, version, onArrange }: { stage: Stage 
   const { attempt } = useVoice(), els = stage?.chosen ?? [], el = els.at(-1)
   void version
   if (!screen || !el || !stage) return <Nothing screen={screen} />
-  const change = (props: Record<string, Json | undefined>, label = tr('Change {0}', Object.keys(props).map((k) => k.replaceAll('_', ' ')).join(', ')), join = false) =>
+  const change = (props: Record<string, Json | undefined>, label = tr('Change {0}', Object.keys(props).map(nameOf).join(', ')), join = false) =>
     void attempt(() => {
       const edits = new Map<string, string>()
       for (const e of els) if (e.type === el.type || Object.keys(props).every((k) => !propertyOf.get(k)?.on)) setProps(ws.pack!, ws.library, e, props, edits)
@@ -45,7 +45,7 @@ export function Inspector({ stage, screen, version, onArrange }: { stage: Stage 
 function Nothing({ screen }: { screen: Screen | null }) {
   return (
     <div className="empty">
-      <p>{screen?.root ? matchMedia('(pointer: coarse)').matches ? tr('Tap something in the preview to change it, tap a picture twice to draw on it. Two fingers zoom, drag empty space to look around.') : tr('Click something in the preview to change it, double click a picture to draw on it. Scroll to zoom, drag empty space to look around.') : tr('This screen has nothing to show yet.')}</p>
+      <p>{screen?.root ? matchMedia('(pointer: coarse)').matches ? tr('Tap something to change it. Tap a picture twice to draw on it.') : tr('Click something to change it. Double click a picture to draw on it.') : tr('This screen has nothing to show yet.')}</p>
     </div>
   )
 }
@@ -80,10 +80,10 @@ function Panel({ el, count, stage, change, onArrange }: { el: El; count: number;
       <div className="section">
         <div className="title">
           <span className="grow">{count > 1 ? tr('{0} elements', count) : tr(TYPES[el.type] ?? el.type)}</span>
-          {target && <Tool tiny icon="code" label={tr('Show in the code')} onClick={() => ws.show(target.file, target.path)} />}
+          {target && <Tool tiny icon="code" label={tr('Show code')} onClick={() => ws.show(target.file, target.path)} />}
         </div>
         {(count > 1 || (target && el.parent && !stage.inStack(el))) && (
-          <div className="arrange" role="group" aria-label={count > 1 ? tr('Line up with the one selected last') : tr('Place in what is around it')}>
+          <div className="arrange" role="group" aria-label={count > 1 ? tr('Align to the last one selected') : tr('Place in what is around it')}>
             {ARRANGE.filter(([how]) => count > 2 || !how.endsWith('spread')).map(([how, icon, label]) => <Tool key={how} icon={icon} label={label} onClick={() => onArrange(how)} />)}
           </div>
         )}
@@ -100,13 +100,13 @@ function Panel({ el, count, stage, change, onArrange }: { el: El; count: number;
             </Row>
           )}
         </div>
-        {!target && <p className="note small" style={{ marginTop: 10 }}>{tr('The game creates this element with a changing name, so it cannot be changed from here.')}</p>}
-        {target?.borrowed && <p className="note small" style={{ marginTop: 10 }}>{tr('This belongs to the game. Your pack will only hold what you change, in {0}.', target.file)}</p>}
-        {!el.where && el.chain.length > 0 && !target?.borrowed && <p className="note small" style={{ marginTop: 10 }}>{tr('The game repeats this element. A change shows on every copy.')}</p>}
-        {el.parent?.type === 'stack_panel' && el.parent.props.use_child_anchors !== true && <p className="muted small" style={{ marginTop: 8 }}>{tr('Its place comes from the stack. Drag it to sort.')}</p>}
+        {!target && <p className="note small" style={{ marginTop: 10 }}>{tr('Made by the game, cannot be changed here.')}</p>}
+        {target?.borrowed && <p className="note small" style={{ marginTop: 10 }}>{tr('From the game. Your changes go into {0}.', target.file)}</p>}
+        {!el.where && el.chain.length > 0 && !target?.borrowed && <p className="note small" style={{ marginTop: 10 }}>{tr('Repeated by the game. Changes show on every copy.')}</p>}
+        {el.parent?.type === 'stack_panel' && el.parent.props.use_child_anchors !== true && <p className="muted small" style={{ marginTop: 8 }}>{tr('Placed by the stack. Drag to sort.')}</p>}
         {box && (
           <p className="muted small num" style={{ marginTop: 8 }}>
-            {tr('Shown at {0}, {1} with {2} x {3}, layer {4}', round(box.x), round(box.y), round(box.w), round(box.h), box.layer)}
+            {tr('At {0}, {1}, size {2} x {3}, layer {4}', round(box.x), round(box.y), round(box.w), round(box.h), box.layer)}
           </p>
         )}
       </div>
@@ -131,9 +131,9 @@ function Panel({ el, count, stage, change, onArrange }: { el: El; count: number;
             <summary>{tr(g)}</summary>
             <div className="props">
               {some.map((p) => {
-                const v = own[p.name] ?? el.props[p.name], set = (x: Json | undefined, join = false) => change({ [p.name]: x }, tr('Change {0}', p.name.replaceAll('_', ' ')), join)
+                const v = own[p.name] ?? el.props[p.name], set = (x: Json | undefined, join = false) => change({ [p.name]: x }, tr('Change {0}', nameOf(p.name)), join)
                 return (
-                  <PropRow key={p.name} name={p.name} label={p.name.replaceAll('_', ' ')} help={tr(p.help)} own={own[p.name]} value={v} from={own[p.name] === undefined ? sourceOf(el, p.name)?.id ?? null : null} onChange={set} tall={p.editor.kind === 'json' || p.editor.kind === 'anchor' || p.editor.kind === 'text'}>
+                  <PropRow key={p.name} name={p.name} label={nameOf(p.name)} help={`${p.name}: ${tr(p.help)}`} own={own[p.name]} value={v} from={own[p.name] === undefined ? sourceOf(el, p.name)?.id ?? null : null} onChange={set} tall={p.editor.kind === 'json' || p.editor.kind === 'anchor' || p.editor.kind === 'text'}>
                     <Field p={p} v={v} el={el} set={set} />
                   </PropRow>
                 )
@@ -151,7 +151,7 @@ function Panel({ el, count, stage, change, onArrange }: { el: El; count: number;
           {(close) => (
             <Picker
               placeholder={tr('Find property')}
-              options={propertiesFor(el.type).filter((p) => !names.has(p.name) && p.name !== 'bindings').map((p) => ({ id: p.name, note: tr(p.help) }))}
+              options={propertiesFor(el.type).filter((p) => !names.has(p.name) && p.name !== 'bindings').map((p) => ({ id: p.name, label: nameOf(p.name), note: tr(p.help) }))}
               empty={(typed) => <Button onClick={() => (close(), change({ [typed.trim()]: '' }, tr('Add property')))}>{tr('Add “{0}” anyway', typed)}</Button>}
               onPick={(id) => {
                 close()
@@ -165,6 +165,8 @@ function Panel({ el, count, stage, change, onArrange }: { el: El; count: number;
   )
 }
 
+/** The name of a property or of one of its values for people. In English these are the words of the file. */
+const nameOf = (name: string): string => tr(name).replaceAll('_', ' ')
 const round = (n: number) => Math.round(n * 10) / 10
 
 function ownBody(file: string, path: readonly (string | number)[]): JsonObject | null {
@@ -227,7 +229,7 @@ const asText = (v: Json | undefined): string => (typeof v === 'string' ? v : v =
 const fromText = (t: string): Json => (/^\s*-?\d+(\.\d+)?\s*$/.test(t) ? Number(t) : t)
 
 function Field({ p, v, el, set }: { p: Property; v: Json | undefined; el: El; set: (v: Json | undefined, join?: boolean) => void }) {
-  const e = p.editor, now = v ?? p.standard, label = p.name
+  const e = p.editor, now = v ?? p.standard, label = tr(p.name)
   if (typeof now === 'string' && (now.startsWith('$') || now.startsWith('(') || now.startsWith('@')) && e.kind !== 'text') return <Text label={label} mono value={now} check={readable} onChange={(t) => set(fromText(t))} />
   switch (e.kind) {
     case 'flag':
@@ -242,7 +244,7 @@ function Field({ p, v, el, set }: { p: Property; v: Json | undefined; el: El; se
         </div>
       )
     case 'choice':
-      return <Choice label={label} value={asText(now)} options={[...(now === undefined ? [['', tr('not set')] as const] : []), ...(e.of.includes(asText(now)) || now === undefined ? [] : [asText(now)]), ...e.of]} onChange={(t) => set(t === 'true' ? true : t || undefined)} />
+      return <Choice label={label} value={asText(now)} options={[...(now === undefined ? [['', tr('not set')] as const] : []), ...(e.of.includes(asText(now)) || now === undefined ? [] : [asText(now)]), ...e.of.map((v) => [v, nameOf(v)] as const)]} onChange={(t) => set(t === 'true' ? true : t || undefined)} />
     case 'size':
     case 'offset':
       return <Pair label={label} v={now} names={e.kind === 'size' ? [tr('Width'), tr('Height')] : [tr('Right'), tr('Down')]} set={set} check={(t) => t.includes('$') || t.startsWith('(') || (parseLength(fromText(t)) !== null && !parseLength(fromText(t))!.loose)} />
@@ -252,7 +254,7 @@ function Field({ p, v, el, set }: { p: Property; v: Json | undefined; el: El; se
       return (
         <div className="anchor" role="group" aria-label={label}>
           {ANCHORS.map((a) => (
-            <button key={a} type="button" title={a.replace('_', ' ')} aria-label={a.replace('_', ' ')} aria-pressed={now === a} onClick={() => set(a)} />
+            <button key={a} type="button" title={nameOf(a)} aria-label={nameOf(a)} aria-pressed={now === a} onClick={() => set(a)} />
           ))}
         </div>
       )
@@ -369,7 +371,7 @@ function Bindings({ el, own, change }: { el: El; own: JsonObject; change: Change
         {list.length > 0 && <span className="muted small num">{list.length}</span>}
       </summary>
       <div className="stack" style={{ gap: 10 }}>
-        {!mine && list.length > 0 && <p className="muted small">{tr('Inherited. The first change copies them here.')}</p>}
+        {!mine && list.length > 0 && <p className="muted small">{tr('Inherited. Copied here when you change them.')}</p>}
         {list.map((b, i) => {
           const kind = typeof b.binding_type === 'string' ? b.binding_type : 'global', set = (k: string, v: string) => put(i, without({ ...b, [k]: v }, k, v))
           return (

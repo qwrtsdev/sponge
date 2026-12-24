@@ -26,10 +26,10 @@ export function Search({ onClose }: { onClose: () => void }) {
   const replace = (paths: string[], only?: Hit) => pack.editTexts(tr('Replace'), paths.map((p) => [p, replaceIn(pack.text(p)!, searcher(find, options), by, options, only)]))
   let left = SHOWN
   return (
-    <section className="sheet search" style={{ bottom: 28 }} aria-label={tr('Search in all files')} onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), onClose())}>
+    <section className="sheet search" style={{ bottom: 28 }} aria-label={tr('Search files')} onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), onClose())}>
       <div className="head">
-        <input ref={field} className="field" type="search" autoFocus placeholder={tr('Search in all files')} aria-label={tr('Search in all files')} value={find} spellCheck={false} onFocus={(e) => e.target.select()} onChange={(e) => put({ find: e.target.value })} />
-        <Tool icon="text-start-a" label={tr('Capital and small letters count')} on={options.exact} onClick={() => put({ options: { ...options, exact: !options.exact } })} />
+        <input ref={field} className="field" type="search" autoFocus placeholder={tr('Search files')} aria-label={tr('Search files')} value={find} spellCheck={false} onFocus={(e) => e.target.select()} onChange={(e) => put({ find: e.target.value })} />
+        <Tool icon="text-start-a" label={tr('Match case')} on={options.exact} onClick={() => put({ options: { ...options, exact: !options.exact } })} />
         <Tool icon="text-cursor" label={tr('Only whole words')} on={options.word} onClick={() => put({ options: { ...options, word: !options.word } })} />
         <Tool icon="brackets" label={tr('Regular expression')} on={options.pattern} onClick={() => put({ options: { ...options, pattern: !options.pattern } })} />
         <input className="field" placeholder={tr('Replace with')} aria-label={tr('Replace with')} title={options.pattern ? tr('$1 stands for the first group') : undefined} value={by} spellCheck={false} onChange={(e) => put({ by: e.target.value })} />

@@ -89,7 +89,7 @@ export function ScenePanel({ scene }: { scene: Scene }) {
         <Text label={tr('Further values')} area mono placeholder={'#my_value = 5'} value={Object.entries(scene.extra).map(([k, v]) => `${k} = ${v}`).join('\n')} onChange={(t) => put({ extra: Object.fromEntries(t.split('\n').filter((l) => l.includes('=')).map((l) => [l.slice(0, l.indexOf('=')).trim(), l.slice(l.indexOf('=') + 1).trim()])) })} />
       </details>
       <hr />
-      <Button plain onClick={() => setReading(true)}><Icon name="code" size={12} />{tr('Read examples from server code…')}</Button>
+      <Button plain onClick={() => setReading(true)}><Icon name="code" size={12} />{tr('From server code…')}</Button>
       {reading && <ReadCode onClose={() => setReading(false)} />}
       <Button plain onClick={() => ws.setScenes([...ws.scenes, newScene({ name: tr('Example {0}', ws.scenes.length + 1) })], ws.scenes.length)}><Icon name="plus" size={12} />{tr('New example')}</Button>
     </div>
@@ -108,10 +108,10 @@ function ReadCode({ onClose }: { onClose: () => void }) {
   }
   return (
     <div style={{ display: 'contents' }} onKeyDown={(e) => e.stopPropagation()}>
-      <Dialog title={tr('Read examples from server code')} className="wide" onClose={onClose}>
-        <p>{tr('Paste Java for PowerNukkitX or JavaScript for the Script API. Nothing is run, and it stays on this device.')}</p>
+      <Dialog title={tr('Examples from server code')} className="wide" onClose={onClose}>
+        <p>{tr('Paste PowerNukkitX (Java) or Script API code. It is only read, never run.')}</p>
         <textarea className="field mono" data-first rows={12} spellCheck={false} aria-label={tr('Server code')} value={code} onChange={(e) => setCode(e.target.value)} />
-        {code.trim() && <p className={forms.length ? '' : 'muted'}>{forms.length ? tr(forms.length === 1 ? tr('{0} form found: {1}') : tr('{0} forms found: {1}'), forms.length, forms.map((f) => `${f.title.replace(/§./g, '') || '…'} (${f.buttons.length})`).join(', ')) : tr('No form found. It should have “new SimpleForm(” or “new ActionFormData()” in it.')}</p>}
+        {code.trim() && <p className={forms.length ? '' : 'muted'}>{forms.length ? tr(forms.length === 1 ? tr('{0} form found: {1}') : tr('{0} forms found: {1}'), forms.length, forms.map((f) => `${f.title.replace(/§./g, '') || '…'} (${f.buttons.length})`).join(', ')) : tr('No form found. Look for “new SimpleForm(” or “new ActionFormData()”.')}</p>}
         <div className="ends">
           <Button onClick={onClose}>{tr('Cancel')}</Button>
           <Button main disabled={!forms.length} onClick={() => {

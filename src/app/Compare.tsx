@@ -15,8 +15,8 @@ export function Compare({ onClose }: { onClose: () => void }) {
   const w = useWorkspace(), pack = w.pack!, files = useMemo(() => (ws.flushAll(), pack.differing()), [pack, pack.version]), [chosen, setChosen] = useState<string | null>(null)
   const path = chosen && files.includes(chosen) ? chosen : files[0]
   return (
-    <Dialog title={tr('Changes since the last save')} className="compare" onClose={onClose}>
-      {!path ? <p>{tr('Everything is like it was saved.')}</p> : (
+    <Dialog title={tr('Unsaved changes')} className="compare" onClose={onClose}>
+      {!path ? <p>{tr('No unsaved changes.')}</p> : (
         <div className="both">
           <div className="scroll" role="group" aria-label={tr('Files')}>
             {files.map((f) => (
@@ -43,7 +43,7 @@ function File({ path }: { path: string }) {
   const all = <Button icon="undo" onClick={() => pack.editTexts(tr('Take back changes'), [[path, old && isText(path) ? decoder.decode(old) : old]])}>{old ? tr('Take the whole file back') : tr('Remove the file again')}</Button>
   let body: ReactNode
   if (isPicture(path)) body = <div className="pictures">{[[tr('Saved'), old], [tr('Now'), now]].map(([name, bytes]) => <figure key={name as string}><Picture bytes={bytes as Uint8Array | null} /><figcaption className="muted small">{name as string}</figcaption></figure>)}</div>
-  else if (!isText(path)) body = <p className="muted">{tr('This kind of file can only be taken back as a whole.')}</p>
+  else if (!isText(path)) body = <p className="muted">{tr('This file can only be undone as a whole.')}</p>
   else body = <Lines path={path} old={old ? decoder.decode(old) : ''} now={now ? pack.text(path)! : ''} />
   return <div className="file"><div className="row"><span className="mono small cut grow" title={path}>{path}</span>{all}</div>{body}</div>
 }

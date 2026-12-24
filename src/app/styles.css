@@ -28,7 +28,8 @@ input[type='color']::-webkit-color-swatch { border: 0; border-radius: var(--corn
 .pop:popover-open { opacity: 1; scale: 1; }
 @starting-style { .pop:popover-open { opacity: 0; scale: 0.95; } }
 .item { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 30px; padding: 3px 9px; border: 0; border-radius: var(--corner); background: none; text-align: start; }
-.item kbd { margin-inline-start: auto; padding-inline-start: 22px; }
+.item kbd, .item .more { margin-inline-start: auto; padding-inline-start: 22px; }
+.item[aria-expanded='true'] { background: var(--hover); }
 .item[aria-selected='true'], .item[aria-checked='true'] { background: var(--accent-soft); }
 @media (hover: hover) and (pointer: fine) { .item:hover:not(:disabled) { background: var(--hover); } }
 .item:disabled { opacity: 0.45; cursor: default; }

@@ -12,7 +12,7 @@ import { drawWorld } from './world.ts'
 /** The same menu on every device, to see at once where something is cut off. A click goes on with that one. */
 export function Screens({ path, scene, onClose }: { path: string; scene: Scene; onClose: () => void }) {
   return (
-    <Dialog title={tr('All screen sizes at once')} className="screens" onClose={onClose}>
+    <Dialog title={tr('All screen sizes')} className="screens" onClose={onClose}>
       <div className="devices scroll">
         {DEVICES.map((d) => <One key={d[0]} device={d} path={path} scene={scene} onPick={() => (viewing.set({ device: d[0] }), onClose())} />)}
       </div>

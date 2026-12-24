@@ -65,7 +65,7 @@ export function UiEditor({ path }: { path: string }) {
   const drawOn = (name: string) => attempt(async () => {
     const pack = ws.pack!, own = pack.texturePath(name)
     if (own) return ws.open(own)
-    const yes = await ask({ title: tr('Draw your own {0}?', name.split('/').pop()!), text: tr('Your pack does not have this picture yet. A new one takes the place of the game’s picture everywhere. It starts empty.'), yes: tr('Create picture') })
+    const yes = await ask({ title: tr('Draw your own {0}?', name.split('/').pop()!), text: tr('Your pack does not have this picture yet. A new, empty one replaces the game’s picture everywhere.'), yes: tr('Create picture') })
     if (yes === null) return
     const like = ws.pictures.texture(name), size = (n: number | undefined) => Math.max(1, Math.min(256, n ?? 16))
     pack.writeBitmap(`${name}.png`, createBitmap(size(like?.width), size(like?.height)))
@@ -167,30 +167,33 @@ export function UiEditor({ path }: { path: string }) {
   }, [act, attempt, draw, drawing, play])
 
   const saveComponent = (el: El) => attempt(async () => {
-    const name = await ask({ title: tr('Save to my components'), text: tr('With everything it is made from, also its pictures. You can put it into any pack.'), yes: tr('Save'), field: { label: tr('Name'), value: el.name, check: (v) => (v.trim() ? null : tr('Write a name')) } })
+    const name = await ask({ title: tr('Save as component'), text: tr('With its parts and pictures, for any pack.'), yes: tr('Save'), field: { label: tr('Name'), value: el.name, check: (v) => (v.trim() ? null : tr('Write a name')) } })
     if (name === null) return
     const c = takeComponent(ws.pack!, ws.library, el, name.trim())
-    if (!c) throw new Error(tr('Only elements of your pack can be saved. This one belongs to the game'))
+    if (!c) throw new Error(tr('This one belongs to the game and cannot be saved'))
     await keepComponent(c)
-    tell(tr('Saved. It is behind the blocks above the preview'))
+    tell(tr('Saved in “My components”'))
   })
   const items = (el: El): (MenuItem | null)[] => [
     { label: tr('Select parent'), icon: 'arrow-up', keys: 'Esc', off: !el.parent, run: act.parent },
-    { label: tr('Show in the code'), icon: 'code', run: act.code },
-    { label: tr('Edit the picture'), icon: 'brush', keys: 'Enter', off: !pictureOf(el), run: () => void drawOn(pictureOf(el)!) },
+    { label: tr('Show code'), icon: 'code', run: act.code },
+    { label: tr('Edit picture'), icon: 'brush', keys: 'Enter', off: !pictureOf(el), run: () => void drawOn(pictureOf(el)!) },
     null,
     { label: tr('Copy'), icon: 'copy', keys: 'Ctrl C', run: act.copy },
-    { label: tr('Paste into it'), icon: 'clipboard', keys: 'Ctrl V', off: !clipboard, run: act.paste },
+    { label: tr('Paste'), icon: 'clipboard', keys: 'Ctrl V', off: !clipboard, run: act.paste },
     { label: tr('Duplicate'), icon: 'images', keys: 'Ctrl D', run: act.duplicate },
-    { label: tr('Put into a panel'), icon: 'frame', run: act.wrap },
-    { label: tr('Make it reusable'), icon: 'repeat', run: act.extract },
-    { label: tr('Save to my components…'), icon: 'blocks', run: () => void saveComponent(el) },
-    null,
-    { label: tr('In front of the others'), icon: 'arrow-up', run: () => act.layer(1) },
-    { label: tr('Behind the others'), icon: 'arrow-down', run: () => act.layer(-1) },
+    { label: tr('Wrap in a panel'), icon: 'frame', run: act.wrap },
+    { label: tr('Reuse'), icon: 'repeat', items: [
+      { label: tr('Make reusable'), icon: 'repeat', run: act.extract },
+      { label: tr('Save as component…'), icon: 'blocks', run: () => void saveComponent(el) },
+    ] },
+    { label: tr('Order'), icon: 'layers', items: [
+      { label: tr('To front'), icon: 'arrow-up', run: () => act.layer(1) },
+      { label: tr('To back'), icon: 'arrow-down', run: () => act.layer(-1) },
+    ] },
     null,
     { label: ws.locked.has(el.id) ? tr('Unlock') : tr('Lock'), icon: ws.locked.has(el.id) ? 'unlock' : 'lock', keys: 'L', run: () => ws.toggleMark('locked', ws.selected) },
-    { label: ws.hidden.has(el.id) ? tr('Show again') : tr('Hide while editing'), icon: ws.hidden.has(el.id) ? 'eye' : 'eye-off', keys: 'H', run: () => ws.toggleMark('hidden', ws.selected) },
+    { label: ws.hidden.has(el.id) ? tr('Show') : tr('Hide'), icon: ws.hidden.has(el.id) ? 'eye' : 'eye-off', keys: 'H', run: () => ws.toggleMark('hidden', ws.selected) },
     null,
     { label: tr('Delete'), icon: 'trash', keys: 'Del', bad: true, run: act.remove },
   ]
@@ -200,11 +203,11 @@ export function UiEditor({ path }: { path: string }) {
     const picture = stage.current!.picture(guiSize(device[2], device[3], device[4]).scale, only)
     if (copy) await navigator.clipboard.write([new ClipboardItem({ 'image/png': picture })])
     else download(`${scene.name.replace(/§./g, '').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'menu'}.png`, await picture)
-    tell(copy ? tr('The picture is copied') : tr('The picture is in your downloads'))
+    tell(copy ? tr('Picture copied') : tr('Saved to your downloads'))
   })
   const more: (MenuItem | null)[] = [
-    { label: tr('All screen sizes at once'), icon: 'computer', run: () => setScreens(true) },
-    { label: ws.reference ? tr('Another reference picture…') : tr('Lay a reference picture over it…'), icon: 'layers', run: () => {
+    { label: tr('All screen sizes'), icon: 'computer', run: () => setScreens(true) },
+    { label: tr('Reference picture…'), icon: 'layers', run: () => {
       const i = document.createElement('input')
       i.type = 'file'
       i.accept = 'image/*'
@@ -212,9 +215,11 @@ export function UiEditor({ path }: { path: string }) {
       i.click()
     } },
     null,
-    { label: tr('Save the preview as picture'), icon: 'image', run: () => void shot(false) },
-    { label: tr('Save only the menu, nothing behind it'), icon: 'crop', run: () => void shot(true) },
-    { label: tr('Copy the preview as picture'), icon: 'copy', run: () => void shot(false, true) },
+    { label: tr('Save as picture'), icon: 'image', items: [
+      { label: tr('Whole screen'), icon: 'computer', run: () => void shot(false) },
+      { label: tr('Menu only'), icon: 'crop', run: () => void shot(true) },
+    ] },
+    { label: tr('Copy picture'), icon: 'copy', run: () => void shot(false, true) },
   ]
 
   return (
@@ -262,7 +267,7 @@ export function UiEditor({ path }: { path: string }) {
               const texture = e.dataTransfer.getData('text/sponge-texture'), s = stage.current
               if (texture && s?.screen?.root) void attempt(() => create(s, 'image', s.chosen.at(-1) ?? s.screen!.root!, { x: 0, y: 0, w: 0, h: 0 }, { texture }))
             }}>
-              {stage.current && !screen?.root && <div className="empty" style={{ position: 'absolute', inset: 0 }}><p>{ws.game.state === 'on' || scene.kind === 'element' ? tr('There is no element "{0}".', view.root) : tr('This part of the game needs the game’s own files. Turn them on in the menu.')}</p></div>}
+              {stage.current && !screen?.root && <div className="empty" style={{ position: 'absolute', inset: 0 }}><p>{ws.game.state === 'on' || scene.kind === 'element' ? tr('There is no element "{0}".', view.root) : tr('This needs the game’s files. Turn them on in Settings.')}</p></div>}
             </div>{ws.reference && !play && <ReferenceBar />}</div>
           )}
           {o.mode !== 'design' && <Suspense fallback={<div className="code" />}><Code path={path} chosen={place.current} /></Suspense>}
@@ -281,7 +286,7 @@ export function UiEditor({ path }: { path: string }) {
 function Components({ close, onPick }: { close: () => void; onPick: (c: Component) => void }) {
   const { attempt } = useVoice(), [all, setAll] = useState<Component[] | null>(null), look = () => attempt(async () => setAll(await listComponents()))
   useEffect(() => void look(), [])
-  if (all && !all.length) return <p className="muted small" style={{ padding: 10 }}>{tr('Nothing saved yet. Right click an element in the preview and choose “Save to my components”.')}</p>
+  if (all && !all.length) return <p className="muted small" style={{ padding: 10 }}>{tr('Nothing yet. Right click an element, then “Reuse”.')}</p>
   return all?.map((c) => (
     <div key={c.name} className="row" style={{ gap: 2 }}>
       <button type="button" className="item grow" onClick={() => (close(), onPick(c))}><Icon name="blocks" /><span className="cut">{c.name}</span></button>
@@ -299,8 +304,8 @@ function ReferenceBar() {
       <Tool icon={r.shown ? 'eye' : 'eye-off'} label={r.shown ? tr('Hide the reference picture') : tr('Show the reference picture')} onClick={() => ws.changeReference({ shown: !r.shown })} />
       <input type="range" aria-label={tr('How strong it is')} title={tr('How strong it is')} min={0} max={100} step={5} value={Math.round(r.opacity * 100)} disabled={!r.shown || r.compare} onChange={(e) => ws.changeReference({ opacity: Number(e.target.value) / 100 })} />
       <Tool icon="shade" label={tr('Show only what differs')} on={r.compare} disabled={!r.shown} onClick={() => ws.changeReference({ compare: !r.compare })} />
-      <Tool icon="close" label={tr('Take the reference picture away')} onClick={() => void attempt(async () => {
-        if ((await ask({ title: tr('Take the reference picture away?'), yes: tr('Take away') })) !== null) await ws.setReference(null)
+      <Tool icon="close" label={tr('Remove reference')} onClick={() => void attempt(async () => {
+        if ((await ask({ title: tr('Remove the reference picture?'), yes: tr('Take away') })) !== null) await ws.setReference(null)
       })} />
     </div>
   )
@@ -340,7 +345,7 @@ function actions(get: () => Stage | null, attempt: Attempt) {
     code: () => run((el) => {
       const t = targetOf(ws.pack!, el)
       if (t && ws.pack!.has(t.file)) ws.show(t.file, t.path)
-      else throw new Error(tr('This element belongs to the game, so your pack has no code for it yet'))
+      else throw new Error(tr('From the game: no code in your pack yet'))
     }),
     remove: () => run((_, s) => {
       const edits = new Map<string, string>(), next = s.chosen[0]!.parent, fixed = s.chosen.find((e) => ws.isMarked('locked', e))
@@ -371,7 +376,7 @@ function actions(get: () => Stage | null, attempt: Attempt) {
     }),
     component: (c: Component) => void attempt(() => {
       const s = get(), el = s?.chosen.at(-1), into = el && (listTarget(ws.pack!, el) && !['label', 'image'].includes(el.type) ? el : el.parent)
-      if (!into) throw new Error(tr('Select what it should go into first'))
+      if (!into) throw new Error(tr('Select where it should go first'))
       let name = ''
       ws.pack!.together('Add component', () => (name = putComponent(ws.pack!, ws.library, into, c)))
       ws.select([`${into.id}/${name}`])
@@ -383,7 +388,7 @@ function actions(get: () => Stage | null, attempt: Attempt) {
     /** Lines the selection up with the element that was selected last, or a single one with what is around it. */
     arrange: (how: Arrange) => run((el, s) => {
       const some = s.chosen.filter((e) => !ws.isMarked('locked', e) && !s.inStack(e) && s.boxOf(e)), to = s.boxOf(s.chosen.length > 1 ? el : (el.parent ?? el)), edits = new Map<string, string>()
-      if (!some.length || !to) throw new Error(tr('A stack places what is in it, so it cannot be aligned by hand'))
+      if (!some.length || !to) throw new Error(tr('The stack places this one itself'))
       arrange(some.map((e) => s.boxOf(e)!), how, to).forEach((by, i) => {
         const e = some[i]!, now = ownValue(ws.pack!, e, 'offset') ?? e.props.offset, o = Array.isArray(now) ? now : []
         if (by.x || by.y) setProps(ws.pack!, ws.library, e, { offset: [addPixels(o[0], by.x), addPixels(o[1], by.y)] }, edits)
@@ -393,19 +398,19 @@ function actions(get: () => Stage | null, attempt: Attempt) {
     /** Puts a panel around the element that takes over its place. */
     wrap: () => run((el) => {
       const t = targetOf(ws.pack!, el)
-      if (!t || t.borrowed || t.path.length < 3) throw new Error(tr('Only elements of your pack that lie in another one can be put into a panel'))
+      if (!t || t.borrowed || t.path.length < 3) throw new Error(tr('Only works inside your own elements'))
       const body = valueAt(t.file, t.path) as JsonObject, outer: JsonObject = { type: 'panel', size: body.size ?? el.props.size ?? ['100%', '100%'] }, inner: JsonObject = { ...body, size: ['100%', '100%'] }
       for (const k of ['anchor_from', 'anchor_to', 'offset', 'layer']) if (body[k] !== undefined) (outer[k] = body[k]!), delete inner[k]
       const name = freeName(new Set(el.parent!.children.map((c) => c.name)), 'panel')
       const r = addChild(ws.pack!, ws.library, el.parent!, name, { ...outer, controls: [{ [String(t.path.at(-1))]: inner }] }, el.parent!.children.indexOf(el) + 1)
-      ws.apply('Put into a panel', r.edits)
-      ws.apply('Put into a panel', removeEl(ws.pack!, ws.library, el), true)
+      ws.apply('Wrap in a panel', r.edits)
+      ws.apply('Wrap in a panel', removeEl(ws.pack!, ws.library, el), true)
       ws.select([`${el.parent!.id}/${name}`])
     }),
     /** Moves the element to the top of the file, so that others can be based on it. */
     extract: () => run((el) => {
       const t = targetOf(ws.pack!, el), ns = t && ws.library.namespaces.get(t.file)
-      if (!t || t.borrowed || t.path.length < 3 || !ns) throw new Error(tr('Only elements of your pack that lie in another one can be made reusable'))
+      if (!t || t.borrowed || t.path.length < 3 || !ns) throw new Error(tr('Only works inside your own elements'))
       const root = ws.pack!.json(t.file) as JsonObject, name = freeName(new Set(Object.keys(root).map((k) => k.split('@')[0]!)), el.name), body = valueAt(t.file, t.path) as JsonObject, stay: JsonObject = {}
       for (const k of ['anchor_from', 'anchor_to', 'offset', 'layer']) if (body[k] !== undefined) (stay[k] = body[k]!), delete body[k]
       const base = String(t.path.at(-1)).split('@')[1], text = ws.pack!.text(t.file)!

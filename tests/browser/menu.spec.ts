@@ -29,13 +29,13 @@ const ACTIONS: [string, (p: Page) => Promise<void>, (p: Page) => Promise<boolean
   ['duplicate', (p) => key(p, 'Control+d'), async (p) => (await controls(p)).some((c) => c.bar2)],
   ['delete', (p) => key(p, 'Delete'), async (p) => !(await bar(p))],
   ['arrow keys', async (p) => (await key(p, 'ArrowDown'), key(p, 'Shift+ArrowRight')), async (p) => JSON.stringify((await bar(p)).offset) === '[10,5]'],
-  ['put into a panel', (p) => menu(p, 'Put into a panel'), async (p) => (await controls(p)).some((c) => c.panel?.controls?.[0].bar)],
-  ['make it reusable', (p) => menu(p, 'Make it reusable'), async (p) => (await controls(p)).some((c) => c['bar@menus.bar'])],
-  ['in front', (p) => menu(p, 'In front of the others'), async (p) => (await bar(p)).layer === 7],
+  ['put into a panel', (p) => menu(p, 'Wrap in a panel'), async (p) => (await controls(p)).some((c) => c.panel?.controls?.[0].bar)],
+  ['make it reusable', (p) => menu(p, 'Reuse', 'Make reusable'), async (p) => (await controls(p)).some((c) => c['bar@menus.bar'])],
+  ['in front', (p) => menu(p, 'Order', 'To front'), async (p) => (await bar(p)).layer === 7],
 ]
-async function menu(p: Page, name: string): Promise<void> {
+async function menu(p: Page, ...names: string[]): Promise<void> {
   await p.locator('.node[aria-selected=true]').last().click({ button: 'right' })
-  await p.getByRole('menuitem', { name }).click()
+  for (const name of names) await p.getByRole('menuitem', { name }).click()
 }
 for (const [name, act, worked] of ACTIONS) {
   test(`${name}, and one undo gives the old file`, async ({ page }) => {
@@ -74,7 +74,7 @@ test('an exported pack opens again with the same files', async ({ page }) => {
   const files = () => page.evaluate(() => [...window.ws.pack.entries()].map(([k, v]: [string, Uint8Array]) => `${k} ${v.reduce((a, c) => (a * 31 + c) >>> 0, v.length)}`).sort().join('\n'))
   const before = await files(), download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Menu', exact: true }).first().click()
-  await page.getByRole('menuitem', { name: 'Export as .mcpack', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Export .mcpack', exact: true }).click()
   const path = await (await download).path()
   await page.getByRole('button', { name: 'Menu', exact: true }).first().click()
   await page.getByRole('menuitem', { name: 'All packs' }).click()
@@ -251,7 +251,7 @@ test('a double click on a picture opens it in the pixel editor', async ({ page }
   // from the menu of the right button, and with Enter
   await back()
   await page.mouse.click(...(await at(152, 134)), { button: 'right' })
-  await page.getByRole('menuitem', { name: 'Edit the picture' }).click()
+  await page.getByRole('menuitem', { name: 'Edit picture' }).click()
   await expect(tab).toContainText('lobby.png')
   await back()
   await page.mouse.click(...(await at(328, 134)))
@@ -358,7 +358,7 @@ test('locked elements let clicks through, hidden ones are not drawn while editin
   await expect.poll(drawn).toBe(true)
   await page.keyboard.press('Escape')
   await expect.poll(drawn).toBe(false)
-  await page.getByRole('button', { name: 'Show again: bar' }).click()
+  await page.getByRole('button', { name: 'Show: bar' }).click()
   await expect.poll(drawn).toBe(true)
   // the pack does not know about any of it
   expect(await text(page)).not.toContain('locked')
@@ -440,6 +440,7 @@ test('the preview can be saved and copied as a picture', async ({ page, context 
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   const size = (bytes: Buffer) => [bytes.readUInt32BE(16), bytes.readUInt32BE(20)], pick = async (name: string) => {
     await page.locator('.bar').getByRole('button', { name: 'More' }).click()
+    if (name !== 'Copy picture') await page.getByRole('menuitem', { name: 'Save as picture' }).click()
     await page.getByRole('menuitem', { name }).click()
   }
   const save = async (name: string) => {
@@ -448,13 +449,13 @@ test('the preview can be saved and copied as a picture', async ({ page, context 
   }
   // what is only hidden for editing is in the picture
   await page.evaluate((id) => window.ws.toggleMark('hidden', [id]), GRID)
-  const whole = await save('Save the preview as picture')
+  const whole = await save('Whole screen')
   expect([whole.name, size(whole.bytes)]).toEqual(['Choose a game.png', [1920, 1080]])
-  const [w, h] = size((await save('Save only the menu, nothing behind it')).bytes)
+  const [w, h] = size((await save('Menu only')).bytes)
   const box = await page.evaluate((id) => { const b = window.stage.boxOf(window.stage.find(id)); return [b.w * 4, b.h * 4] }, GRID)
   expect([w, h]).toEqual(box)
-  await pick('Copy the preview as picture')
-  await expect(page.getByText('The picture is copied')).toBeVisible()
+  await pick('Copy picture')
+  await expect(page.getByText('Picture copied')).toBeVisible()
   expect(await page.evaluate(async () => (await navigator.clipboard.read())[0]!.types)).toContain('image/png')
 })
 
@@ -465,7 +466,7 @@ test('a reference picture lies over the preview, comes back with the pack and ne
   const like = (want: number[]) => expect.poll(async () => { const is = await middle(); return is.every((v, i) => Math.abs(v - want[i]!) <= 3) ? 'like it' : is.join() }).toBe('like it')
   const plain = await middle(), choose = async () => {
     await page.locator('.bar').getByRole('button', { name: 'More' }).click()
-    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('menuitem', { name: /reference picture/ }).click()])
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('menuitem', { name: /Reference picture/ }).click()])
     // red, in the shape of the screen
     const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 480; c.height = 270; const p = c.getContext('2d')!; p.fillStyle = '#f00'; p.fillRect(0, 0, 480, 270); return c.toDataURL('image/png').split(',')[1]! })
     await chooser.setFiles({ name: 'screen.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
@@ -486,7 +487,7 @@ test('a reference picture lies over the preview, comes back with the pack and ne
   await page.locator('.recent .item').first().click()
   await bar.getByRole('button', { name: 'Show the reference picture' }).click()
   await expect.poll(async () => (await middle())[0]).toBeGreaterThan(plain[0]! + 60)
-  await bar.getByRole('button', { name: 'Take the reference picture away' }).click()
+  await bar.getByRole('button', { name: 'Remove reference' }).click()
   await page.getByRole('button', { name: 'Take away' }).click()
   await expect(bar).toHaveCount(0)
   await like(plain)
@@ -502,7 +503,7 @@ test('changes since the last save are shown line by line and can be taken back o
     ws.select([id])
   }, `${GRID}/bar`)
   await page.getByRole('button', { name: '3 files not saved' }).click()
-  const box = page.getByRole('dialog', { name: 'Changes since the last save' }), file = (name: string) => box.getByRole('group', { name: 'Files' }).getByRole('button', { name }).click()
+  const box = page.getByRole('dialog', { name: 'Unsaved changes' }), file = (name: string) => box.getByRole('group', { name: 'Files' }).getByRole('button', { name }).click()
   await file('menus.json')
   await expect(box.locator('.lines section')).toHaveCount(2)
   await expect(box.locator('.lines .new')).toHaveText([/"extra"/, /"offset": \[1, 4\]/])
@@ -517,7 +518,7 @@ test('changes since the last save are shown line by line and can be taken back o
   await file('notes.txt')
   await box.getByRole('button', { name: 'Remove the file again' }).click()
   await box.getByRole('button', { name: 'Take back' }).click()
-  await expect(box.getByText('Everything is like it was saved.')).toBeVisible()
+  await expect(box.getByText('No unsaved changes.')).toBeVisible()
   expect(await text(page)).toBe(saved)
   // taking back is a step too
   await page.keyboard.press('Escape')
@@ -528,7 +529,7 @@ test('changes since the last save are shown line by line and can be taken back o
 test('all screen sizes can be seen at once, and tell where something is cut off', async ({ page }) => {
   const open = async () => {
     await page.locator('.bar').getByRole('button', { name: 'More' }).click()
-    await page.getByRole('menuitem', { name: 'All screen sizes at once' }).click()
+    await page.getByRole('menuitem', { name: 'All screen sizes' }).click()
   }
   await open()
   const all = page.locator('.device')
@@ -581,11 +582,10 @@ test('in Try it, a button can open another menu and lead back', async ({ page })
 })
 
 test('an element can be saved as my own component and put into another pack', async ({ page }) => {
-  await page.locator('.node[aria-selected=true]').last().click({ button: 'right' })
-  await page.getByRole('menuitem', { name: 'Save to my components…' }).click()
+  await menu(page, 'Reuse', 'Save as component…')
   await page.getByLabel('Name', { exact: true }).last().fill('Golden bar')
   await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
-  await expect(page.getByText(/behind the blocks/)).toBeVisible()
+  await expect(page.getByText('Saved in “My components”')).toBeVisible()
   // a new, empty pack
   await page.evaluate(() => window.ws.close())
   await page.getByText('Empty pack').click()
@@ -610,8 +610,8 @@ test('an element can be saved as my own component and put into another pack', as
 test('forms are read from the code of a server', async ({ page }) => {
   await page.evaluate(() => window.ws.setScenes(window.ws.scenes, 0))
   await page.locator('.bar').getByRole('button', { name: /Choose a game/ }).click()
-  await page.getByRole('button', { name: 'Read examples from server code…' }).click()
-  const box = page.getByRole('dialog', { name: 'Read examples from server code' })
+  await page.getByRole('button', { name: 'From server code…' }).click()
+  const box = page.getByRole('dialog', { name: 'Examples from server code' })
   await box.getByLabel('Server code').fill('hello')
   await expect(box.getByText(/No form found/)).toBeVisible()
   await box.getByLabel('Server code').fill('new ActionFormData().title("ui:grid:Games").button("§lSky\\nwars", "textures/ui/icons/crown"); new SimpleForm("Bye", "text");')
@@ -643,7 +643,7 @@ test('a sound is added, set on a button and heard in Try it', async ({ page }) =
   await page.getByLabel('sound_name', { exact: true }).fill('random.click')
   await page.getByLabel('sound_name', { exact: true }).press('Enter')
   await page.getByRole('button', { name: 'Listen' }).click()
-  await expect(page.getByText('random.click is a sound of the game')).toBeVisible()
+  await expect(page.getByText('random.click can only be heard in the game')).toBeVisible()
   await page.keyboard.press('Control+z')
   await expect(page.getByLabel('sound_name', { exact: true })).toHaveValue('ui.my_beep')
   await page.getByRole('button', { name: 'Try it' }).click()
@@ -653,4 +653,28 @@ test('a sound is added, set on a button and heard in Try it', async ({ page }) =
   await page.keyboard.press('Escape')
   await page.evaluate(() => window.ws.open('sounds/ui/my_beep.wav'))
   await expect(page.getByText('The game knows it as ui.my_beep')).toBeVisible()
+})
+
+test('groups in a menu open beside it, by mouse and by keys', async ({ page }) => {
+  await page.locator('.bar').getByRole('button', { name: 'More' }).click()
+  const group = page.getByRole('menuitem', { name: 'Save as picture' }), inner = page.getByRole('menuitem', { name: 'Menu only' })
+  await group.hover()
+  await expect(inner).toBeVisible()
+  // beside it, not over it
+  const [a, b] = [(await group.boundingBox())!, (await inner.boundingBox())!]
+  expect(b.x >= a.x + a.width || b.x + b.width <= a.x).toBe(true)
+  await page.getByRole('menuitem', { name: 'Copy picture' }).hover()
+  await expect(inner).toHaveCount(0)
+  await group.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('menuitem', { name: 'Whole screen' })).toBeFocused()
+  await page.keyboard.press('ArrowLeft')
+  await expect(inner).toHaveCount(0)
+  await expect(group).toBeFocused()
+  // Escape closes one after the other
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('Escape')
+  await expect(group).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(group).toHaveCount(0)
 })

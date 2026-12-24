@@ -36,7 +36,7 @@ export function Fits({ path, at }: { path: string; at: number }) {
             </div>
           )
         })}
-        {!groups.length && <p className="muted small">{tr('Put the cursor into an element, and this shows what can be added.')}</p>}
+        {!groups.length && <p className="muted small">{tr('Click into an element to see what can be added.')}</p>}
       </div>
     </section>
   )

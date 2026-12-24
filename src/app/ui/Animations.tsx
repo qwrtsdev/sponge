@@ -37,7 +37,7 @@ export function Animations({ el, stage }: { el: El; stage: Stage }) {
   const { attempt } = useVoice(), target = targetOf(ws.pack!, el)
 
   const add = (r: Recipe) => attempt(() => {
-    if (!target || target.borrowed) throw new Error(tr('Animations can only be added to elements of your pack'))
+    if (!target || target.borrowed) throw new Error(tr('Only for elements of your pack'))
     const ns = ws.library.namespaces.get(target.file)!, used = new Set(Object.keys((ws.pack!.json(target.file) ?? {}) as JsonObject).map((k) => k.split('@')[0]!))
     const now = (r.prop === 'alpha' ? (typeof el.props.alpha === 'number' ? el.props.alpha : 1) : (el.props[r.prop] ?? (r.prop === 'size' ? ['100%', '100%'] : [0, 0]))) as Json
     const steps = r.make(now), names = steps.map((_, i) => {

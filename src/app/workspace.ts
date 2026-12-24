@@ -220,7 +220,7 @@ class Workspace {
   /** A pack from a file. It becomes a copy in the browser; the file itself is not touched. */
   async import(name: string, all: Files): Promise<void> {
     const roots = findPacks(all)
-    if (!roots.length) throw new Error(tr('There is no resource pack in it. A pack has a manifest.json with a module of type "resources"'))
+    if (!roots.length) throw new Error(tr('No resource pack found: it needs a manifest.json with a module of type "resources"'))
     const files = subFiles(all, roots[0]!), pack = new Pack(files), id = crypto.randomUUID()
     const title = manifestOf(pack)?.name || name.replace(/\.\w+$/, ''), store = browserStore(id, title)
     await store.save(changesOf(files))
@@ -258,7 +258,7 @@ class Workspace {
     const files = await store.load()
     if (!files.has('manifest.json')) {
       const roots = findPacks(files)
-      throw new Error(roots.length ? tr('The pack is one folder deeper: open "{0}"', roots[0]!.replace(/\/$/, '')) : files.size ? tr('There is no manifest.json in this folder, so it is not a resource pack') : tr('The folder is empty. Make a new pack and export it into the folder'))
+      throw new Error(roots.length ? tr('The pack is one folder deeper: open "{0}"', roots[0]!.replace(/\/$/, '')) : files.size ? tr('Not a resource pack: manifest.json is missing') : tr('The folder is empty. Create a pack first'))
     }
     await this.start(new Pack(files), project, store, false)
   }

@@ -30,7 +30,7 @@ Open the printed address. Save writes into the pack folder and changes only the 
 
 The address contains a secret, so do not share it. The bridge only answers this computer, only reaches the one folder, and the page can start that command but never choose another one.
 
-Minecraft downloads a pack again only when its version is higher. If a build script fills in the version, nothing is needed. Otherwise use **Export with a higher version**, or change it in Settings, Pack.
+Minecraft downloads a pack again only when its version is higher. If a build script fills in the version, nothing is needed. Otherwise use **Export new version**, or change it in Settings, Pack.
 
 ## Menus
 
@@ -55,11 +55,11 @@ In the preview:
 - The list of elements scrolls sideways too. Pull the edge of the left or right panel to change its width, double click it to go back.
 - The small colored sign beside a text opens an editor for it: colors, bold, slanted, and the icons of your glyph sheets, without writing `§` codes. Codes that you type or paste work too.
 - Lock an element with `L`, and clicks in the preview go through it, which helps with big backgrounds. `H` hides one while you edit. Both also have a sign in the list of elements, and neither changes the pack.
-- Right click an element and choose **Save to my components** to keep it with everything it is made from. The blocks above the preview put it into the selected element, in any pack.
-- To rebuild a menu you have seen, choose **More**, **Lay a reference picture over it** and take a screenshot in the shape of the screen. The bar below sets how strong it is, or shows only what differs. The picture stays in your browser and never goes into the pack.
-- **More**, **All screen sizes at once** shows the menu on phones, tablets and computers side by side, and says where something reaches over the edge.
-- **More** also saves the preview as a picture in the size of the chosen device, saves only the menu without anything behind it, or copies it for a chat.
-- **Read examples from server code**, below the examples, takes pasted Java or JavaScript and fills in the forms that it sends.
+- Right click an element and choose **Reuse**, **Save as component** to keep it with everything it is made from. The blocks above the preview put it into the selected element, in any pack.
+- To rebuild a menu you have seen, choose **More**, **Reference picture** and take a screenshot in the shape of the screen. The bar below sets how strong it is, or shows only what differs. The picture stays in your browser and never goes into the pack.
+- **More**, **All screen sizes** shows the menu on phones, tablets and computers side by side, and says where something reaches over the edge.
+- **More**, **Save as picture** saves the whole screen in the size of the chosen device, or only the menu without anything behind it. **Copy picture** copies it for a chat.
+- **Examples from server code**, below the examples, takes pasted Java or JavaScript and fills in the forms that it sends.
 - A button gets a sound with the property `sound_name`: choose one of the game or add an `.ogg`, `.wav` or `.mp3` file, which also makes it known to the game. **Try it** plays the ones of your pack; the game's own can only be heard in the game.
 - In the examples (the name of the menu above the preview), every button can open another example or go back. **Try it** then leads through your menus like the server would.
 - **Try it** behaves like the game: hover, press, scroll with the wheel, the bar or a finger. While editing, hold `Alt` to scroll a list, or choose an element further down in the list of elements.

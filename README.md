@@ -91,7 +91,7 @@ Open <http://localhost:5173/app/>, then:
 
 1. Take the short tour, or choose **Server menus** to begin with a working pack.
 2. Change what you like. Double click a picture to paint it.
-3. Choose **Export as .mcpack** in the menu behind the logo, and open the file with Minecraft.
+3. Choose **Export .mcpack** in the menu behind the logo, and open the file with Minecraft.
 
 To put Sponge on a website, run `npm run build` and upload the folder `dist`. Nothing has to run on the server.
 

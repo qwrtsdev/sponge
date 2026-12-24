@@ -43,7 +43,7 @@ export function TexturePicker({ value, bound, onChange }: { value: string; bound
         >
           {(close) => <Picker placeholder={tr('Find picture')} options={texturesOf().map((id) => ({ id, picture: <Thumb name={id} /> }))} onPick={(id) => (close(), onChange(id))} />}
         </Pop>
-        <Text label="texture" mono value={value} onChange={onChange} placeholder="textures/ui/…" />
+        <Text label={tr('texture')} mono value={value} onChange={onChange} placeholder="textures/ui/…" />
         {file && <Tool tiny icon="brush" label={tr('Draw it')} onClick={() => ws.open(file)} />}
       </div>
     </div>

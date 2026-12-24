@@ -35,7 +35,7 @@ const nameOf = (code: string): string => {
 function Controls() {
   const pack = useWorkspace().pack!, { ask } = useVoice(), { languages, rows } = readTable(pack)
   const addText = async () => {
-    const key = await ask({ title: tr('New text'), text: tr('Menus show it when their text is this name.'), yes: tr('Create'), field: { label: tr('Name'), value: 'menu.', check: (v) => (!/^[^\s=#][^\s=]*$/.test(v) ? tr('A name without spaces and =') : rows.some((r) => r.key === v) ? tr('This name is there already') : null) } })
+    const key = await ask({ title: tr('New text'), text: tr('Use this name as text in a menu.'), yes: tr('Create'), field: { label: tr('Name'), value: 'menu.', check: (v) => (!/^[^\s=#][^\s=]*$/.test(v) ? tr('A name without spaces and =') : rows.some((r) => r.key === v) ? tr('This name is there already') : null) } })
     if (key) pack.editText(langFile(languages[0] ?? 'en_US'), tr('New text'), putText(pack.text(langFile(languages[0] ?? 'en_US')) ?? '', key, key))
   }
   return (

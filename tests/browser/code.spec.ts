@@ -103,8 +103,8 @@ test('the selected element is highlighted in its code, with a way back to its li
 test('all files can be searched, and hits replaced one by one or all at once', async ({ page }) => {
   const text = () => page.evaluate(() => window.ws.pack.text('ui/menus.json') as string), before = await text(), times = async (s: string) => (await text()).split(s).length - 1
   await page.keyboard.press('Control+Shift+F')
-  const box = page.getByRole('region', { name: 'Search in all files' }), hits = box.locator('.hit')
-  await box.getByLabel('Search in all files').fill('menus.window')
+  const box = page.getByRole('region', { name: 'Search files' }), hits = box.locator('.hit')
+  await box.getByLabel('Search files').fill('menus.window')
   await expect(hits).toHaveCount(await times('menus.window'))
   // a click leads to the place in the code
   await hits.nth(1).click()
@@ -114,7 +114,7 @@ test('all files can be searched, and hits replaced one by one or all at once', a
   await page.getByRole('button', { name: 'Undo' }).click()
   expect(await text()).toBe(before)
   await box.getByRole('button', { name: 'Regular expression' }).click()
-  await box.getByLabel('Search in all files').fill('"(offset|size)": ')
+  await box.getByLabel('Search files').fill('"(offset|size)": ')
   await box.getByLabel('Replace with').fill('"$1":  ')
   await expect.poll(() => hits.count()).toBeGreaterThan(10)
   await box.getByRole('button', { name: 'Replace all' }).click()
@@ -123,7 +123,7 @@ test('all files can be searched, and hits replaced one by one or all at once', a
   expect(await times('"offset":  ')).toBe(before.split('"offset": ').length - 1)
   await page.getByRole('button', { name: 'Undo' }).click()
   expect(await text()).toBe(before)
-  await box.getByLabel('Search in all files').fill('(')
+  await box.getByLabel('Search files').fill('(')
   await expect(box.getByText(/This pattern does not work/)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(box).toHaveCount(0)

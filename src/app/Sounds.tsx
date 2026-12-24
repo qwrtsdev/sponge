@@ -39,10 +39,10 @@ export async function newSound(): Promise<string | null> {
 /** The sound of a button: from the pack, where it can be heard, or from the game. */
 export function SoundField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const { tell, attempt } = useVoice(), own = soundsOf(ws.pack!)
-  const hear = (name: string) => playSound(name) || tell(tr('{0} is a sound of the game. It can only be heard there', name))
+  const hear = (name: string) => playSound(name) || tell(tr('{0} can only be heard in the game', name))
   return (
     <div className="row" style={{ gap: 2 }}>
-      <Text label="sound_name" mono value={value} onChange={onChange} placeholder="random.click" />
+      <Text label={tr('sound_name')} mono value={value} onChange={onChange} placeholder="random.click" />
       <Pop width={320} button={(b) => <Tool tiny icon="chevron-down" label={tr('Choose a sound')} {...b} />}>
         {(close) => (
           <>
@@ -68,8 +68,8 @@ export function SoundFile({ path }: { path: string }) {
     <div className="empty">
       <div style={{ display: 'grid', gap: 12, justifyItems: 'center' }}>
         <h2>{path.split('/').pop()}</h2>
-        {url && !broken ? <audio ref={ref} controls src={url} onError={() => setBroken(true)} aria-label={path} /> : <p>{tr('The browser cannot play this kind of file. The game can.')}</p>}
-        {used.length ? <p>{tr('The game knows it as {0}', used.map((s) => s.name).join(', '))}</p> : <p>{tr('It has no name yet, so the game never plays it. sounds/sound_definitions.json gives it one.')}</p>}
+        {url && !broken ? <audio ref={ref} controls src={url} onError={() => setBroken(true)} aria-label={path} /> : <p>{tr('Only the game can play this file.')}</p>}
+        {used.length ? <p>{tr('The game knows it as {0}', used.map((s) => s.name).join(', '))}</p> : <p>{tr('Not used yet: name it in sounds/sound_definitions.json.')}</p>}
       </div>
     </div>
   )

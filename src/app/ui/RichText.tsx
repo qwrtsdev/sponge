@@ -150,7 +150,7 @@ function Glyphs({ onPick, hold }: { onPick: (char: string) => void; hold: object
     if (!b || size % 1) return []
     return Array.from({ length: 256 }, (_, i) => ({ char: String.fromCharCode((page << 8) | i), picture: cut(b, { x: (i % 16) * size, y: Math.floor(i / 16) * size, w: size, h: size }) })).filter((g) => g.picture.px.some((c) => c >>> 24 > 0))
   }), [])
-  if (!found.length) return <p className="muted small">{tr('With a glyph sheet in the pack, your own icons can stand between the letters. The plus above the files makes one.')}</p>
+  if (!found.length) return <p className="muted small">{tr('For your own icons, add a glyph sheet with the plus above the files.')}</p>
   return (
     <div className="glyphs scroll" role="group" aria-label={tr('Icons of this pack')} {...hold}>
       {found.map(({ char, picture }) => (

@@ -16,7 +16,7 @@ export function Welcome({ onClose, onTour }: { onClose: () => void; onTour: () =
   }
   return (
     <Dialog title={tr('Welcome to Sponge!')} onClose={() => leave(onClose)}>
-      <p>{tr('Here you build menus, textures and icons for Minecraft Bedrock. The tour shows how in {0} steps, on an example pack that you can play with.', STEPS.length)}</p>
+      <p>{tr('Build menus and pictures for Minecraft Bedrock. See how in {0} short steps, on an example pack.', STEPS.length)}</p>
       <label className="row"><input type="checkbox" className="check" checked={never} onChange={(e) => setNever(e.target.checked)} />{tr('Don’t show this again')}</label>
       <div className="ends">
         <Button main={toured} data-first={toured || undefined} onClick={() => leave(onClose)}>{toured ? tr('Start') : tr('Not now')}</Button>
@@ -46,13 +46,13 @@ const turn = (name: string, on: boolean): void => {
 }
 
 const STEPS: Step[] = [
-  { at: '.stage', title: tr('Click the title bar'), text: tr('This menu is real. Sponge draws it the way the game does. Click the yellow bar at its top.'), done: () => ws.selected.length > 0, help: () => ws.select(['main_screen_content/menus_factory/menus_root[0]/grid/bar']) },
-  { at: '.stage', title: tr('Drag it'), text: tr('Pull the bar to another place. In the file, only the line with its position changes.'), done: () => ws.pack!.unsaved.has('ui/menus.json') },
-  { at: '.right', title: tr('Set exact numbers'), text: tr('Size, place, picture and color of what you chose. The small arrow beside a field takes your change back.') },
-  { at: '[data-tour=try]', title: tr('Try it like a player'), text: tr('Switch this on, then press the buttons of the menu. Switch it off to go on editing.'), leave: () => turn('try', false) },
-  { at: '.stage', title: tr('Open a picture'), text: tr('Double click the crown. Every picture of a menu opens like this. You also find them on the left, in the folder icons.'), done: () => ws.active === PICTURE, help: () => ws.open(PICTURE) },
-  { at: '.stage', title: tr('Paint on it'), text: tr('Choose a color and draw. Every menu that shows this picture changes with it.'), done: () => ws.pack!.unsaved.has(PICTURE), begin: () => drawing.set({ tool: 'pencil', color: parseHex('d8453c')! }) },
-  { at: '[data-tour=menu]', title: tr('Take it into the game'), text: tr('Save keeps the pack in this browser. Behind this logo you export it as .mcpack, which Minecraft opens by itself.') },
+  { at: '.stage', title: tr('Click the title bar'), text: tr('This looks as it does in the game. Click the yellow bar at the top.'), done: () => ws.selected.length > 0, help: () => ws.select(['main_screen_content/menus_factory/menus_root[0]/grid/bar']) },
+  { at: '.stage', title: tr('Drag it'), text: tr('Drag the bar somewhere else. Only its position changes in the file.'), done: () => ws.pack!.unsaved.has('ui/menus.json') },
+  { at: '.right', title: tr('Set exact numbers'), text: tr('Size, place, picture and color. The small arrow undoes a field.') },
+  { at: '[data-tour=try]', title: tr('Try it like a player'), text: tr('Turn this on to use the menu like a player.'), leave: () => turn('try', false) },
+  { at: '.stage', title: tr('Open a picture'), text: tr('Double click the crown to draw on it. All pictures are also on the left.'), done: () => ws.active === PICTURE, help: () => ws.open(PICTURE) },
+  { at: '.stage', title: tr('Paint on it'), text: tr('Pick a color and draw. Every menu with this picture changes too.'), done: () => ws.pack!.unsaved.has(PICTURE), begin: () => drawing.set({ tool: 'pencil', color: parseHex('d8453c')! }) },
+  { at: '[data-tour=menu]', title: tr('Take it into the game'), text: tr('Save keeps the pack in this browser. Click the logo to export it for Minecraft.') },
 ]
 
 /** Opens the example that the tour talks about. */
@@ -68,7 +68,7 @@ export function Tour({ onClose }: { onClose: () => void }) {
     step.leave?.()
     general.set({ toured: true })
     onClose()
-    tell(tr('You find the tour again in the settings, under Help'))
+    tell(tr('The tour is also in Settings, Help'))
   }
   const next = () => {
     if (last) return end()

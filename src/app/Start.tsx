@@ -37,7 +37,7 @@ export function Start({ settings }: { settings: () => void }) {
       const items = e.dataTransfer!.items
       void open(async () => {
         const d = await readDropped(items)
-        if (!d) throw new Error(tr('Drop a pack folder, a .mcpack or a .zip'))
+        if (!d) throw new Error(tr('Drop a folder, .mcpack or .zip'))
         await ('zip' in d ? ws.importZip(d.name, d.zip) : ws.import(d.name, d.files))
       })
     }
@@ -51,7 +51,7 @@ export function Start({ settings }: { settings: () => void }) {
     <main className="start" aria-busy={busy}>
       <section className="left">
         <a className="brand" href={SITE}><img className="pixels logo" src={`${SITE}icon.png`} width={64} height={64} alt="" /><h1>Sponge</h1></a>
-        <p>{tr('Build menus, textures and icons for Minecraft Bedrock. Your packs stay on this device.')}</p>
+        <p>{tr('Menus and pictures for Minecraft Bedrock. Your packs stay on this device.')}</p>
         <div className="actions">
           <Button main icon="plus" onClick={() => setKit(KITS.at(-1)!)}>{tr('New pack')}</Button>
           {canOpenFolders() && <Button icon="folder" onClick={() => void open(async () => {
@@ -74,7 +74,7 @@ export function Start({ settings }: { settings: () => void }) {
         {!canOpenFolders() && (
           <div className="note bad" role="note">
             <Icon name="problems" />
-            <p>{tr('This browser cannot save into a folder by itself.')} {'brave' in navigator && mix('Brave can: open {0}, choose Enabled and restart it.', <span className="mono">brave://flags/#file-system-access-api</span>)} {tr('Until then, save here and export the pack, or use the bridge from the project’s guide to work in the folder directly.')}</p>
+            <p>{tr('This browser cannot save into folders.')} {'brave' in navigator && mix('Brave can: open {0}, choose Enabled and restart it.', <span className="mono">brave://flags/#file-system-access-api</span>)} {tr('Until then, save here and export, or use the bridge (see the guide).')}</p>
           </div>
         )}
         <div className="maker">
@@ -94,7 +94,7 @@ export function Start({ settings }: { settings: () => void }) {
                     <Icon name={p.kind === 'browser' ? 'box' : 'folder'} />
                     <span className="grow"><strong style={{ fontWeight: 600 }}>{p.name.replace(/§./g, '')}</strong> <span className="muted small">{PLACE[p.kind]}, {ago(p.opened)}</span></span>
                   </button>
-                  <Tool tiny icon="trash" label={tr('Remove {0}', p.name)} onClick={() => void ask({ title: tr('Remove {0}?', p.name), text: p.kind === 'browser' ? tr('The pack only exists in this browser. Export it first if you want to keep it.') : tr('It only disappears from this list. The files in the folder stay.'), yes: p.kind === 'browser' ? tr('Delete pack') : tr('Remove from list'), bad: true }).then((y) => y !== null && forgetProject(p.id).then(refresh))} />
+                  <Tool tiny icon="trash" label={tr('Remove {0}', p.name)} onClick={() => void ask({ title: tr('Remove {0}?', p.name), text: p.kind === 'browser' ? tr('It exists only in this browser. Export it first to keep it.') : tr('The files in the folder stay.'), yes: p.kind === 'browser' ? tr('Delete pack') : tr('Remove from list'), bad: true }).then((y) => y !== null && forgetProject(p.id).then(refresh))} />
                 </div>
               ))}
             </div>

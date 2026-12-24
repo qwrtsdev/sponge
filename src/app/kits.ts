@@ -26,15 +26,15 @@ const SCENES: Record<LayoutId, Scene> = {
   question: newScene({ name: tr('Question'), title: `${markOf('question')}Leave the match?`, text: '§fYour team keeps playing without you.', buttons: fill('question', [b('§aStay', '', '<'), b('§cLeave')]) }),
 }
 const HUD = newScene({ ...DEFAULT_SCENES[1]! })
-export const LAYOUT_NAMES: Record<LayoutId, [string, string]> = { grid: [tr('Tiles'), tr('Nine places with a picture each, for choosing a game')], list: [tr('List with a text'), tr('Any number of lines, scrolls by itself')], shop: [tr('Shop'), tr('Five categories, a line for the money, twelve wares')], question: [tr('Question'), tr('One text and up to three answers')] }
+export const LAYOUT_NAMES: Record<LayoutId, [string, string]> = { grid: [tr('Tiles'), tr('Nine tiles with pictures')], list: [tr('List with a text'), tr('A list that scrolls')], shop: [tr('Shop'), tr('Categories, money and 12 wares')], question: [tr('Question'), tr('A text with up to 3 answers')] }
 export const sceneFor = (id: LayoutId): Scene => structuredClone(SCENES[id])
 
 export const KITS: Kit[] = [
-  { id: 'all', name: tr('Server menus'), about: tr('Tiles, list, shop and question, ready to open from your server'), layouts: ['grid', 'list', 'shop', 'question'], hud: false, scenes: Object.values(SCENES), open: 'ui/menus.json' },
+  { id: 'all', name: tr('Server menus'), about: tr('Four ready menus for your server'), layouts: ['grid', 'list', 'shop', 'question'], hud: false, scenes: Object.values(SCENES), open: 'ui/menus.json' },
   { id: 'shop', name: tr('Shop'), about: LAYOUT_NAMES.shop[1], layouts: ['shop'], hud: false, scenes: [SCENES.shop], open: 'ui/menus.json' },
   { id: 'list', name: tr('List with a text'), about: LAYOUT_NAMES.list[1], layouts: ['list'], hud: false, scenes: [SCENES.list], open: 'ui/menus.json' },
   { id: 'question', name: tr('Question'), about: LAYOUT_NAMES.question[1], layouts: ['question'], hud: false, scenes: [SCENES.question], open: 'ui/menus.json' },
-  { id: 'hud', name: tr('Screen texts'), about: tr('A calmer scoreboard and line above the hotbar'), layouts: [], hud: true, scenes: [HUD], open: 'ui/hud_screen.json' },
+  { id: 'hud', name: tr('Screen texts'), about: tr('A calmer scoreboard and actionbar'), layouts: [], hud: true, scenes: [HUD], open: 'ui/hud_screen.json' },
   { id: 'empty', name: tr('Empty pack'), about: tr('Only what every pack needs'), layouts: [], hud: false, scenes: [] },
 ]
 

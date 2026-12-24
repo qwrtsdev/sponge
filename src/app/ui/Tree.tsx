@@ -165,7 +165,7 @@ export function Tree({ screen, onMenu }: { screen: Screen | null; onMenu: (el: E
               <span className="cut" style={{ flex: 'none' }}>{el.name}</span>
               <span className="cut grow muted small">{note(el)}</span>
               <span className="marks">
-                {([['locked', 'unlock', tr('Lock'), 'lock', tr('Unlock')], ['hidden', 'eye', tr('Hide while editing'), 'eye-off', tr('Show again')]] as const).map(([mark, icon, label, iconOn, labelOn]) => {
+                {([['locked', 'unlock', tr('Lock'), 'lock', tr('Unlock')], ['hidden', 'eye', tr('Hide'), 'eye-off', tr('Show')]] as const).map(([mark, icon, label, iconOn, labelOn]) => {
                   const on = ws[mark].has(el.id)
                   return <Tool key={mark} tiny icon={on ? iconOn : icon} label={`${on ? labelOn : label}: ${el.name}`} on={on} onClick={() => ws.toggleMark(mark, selected.includes(el.id) ? selected : [el.id])} />
                 })}

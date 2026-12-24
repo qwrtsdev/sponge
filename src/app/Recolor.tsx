@@ -24,7 +24,7 @@ export function Recolor({ folder, onClose }: { folder: string; onClose: () => vo
   const swatch = (c: number, on: boolean, pick: () => void) => <button key={c} type="button" className="swatch" style={{ '--c': toHex(c) } as CSSProperties} aria-pressed={on} aria-label={toHex(c)} title={toHex(c)} onClick={pick} />
   return (
     <Dialog title={tr('Recolor the pictures in {0}', folder.split('/').pop()!)} className="wide" onClose={onClose}>
-      {!pictures.length ? <p>{tr('There are no pictures in this folder.')}</p> : (
+      {!pictures.length ? <p>{tr('No pictures in this folder.')}</p> : (
         <>
           <div className="recolor">
             <div><h3>{tr('This color')}</h3><div className="swatches" role="group" aria-label={tr('This color')}>{families.map((c) => swatch(c, c === from, () => setFrom(c)))}</div></div>
@@ -50,14 +50,14 @@ export function Recolor({ folder, onClose }: { folder: string; onClose: () => vo
               </label>
             ))}
           </div>
-          {losing > 0 && <p className="note small">{tr('Pictures with layers become flat: {0}. Undo brings the layers back.', losing)}</p>}
+          {losing > 0 && <p className="note small">{tr('Layers will be merged: {0}. Undo brings them back.', losing)}</p>}
         </>
       )}
       <div className="ends">
         <Button onClick={onClose}>{tr('Cancel')}</Button>
         <Button main disabled={!changed.length} onClick={() => void attempt(() => {
           ws.pack!.editTexts(tr('Recolor pictures'), changed.map((p) => [p.path.replace(/\.(tga|jpe?g)$/i, '.png'), encodePng(after.get(p.path)!)]))
-          tell(tr('{0} pictures recolored. Undo takes it back at once', changed.length))
+          tell(tr('{0} pictures recolored', changed.length))
           onClose()
         })}>{tr('Recolor {0}', changed.length)}</Button>
       </div>

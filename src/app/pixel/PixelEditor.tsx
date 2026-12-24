@@ -26,7 +26,7 @@ export default function PixelEditor({ path }: { path: string }) {
   const [doc, setDoc] = useState<PixelDoc | null | undefined>(undefined)
   useEffect(() => void ws.doc(path).then(setDoc), [path])
   if (doc === undefined) return <div />
-  if (!doc) return <div className="empty"><p>{tr('This picture cannot be read. It may be damaged, or a kind Sponge does not know.')}</p></div>
+  if (!doc) return <div className="empty"><p>{tr('This picture is damaged or of an unknown kind.')}</p></div>
   return <Editor doc={doc} path={path} />
 }
 
@@ -90,7 +90,7 @@ function Editor({ doc, path }: { doc: PixelDoc; path: string }) {
   }
   const pasteIn = (b: Bitmap) => {
     const a = stage.current!.area
-    if (b.width > doc.width || b.height > doc.height) tell(tr('The picture is bigger than this one, so the rest is cut off'))
+    if (b.width > doc.width || b.height > doc.height) tell(tr('The picture was too big and got cut'))
     const layer = createBitmap(doc.width, doc.height), x = a.x + Math.max(0, Math.floor((a.w - b.width) / 2)), y = a.y + Math.max(0, Math.floor((a.h - b.height) / 2))
     paste(layer, b, x, y)
     doc.addLayer('Pasted', layer)
@@ -151,33 +151,39 @@ function Editor({ doc, path }: { doc: PixelDoc; path: string }) {
 
   const s = stage.current, frames = doc.cells?.kind === 'frames'
   const edits: (MenuItem | null)[] = [
-    { label: tr('Mirror left and right'), icon: 'flip-horizontal-2', run: () => inArea('Mirror', flipX) },
-    { label: tr('Mirror up and down'), icon: 'flip-vertical-2', run: () => inArea('Mirror', flipY) },
-    { label: tr('Turn by 90°'), icon: 'rotate', run: () => (doc.selection || doc.cells || doc.width !== doc.height ? inArea('Turn', rotate90) : doc.transformAll('Turn', rotate90)) },
-    { label: tr('Turn by 45°'), icon: 'rotate', run: () => inArea('Turn', (b) => rotate(b, 45)) },
+    { label: tr('Turn and flip'), icon: 'rotate', items: [
+      { label: tr('Flip sideways'), icon: 'flip-horizontal-2', run: () => inArea('Mirror', flipX) },
+      { label: tr('Flip upside down'), icon: 'flip-vertical-2', run: () => inArea('Mirror', flipY) },
+      { label: tr('Turn 90°'), icon: 'rotate', run: () => (doc.selection || doc.cells || doc.width !== doc.height ? inArea('Turn', rotate90) : doc.transformAll('Turn', rotate90)) },
+      { label: tr('Turn 45°'), icon: 'rotate', run: () => inArea('Turn', (b) => rotate(b, 45)) },
+    ] },
+    { label: tr('Size'), icon: 'scale', items: [
+      { label: tr('Size…'), icon: 'scale', run: () => setDialog('size') },
+      { label: tr('Crop to content'), icon: 'crop', run: () => {
+        const r = contentRect(doc.flatten())
+        if (r) doc.transformAll('Crop', (b) => cut(b, r))
+      } },
+      { label: tr('Double size'), icon: 'zoom-in', run: () => doc.transformAll('Double', scale2x) },
+    ] },
+    { label: tr('Color'), icon: 'colors-swatch', items: [
+      { label: tr('Colors…'), icon: 'sliders', run: () => setDialog('adjust') },
+      { label: tr('Replace color…'), icon: 'colors-swatch', run: () => setDialog('replace') },
+      { label: tr('Gray'), icon: 'moon', run: () => inArea('Gray', grayscale) },
+      { label: tr('Invert'), icon: 'shade', run: () => inArea('Invert', invert) },
+    ] },
+    { label: tr('Effects'), icon: 'layers', items: [
+      { label: tr('Outline'), icon: 'square', run: () => inArea('Outline', (b) => outline(b, o.color, false)) },
+      { label: tr('Shadow'), icon: 'layers', run: () => inArea('Shadow', (b) => dropShadow(b, rgba(0, 0, 0, 110))) },
+    ] },
     null,
-    { label: tr('Outline'), icon: 'square', run: () => inArea('Outline', (b) => outline(b, o.color, false)) },
-    { label: tr('Drop shadow'), icon: 'layers', run: () => inArea('Shadow', (b) => dropShadow(b, rgba(0, 0, 0, 110))) },
-    { label: tr('Colors…'), icon: 'sliders', run: () => setDialog('adjust') },
-    { label: tr('Replace a color…'), icon: 'colors-swatch', run: () => setDialog('replace') },
-    { label: tr('Gray, for tinting in the game'), icon: 'moon', run: () => inArea('Gray', grayscale) },
-    { label: tr('Invert'), icon: 'shade', run: () => inArea('Invert', invert) },
-    null,
-    { label: tr('Size…'), icon: 'scale', run: () => setDialog('size') },
-    { label: tr('Cut to the content'), icon: 'crop', run: () => {
-      const r = contentRect(doc.flatten())
-      if (r) doc.transformAll('Crop', (b) => cut(b, r))
-    } },
-    { label: tr('Double the detail'), icon: 'zoom-in', run: () => doc.transformAll('Double', scale2x) },
-    null,
-    { label: tr('Add a picture as layer…'), icon: 'image-new', run: () => {
+    { label: tr('Add picture…'), icon: 'image-new', run: () => {
       const i = document.createElement('input')
       i.type = 'file'
       i.accept = 'image/*'
       i.onchange = () => i.files?.[0] && void attempt(async () => pasteIn(await readPicture(i.files![0]!, decodePng)))
       i.click()
     } },
-    { label: tr('Download as PNG'), icon: 'download', run: () => download(path.split('/').pop()!.replace(/\.\w+$/, '.png'), encodePng(doc.flatten())) },
+    { label: tr('Save PNG'), icon: 'download', run: () => download(path.split('/').pop()!.replace(/\.\w+$/, '.png'), encodePng(doc.flatten())) },
   ]
   const brushy = ['pencil', 'eraser', 'line', 'rect', 'ellipse', 'shade'].includes(o.tool)
 
@@ -241,7 +247,7 @@ function Editor({ doc, path }: { doc: PixelDoc; path: string }) {
         {!frames && doc.cells?.kind !== 'glyphs' && (
           <div className="section">
             <div className="title">{tr('Animation')}</div>
-            <p className="muted small" style={{ marginBottom: 8 }}>{tr('Frames stand below each other in the file, as the game wants them.')}</p>
+            <p className="muted small" style={{ marginBottom: 8 }}>{tr('Frames go below each other in the file.')}</p>
             <Button icon="play" onClick={() => {
               const h = doc.height % doc.width === 0 && doc.height > doc.width ? doc.width : doc.height
               doc.setCells({ kind: 'frames', w: doc.width, h })
@@ -337,11 +343,11 @@ function Colors({ o, option, doc }: { o: PixelOptions; option: (m: Partial<Pixel
           {editable && <Tool tiny icon="plus" label={tr('Add the main color')} onClick={() => keep({ ...palette, colors: [...new Set([...palette.colors, o.color])] })} />}
           <Pop menu button={(b) => <Tool tiny icon="more-vertical" label={tr('More')} {...b} />}>
             {(close) => <MenuList close={close} items={[
-              { label: tr('From this picture'), icon: 'image', run: () => keep({ name: tr('From picture'), colors: colorsOf(doc.flatten(), 128) }) },
-              { label: tr('Load .hex, .gpl or .pal'), icon: 'upload', run: load },
-              { label: tr('Save as .hex'), icon: 'download', run: () => download(`${palette.name}.hex`, new Blob([writeHex(palette)])) },
-              { label: tr('Make my own copy'), icon: 'copy', run: () => void ask({ title: tr('Name of the palette'), yes: tr('Create'), field: { label: tr('Name'), value: tr('My {0}', palette.name), check: (v) => (v.trim() ? null : tr('Write a name')) } }).then((name) => name && keep({ name, colors: palette.colors })) },
-              { label: tr('Recolor the layer with it'), icon: 'colors-swatch', run: () => (doc.edit('Recolor', doc.bounds, (b) => paste(b, toPalette(cloneBitmap(b), palette.colors), 0, 0)), tell(tr('Every pixel has a color of the palette now'))) },
+              { label: tr('From picture'), icon: 'image', run: () => keep({ name: tr('From picture'), colors: colorsOf(doc.flatten(), 128) }) },
+              { label: tr('Load…'), icon: 'upload', run: load },
+              { label: tr('Save .hex'), icon: 'download', run: () => download(`${palette.name}.hex`, new Blob([writeHex(palette)])) },
+              { label: tr('Duplicate'), icon: 'copy', run: () => void ask({ title: tr('Name of the palette'), yes: tr('Create'), field: { label: tr('Name'), value: tr('My {0}', palette.name), check: (v) => (v.trim() ? null : tr('Write a name')) } }).then((name) => name && keep({ name, colors: palette.colors })) },
+              { label: tr('Recolor layer'), icon: 'colors-swatch', run: () => (doc.edit('Recolor', doc.bounds, (b) => paste(b, toPalette(cloneBitmap(b), palette.colors), 0, 0)), tell(tr('All pixels use the palette now'))) },
               ...(editable ? [null, { label: tr('Delete palette'), icon: 'trash', bad: true, run: () => (localStorage.setItem('sponge:palettes', JSON.stringify(mine.filter((m) => m.name !== palette.name))), again()) }] : []),
             ]} />}
           </Pop>
@@ -429,10 +435,10 @@ function Borders({ doc, slices, set }: { doc: PixelDoc; slices: readonly [number
               <label key={name} className="label small"><span>{name}</span><Text label={name} value={String(slices[i])} check={(t) => /^\d+$/.test(t)} onChange={(t) => set(slices.map((v, j) => (i === j ? Number(t) : v)))} /></label>
             ))}
           </div>
-          <p className="muted small">{tr('Or drag the ends of the blue lines beside the picture.')}</p>
+          <p className="muted small">{tr('Or drag the blue lines.')}</p>
         </div>
       ) : (
-        <p className="muted small">{tr('For panels and buttons that are stretched to different sizes.')}</p>
+        <p className="muted small">{tr('For panels and buttons of any size.')}</p>
       )}
     </div>
   )
@@ -457,7 +463,7 @@ function Frames({ doc, stage, fps, setFps, onion, setOnion, path }: { doc: Pixel
     let text = set(pack.text(file)!, [`${name}_frames`], anim)
     text = set(text, [name], image as Json)
     pack.editText(file, 'Animation for the UI', text)
-    tell(tr('Ready. Base an element on "animations.{0}" to show it', name))
+    tell(tr('Ready. Base an element on "animations.{0}"', name))
   })
   return (
     <div className="frames">
@@ -486,7 +492,7 @@ function Glyph({ sheet, cell, stage, redraw }: { sheet: string; cell: number; st
   const { tell } = useVoice(), page = parseInt(/glyph_([0-9a-f]{2})/i.exec(sheet)?.[1] ?? 'E1', 16), char = String.fromCharCode((page << 8) | cell), code = ((page << 8) | cell).toString(16).toUpperCase().padStart(4, '0')
   return (
     <>
-      <button type="button" title={tr('Copy this character. Paste it into any text of the server')} onClick={() => void navigator.clipboard.writeText(char).then(() => tell(tr('Copied. In code it is {0}', `\\u${code}`)))}><Icon name="copy" size={12} />{tr('Character {0}', `\\u${code}`)}</button>
+      <button type="button" title={tr('Copy this character for texts')} onClick={() => void navigator.clipboard.writeText(char).then(() => tell(tr('Copied. In code it is {0}', `\\u${code}`)))}><Icon name="copy" size={12} />{tr('Character {0}', `\\u${code}`)}</button>
       <button type="button" aria-pressed={stage.alone} onClick={() => ((stage.alone = !stage.alone), stage.fit(), redraw())}><Icon name={stage.alone ? 'grid-3x3' : 'zoom-in'} size={12} />{stage.alone ? tr('Whole sheet') : tr('Only this one')}</button>
     </>
   )

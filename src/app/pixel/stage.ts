@@ -406,11 +406,11 @@ export class PixelStage {
     }
     if (tool === 'text') {
       const { bitmap, missing } = this.lettering(e.button)
-      if (!bitmap) return this.onText(tr('Write the text in the bar above first'))
+      if (!bitmap) return this.onText(tr('Write the text above first'))
       const at = this.textAt(p, bitmap)
       this.doc.edit(tr('Text'), this.area, (b) => stamp(b, bitmap, at.x, at.y, this.area))
       this.onUse(this.ink(e.button))
-      if (missing.length) this.onText(tr('The pixel font has no {0}, so it was left out', missing.join(' ')))
+      if (missing.length) this.onText(tr('The pixel font has no {0}', missing.join(' ')))
       return
     }
     if (tool === 'wand') {

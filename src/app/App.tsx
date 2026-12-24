@@ -39,7 +39,7 @@ export function App({ settings }: { settings: () => void }) {
     tell(tr('{0} is in your downloads', e.name))
   })
   const leave = async () => {
-    if (unsaved && (await ask({ title: tr('Go back to all packs?'), text: tr('Changes that are not saved stay in this browser and are here when you open the pack again.'), yes: tr('Go back') })) === null) return
+    if (unsaved && (await ask({ title: tr('Go back to all packs?'), text: tr('Unsaved changes stay in this browser for next time.'), yes: tr('Go back') })) === null) return
     ws.close()
   }
   const undo = () => document.dispatchEvent(new CustomEvent('sponge:undo', { cancelable: true })) && ws.undo()
@@ -88,10 +88,10 @@ export function App({ settings }: { settings: () => void }) {
   const main: (MenuItem | null)[] = [
     { label: tr('All packs'), icon: 'home', run: () => void leave() },
     null,
-    { label: tr('Search in all files'), icon: 'search', keys: 'Ctrl Shift F', run: () => setSearching(true) },
-    { label: tr('Changes since the last save'), icon: 'file-text', off: !unsaved, run: () => setComparing(true) },
-    { label: tr('Export as .mcpack'), icon: 'download', run: () => void exportPack(false) },
-    { label: tr('Export with a higher version'), icon: 'upload', run: () => void exportPack(true) },
+    { label: tr('Search files'), icon: 'search', keys: 'Ctrl Shift F', run: () => setSearching(true) },
+    { label: tr('Unsaved changes'), icon: 'file-text', off: !unsaved, run: () => setComparing(true) },
+    { label: tr('Export .mcpack'), icon: 'download', run: () => void exportPack(false) },
+    { label: tr('Export new version'), icon: 'upload', run: () => void exportPack(true) },
     null,
     { label: tr('Settings'), icon: 'gear', keys: 'Ctrl ,', run: settings },
   ]
@@ -126,7 +126,7 @@ export function App({ settings }: { settings: () => void }) {
         {side && <Edge of="side" />}
         {side && <aside className="side"><Side split={kind === 'ui' && !active!.endsWith('_ui_defs.json')} /></aside>}
         {!active ? (
-          <div className="empty"><p>{tr('Open a file on the left, or press Ctrl K to find one.')}</p></div>
+          <div className="empty"><p>{tr('Open a file on the left or press Ctrl K.')}</p></div>
         ) : kind === 'ui' && !/_(ui_defs|global_variables)\.json$/.test(active) ? (
           <UiEditor key="ui" path={active} />
         ) : kind === 'texture' || kind === 'glyphs' ? (
@@ -136,7 +136,7 @@ export function App({ settings }: { settings: () => void }) {
         ) : kind === 'sound' ? (
           <SoundFile key={active} path={active} />
         ) : kind === 'other' ? (
-          <div className="empty"><p>{tr('Sponge cannot show this kind of file. It stays in the pack as it is.')}</p></div>
+          <div className="empty"><p>{tr('Sponge cannot show this file. It stays in the pack unchanged.')}</p></div>
         ) : (
           <div className="center" style={{ display: 'flex', minHeight: 0, minWidth: 0 }}><Suspense fallback={<div className="code" />}><Code path={active} /></Suspense></div>
         )}
@@ -161,7 +161,7 @@ export function App({ settings }: { settings: () => void }) {
       {deploying && <Deploy onClose={() => setDeploying(false)} />}
       {w.conflicts.length > 0 && (
         <Dialog title={tr('Changed outside')} onClose={() => ws.forgetConflicts()}>
-          <p>{tr('Another program changed files that you changed here too. The next save puts your version over them.')}</p>
+          <p>{tr('Another program changed these files too. Saving replaces its version with yours.')}</p>
           <p className="mono">{w.conflicts.join(', ')}</p>
           <div className="ends"><Button main onClick={() => ws.forgetConflicts()}>{tr('Keep my version')}</Button></div>
         </Dialog>
@@ -202,7 +202,7 @@ function Problems({ onClose }: { onClose: () => void }) {
     <section className="sheet" style={{ bottom: 28 }} aria-label={tr('Mistakes')}>
       <div className="head">
         <h3>{tr('Mistakes')}</h3>
-        {safe > 1 && <Button main onClick={() => tell(tr('{0} solved. Undo takes them back one by one', ws.fixAll()))}>{tr('Solve {0} at once', safe)}</Button>}
+        {safe > 1 && <Button main onClick={() => tell(tr('{0} solved', ws.fixAll()))}>{tr('Solve {0} at once', safe)}</Button>}
         <Tool tiny icon="close" label={tr('Close')} onClick={onClose} />
       </div>
       <div className="scroll">
@@ -219,7 +219,7 @@ function Problems({ onClose }: { onClose: () => void }) {
             {f.fix && <Button onClick={() => ws.fix(f)}>{f.fix.label}</Button>}
           </div>
         ))}
-        {!findings.length && <p className="empty">{tr('The game should accept everything in this pack.')}</p>}
+        {!findings.length && <p className="empty">{tr('The game should accept this pack.')}</p>}
       </div>
     </section>
   )
@@ -227,7 +227,7 @@ function Problems({ onClose }: { onClose: () => void }) {
 
 function Commands({ items, close }: { items: (MenuItem | null)[]; close: () => void }) {
   const pack = ws.pack!, runs = new Map<string, () => void>()
-  for (const m of items) if (m) runs.set(m.label, m.run)
+  for (const m of items) if (m?.run) runs.set(m.label, m.run)
   const options = [
     ...pack.paths().map((id) => ({ id, label: id.split('/').pop()!, note: id, picture: <Icon name={fileIcon(id)} size={12} /> })),
     ...[...ws.library.defs.values()].filter((d) => d.parts.at(-1)!.origin === 'pack').map((d) => ({ id: `@${d.id}`, label: d.name, note: tr('Element in {0}', d.parts.at(-1)!.file), picture: <Icon name="frame" size={12} /> })),
@@ -235,7 +235,7 @@ function Commands({ items, close }: { items: (MenuItem | null)[]; close: () => v
   ]
   return (
     <Dialog title={tr('Find anything')} className="palette-box" onClose={close}>
-      <Picker placeholder={tr('Find a file, an element or a command')} options={options} onPick={(id) => {
+      <Picker placeholder={tr('Find anything')} options={options} onPick={(id) => {
         close()
         if (runs.has(id)) runs.get(id)!()
         else if (id.startsWith('@')) {
@@ -263,7 +263,7 @@ function Deploy({ onClose }: { onClose: () => void }) {
   }
   return (
     <Dialog title={tr('Send to server')} onClose={onClose}>
-      <p>{state === 'done' ? tr('The server has the new pack. Leave the server and join again to see it.') : state === 'failed' ? tr('It did not work. The last lines say why.') : tr('Saves the pack and then runs this on your computer. Players may be moved for a moment.')}</p>
+      <p>{state === 'done' ? tr('Done. Rejoin the server to see it.') : state === 'failed' ? tr('Failed. See the last lines.') : tr('Saves the pack, then runs this on your computer. Players may be moved briefly.')}</p>
       {state === 'ready' ? <p className="mono note">{info?.deploy}</p> : <pre ref={end} className="log scroll">{log || tr('Starting…')}</pre>}
       <div className="ends">
         <Button onClick={onClose}>{state === 'done' ? tr('Close') : tr('Cancel')}</Button>

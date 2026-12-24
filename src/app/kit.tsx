@@ -31,9 +31,16 @@ export function Tool({ icon, label, keys, on, tiny, className = '', ...rest }: B
 // ---- things that open ----
 
 /** Puts a surface next to what opened it, on the side with more room, and lets it grow from there. */
-function place(pop: HTMLElement, at: DOMRect | { x: number; y: number }): void {
+function place(pop: HTMLElement, at: DOMRect | { x: number; y: number }, side = false): void {
   const box = 'width' in at ? at : new DOMRect(at.x, at.y, 0, 0), gap = 5, w = pop.offsetWidth, h = pop.offsetHeight
   const below = innerHeight - box.bottom - gap >= h || innerHeight - box.bottom > box.top
+  if (side && (innerWidth - box.right >= w + 8 || box.left >= w + 8)) {
+    const right = innerWidth - box.right >= w + 8, top = Math.max(8, Math.min(innerHeight - h - 8, box.top - 5))
+    pop.style.left = `${right ? box.right + 3 : box.left - w - 3}px`
+    pop.style.top = `${top}px`
+    pop.style.transformOrigin = `${right ? 'left' : 'right'} ${box.top + box.height / 2 - top}px`
+    return
+  }
   const x = Math.max(8, Math.min(innerWidth - w - 8, box.left)), y = below ? Math.min(box.bottom + gap, innerHeight - h - 8) : Math.max(8, box.top - gap - h)
   pop.style.left = `${x}px`
   pop.style.top = `${y}px`
@@ -59,14 +66,14 @@ export function Pop({ button, children, width, menu = false }: { button: (p: { r
   )
 }
 
-export function Floating({ at, onClose, children, width, ignore, menu = false }: { at: () => DOMRect | { x: number; y: number }; onClose: () => void; children: ReactNode; width?: number; ignore?: RefObject<HTMLElement | null>; menu?: boolean }) {
+export function Floating({ at, onClose, children, width, ignore, menu = false, side = false }: { at: () => DOMRect | { x: number; y: number }; onClose: () => void; children: ReactNode; width?: number; ignore?: RefObject<HTMLElement | null>; menu?: boolean; side?: boolean }) {
   const ref = useRef<HTMLDivElement>(null), closing = useRef(onClose), before = useRef<Element | null>(null)
   closing.current = onClose
   useLayoutEffect(() => {
     const pop = ref.current!
     before.current = document.activeElement
     pop.showPopover()
-    place(pop, at())
+    place(pop, at(), side)
     pop.querySelector<HTMLElement>('[autofocus], [role=menuitem]:not(:disabled), input, button')?.focus({ preventScroll: true })
     const outside = (e: PointerEvent) => {
       const t = e.target as Node
@@ -86,7 +93,7 @@ export function Floating({ at, onClose, children, width, ignore, menu = false }:
       role={menu ? 'menu' : 'dialog'}
       style={width ? { width } : undefined}
       onKeyDown={(e) => {
-        if (e.key === 'Escape') closing.current()
+        if (e.key === 'Escape' || (side && e.key === 'ArrowLeft')) closing.current()
         else if (menu && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
           const all = [...ref.current!.querySelectorAll<HTMLElement>('button:not(:disabled)')], i = all.indexOf(document.activeElement as HTMLElement)
           all[(i + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length]?.focus()
@@ -108,31 +115,48 @@ export interface MenuItem {
   bad?: boolean
   off?: boolean
   on?: boolean
-  run: () => void
+  run?: () => void
+  /** More entries, which open beside this one. */
+  items?: (MenuItem | null)[]
 }
 
 export function MenuList({ items, close }: { items: (MenuItem | null)[]; close: () => void }) {
-  return items.map((m, i) =>
-    m ? (
-      <button
-        key={m.label}
-        type="button"
-        role="menuitem"
-        className={`item ${m.bad ? 'bad' : ''}`}
-        disabled={m.off}
-        aria-checked={m.on}
-        onClick={() => {
-          close()
-          m.run()
-        }}
-      >
-        {m.icon && <Icon name={m.icon} />}
-        {m.label}
-        {m.keys && <kbd>{m.keys}</kbd>}
-      </button>
-    ) : (
-      <hr key={i} />
-    ),
+  const [open, setOpen] = useState(-1), group = useRef<HTMLButtonElement>(null)
+  return (
+    <>
+      {items.map((m, i) =>
+        m ? (
+          <button
+            key={m.label}
+            type="button"
+            role="menuitem"
+            className={`item ${m.bad ? 'bad' : ''}`}
+            disabled={m.off}
+            aria-checked={m.on}
+            {...(m.items && { 'aria-haspopup': 'menu' as const, 'aria-expanded': open === i, onKeyDown: (e: { key: string }) => e.key === 'ArrowRight' && setOpen(i) })}
+            ref={open === i ? group : undefined}
+            onPointerEnter={(e) => e.pointerType === 'mouse' && setOpen(m.items ? i : -1)}
+            onClick={() => {
+              if (m.items) return setOpen(i)
+              close()
+              m.run?.()
+            }}
+          >
+            {m.icon && <Icon name={m.icon} />}
+            {m.label}
+            {m.keys && <kbd>{m.keys}</kbd>}
+            {m.items && <span className="more"><Icon name="chevron-right" size={12} /></span>}
+          </button>
+        ) : (
+          <hr key={i} />
+        ),
+      )}
+      {items[open]?.items && (
+        <Floating key={open} side menu at={() => group.current!.getBoundingClientRect()} ignore={group} onClose={() => setOpen(-1)}>
+          <MenuList items={items[open].items} close={close} />
+        </Floating>
+      )}
+    </>
   )
 }
 
@@ -315,7 +339,7 @@ export function Edge({ of }: { of: Panel }) {
       aria-orientation="vertical"
       aria-label={tr('Width of the panel')}
       tabIndex={0}
-      title={tr('Pull to make the panel wider. Double click: back to normal')}
+      title={tr('Drag to resize, double click to reset')}
       // otherwise a double click marks text, and the next pull drags that text
       onMouseDown={(e) => e.preventDefault()}
       onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}

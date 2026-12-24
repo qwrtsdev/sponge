@@ -59,9 +59,9 @@ const explain = (file: string): Extension => hoverTooltip((view, pos) => {
   if (key === 'type' && TYPES[word.text]) lines.push(tr(TYPES[word.text]!))
   if (key === 'anim_type' && ANIMATIONS[word.text]) lines.push(tr(ANIMATIONS[word.text]!))
   for (const [name] of word.isKey ? [] : word.text.matchAll(/#\w+/g)) if (BINDINGS[name]) lines.push(`${name}: ${tr(BINDINGS[name]!)}`)
-  if (def) lines.push(def.parts.at(-1)!.origin === 'pack' ? tr('Is in {0}. Ctrl and click goes there', def.parts.at(-1)!.file) : tr('An element of the game'))
+  if (def) lines.push(def.parts.at(-1)!.origin === 'pack' ? tr('In {0}. Ctrl click to go there', def.parts.at(-1)!.file) : tr('An element of the game'))
   const picture = word.isKey ? null : ws.pack!.texturePath(word.text), art = picture ? ws.pictures.texture(word.text) : null
-  if (picture) lines.push(tr('Ctrl and click opens the picture'))
+  if (picture) lines.push(tr('Ctrl click opens the picture'))
   if (!lines.length) return null
   return { pos: word.from, end: word.to, above: true, create: () => {
     const dom = document.createElement('div')

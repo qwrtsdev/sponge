@@ -55,10 +55,11 @@ test('selecting and moving', async ({ page }) => {
 })
 
 test('every entry of the edit menu can be undone', async ({ page }) => {
-  for (const name of ['Mirror left and right', 'Turn by 45°', 'Outline', 'Drop shadow', 'Invert']) {
+  for (const [group, name] of [['Turn and flip', 'Flip sideways'], ['Turn and flip', 'Turn 45°'], ['Effects', 'Outline'], ['Effects', 'Shadow'], ['Color', 'Invert']]) {
     const before = await sum(page)
     await page.getByRole('button', { name: 'Edit', exact: true }).click()
-    await page.getByRole('menuitem', { name }).click()
+    await page.getByRole('menuitem', { name: group! }).click()
+    await page.getByRole('menuitem', { name: name! }).click()
     await expect.poll(() => sum(page)).not.toBe(before)
     await key(page, 'Control+z')
     expect(await sum(page)).toBe(before)
@@ -146,7 +147,7 @@ test('a whole folder is recolored at once, also what is open, and undo brings it
   const gold = await box.getByRole('group', { name: 'This color' }).getByRole('button').evaluateAll((all) => all.map((b) => b.getAttribute('aria-label')!).find((c) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) as [number, number, number]; return r > 200 && g > 150 && b < 120 }))
   await box.getByRole('button', { name: gold! }).first().click()
   await box.getByRole('button', { name: '#55dcd3' }).click()
-  await expect(box.getByText('Pictures with layers become flat: 1.')).toBeVisible()
+  await expect(box.getByText('Layers will be merged: 1.')).toBeVisible()
   const count = Number(/\d+/.exec((await go.textContent())!)![0])
   expect(count).toBeGreaterThan(1)
   // one is left out

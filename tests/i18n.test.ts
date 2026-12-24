@@ -3,7 +3,7 @@ import { parseAst } from 'rolldown/parseAst'
 import { describe, expect, it } from 'vitest'
 import { fill } from '../src/core/i18n.ts'
 import { TH } from '../src/core/th.ts'
-import { ANIMATIONS, BINDINGS, PROPERTIES, TYPES } from '../src/core/ui/data/schema.ts'
+import { ANCHORS, ANIMATIONS, BINDINGS, PROPERTIES, TYPES } from '../src/core/ui/data/schema.ts'
 import { ANIMATION, BINDING, FIELDS, SIDECAR } from '../src/core/suggest.ts'
 import { PALETTES } from '../src/core/pixel/palette.ts'
 
@@ -36,7 +36,7 @@ function texts(): { asked: Set<string>; all: Set<string> } {
     for (const k in node) if (k !== 'type') visit(node[k], inside)
   }
   for (const f of readdirSync('src', { recursive: true, withFileTypes: true })) if (f.isFile() && /\.tsx?$/.test(f.name) && f.name !== 'th.ts') visit(parseAst(readFileSync(`${f.parentPath}/${f.name}`, 'utf8'), { lang: f.name.endsWith('x') ? 'tsx' : 'ts' }).body, false)
-  for (const t of [...Object.values(TYPES), ...Object.values(BINDINGS), ...Object.values(ANIMATIONS), ...PROPERTIES.flatMap((p) => [p.help, p.group]), ...[...FIELDS.flatMap((f) => f.fields), ...SIDECAR, ...ANIMATION, ...BINDING].map((f) => f[1]), ...PALETTES.map((p) => p.name).filter((n) => !/\d/.test(n))]) asked.add(t)
+  for (const t of [...Object.values(TYPES), ...Object.values(BINDINGS), ...Object.values(ANIMATIONS), ...PROPERTIES.flatMap((p) => [p.name, p.help, p.group, ...(p.editor.kind === 'choice' ? p.editor.of.filter((v) => v.length > 2) : [])]), ...ANCHORS, ...[...FIELDS.flatMap((f) => f.fields), ...SIDECAR, ...ANIMATION, ...BINDING].map((f) => f[1]), ...PALETTES.map((p) => p.name).filter((n) => !/\d/.test(n))]) asked.add(t)
   return { asked, all }
 }
 
