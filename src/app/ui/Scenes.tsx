@@ -14,7 +14,7 @@ export function ScenePanel({ scene }: { scene: Scene }) {
   return (
     <div className="stack scroll" style={{ gap: 12, padding: '4px 8px 8px', maxHeight: '62dvh' }}>
       <div className="row">
-        <Text label={tr('Name of this example')} value={scene.name} onChange={(name) => put({ name })} />
+        <Text label={tr('Name of this example')} value={scene.name} onChange={(name) => ws.setScenes(ws.scenes.map((s, i) => ({ ...s, ...(i === ws.scene ? { name } : {}), buttons: s.buttons.map((b) => (b.to === scene.name ? { ...b, to: name } : b)) })))} />
         <Tool icon="copy" label={tr('Copy this example')} onClick={() => ws.setScenes([...ws.scenes, { ...structuredClone(scene), name: tr('{0} copy', scene.name) }], ws.scenes.length)} />
         <Tool icon="trash" label={tr('Delete this example')} disabled={ws.scenes.length < 2} onClick={() => ws.setScenes(ws.scenes.filter((_, i) => i !== ws.scene), 0)} />
       </div>
@@ -73,6 +73,7 @@ export function ScenePanel({ scene }: { scene: Scene }) {
                   <div className="grow" style={{ display: 'grid', gap: 4 }}>
                     <RichText label={tr('Text of button {0}', i)} value={b.text} placeholder={tr('no text')} onChange={(text) => set({ text })} />
                     <TexturePicker value={b.picture} onChange={(picture) => set({ picture })} />
+                    {ws.scenes.length > 1 && <Choice label={tr('Button {0} opens in Try it', i)} value={b.to ?? ''} options={[['', tr('opens nothing')], ['<', tr('goes back')], ...ws.scenes.filter((s) => s !== scene).map((s) => [s.name, tr('opens {0}', s.name)] as const)]} onChange={(to) => set({ to })} />}
                   </div>
                   <Tool tiny icon="close" label={tr('Remove button {0}', i)} onClick={() => put({ buttons: scene.buttons.filter((_, n) => n !== i) })} />
                 </div>

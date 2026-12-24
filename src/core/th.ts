@@ -1124,4 +1124,12 @@ export const TH: Record<string, string> = {
   'Replace here': 'แทนที่ในไฟล์นี้',
   'Replace this one, line {0}': 'แทนที่จุดนี้ บรรทัด {0}',
   'Replace': 'แทนที่',
+  'All screen sizes at once': 'ทุกขนาดจอพร้อมกัน',
+  '{0} thing reaches over the edge': '{0} ชิ้นเลยขอบจอ',
+  '{0} things reach over the edge': '{0} ชิ้นเลยขอบจอ',
+  '{0} x {1} pixels for menus': '{0} x {1} พิกเซลสำหรับเมนู',
+  'Button {0} opens in Try it': 'ปุ่ม {0} เปิดอะไรตอนลองใช้',
+  'opens nothing': 'ไม่เปิดอะไร',
+  'goes back': 'ย้อนกลับ',
+  'opens {0}': 'เปิด {0}',
 }

@@ -11,7 +11,8 @@ export interface Scene {
   element?: string
   title: string
   text: string
-  buttons: { text: string; picture: string }[]
+  /** {@link to} is the name of the example that a press opens in "Try it", or "<" for the one before. */
+  buttons: { text: string; picture: string; to?: string }[]
   subtitle: string
   actionbar: string
   sidebar: { title: string; lines: string[] }
@@ -27,6 +28,12 @@ export const DEFAULT_SCENES: Scene[] = [
   newScene({ name: tr('Screen texts'), kind: 'hud', title: '§aVICTORY', subtitle: '§7You were the last one standing', actionbar: '§ePress jump twice to fly', sidebar: { title: '§l§eSPONGE', lines: ['§7Lobby 1', '', 'Players: §a12', 'Coins: §6340'] } }),
   newScene({ name: tr('One element'), kind: 'element', title: tr('Title'), text: 'Some text', buttons: [{ text: tr('Button'), picture: '' }] }),
 ]
+
+/** Which example a press on a button leads to. Null: none. */
+export function nextScene(scenes: readonly Scene[], at: number, before: readonly number[], button: number): number | null {
+  const to = scenes[at]?.buttons[button]?.to, i = to === '<' ? (before.at(-1) ?? -1) : to ? scenes.findIndex((s) => s.name === to) : -1
+  return i < 0 || i === at ? null : i
+}
 
 /** Texts in a pack that it looks for in the title of a form. Servers send them to choose a layout. */
 export function titleMarks(pack: Pack): string[] {

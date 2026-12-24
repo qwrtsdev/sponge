@@ -66,6 +66,8 @@ export class Stage {
   onChange: () => void = () => {}
   onMenu: (el: El, x: number, y: number) => void = () => {}
   onPlay: (text: string) => void = () => {}
+  /** A button was pressed in "Try it". Tells whether that led somewhere; otherwise its name is shown. */
+  onPress: (button: number) => boolean = () => false
   /** A picture was double clicked, by its path without the ending. */
   onPicture: (name: string) => void = () => {}
   /** Milliseconds of the last full rebuild, for the status line. */
@@ -774,6 +776,7 @@ export class Stage {
   private report(b: El): void {
     const maps = Array.isArray(b.props.button_mappings) ? b.props.button_mappings : [], action = maps.map((m) => (m as { to_button_id?: string }).to_button_id).find((t) => t)
     const i = this.screen!.builder.indexOf(b, 'form_buttons') ?? this.screen!.builder.indexOf(b)
+    if (i !== undefined && this.onPress(i)) return
     this.onPlay(tr(i === undefined ? 'Pressed "{0}": {1}' : 'Pressed "{0}": {1}, button {2}', b.name, action ?? tr('does nothing'), i))
   }
 

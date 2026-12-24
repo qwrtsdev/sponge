@@ -9,13 +9,14 @@ import { addChild, addPixels, duplicateEl, freeName, listTarget, nodeValue, ownV
 import { stackAxis } from '../../core/ui/layout.ts'
 import { guiSize, type Screen } from '../../core/ui/screen.ts'
 import { Choice, Edge, Floating, MenuList, Pop, Tool, useVoice, type MenuItem } from '../kit.tsx'
-import { sampleOf } from '../scenes.ts'
+import { nextScene, sampleOf, type Scene } from '../scenes.ts'
 import { useWorkspace, ws } from '../workspace.ts'
 import { Inspector } from './Inspector.tsx'
 import { ScenePanel } from './Scenes.tsx'
 import type { Chosen } from '../Code.tsx'
 import { download } from '../App.tsx'
 import { viewing } from '../prefs.ts'
+import { Screens } from './Screens.tsx'
 import { ServerCode } from './ServerCode.tsx'
 import { pictureOf, Stage, type View } from './stage.ts'
 import { Tree } from './Tree.tsx'
@@ -28,6 +29,15 @@ export const DEVICES = [
 ] as const
 
 export const BACKDROPS = [['world', tr('Landscape')], ['dark', tr('Dark')], ['light', tr('Light')], ['none', tr('Checkered')]] as const
+
+type Device = (typeof DEVICES)[number]
+/** What the game would show on a device. */
+export function screenFor(device: Device, scene: Scene, path: string): Pick<View, 'width' | 'height' | 'sample' | 'root'> {
+  const { w: width, h: height } = guiSize(device[2], device[3], device[4]), { sample, root } = sampleOf(scene, device[4] ? {} : { $touch: true, $desktop_screen: false, $pocket_screen: true })
+  // one element alone: the chosen one, or the first of this file
+  const own = root || [...ws.library.defs.values()].find((d) => d.parts.at(-1)?.file === path && d.parts.at(-1)?.body.anim_type === undefined)?.id || ''
+  return { width, height, sample, root: own }
+}
 
 const NEW: Record<string, { icon: string; label: string; body: JsonObject }> = {
   panel: { icon: 'panel', label: tr('Panel'), body: { type: 'panel' } },
@@ -43,7 +53,7 @@ export function UiEditor({ path }: { path: string }) {
   const w = useWorkspace(), { attempt, tell, ask } = useVoice()
   const o = viewing.use(), option = viewing.set
   const [play, setPlay] = useState(false), [state, setState] = useState<View['state']>('default'), [tick, setTick] = useState(0)
-  const [menu, setMenu] = useState<{ el: El; x: number; y: number } | null>(null), [drawing, setDrawing] = useState<string | null>(null), [coding, setCoding] = useState(false)
+  const [menu, setMenu] = useState<{ el: El; x: number; y: number } | null>(null), [drawing, setDrawing] = useState<string | null>(null), [coding, setCoding] = useState(false), [screens, setScreens] = useState(false)
   const host = useRef<HTMLDivElement>(null), stage = useRef<Stage | null>(null), [slot, setSlot] = useState<HTMLElement | null>(null)
   // the panel on the left can be closed and opened at any time
   useLayoutEffect(() => setSlot(document.getElementById('side-slot')))
@@ -63,10 +73,7 @@ export function UiEditor({ path }: { path: string }) {
 
   const scene = w.currentScene, device = DEVICES.find((d) => d[0] === o.device) ?? DEVICES[0]
   const view = useMemo((): View => {
-    const { w: width, h: height } = guiSize(device[2], device[3], device[4]), { sample, root } = sampleOf(scene, device[4] ? {} : { $touch: true, $desktop_screen: false, $pocket_screen: true })
-    // one element alone: the chosen one, or the first of this file
-    const own = root || [...ws.library.defs.values()].find((d) => d.parts.at(-1)?.file === path && d.parts.at(-1)?.body.anim_type === undefined)?.id || ''
-    return { width, height, sample, root: own, play, state, outlines: o.outlines, backdrop: o.backdrop }
+    return { ...screenFor(device, scene, path), play, state, outlines: o.outlines, backdrop: o.backdrop }
   }, [scene, device, play, state, o.outlines, o.backdrop, path])
 
   useEffect(() => {
@@ -76,6 +83,13 @@ export function UiEditor({ path }: { path: string }) {
     if (import.meta.env.DEV) Object.assign(window, { stage: s }) // lets tests look inside
     s.onChange = () => setTick((t) => t + 1)
     s.onPlay = (text) => tell(text)
+    s.onPress = (button) => {
+      const next = nextScene(ws.scenes, ws.scene, way.current, button)
+      if (next === null) return false
+      way.current = ws.scenes[ws.scene]!.buttons[button]!.to === '<' ? way.current.slice(0, -1) : [...way.current, ws.scene]
+      ws.setScenes(ws.scenes, next)
+      return true
+    }
     s.onPicture = (name) => void draw_.current(name)
     s.onMenu = (el, x, y) => setMenu({ el, x, y })
     return () => {
@@ -85,6 +99,14 @@ export function UiEditor({ path }: { path: string }) {
   }, [o.mode === 'code'])
   useEffect(() => stage.current?.set(view), [view, o.mode])
   useEffect(() => stage.current?.rebuild(), [w.version])
+
+  // the examples that were gone through in "Try it". Afterwards the first one is there again
+  const way = useRef<number[]>([])
+  useEffect(() => {
+    if (!play) return
+    way.current = []
+    return () => void (way.current.length && ws.setScenes(ws.scenes, way.current[0]!))
+  }, [play])
 
   const screen: Screen | null = stage.current?.screen ?? null
   // where the selected element is written. Kept while only the code is open, which has no preview to ask
@@ -168,6 +190,7 @@ export function UiEditor({ path }: { path: string }) {
     tell(copy ? tr('The picture is copied') : tr('The picture is in your downloads'))
   })
   const more: (MenuItem | null)[] = [
+    { label: tr('All screen sizes at once'), icon: 'computer', run: () => setScreens(true) },
     { label: ws.reference ? tr('Another reference picture…') : tr('Lay a reference picture over it…'), icon: 'layers', run: () => {
       const i = document.createElement('input')
       i.type = 'file'
@@ -233,6 +256,7 @@ export function UiEditor({ path }: { path: string }) {
       </div>
       {o.mode !== 'code' && <Edge of="dock" />}
       {o.mode !== 'code' && <div className="right"><Inspector stage={stage.current} screen={screen} version={tick + w.version} onArrange={act.arrange} /></div>}
+      {screens && <Screens path={path} scene={scene} onClose={() => setScreens(false)} />}
       {coding && <ServerCode scene={scene} onClose={() => setCoding(false)} />}
       {menu && <Floating menu at={() => menu} onClose={() => setMenu(null)}><MenuList items={items(menu.el)} close={() => setMenu(null)} /></Floating>}
     </div>

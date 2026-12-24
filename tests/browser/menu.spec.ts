@@ -524,3 +524,58 @@ test('changes since the last save are shown line by line and can be taken back o
   await page.keyboard.press('Control+z')
   expect(await text(page)).toContain('"extra"')
 })
+
+test('all screen sizes can be seen at once, and tell where something is cut off', async ({ page }) => {
+  const open = async () => {
+    await page.locator('.bar').getByRole('button', { name: 'More' }).click()
+    await page.getByRole('menuitem', { name: 'All screen sizes at once' }).click()
+  }
+  await open()
+  const all = page.locator('.device')
+  await expect(all).toHaveCount(7)
+  await expect(all.getByText('over the edge')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  // as wide as a computer allows, but too wide for a phone
+  await page.evaluate((id) => {
+    const { ws } = window
+    ws.pack.editText('ui/menus.json', 'Typing', ws.pack.text('ui/menus.json').replace(/("offset": )\[11, 9\]/, '$1[-70, 9]'))
+    ws.select([id])
+  }, GRID)
+  await open()
+  await expect(page.getByRole('button', { name: /^Smallest phone/ })).toContainText('1 thing reaches over the edge')
+  await expect(page.getByRole('button', { name: /^Computer/ })).toContainText('480 x 270')
+  await page.getByRole('button', { name: /^Smallest phone/ }).click()
+  await expect(page.getByLabel('Screen size')).toHaveValue('tiny')
+})
+
+test('in Try it, a button can open another menu and lead back', async ({ page }) => {
+  await page.evaluate(() => window.ws.setScenes(window.ws.scenes, 0))
+  const scene = () => page.evaluate(() => window.ws.currentScene.name as string)
+  const press = async (n: number) => {
+    const at = await page.evaluate((n) => {
+      const { stage } = window, b = stage.screen.all.find((e: Any) => e.type === 'button' && stage.reallyShown(e) && stage.screen.builder.indexOf(e, 'form_buttons') === n), box = stage.boxOf(b), r = document.querySelector('.stage')!.getBoundingClientRect()
+      return [r.x + stage.pan.x + (box.x + box.w / 2) * stage.zoom, r.y + stage.pan.y + (box.y + box.h / 2) * stage.zoom] as [number, number]
+    }, n)
+    await page.mouse.click(...at)
+  }
+  await page.getByRole('button', { name: 'Try it' }).click()
+  await press(0)
+  await expect.poll(scene).toBe('List with a text')
+  await page.waitForTimeout(200)
+  await press(4) // Back
+  await expect.poll(scene).toBe('Choose a game')
+  await page.waitForTimeout(200)
+  await press(3) // leads nowhere, so it only says what the server would hear
+  await expect(page.getByText(/button 3/)).toBeVisible()
+  await press(5)
+  await expect.poll(scene).toBe('Shop')
+  // done trying: the menu one was working on is there again
+  await page.getByRole('button', { name: 'Back to editing' }).click()
+  await expect.poll(scene).toBe('Choose a game')
+  // a new name does not cut the way
+  await page.evaluate(() => window.ws.setScenes(window.ws.scenes, 2))
+  await page.locator('.bar').getByRole('button', { name: 'Shop' }).click()
+  await page.getByLabel('Name of this example').fill('My shop')
+  await page.getByLabel('Name of this example').press('Enter')
+  expect(await page.evaluate(() => window.ws.scenes[0].buttons[5].to)).toBe('My shop')
+})
