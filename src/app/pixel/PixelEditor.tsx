@@ -40,7 +40,8 @@ function Editor({ doc, path }: { doc: PixelDoc; path: string }) {
   const slices = sidecar ? sliceOf(sidecar.nineslice_size) : null
 
   useEffect(() => {
-    const s = new PixelStage(host.current!, doc, o)
+    const s = new PixelStage(host.current!, doc, o, ws.looks.get(path))
+    s.onLook = (look) => ws.setLook(path, look)
     stage.current = s
     s.onColor = (c, second) => option(second ? { second: c } : { color: c })
     s.onChange = redraw

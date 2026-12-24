@@ -31,7 +31,12 @@ export async function listProjects(): Promise<Project[]> {
 
 export const rememberProject = (p: Project): Promise<unknown> => db.put('projects', p.id, p)
 
+/** Where somebody was in a pack. */
+export const placeOf = (id: string): string => `sponge:place:${id}`
+
 export async function forgetProject(id: string): Promise<void> {
+  localStorage.removeItem(placeOf(id))
+  localStorage.removeItem(`sponge:scenes:${id}`)
   for (const t of ['files', 'drafts', 'art'] as const) await db.deleteOf(t, id)
   await db.delete('projects', id)
 }

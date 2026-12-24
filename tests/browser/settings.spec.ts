@@ -107,3 +107,38 @@ test('saves by itself when asked to, and does not try again and again when it fa
   await type(3)
   await expect.poll(asked).toBe(2)
 })
+
+test('a pack opens where one left it: tabs, zoom and selection', async ({ page }) => {
+  await page.goto('/app/')
+  await page.getByText('Server menus').click()
+  await page.getByRole('button', { name: 'Create pack' }).click()
+  await expect(page.locator('.tabs')).toContainText('menus.json')
+  await page.evaluate(() => {
+    const { ws, stage } = window
+    ws.open('manifest.json')
+    ws.open('textures/ui/icons/crown.png')
+    ws.open('ui/menus.json')
+    ws.setScenes(ws.scenes, 2)
+    ws.select(['main_screen_content/menus_factory/menus_root[0]/shop/bar'])
+    void stage
+  })
+  await expect(page.locator('.right')).toContainText('bar')
+  await page.evaluate(() => window.stage.setZoom(3.5, { x: 100, y: 80 }))
+  const now = () => page.evaluate(() => {
+    const { ws, stage } = window, round = (n: number) => Math.round(n * 10) / 10
+    return { tabs: ws.tabs, active: ws.active, selected: ws.selected, scene: ws.scene, zoom: stage.zoom, pan: [round(stage.pan.x), round(stage.pan.y)] }
+  })
+  const before = await now()
+  expect(before.tabs).toHaveLength(3)
+  await page.waitForTimeout(400)
+  await page.reload()
+  await page.locator('.recent .item').first().click()
+  await expect(page.locator('.right')).toContainText('bar')
+  expect(await now()).toEqual(before)
+  // files that are gone are left out
+  await page.evaluate(() => window.ws.pack.delete('manifest.json'))
+  await page.waitForTimeout(500)
+  await page.reload()
+  await page.locator('.recent .item').first().click()
+  await expect.poll(() => page.evaluate(() => window.ws.tabs)).toEqual(['ui/menus.json', 'textures/ui/icons/crown.png'])
+})

@@ -1,3 +1,4 @@
+import type { Look } from '../workspace.ts'
 import { tr } from '../../core/i18n.ts'
 import { alpha, bytesOf, createBitmap, cut, inside, intersect, over, toHsv, fromHsv, type Bitmap, type Rect } from '../../core/pixel/image.ts'
 import type { PixelDoc } from '../../core/pixel/doc.ts'
@@ -65,6 +66,8 @@ export class PixelStage {
   onChange: () => void = () => {}
   onSlices: (s: [number, number, number, number], done: boolean) => void = () => {}
   onText: (t: string) => void = () => {}
+  /** The view was zoomed or moved by hand, or fits itself again (null). */
+  onLook: (look: Look | null) => void = () => {}
 
   private readonly doc: PixelDoc
   private readonly host: HTMLElement
@@ -81,9 +84,12 @@ export class PixelStage {
   private stroke: { button: number; path: Point[]; started: boolean; pan?: { x: number; y: number }; slice?: number; lift?: { bitmap: Bitmap; x: number; y: number; mask: Uint8Array | null; copy: boolean }; touched?: Set<number>; from: Point; keep?: Uint8Array | null } | null = null
   private readonly stops: (() => void)[] = []
   private space = false
+  /** How it was shown the last time. */
+  private first: Look | undefined
   private playing: { fps: number; since: number; back: number } | null = null
 
-  constructor(host: HTMLElement, doc: PixelDoc, options: PixelOptions) {
+  constructor(host: HTMLElement, doc: PixelDoc, options: PixelOptions, look?: Look) {
+    this.first = look
     this.host = host
     this.doc = doc
     this.options = options
@@ -164,13 +170,24 @@ export class PixelStage {
     this.size = { w, h }
     this.view.width = Math.round(w * dpr)
     this.view.height = Math.round(h * dpr)
-    if (!this.fitted || !this.touched) this.fit()
+    if (this.first) {
+      const { zoom, x, y } = this.first
+      this.first = undefined
+      this.fitted = this.touched = true
+      this.zoom = zoom
+      this.pan = { x: Math.round(w / 2 - x * zoom), y: Math.round(h / 2 - y * zoom) }
+    } else if (!this.fitted || !this.touched) this.fit()
     // a new size empties the canvas. Waiting for the next frame would show it empty, which blinks
     this.paint()
   }
 
+  private keepLook(): void {
+    this.onLook(this.touched ? { zoom: this.zoom, x: (this.size.w / 2 - this.pan.x) / this.zoom, y: (this.size.h / 2 - this.pan.y) / this.zoom } : null)
+  }
+
   fit(): void {
     this.touched = false
+    this.keepLook()
     const a = this.area, k = Math.min((this.size.w - 48) / a.w, (this.size.h - 48) / a.h) / (this.options.tiled ? 3 : 1)
     this.zoom = Math.max(0.5, Math.min(MOST_ZOOM, k >= 1 ? Math.floor(k) : k))
     this.pan = { x: Math.round((this.size.w - a.w * this.zoom) / 2), y: Math.round((this.size.h - a.h * this.zoom) / 2) }
@@ -184,6 +201,7 @@ export class PixelStage {
     const next = Math.max(0.5, Math.min(MOST_ZOOM, z)), k = next / this.zoom
     this.pan = { x: at.x - (at.x - this.pan.x) * k, y: at.y - (at.y - this.pan.y) * k }
     this.zoom = next
+    this.keepLook()
     this.ask()
     this.onChange()
   }
@@ -406,6 +424,7 @@ export class PixelStage {
     if (s.pan) {
       this.touched = true
       this.pan = { x: e.clientX - s.pan.x, y: e.clientY - s.pan.y }
+      this.keepLook()
       return this.ask()
     }
     if (s.slice !== undefined) {
@@ -532,6 +551,7 @@ export class PixelStage {
     if (e.shiftKey || (Math.abs(e.deltaX) > 0 && !e.ctrlKey)) {
       this.touched = true
       this.pan = { x: this.pan.x - (e.deltaX || e.deltaY), y: this.pan.y - (e.shiftKey ? 0 : e.deltaY) }
+      this.keepLook()
       return this.ask()
     }
     const f = Math.exp(-e.deltaY * (Math.abs(e.deltaY) < 20 ? 0.012 : 0.0018)), z = this.zoom * f

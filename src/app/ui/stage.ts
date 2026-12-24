@@ -146,7 +146,7 @@ export class Stage {
   set(view: View): void {
     const old = this.view
     this.view = view
-    if (old.width !== view.width || old.height !== view.height) this.fitted = false
+    if (old.width !== view.width || old.height !== view.height) this.fit()
     if (old.play !== view.play) {
       this.scroll.clear()
       this.pressed = this.hover = null
@@ -263,7 +263,12 @@ export class Stage {
       c.width = Math.round(w * dpr)
       c.height = Math.round(h * dpr)
     }
-    if (!this.fitted || !this.touched) this.fit()
+    const look = this.fitted ? undefined : ws.looks.get('')
+    if (look) {
+      this.fitted = this.touched = true
+      this.zoom = look.zoom
+      this.pan = { x: w / 2 - look.x * look.zoom, y: h / 2 - look.y * look.zoom }
+    } else if (!this.fitted || !this.touched) this.fit()
     this.redraw()
     // a new size empties the canvas. Waiting for the next frame would show it empty, which blinks
     if (this.screen) {
@@ -272,8 +277,14 @@ export class Stage {
     }
   }
 
+  /** Remembers what is in the middle, for the next time this pack is opened. */
+  private keepLook(): void {
+    ws.setLook('', this.touched ? { zoom: this.zoom, x: (this.size.w / 2 - this.pan.x) / this.zoom, y: (this.size.h / 2 - this.pan.y) / this.zoom } : null)
+  }
+
   fit(): void {
     this.touched = false
+    this.keepLook()
     const { w, h } = this.size, room = 28
     this.zoom = Math.max(0.25, Math.min(8, Math.min((w - room) / this.view.width, (h - room) / this.view.height)))
     if (this.zoom > 1) this.zoom = Math.floor(this.zoom * 4) / 4
@@ -288,6 +299,7 @@ export class Stage {
     const next = Math.max(0.25, Math.min(16, z)), k = next / this.zoom
     this.pan = { x: at.x - (at.x - this.pan.x) * k, y: at.y - (at.y - this.pan.y) * k }
     this.zoom = next
+    this.keepLook()
     this.redraw()
     this.onChange()
   }
@@ -586,6 +598,7 @@ export class Stage {
       this.pan = { x: this.pan.x + mx, y: this.pan.y + my }
       d.x = e.clientX
       d.y = e.clientY
+      this.keepLook()
       this.redraw()
       return
     }
@@ -759,6 +772,7 @@ export class Stage {
       if (e.shiftKey || Math.abs(e.deltaX) > 0) {
         this.touched = true
         this.pan = { x: this.pan.x - (e.deltaX || e.deltaY), y: this.pan.y - (e.shiftKey ? 0 : e.deltaY) }
+        this.keepLook()
         return this.redraw()
       }
     }

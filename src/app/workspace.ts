@@ -14,7 +14,7 @@ import { Library } from '../core/ui/library.ts'
 import type { Pictures, Texture } from '../core/ui/paint.ts'
 import { builtinLibrary, packSources } from '../core/ui/screen.ts'
 import { db } from '../storage/db.ts'
-import { bridgeProject, browserStore, changesOf, dropDrafts, keepDrafts, loadDrafts, projectOfFolder, protectStorage, rememberProject, storeOf, type Project } from '../storage/projects.ts'
+import { bridgeProject, browserStore, changesOf, dropDrafts, keepDrafts, loadDrafts, placeOf, projectOfFolder, protectStorage, rememberProject, storeOf, type Project } from '../storage/projects.ts'
 import { mayWrite } from '../storage/folder.ts'
 import type { Store } from '../storage/store.ts'
 import { gameFilesAllowed, gameSidecar, gameTexture, loadGameUi } from '../storage/vanilla.ts'
@@ -28,6 +28,21 @@ interface KeptArt {
   height: number
   cells: PixelDoc['cells']
   layers: { name: string; visible: boolean; locked: boolean; opacity: number; px: Uint32Array }[]
+}
+
+/** What part of a preview or picture is shown: the zoom, and what is in the middle. */
+export interface Look {
+  zoom: number
+  x: number
+  y: number
+}
+/** Where somebody was in a pack. Comes back with it. */
+interface Place {
+  tabs: string[]
+  active: string | null
+  selected: string[]
+  scene: number
+  looks: [string, Look][]
 }
 
 /**
@@ -50,6 +65,10 @@ class Workspace {
   saving = false
   game: { state: 'off' | 'loading' | 'on' | 'failed'; done: number; all: number } = { state: 'off', done: 0, all: 0 }
 
+  /** By the path of a picture, or "" for the menu preview. Only what was zoomed or moved by hand. */
+  readonly looks = new Map<string, Look>()
+  private placeTimer = 0
+
   private listeners = new Set<() => void>()
   private gameLibrary: Library | null = null
   private library_: { version: number; library: Library } | null = null
@@ -70,7 +89,39 @@ class Workspace {
 
   changed(): void {
     this.version++
+    this.keepPlace()
     for (const l of this.listeners) l()
+  }
+
+  // ---- where somebody was ----
+
+  setLook(of: string, look: Look | null): void {
+    if (look) this.looks.set(of, look)
+    else if (!this.looks.delete(of)) return
+    this.keepPlace()
+  }
+  private keepPlace(): void {
+    clearTimeout(this.placeTimer)
+    this.placeTimer = window.setTimeout(() => {
+      if (!this.project) return
+      const place: Place = { tabs: this.tabs, active: this.active, selected: this.selected, scene: this.scene, looks: [...this.looks] }
+      localStorage.setItem(placeOf(this.project.id), JSON.stringify(place))
+    }, 300)
+  }
+  /** Opens what was open the last time, without files that are gone. */
+  private restorePlace(id: string, pack: Pack): boolean {
+    try {
+      const p = JSON.parse(localStorage.getItem(placeOf(id)) ?? 'null') as Place | null, tabs = p?.tabs.filter(pack.has) ?? []
+      if (!p || !tabs.length) return false
+      this.tabs = tabs
+      this.active = p.active && tabs.includes(p.active) ? p.active : tabs[0]!
+      this.selected = p.selected
+      this.scene = Math.min(p.scene, this.scenes.length - 1)
+      for (const [of, look] of p.looks) this.looks.set(of, look)
+      return true
+    } catch {
+      return false // from an older version, so it begins like the first time
+    }
   }
 
   // ---- opening ----
@@ -101,7 +152,7 @@ class Workspace {
     this.scenes = loadScenes(project.id, pack, this.library)
     this.scene = 0
     const first = pack.paths().find((p) => kindOf(p) === 'ui' && !p.endsWith('_ui_defs.json') && !p.endsWith('server_form.json')) ?? pack.paths().find((p) => kindOf(p) === 'ui' && !p.endsWith('_ui_defs.json')) ?? pack.paths().find((p) => p.startsWith('textures/') && p.endsWith('.png'))
-    if (first) this.open(first)
+    if (!this.restorePlace(project.id, pack) && first) this.open(first)
     await rememberProject({ ...project, opened: Date.now() })
     if (store.kind === 'browser') void protectStorage()
     if (gameFilesAllowed()) void this.loadGame()
@@ -167,6 +218,8 @@ class Workspace {
     this.stopListening?.()
     this.docs.clear()
     this.textures.clear()
+    this.looks.clear()
+    clearTimeout(this.placeTimer)
     this.tabs = []
     this.active = null
     this.selected = []
