@@ -71,14 +71,24 @@ it('runs the one command and tells how it ended', async () => {
   expect(r.body.toString()).toBe('done\n\n[exit 3]\n')
 })
 it('tells about files that other programs change', async () => {
+  await writeFile(join(folder, 'ui/watched.json'), 'old')
   const seen = await new Promise<string>((done, fail) => {
     let text = ''
     const r = request({ port, host: '127.0.0.1', path: '/bridge/changes', headers: { authorization: `Bearer ${TOKEN}` } }, (res) => {
       res.on('data', (d: Buffer) => {
         text += d.toString()
-        if (text.includes('ui/watched.json')) done(text), r.destroy()
+        if (text.includes('ui/watched.json') && text.includes('new/b.json')) done(text), r.destroy()
       })
-      setTimeout(() => void writeFile(join(folder, 'ui/watched.json'), '{}'), 100)
+      // after our own save, which swaps the file, and in a folder that is new
+      setTimeout(async () => {
+        await call('PUT', '/bridge/file?path=ui/watched.json', {}, '{}')
+        await new Promise((r) => setTimeout(r, 200))
+        text = ''
+        await writeFile(join(folder, 'ui/watched.json'), '{"a":1}')
+        await mkdir(join(folder, 'new'))
+        await new Promise((r) => setTimeout(r, 150))
+        await writeFile(join(folder, 'new/b.json'), '{}')
+      }, 100)
     })
     r.on('error', (e) => text.includes('watched') || fail(e))
     r.end()

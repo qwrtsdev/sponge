@@ -9,10 +9,10 @@
  */
 import { spawn } from 'node:child_process'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
-import { existsSync, watch } from 'node:fs'
+import { existsSync, readdirSync, statSync, watch, type FSWatcher } from 'node:fs'
 import { lstat, mkdir, readdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
-import { basename, dirname, extname, join, resolve, sep } from 'node:path'
+import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { zipSync, type Zippable } from 'fflate'
@@ -96,14 +96,10 @@ export async function createBridge(o: Options): Promise<{ server: Server; token:
     if (what === 'GET /bridge/changes') {
       response.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' })
       response.write('\n')
-      const watcher = watch(root, { recursive: true }, (_, name) => {
-        const path = name?.split(sep).join('/')
-        if (path && !path.endsWith('.sponge-tmp') && !path.split('/').some((p) => SKIP.has(p))) response.write(path + '\n')
-      })
-      watcher.on('error', () => response.end())
+      const stop = watchTree(root, (path) => response.write(path + '\n'))
       const alive = setInterval(() => response.write('\n'), 20_000)
       request.on('close', () => {
-        watcher.close()
+        stop()
         clearInterval(alive)
       })
       return
@@ -164,6 +160,34 @@ export async function createBridge(o: Options): Promise<{ server: Server; token:
     })
   })
   return { server, token }
+}
+
+/**
+ * Tells about every changed file below a folder. Watches folders, not files: Node's own recursive watching loses a file as soon as it
+ * is replaced by another one, which is how most programs save, this one included.
+ */
+function watchTree(root: string, onChange: (path: string) => void): () => void {
+  const watchers = new Map<string, FSWatcher>(), tell = (full: string) => onChange(relative(root, full).split(sep).join('/'))
+  const add = (folder: string): void => {
+    if (watchers.has(folder)) return
+    try {
+      const w = watch(folder, (_, name) => {
+        if (!name || SKIP.has(name) || name.endsWith('.sponge-tmp')) return
+        const full = join(folder, name)
+        if (!statSync(full, { throwIfNoEntry: false })?.isDirectory()) return tell(full)
+        add(full)
+        // files may have arrived before we looked
+        for (const e of readdirSync(full, { withFileTypes: true })) if (e.isFile()) tell(join(full, e.name))
+      })
+      watchers.set(folder, w)
+      w.on('error', () => (w.close(), watchers.delete(folder)))
+      for (const e of readdirSync(folder, { withFileTypes: true })) if (e.isDirectory() && !SKIP.has(e.name)) add(join(folder, e.name))
+    } catch {
+      // the folder is gone again
+    }
+  }
+  add(root)
+  return () => watchers.forEach((w) => w.close())
 }
 
 function readBody(request: IncomingMessage): Promise<Buffer> {
