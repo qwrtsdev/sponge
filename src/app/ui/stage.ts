@@ -260,7 +260,7 @@ export class Stage {
   private paintOver(): void {
     const pen = this.pen(this.over), s = this.screen
     if (!s?.root || this.view.play) return
-    const accent = getComputedStyle(this.host).getPropertyValue('--accent') || '#e8cf4f'
+    const accent = getComputedStyle(this.host).color
     pen.lineWidth = 1
     if (this.view.outlines) {
       pen.strokeStyle = 'rgb(120 190 255 / 0.4)'

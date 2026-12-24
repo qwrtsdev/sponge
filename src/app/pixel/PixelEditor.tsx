@@ -1,3 +1,532 @@
+import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { parse, set, stringify, type Json, type JsonObject } from '../../core/json.ts'
+import type { PixelDoc } from '../../core/pixel/doc.ts'
+import { alpha, blue, bytesOf, cloneBitmap, contentRect, createBitmap, cut, fromHsv, green, parseHex, paste, red, rgba, toHex, toHsv, type Bitmap } from '../../core/pixel/image.ts'
+import { colorsOf, PALETTES, readPalette, writeHex, type Palette } from '../../core/pixel/palette.ts'
+import { decodePng, encodePng } from '../../core/pixel/png.ts'
+import { adjust, dropShadow, flipX, flipY, grayscale, invert, outline, replaceColor, rotate, rotate90, scale2x, scaleTo, toPalette, wrap } from '../../core/pixel/transform.ts'
+import { isObject } from '../../core/ui/library.ts'
+import { sliceOf } from '../../core/ui/paint.ts'
+import { download } from '../App.tsx'
+import { newUiFile } from '../Files.tsx'
+import { Button, Choice, Dialog, Icon, MenuList, Pop, Text, Tool, useVoice, type MenuItem } from '../kit.tsx'
+import { useWorkspace, ws } from '../workspace.ts'
+import { PixelStage, readPicture, stamp, type PixelOptions, type ToolName } from './stage.ts'
+
+const TOOLS: [ToolName, string, string, string][] = [
+  ['pencil', 'pencil', 'Pencil', 'B'], ['eraser', 'eraser', 'Eraser', 'E'], ['fill', 'bucket', 'Fill', 'G'], ['pick', 'pick', 'Pick color', 'I'],
+  ['line', 'line', 'Line', 'L'], ['rect', 'square', 'Rectangle', 'U'], ['ellipse', 'circle', 'Ellipse', 'O'], ['shade', 'shade', 'Lighten, right button darkens', 'D'],
+  ['select', 'marquee', 'Select', 'M'], ['lasso', 'lasso', 'Select freely', 'Q'], ['wand', 'wand', 'Select a color', 'W'], ['move', 'move', 'Move', 'V'],
+]
+const START: PixelOptions = { tool: 'pencil', color: parseHex('f2cb4e')!, second: 0, size: 1, round: false, filled: false, perfect: true, mirrorX: false, mirrorY: false, dither: 1, tolerance: 0, connected: true, grid: true, tiled: false, onion: true }
+const kept = (): PixelOptions => {
+  try {
+    return { ...START, ...(JSON.parse(localStorage.getItem('sponge:pixels') ?? '{}') as object), tool: 'pencil', tiled: false }
+  } catch {
+    return START
+  }
+}
+let clip: Bitmap | null = null
+
 export default function PixelEditor({ path }: { path: string }) {
-  return <div className="empty">{path}</div>
+  const [doc, setDoc] = useState<PixelDoc | null | undefined>(undefined)
+  useEffect(() => void ws.doc(path).then(setDoc), [path])
+  if (doc === undefined) return <div />
+  if (!doc) return <div className="empty"><p>This picture cannot be read. It may be damaged, or a kind Sponge does not know.</p></div>
+  return <Editor doc={doc} path={path} />
+}
+
+function Editor({ doc, path }: { doc: PixelDoc; path: string }) {
+  const [, redraw] = useReducer((n: number) => n + 1, 0), { attempt, tell } = useVoice(), w = useWorkspace()
+  const [o, setO] = useState(kept), stage = useRef<PixelStage | null>(null), host = useRef<HTMLDivElement>(null), [fps, setFps] = useState<number | null>(null), [dialog, setDialog] = useState<'adjust' | 'size' | 'replace' | null>(null)
+  const option = (more: Partial<PixelOptions>) => setO((old) => {
+    const next = { ...old, ...more }
+    localStorage.setItem('sponge:pixels', JSON.stringify(next))
+    return next
+  })
+  const side = `${path.replace(/\.\w+$/, '')}.json`, sideText = w.pack!.text(side), sidecar = useMemo((): JsonObject | null => {
+    const v = sideText ? parse(sideText).value : null
+    return isObject(v ?? undefined) ? (v as JsonObject) : null
+  }, [sideText])
+  const slices = sidecar ? sliceOf(sidecar.nineslice_size) : null
+
+  useEffect(() => {
+    const s = new PixelStage(host.current!, doc, o)
+    stage.current = s
+    s.onColor = (c, second) => option(second ? { second: c } : { color: c })
+    s.onChange = redraw
+    s.onText = (t) => tell(t)
+    s.onSlices = (v, done) => done && setSlices(v)
+    const stop = doc.subscribe(redraw)
+    return () => (stop(), s.destroy(), ws.flush(path))
+  }, [doc, path])
+  useEffect(() => {
+    const s = stage.current
+    if (!s) return
+    const refit = s.options.tiled !== o.tiled
+    s.options = o
+    refit ? s.fit() : s.ask()
+  }, [o])
+  useEffect(() => {
+    if (!stage.current) return
+    stage.current.slices = slices ? [...slices] : null
+    stage.current.ask()
+  }, [slices?.join()])
+  useEffect(() => stage.current?.play(fps), [fps])
+
+  const setSlices = (v: readonly number[] | null) => {
+    const text = w.pack!.text(side)
+    if (!v) return void (text && w.pack!.editText(side, 'No borders', null))
+    const value = v.every((n) => n === v[0]) ? v[0]! : [...v]
+    w.pack!.editText(side, 'Borders', text ? set(text, ['nineslice_size'], value) : `${stringify({ nineslice_size: value, base_size: [doc.width, doc.height] })}\n`)
+  }
+
+  const inArea = (label: string, change: (b: Bitmap) => Bitmap) => {
+    // changes the selection, the shown frame, or the whole layer
+    const a = doc.selectionRect() ?? stage.current!.area, before = cut(doc.layer.bitmap, a), after = change(before)
+    if (after.width === before.width && after.height === before.height) doc.edit(label, a, (b) => paste(b, after, a.x, a.y))
+    else {
+      const x = a.x + Math.floor((a.w - after.width) / 2), y = a.y + Math.floor((a.h - after.height) / 2)
+      doc.edit(label, doc.bounds, (b) => {
+        paste(b, createBitmap(a.w, a.h), a.x, a.y)
+        stamp(b, after, x, y, stage.current!.area)
+      })
+    }
+  }
+  const copy = () => {
+    clip = doc.copySelection().bitmap
+    void navigator.clipboard?.write?.([new ClipboardItem({ 'image/png': new Blob([encodePng(clip)], { type: 'image/png' }) })]).catch(() => {})
+  }
+  const pasteIn = (b: Bitmap) => {
+    const a = stage.current!.area
+    if (b.width > doc.width || b.height > doc.height) tell('The picture is bigger than this one, so the rest is cut off')
+    const layer = createBitmap(doc.width, doc.height), x = a.x + Math.max(0, Math.floor((a.w - b.width) / 2)), y = a.y + Math.max(0, Math.floor((a.h - b.height) / 2))
+    paste(layer, b, x, y)
+    doc.addLayer('Pasted', layer)
+    option({ tool: 'move' })
+  }
+
+  // ---- keys ----
+  const act = useRef({ o, doc, option, copy, pasteIn, inArea })
+  act.current = { o, doc, option, copy, pasteIn, inArea }
+  useEffect(() => {
+    const typing = (e: Event) => (e.target as Element).closest?.('input:not([type=range]):not([type=checkbox]), textarea, select, dialog, .pop')
+    const down = (e: KeyboardEvent) => {
+      if (typing(e)) return
+      const { o, doc, option, copy, inArea } = act.current, mod = e.ctrlKey || e.metaKey, key = e.key.toLowerCase(), s = stage.current!
+      s.key(e, true)
+      const tool = TOOLS.find((t) => t[3].toLowerCase() === key)
+      if (!mod && !e.altKey && tool) option({ tool: tool[0] })
+      else if (!mod && key === 'x') option({ color: o.second, second: o.color })
+      else if (!mod && (key === '[' || key === ']')) option({ size: Math.max(1, Math.min(32, o.size + (key === ']' ? 1 : -1))) })
+      else if (!mod && (key === ',' || key === '.') && doc.cells) (s.cell = (s.cell + (key === '.' ? 1 : -1) + doc.cellCount) % doc.cellCount), s.ask(), redraw()
+      else if (key === 'delete' || key === 'backspace') inArea('Clear', (b) => createBitmap(b.width, b.height))
+      else if (key === 'escape') doc.setSelection(null)
+      else if (mod && key === 'a') doc.setSelection(new Uint8Array(doc.width * doc.height).fill(1))
+      else if (mod && key === 'd') doc.setSelection(null)
+      else if (mod && key === 'c') copy()
+      else if (mod && key === 'x') copy(), inArea('Cut', (b) => createBitmap(b.width, b.height))
+      else if (mod && key === '0') s.fit()
+      else if (/^arrow/.test(key)) {
+        const n = e.shiftKey ? 8 : 1, [dx, dy] = ({ arrowleft: [-n, 0], arrowright: [n, 0], arrowup: [0, -n], arrowdown: [0, n] } as Record<string, [number, number]>)[key]!
+        inArea('Move', (b) => wrap(b, dx, dy))
+      } else if (key === ' ') void 0
+      else return
+      e.preventDefault()
+    }
+    const up = (e: KeyboardEvent) => stage.current?.key(e, false)
+    const onPaste = (e: ClipboardEvent) => {
+      if (typing(e)) return
+      const file = [...(e.clipboardData?.items ?? [])].find((i) => i.type.startsWith('image/'))?.getAsFile()
+      if (file) void attempt(async () => act.current.pasteIn(await readPicture(file, decodePng)))
+      else if (clip) act.current.pasteIn(clip)
+    }
+    const undo = (e: Event) => (e.preventDefault(), doc.undo()), redo = (e: Event) => (e.preventDefault(), doc.redo())
+    addEventListener('keydown', down)
+    addEventListener('keyup', up)
+    addEventListener('paste', onPaste)
+    document.addEventListener('sponge:undo', undo)
+    document.addEventListener('sponge:redo', redo)
+    return () => {
+      removeEventListener('keydown', down)
+      removeEventListener('keyup', up)
+      removeEventListener('paste', onPaste)
+      document.removeEventListener('sponge:undo', undo)
+      document.removeEventListener('sponge:redo', redo)
+    }
+  }, [doc, attempt])
+
+  const s = stage.current, frames = doc.cells?.kind === 'frames'
+  const edits: (MenuItem | null)[] = [
+    { label: 'Mirror left and right', icon: 'flip-horizontal-2', run: () => inArea('Mirror', flipX) },
+    { label: 'Mirror up and down', icon: 'flip-vertical-2', run: () => inArea('Mirror', flipY) },
+    { label: 'Turn by 90°', icon: 'rotate', run: () => (doc.selection || doc.cells || doc.width !== doc.height ? inArea('Turn', rotate90) : doc.transformAll('Turn', rotate90)) },
+    { label: 'Turn by 45°', icon: 'rotate', run: () => inArea('Turn', (b) => rotate(b, 45)) },
+    null,
+    { label: 'Outline', icon: 'square', run: () => inArea('Outline', (b) => outline(b, o.color, false)) },
+    { label: 'Drop shadow', icon: 'layers', run: () => inArea('Shadow', (b) => dropShadow(b, rgba(0, 0, 0, 110))) },
+    { label: 'Colors…', icon: 'sliders', run: () => setDialog('adjust') },
+    { label: 'Replace a color…', icon: 'colors-swatch', run: () => setDialog('replace') },
+    { label: 'Gray, for tinting in the game', icon: 'moon', run: () => inArea('Gray', grayscale) },
+    { label: 'Invert', icon: 'shade', run: () => inArea('Invert', invert) },
+    null,
+    { label: 'Size…', icon: 'scale', run: () => setDialog('size') },
+    { label: 'Cut to the content', icon: 'crop', run: () => {
+      const r = contentRect(doc.flatten())
+      if (r) doc.transformAll('Crop', (b) => cut(b, r))
+    } },
+    { label: 'Double the detail', icon: 'zoom-in', run: () => doc.transformAll('Double', scale2x) },
+    null,
+    { label: 'Add a picture as layer…', icon: 'image-new', run: () => {
+      const i = document.createElement('input')
+      i.type = 'file'
+      i.accept = 'image/*'
+      i.onchange = () => i.files?.[0] && void attempt(async () => pasteIn(await readPicture(i.files![0]!, decodePng)))
+      i.click()
+    } },
+    { label: 'Download as PNG', icon: 'download', run: () => download(path.split('/').pop()!.replace(/\.\w+$/, '.png'), encodePng(doc.flatten())) },
+  ]
+  const brushy = ['pencil', 'eraser', 'line', 'rect', 'ellipse', 'shade'].includes(o.tool)
+
+  return (
+    <div className="paint">
+      <div className="tools" role="toolbar" aria-label="Tools">
+        {TOOLS.map(([id, icon, label, key]) => <Tool key={id} icon={icon} label={label} keys={key} on={o.tool === id} onClick={() => option({ tool: id })} />)}
+      </div>
+      <div className="center" style={{ display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0 }}>
+        <div className="bar">
+          {brushy && (
+            <label className="row small" style={{ gap: 6 }}>
+              Size <input type="range" min={1} max={16} value={Math.min(16, o.size)} style={{ width: 84 }} onChange={(e) => option({ size: Number(e.target.value) })} /> <span className="num" style={{ width: 16 }}>{o.size}</span>
+            </label>
+          )}
+          {brushy && o.size > 2 && <Tool icon="circle" label="Round brush" on={o.round} onClick={() => option({ round: !o.round })} />}
+          {(o.tool === 'rect' || o.tool === 'ellipse') && <Tool icon="bucket" label="Filled" on={o.filled} onClick={() => option({ filled: !o.filled })} />}
+          {o.tool === 'pencil' && <Tool icon="sparkles" label="Clean lines without corners" on={o.perfect} onClick={() => option({ perfect: !o.perfect })} />}
+          {(o.tool === 'fill' || o.tool === 'wand') && (
+            <>
+              <label className="row small" style={{ gap: 6 }}>Similar colors <input type="range" min={0} max={128} value={o.tolerance} style={{ width: 84 }} onChange={(e) => option({ tolerance: Number(e.target.value) })} /></label>
+              <Tool icon="link" label="Only pixels that touch" on={o.connected} onClick={() => option({ connected: !o.connected })} />
+            </>
+          )}
+          {o.tool !== 'pick' && !['select', 'lasso', 'wand', 'move'].includes(o.tool) && (
+            <>
+              <Pop menu button={(b) => <Tool icon="dither" label="Pattern" {...b} {...(o.dither < 1 ? { on: true } : {})} />}>{(close) => <MenuList close={close} items={([[1, 'Every pixel'], [0.75, 'Three of four'], [0.5, 'Every second'], [0.25, 'One of four']] as const).map(([v, label]) => ({ label, on: o.dither === v, run: () => option({ dither: v }) }))} />}</Pop>
+              <span className="sep" />
+              <Tool icon="flip-horizontal-2" label="Draw mirrored left and right" on={o.mirrorX} onClick={() => option({ mirrorX: !o.mirrorX })} />
+              <Tool icon="flip-vertical-2" label="Draw mirrored up and down" on={o.mirrorY} onClick={() => option({ mirrorY: !o.mirrorY })} />
+            </>
+          )}
+          <span className="grow" />
+          <Tool icon="grid-3x3" label="Grid" on={o.grid} onClick={() => option({ grid: !o.grid })} />
+          <Tool icon="repeat" label="Show repeated" on={o.tiled} onClick={() => option({ tiled: !o.tiled })} />
+          <Pop menu button={(b) => <button type="button" className="btn plain" {...b}><Icon name="wand" />Edit</button>}>{(close) => <MenuList items={edits} close={close} />}</Pop>
+        </div>
+        <div ref={host} className="stage" tabIndex={0} role="application" aria-label="Drawing area" style={{ cursor: 'crosshair' }} />
+        {frames && <Frames doc={doc} stage={s} fps={fps} setFps={setFps} onion={o.onion} setOnion={(onion) => option({ onion })} path={path} />}
+        <div className="bottom num" style={{ borderTop: '1px solid var(--line)' }}>
+          <span>{doc.width} x {doc.height}</span>
+          {s?.at && <span>{s.at.x - (frames ? s.area.x : 0)}, {s.at.y - (frames ? s.area.y : 0)}</span>}
+          {doc.cells?.kind === 'glyphs' && s && <Glyph sheet={path} cell={s.cell} stage={s} redraw={redraw} />}
+          <span className="grow" />
+          <button type="button" onClick={() => s?.fit()} title="Fit (Ctrl 0)">{Math.round((s?.zoom ?? 1) * 100)}%</button>
+        </div>
+      </div>
+      <div className="right scroll">
+        <Colors o={o} option={option} doc={doc} />
+        <Layers doc={doc} />
+        <Borders doc={doc} slices={slices} set={setSlices} />
+        {!frames && doc.cells?.kind !== 'glyphs' && (
+          <div className="section">
+            <div className="title">Animation</div>
+            <p className="muted small" style={{ marginBottom: 8 }}>Frames stand below each other in the file, as the game wants them.</p>
+            <Button icon="play" onClick={() => {
+              const h = doc.height % doc.width === 0 && doc.height > doc.width ? doc.width : doc.height
+              doc.setCells({ kind: 'frames', w: doc.width, h })
+              stage.current!.fit()
+            }}>Add frames</Button>
+          </div>
+        )}
+      </div>
+      {dialog === 'adjust' && <Adjust doc={doc} area={() => doc.selectionRect() ?? stage.current!.area} palette={activePalette()} onClose={() => setDialog(null)} />}
+      {dialog === 'replace' && <Replace o={o} onClose={() => setDialog(null)} run={(a, b) => inArea('Replace color', (x) => replaceColor(x, a, b))} colors={colorsOf(doc.flatten(), 64)} />}
+      {dialog === 'size' && <Size doc={doc} onClose={() => setDialog(null)} done={() => stage.current!.fit()} />}
+    </div>
+  )
+}
+
+/** Shows a bitmap, always sharp. */
+function Show({ bitmap, version, style }: { bitmap: Bitmap; version: number; style?: CSSProperties }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const c = ref.current!
+    c.width = bitmap.width
+    c.height = bitmap.height
+    c.getContext('2d')!.putImageData(new ImageData(bytesOf(bitmap), bitmap.width, bitmap.height), 0, 0)
+  }, [bitmap, version])
+  return <canvas ref={ref} className="checker pixels" style={style} />
+}
+
+// ---- colors ----
+
+const own = (): Palette[] => {
+  try {
+    return JSON.parse(localStorage.getItem('sponge:palettes') ?? '[]') as Palette[]
+  } catch {
+    return []
+  }
+}
+const activePalette = (): Palette => [...PALETTES, ...own()].find((p) => p.name === localStorage.getItem('sponge:palette')) ?? PALETTES[0]!
+
+function Colors({ o, option, doc }: { o: PixelOptions; option: (m: Partial<PixelOptions>) => void; doc: PixelDoc }) {
+  const { attempt, ask, tell } = useVoice(), [, again] = useReducer((n: number) => n + 1, 0), palette = activePalette(), mine = own()
+  const [hsv, setHsv] = useState(() => toHsv(o.color)), a = alpha(o.color)
+  // hue and saturation must not get lost while the color is black or gray
+  const now = fromHsv(...hsv, a) === o.color ? hsv : toHsv(o.color)
+  const put = (h: number, s: number, v: number, al = a || 255) => (setHsv([h, s, v]), option({ color: fromHsv(h, s, v, al) }))
+  const keep = (p: Palette) => {
+    localStorage.setItem('sponge:palettes', JSON.stringify([...mine.filter((m) => m.name !== p.name), p]))
+    localStorage.setItem('sponge:palette', p.name)
+    again()
+  }
+  const editable = mine.some((m) => m.name === palette.name)
+  const load = () => {
+    const i = document.createElement('input')
+    i.type = 'file'
+    i.accept = '.hex,.gpl,.pal,.txt'
+    i.onchange = () => i.files?.[0] && void attempt(async () => keep(readPalette(i.files![0]!.name, await i.files![0]!.text())))
+    i.click()
+  }
+  const css = (c: number) => (alpha(c) ? `rgb(${red(c)} ${green(c)} ${blue(c)} / ${alpha(c) / 255})` : 'repeating-conic-gradient(#888 0 25%, #bbb 0 50%) 0 0 / 8px 8px')
+  return (
+    <>
+      <div className="section">
+        <div className="title">Color</div>
+        <div className="colors" style={{ marginBottom: 10 }}>
+          <button type="button" className="swatch big" style={{ '--c': css(o.color) } as CSSProperties} title="Main color" aria-label="Main color" />
+          <button type="button" className="swatch" style={{ '--c': css(o.second), width: 26 } as CSSProperties} title="Right mouse button. X swaps" aria-label="Swap colors" onClick={() => option({ color: o.second, second: o.color })} />
+          <div className="grow"><Text label="Color as hex" mono value={toHex(o.color)} check={(t) => parseHex(t) !== null} onChange={(t) => option({ color: parseHex(t)! })} /></div>
+        </div>
+        <Slide label="Hue" max={360} value={now[0]} track="linear-gradient(to right, red, #ff0, lime, cyan, blue, #f0f, red)" onChange={(v) => put(v, now[1], now[2])} />
+        <Slide label="Saturation" max={1} value={now[1]} track={`linear-gradient(to right, ${toHex(fromHsv(now[0], 0, now[2]))}, ${toHex(fromHsv(now[0], 1, Math.max(0.3, now[2])))})`} onChange={(v) => put(now[0], v, now[2])} />
+        <Slide label="Brightness" max={1} value={now[2]} track={`linear-gradient(to right, #000, ${toHex(fromHsv(now[0], now[1], 1))})`} onChange={(v) => put(now[0], now[1], v)} />
+        <Slide label="Solid" max={255} value={a} track={`linear-gradient(to right, transparent, ${toHex(o.color | (255 << 24)).slice(0, 7)})`} onChange={(v) => put(...now, Math.round(v))} />
+      </div>
+      <div className="section">
+        <div className="title" style={{ gap: 2 }}>
+          <span className="grow">Palette</span>
+          {editable && <Tool tiny icon="plus" label="Add the main color" onClick={() => keep({ ...palette, colors: [...new Set([...palette.colors, o.color])] })} />}
+          <Pop menu button={(b) => <Tool tiny icon="more-vertical" label="More" {...b} />}>
+            {(close) => <MenuList close={close} items={[
+              { label: 'From this picture', icon: 'image', run: () => keep({ name: 'From picture', colors: colorsOf(doc.flatten(), 128) }) },
+              { label: 'Load .hex, .gpl or .pal', icon: 'upload', run: load },
+              { label: 'Save as .hex', icon: 'download', run: () => download(`${palette.name}.hex`, new Blob([writeHex(palette)])) },
+              { label: 'Make my own copy', icon: 'copy', run: () => void ask({ title: 'Name of the palette', yes: 'Create', field: { label: 'Name', value: `My ${palette.name}`, check: (v) => (v.trim() ? null : 'Write a name') } }).then((name) => name && keep({ name, colors: palette.colors })) },
+              { label: 'Recolor the layer with it', icon: 'colors-swatch', run: () => (doc.edit('Recolor', doc.bounds, (b) => paste(b, toPalette(cloneBitmap(b), palette.colors), 0, 0)), tell('Every pixel has a color of the palette now')) },
+              ...(editable ? [null, { label: 'Delete palette', icon: 'trash', bad: true, run: () => (localStorage.setItem('sponge:palettes', JSON.stringify(mine.filter((m) => m.name !== palette.name))), again()) }] : []),
+            ]} />}
+          </Pop>
+        </div>
+        <div style={{ marginBottom: 8 }}><Choice label="Palette" value={palette.name} options={[...PALETTES, ...mine].map((p) => p.name)} onChange={(n) => (localStorage.setItem('sponge:palette', n), again())} /></div>
+        <div className="swatches">
+          {palette.colors.map((c) => <button key={c} type="button" className="swatch" style={{ '--c': css(c) } as CSSProperties} aria-pressed={c === o.color} aria-label={toHex(c)} title={toHex(c)} onClick={() => option({ color: c })} onContextMenu={(e) => (e.preventDefault(), option({ second: c }))} />)}
+        </div>
+      </div>
+    </>
+  )
+}
+
+function Slide({ label, value, max, min = 0, track, onChange }: { label: string; value: number; max: number; min?: number; track?: string; onChange: (v: number) => void }) {
+  return (
+    <label className="row small" style={{ gap: 8 }}>
+      <span className="muted" style={{ width: 70 }}>{label}</span>
+      <input type="range" min={min} max={max} step={(max - min) / 200} value={value} style={{ '--track': track } as CSSProperties} onChange={(e) => onChange(Number(e.target.value))} />
+    </label>
+  )
+}
+
+// ---- layers ----
+
+function Layers({ doc }: { doc: PixelDoc }) {
+  const active = doc.layer, [opacity, setOpacity] = useState<number | null>(null), [naming, setNaming] = useState<number | null>(null)
+  return (
+    <div className="section">
+      <div className="title" style={{ gap: 2 }}>
+        <span className="grow">Layers</span>
+        <Tool tiny icon="plus" label="New layer" onClick={() => doc.addLayer()} />
+        <Tool tiny icon="copy" label="Copy layer" onClick={() => doc.duplicateLayer()} />
+        <Tool tiny icon="arrow-up" label="Move up" onClick={() => doc.moveLayer(active.id, Math.min(doc.layers.length - 1, doc.layers.indexOf(active) + 1))} />
+        <Tool tiny icon="arrow-down" label="Move down" onClick={() => doc.moveLayer(active.id, Math.max(0, doc.layers.indexOf(active) - 1))} />
+        <Tool tiny icon="download" label="Join with the one below" disabled={doc.layers[0] === active} onClick={() => doc.mergeDown(active.id)} />
+        <Tool tiny icon="trash" label="Delete layer" disabled={doc.layers.length < 2} onClick={() => doc.removeLayer(active.id)} />
+      </div>
+      <div role="listbox" aria-label="Layers">
+        {[...doc.layers].reverse().map((l) => (
+          <div key={l.id} role="option" aria-selected={l.id === active.id} className="layer" onClick={() => doc.select(l.id)} onDoubleClick={() => setNaming(l.id)}>
+            <Show bitmap={l.bitmap} version={doc.version} />
+            {naming === l.id ? <input className="field" autoFocus defaultValue={l.name} aria-label="Name" onBlur={(e) => (doc.setLayer(l.id, { name: e.target.value || l.name }), setNaming(null))} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /> : <span className="cut">{l.name}</span>}
+            <span className="row" style={{ gap: 0 }}>
+              <Tool tiny icon={l.locked ? 'lock' : 'unlock'} label={l.locked ? 'Unlock' : 'Lock'} onClick={(e) => (e.stopPropagation(), doc.setLayer(l.id, { locked: !l.locked }))} />
+              <Tool tiny icon={l.visible ? 'eye' : 'eye-off'} label={l.visible ? 'Hide' : 'Show'} onClick={(e) => (e.stopPropagation(), doc.setLayer(l.id, { visible: !l.visible }))} />
+            </span>
+          </div>
+        ))}
+      </div>
+      <label className="row small" style={{ gap: 8, marginTop: 6 }}>
+        <span className="muted" style={{ width: 70 }}>Solid</span>
+        <input type="range" min={0} max={1} step={0.05} value={opacity ?? active.opacity} onChange={(e) => setOpacity(Number(e.target.value))} onPointerUp={() => (opacity !== null && doc.setLayer(active.id, { opacity }), setOpacity(null))} onKeyUp={() => (opacity !== null && doc.setLayer(active.id, { opacity }), setOpacity(null))} />
+      </label>
+    </div>
+  )
+}
+
+// ---- borders of stretchable pictures ----
+
+function Borders({ doc, slices, set }: { doc: PixelDoc; slices: readonly [number, number, number, number] | null; set: (v: readonly number[] | null) => void }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const c = ref.current
+    if (!c || !slices) return
+    const pen = c.getContext('2d')!, b = doc.flatten(), image = new OffscreenCanvas(b.width, b.height), k = 2, W = c.width / k, H = c.height / k, [l, t, r, m] = slices
+    image.getContext('2d')!.putImageData(new ImageData(bytesOf(b), b.width, b.height), 0, 0)
+    pen.setTransform(k, 0, 0, k, 0, 0)
+    pen.clearRect(0, 0, W, H)
+    pen.imageSmoothingEnabled = false
+    const xs = [0, l, b.width - r, b.width], ys = [0, t, b.height - m, b.height], dx = [0, l, W - r, W], dy = [0, t, H - m, H]
+    for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) if (xs[x + 1]! > xs[x]! && ys[y + 1]! > ys[y]!) pen.drawImage(image, xs[x]!, ys[y]!, xs[x + 1]! - xs[x]!, ys[y + 1]! - ys[y]!, dx[x]!, dy[y]!, dx[x + 1]! - dx[x]!, dy[y + 1]! - dy[y]!)
+  })
+  const n = Math.max(1, Math.round(Math.min(doc.width, doc.height) / 4))
+  return (
+    <div className="section">
+      <label className="title">
+        <span className="grow">Borders keep their size</span>
+        <input type="checkbox" className="check" checked={!!slices} onChange={(e) => set(e.target.checked ? [n, n, n, n] : null)} />
+      </label>
+      {slices ? (
+        <div className="stack" style={{ gap: 8 }}>
+          <canvas ref={ref} width={248} height={110} className="checker pixels" style={{ width: '100%', borderRadius: 3 }} aria-label="Stretched" />
+          <div className="pair" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
+            {['Left', 'Top', 'Right', 'Bottom'].map((name, i) => (
+              <label key={name} className="label small"><span>{name}</span><Text label={name} value={String(slices[i])} check={(t) => /^\d+$/.test(t)} onChange={(t) => set(slices.map((v, j) => (i === j ? Number(t) : v)))} /></label>
+            ))}
+          </div>
+          <p className="muted small">Or drag the ends of the blue lines beside the picture.</p>
+        </div>
+      ) : (
+        <p className="muted small">For panels and buttons that are stretched to different sizes.</p>
+      )}
+    </div>
+  )
+}
+
+// ---- frames and glyphs ----
+
+function Frames({ doc, stage, fps, setFps, onion, setOnion, path }: { doc: PixelDoc; stage: PixelStage | null; fps: number | null; setFps: (f: number | null) => void; onion: boolean; setOnion: (o: boolean) => void; path: string }) {
+  const [speed, setSpeed] = useState(8), { attempt, tell } = useVoice(), at = stage?.cell ?? 0, flat = doc.flatten()
+  const go = (i: number) => {
+    if (!stage) return
+    stage.cell = Math.max(0, Math.min(doc.cellCount - 1, i))
+    stage.ask()
+    stage.onChange()
+  }
+  const useInUi = () => attempt(() => {
+    const name = path.split('/').pop()!.replace(/\.\w+$/, '').replace(/\W+/g, '_'), file = 'ui/animations.json', c = doc.cells!, pack = ws.pack!
+    ws.flush(path)
+    if (!pack.has(file)) newUiFile(file, { namespace: 'animations' })
+    const anim: JsonObject = { anim_type: 'flip_book', initial_uv: [0, 0], frame_count: doc.cellCount, frame_step: c.h, fps: speed, orientation: 'vertical' }
+    const image: JsonObject = { type: 'image', texture: path.replace(/\.\w+$/, ''), uv: `@animations.${name}_frames`, uv_size: [c.w, c.h], size: [c.w, c.h] }
+    let text = set(pack.text(file)!, [`${name}_frames`], anim)
+    text = set(text, [name], image as Json)
+    pack.editText(file, 'Animation for the UI', text)
+    tell(`Ready. Base an element on "animations.${name}" to show it`)
+  })
+  return (
+    <div className="frames">
+      <Tool icon={fps ? 'pause' : 'play'} label={fps ? 'Stop' : 'Play'} on={!!fps} onClick={() => setFps(fps ? null : speed)} />
+      <label className="row small" style={{ gap: 6, flex: 'none' }}><input type="range" min={1} max={30} value={speed} style={{ width: 70 }} aria-label="Speed" onChange={(e) => (setSpeed(Number(e.target.value)), fps && setFps(Number(e.target.value)))} /><span className="num" style={{ width: 52 }}>{speed} / s</span></label>
+      {Array.from({ length: doc.cellCount }, (_, i) => (
+        <button key={i} type="button" className="frame num" aria-pressed={i === at} onClick={() => go(i)}>
+          <Show bitmap={cut(flat, doc.cellRect(i))} version={doc.version} />
+          {i + 1}
+        </button>
+      ))}
+      <Tool icon="plus" label="New frame" onClick={() => (doc.addFrame(at, false), go(at + 1))} />
+      <Tool icon="copy" label="Copy frame" onClick={() => (doc.addFrame(at, true), go(at + 1))} />
+      <Tool icon="arrow-left" label="Move frame left" disabled={at === 0} onClick={() => (doc.moveFrame(at, at - 1), go(at - 1))} />
+      <Tool icon="arrow-right" label="Move frame right" disabled={at >= doc.cellCount - 1} onClick={() => (doc.moveFrame(at, at + 1), go(at + 1))} />
+      <Tool icon="trash" label="Delete frame" disabled={doc.cellCount < 2} onClick={() => (doc.removeFrame(at), go(at))} />
+      <span className="grow" />
+      <Tool icon="layers" label="Show the frame before" on={onion} onClick={() => setOnion(!onion)} />
+      <Button onClick={() => void useInUi()}>Use in a menu</Button>
+      <Button plain onClick={() => (setFps(null), doc.setCells(null), stage?.fit())}>One picture</Button>
+    </div>
+  )
+}
+
+function Glyph({ sheet, cell, stage, redraw }: { sheet: string; cell: number; stage: PixelStage; redraw: () => void }) {
+  const { tell } = useVoice(), page = parseInt(/glyph_([0-9a-f]{2})/i.exec(sheet)?.[1] ?? 'E1', 16), char = String.fromCharCode((page << 8) | cell), code = ((page << 8) | cell).toString(16).toUpperCase().padStart(4, '0')
+  return (
+    <>
+      <button type="button" title="Copy this character. Paste it into any text of the server" onClick={() => void navigator.clipboard.writeText(char).then(() => tell(`Copied. In code it is \\u${code}`))}><Icon name="copy" size={12} />Character {`\\u${code}`}</button>
+      <button type="button" aria-pressed={stage.alone} onClick={() => ((stage.alone = !stage.alone), stage.fit(), redraw())}><Icon name={stage.alone ? 'grid-3x3' : 'zoom-in'} size={12} />{stage.alone ? 'Whole sheet' : 'Only this one'}</button>
+    </>
+  )
+}
+
+// ---- dialogs ----
+
+function Adjust({ doc, area, palette, onClose }: { doc: PixelDoc; area: () => { x: number; y: number; w: number; h: number }; palette: Palette; onClose: () => void }) {
+  const [v, setV] = useState({ hue: 0, saturation: 0, brightness: 0, palette: false }), a = useMemo(area, []), before = useMemo(() => cut(doc.layer.bitmap, a), [])
+  const after = useMemo(() => {
+    const b = adjust(before, v.hue, v.saturation, v.brightness)
+    return v.palette ? toPalette(b, palette.colors) : b
+  }, [v])
+  return (
+    <Dialog title="Colors" onClose={onClose}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+        {[before, after].map((b, i) => <Show key={i} bitmap={b} version={i ? Object.values(v).length + v.hue + v.saturation + v.brightness : 0} style={{ width: '100%', aspectRatio: '1', objectFit: 'contain', borderRadius: 3 }} />)}
+      </div>
+      <Slide label="Hue" min={-180} max={180} value={v.hue} onChange={(hue) => setV({ ...v, hue })} />
+      <Slide label="Saturation" min={-1} max={1} value={v.saturation} onChange={(saturation) => setV({ ...v, saturation })} />
+      <Slide label="Brightness" min={-1} max={1} value={v.brightness} onChange={(brightness) => setV({ ...v, brightness })} />
+      <label className="row"><input type="checkbox" className="check" checked={v.palette} onChange={(e) => setV({ ...v, palette: e.target.checked })} />Only colors of “{palette.name}”</label>
+      <div className="ends"><Button onClick={onClose}>Cancel</Button><Button main onClick={() => (doc.edit('Colors', a, (b) => paste(b, after, a.x, a.y)), onClose())}>Apply colors</Button></div>
+    </Dialog>
+  )
+}
+
+function Replace({ o, colors, run, onClose }: { o: PixelOptions; colors: number[]; run: (a: number, b: number) => void; onClose: () => void }) {
+  const [from, setFrom] = useState(colors[0] ?? 0)
+  const row = (c: number, on: () => void, pressed: boolean): ReactNode => <button key={c} type="button" className="swatch" style={{ '--c': toHex(c) } as CSSProperties} aria-pressed={pressed} aria-label={toHex(c)} onClick={on} />
+  return (
+    <Dialog title="Replace a color" onClose={onClose}>
+      <p>Pick the old color. It becomes the main color.</p>
+      <div className="swatches">{colors.map((c) => row(c, () => setFrom(c), c === from))}</div>
+      <div className="row mono"><span className="swatch" style={{ '--c': toHex(from), width: 32 } as CSSProperties} />{toHex(from)}<Icon name="arrow-right" /><span className="swatch" style={{ '--c': toHex(o.color), width: 32 } as CSSProperties} />{toHex(o.color)}</div>
+      <div className="ends"><Button onClick={onClose}>Cancel</Button><Button main disabled={!colors.length} onClick={() => (run(from, o.color), onClose())}>Replace color</Button></div>
+    </Dialog>
+  )
+}
+
+function Size({ doc, onClose, done }: { doc: PixelDoc; onClose: () => void; done: () => void }) {
+  const [w, setW] = useState(doc.width), [h, setH] = useState(doc.height), [scale, setScale] = useState(false), ok = [w, h].every((n) => Number.isInteger(n) && n > 0 && n <= 4096)
+  return (
+    <Dialog title="Size" onClose={onClose}>
+      <form onSubmit={(e) => {
+        e.preventDefault()
+        if (scale) doc.transformAll('Scale', (b) => scaleTo(b, w, h))
+        else doc.resizeCanvas(w, h, Math.floor((w - doc.width) / 2), Math.floor((h - doc.height) / 2))
+        onClose()
+        done()
+      }}>
+        <div className="pair">
+          <label className="label"><span>Width</span><input className="field num" type="number" min={1} max={4096} value={w} onChange={(e) => setW(Number(e.target.value))} /></label>
+          <label className="label"><span>Height</span><input className="field num" type="number" min={1} max={4096} value={h} onChange={(e) => setH(Number(e.target.value))} /></label>
+        </div>
+        <div className="row">{[16, 32, 64, 128, 256].map((n) => <Button key={n} onClick={() => (setW(n), setH(n))}>{n}</Button>)}</div>
+        <label className="row"><input type="checkbox" className="check" checked={scale} onChange={(e) => setScale(e.target.checked)} />Stretch the picture too</label>
+        <div className="ends"><Button onClick={onClose}>Cancel</Button><Button main type="submit" disabled={!ok}>Change size</Button></div>
+      </form>
+    </Dialog>
+  )
 }
