@@ -28,6 +28,7 @@
     "@lezer/highlight": "^1.2.5",
     "fflate": "^0.8.4",
     "jsonc-parser": "^3.3.1",
+    "pixelarticons": "^2.4.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
