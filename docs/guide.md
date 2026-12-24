@@ -50,6 +50,7 @@ Add layouts with a new pack, or later with the plus above the files. They are or
 In the preview:
 
 - Click an element to select it, click again to select what is inside it. Drag to move, pull the handles to resize. Percentages stay percentages.
+- Double click a picture to open it in the pixel editor, or select it and press `Enter`. If the picture belongs to the game, Sponge offers to make your own in its place.
 - Hold `Shift` and draw a box to select everything in it, or `Shift` and click to add single elements. Then move, copy, align or delete them together.
 - The list of elements scrolls sideways too. Pull the edge of the panel to make it wider, double click it to go back.
 - **Try it** behaves like the game: hover, press, scroll with the wheel, the bar or a finger. While editing, hold `Alt` to scroll a list, or choose an element further down in the list of elements.

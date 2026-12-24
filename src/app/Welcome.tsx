@@ -44,15 +44,13 @@ const turn = (name: string, on: boolean): void => {
   const b = document.querySelector<HTMLElement>(`[data-tour=${name}]`)
   if (b && (b.getAttribute('aria-pressed') === 'true') !== on) b.click()
 }
-/** On a phone the files lie over everything else, so they are only open while they are needed. */
-const small = () => innerWidth <= 900
 
 const STEPS: Step[] = [
   { at: '.stage', title: tr('Click the title bar'), text: tr('This menu is real. Sponge draws it the way the game does. Click the yellow bar at its top.'), done: () => ws.selected.length > 0, help: () => ws.select(['main_screen_content/menus_factory/menus_root[0]/grid/bar']) },
   { at: '.stage', title: tr('Drag it'), text: tr('Pull the bar to another place. In the file, only the line with its position changes.'), done: () => ws.pack!.unsaved.has('ui/menus.json') },
   { at: '.right', title: tr('Set exact numbers'), text: tr('Size, place, picture and color of what you chose. The small arrow beside a field takes your change back.') },
   { at: '[data-tour=try]', title: tr('Try it like a player'), text: tr('Switch this on, then press the buttons of the menu. Switch it off to go on editing.'), leave: () => turn('try', false) },
-  { at: '.side', title: tr('Open a picture'), text: tr('Textures are in the same pack. Open crown.png in the folder icons.'), done: () => ws.active === PICTURE, help: () => ws.open(PICTURE), begin: () => turn('files', true), leave: () => small() && turn('files', false) },
+  { at: '.stage', title: tr('Open a picture'), text: tr('Double click the crown. Every picture of a menu opens like this. You also find them on the left, in the folder icons.'), done: () => ws.active === PICTURE, help: () => ws.open(PICTURE) },
   { at: '.stage', title: tr('Paint on it'), text: tr('Choose a color and draw. Every menu that shows this picture changes with it.'), done: () => ws.pack!.unsaved.has(PICTURE), begin: () => drawing.set({ tool: 'pencil', color: parseHex('d8453c')! }) },
   { at: '[data-tour=menu]', title: tr('Take it into the game'), text: tr('Save keeps the pack in this browser. Behind this logo you export it as .mcpack, which Minecraft opens by itself.') },
 ]

@@ -63,15 +63,15 @@ class Film {
       await this.frame()
     }
   }
-  async press(): Promise<void> {
+  async press(clickCount = 1): Promise<void> {
     this.down = 1
     await this.page.mouse.move(this.at.x, this.at.y)
-    await this.page.mouse.down()
+    await this.page.mouse.down({ clickCount })
     await this.frame()
     await this.frame()
   }
-  async release(): Promise<void> {
-    await this.page.mouse.up()
+  async release(clickCount = 1): Promise<void> {
+    await this.page.mouse.up({ clickCount })
     this.down = 0
     await this.frame()
   }
@@ -174,17 +174,21 @@ const FILMS: Record<string, (f: Film, say: (s: string) => string) => Promise<voi
   async textures(f, say) {
     const p = f.page, tab = (name: string) => p.locator('.tab button.name', { hasText: name })
     await p.getByRole('button', { name: say('Files'), exact: true }).click()
-    await p.evaluate(() => (window as any).ws.open('textures/ui/icons/crown.png'))
-    await p.locator('.paint .stage').waitFor()
-    await tab('menus.json').click()
     await p.waitForTimeout(600)
     const b = (await p.locator('.stage').boundingBox())!, z = Math.floor(Math.min((b.width - 28) / 480, (b.height - 28) / 270) * 4) / 4, crown: Spot = { x: b.x + b.width / 2, y: b.y + b.height / 2 + 8 * z }
 
+    await p.evaluate(() => import('/src/app/pixel/PixelEditor.tsx' as string)) // so that it opens at once
     f.look(crown, 2.2)
-    await f.wait(1.5)
+    await f.wait(1)
+    // a double click on the crown opens it
+    await f.click({ x: crown.x, y: crown.y - 14 })
+    await f.wait(0.12)
+    await f.press(2)
+    await f.release(2)
     f.look()
-    await f.click(await f.middle(tab('crown.png')))
+    await p.locator('.paint .stage').waitFor()
     await p.waitForTimeout(300)
+    await f.wait(0.5)
     const s = (await p.locator('.stage').boundingBox())!, k = Math.floor(Math.min((s.width - 48) / 32, (s.height - 48) / 32)), px = (x: number, y: number): Spot => ({ x: s.x + Math.round((s.width - 32 * k) / 2) + (x + 0.5) * k, y: s.y + Math.round((s.height - 32 * k) / 2) + (y + 0.5) * k })
     const swatch = (n: number) => f.middle(p.locator('.swatches .swatch').nth(n))
     f.look({ x: 760, y: 400 }, 1.35)

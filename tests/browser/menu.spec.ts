@@ -227,3 +227,43 @@ test('Shift and a drawn box select what is seen in it', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => window.ws.selected.length)).toBe(0)
   await page.keyboard.up('Shift')
 })
+
+test('a double click on a picture opens it in the pixel editor', async ({ page }) => {
+  const at = async (x: number, y: number) => {
+    const b = (await page.locator('.stage').boundingBox())!, z = 1.75
+    return [b.x + (b.width - 480 * z) / 2 + x * z, b.y + (b.height - 270 * z) / 2 + y * z] as const
+  }
+  const tab = page.locator('.tab[data-on=true]'), back = () => page.locator('.tab button.name', { hasText: 'menus.json' }).click()
+  // the first click selects, the second one opens
+  await page.mouse.click(...(await at(240, 134)))
+  await expect.poll(() => page.evaluate(() => (window.ws.selected as string[])[0])).toMatch(/tile1.*icon$/)
+  await expect(tab).toContainText('menus.json')
+  await page.waitForTimeout(600)
+  await page.mouse.dblclick(...(await at(240, 134)))
+  await expect(tab).toContainText('crown.png')
+  await expect(page.getByRole('toolbar', { name: 'Tools' })).toBeVisible()
+
+  // a text lies on the picture of its button
+  await back()
+  await page.mouse.dblclick(...(await at(240, 157)))
+  await expect(tab).toContainText('button.png')
+
+  // from the menu of the right button, and with Enter
+  await back()
+  await page.mouse.click(...(await at(152, 134)), { button: 'right' })
+  await page.getByRole('menuitem', { name: 'Edit the picture' }).click()
+  await expect(tab).toContainText('lobby.png')
+  await back()
+  await page.mouse.click(...(await at(328, 134)))
+  await page.keyboard.press('Enter')
+  await expect(tab).toContainText('chest.png')
+
+  // a picture of the game: an own one can take its place
+  await back()
+  await page.evaluate(() => window.ws.setScenes(window.ws.scenes, 2))
+  await page.waitForTimeout(300)
+  await page.mouse.dblclick(...(await at(206, 98)))
+  await page.getByRole('dialog', { name: 'Draw your own stone_sword?' }).getByRole('button', { name: 'Create picture' }).click()
+  await expect(tab).toContainText('stone_sword.png')
+  expect(await page.evaluate(() => window.ws.pack.has('textures/items/stone_sword.png'))).toBe(true)
+})

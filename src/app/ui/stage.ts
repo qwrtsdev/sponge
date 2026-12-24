@@ -44,6 +44,13 @@ interface Drag {
   found?: El[]
 }
 
+/** The picture an element shows, from its property or from the server. Undefined for everything that is no picture. */
+export function pictureOf(el: El): string | undefined {
+  if (el.type !== 'image') return undefined
+  const v = el.bag.get('#texture') ?? el.props.texture
+  return typeof v === 'string' && /^[\w./ -]+$/.test(v) ? v : undefined
+}
+
 const SNAP = 5
 
 /**
@@ -59,6 +66,8 @@ export class Stage {
   onChange: () => void = () => {}
   onMenu: (el: El, x: number, y: number) => void = () => {}
   onPlay: (text: string) => void = () => {}
+  /** A picture was double clicked, by its path without the ending. */
+  onPicture: (name: string) => void = () => {}
   /** Milliseconds of the last full rebuild, for the status line. */
   took = 0
 
@@ -109,6 +118,12 @@ export class Stage {
     on('pointercancel', () => this.cancel())
     on('pointerleave', () => !this.drag && this.setHover(null))
     on('wheel', (e) => this.wheel(e), { passive: false })
+    on('dblclick', (e) => {
+      if (this.view.play || this.drawing || e.shiftKey) return
+      // the topmost picture under the pointer, so a text on a button leads to the button's picture
+      const p = this.point(e), under = this.items.findLast(({ el, box: b }) => p.x >= b.x && p.y >= b.y && p.x < b.x + b.w && p.y < b.y + b.h && this.reallyShown(el) && pictureOf(el))
+      if (under) this.onPicture(pictureOf(under.el)!)
+    })
     on('contextmenu', (e) => {
       e.preventDefault()
       const el = this.hit(e)
@@ -732,7 +747,7 @@ export class Stage {
   private report(b: El): void {
     const maps = Array.isArray(b.props.button_mappings) ? b.props.button_mappings : [], action = maps.map((m) => (m as { to_button_id?: string }).to_button_id).find((t) => t)
     const i = this.screen!.builder.indexOf(b, 'form_buttons') ?? this.screen!.builder.indexOf(b)
-    this.onPlay(tr(i === undefined ? tr('Pressed "{0}": {1}') : tr('Pressed "{0}": {1}, button {2}'), b.name, action ?? tr('does nothing'), i))
+    this.onPlay(tr(i === undefined ? 'Pressed "{0}": {1}' : 'Pressed "{0}": {1}, button {2}', b.name, action ?? tr('does nothing'), i))
   }
 
   private wheel(e: WheelEvent): void {

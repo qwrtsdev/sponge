@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { tr } from '../../core/i18n.ts'
+import { createBitmap } from '../../core/pixel/image.ts'
 import { rename, set, type Json, type JsonObject } from '../../core/json.ts'
 import type { El } from '../../core/ui/build.ts'
 import { addChild, duplicateEl, freeName, listTarget, nodeValue, removeEl, setProps, targetOf } from '../../core/ui/edit.ts'
@@ -13,7 +14,7 @@ import { Inspector } from './Inspector.tsx'
 import { ScenePanel } from './Scenes.tsx'
 import { viewing } from '../prefs.ts'
 import { ServerCode } from './ServerCode.tsx'
-import { Stage, type View } from './stage.ts'
+import { pictureOf, Stage, type View } from './stage.ts'
 import { Tree } from './Tree.tsx'
 
 const Code = lazy(() => import('../Code.tsx'))
@@ -36,13 +37,26 @@ const NEW: Record<string, { icon: string; label: string; body: JsonObject }> = {
 let clipboard: { name: string; key: string; body: Json } | null = null
 
 export function UiEditor({ path }: { path: string }) {
-  const w = useWorkspace(), { attempt, tell } = useVoice()
+  const w = useWorkspace(), { attempt, tell, ask } = useVoice()
   const o = viewing.use(), option = viewing.set
   const [play, setPlay] = useState(false), [state, setState] = useState<View['state']>('default'), [tick, setTick] = useState(0)
   const [menu, setMenu] = useState<{ el: El; x: number; y: number } | null>(null), [drawing, setDrawing] = useState<string | null>(null), [coding, setCoding] = useState(false)
   const host = useRef<HTMLDivElement>(null), stage = useRef<Stage | null>(null), [slot, setSlot] = useState<HTMLElement | null>(null)
   // the panel on the left can be closed and opened at any time
   useLayoutEffect(() => setSlot(document.getElementById('side-slot')))
+
+  /** Opens a picture in the pixel editor. One that the pack does not have can be made, which is how packs replace pictures of the game. */
+  const drawOn = (name: string) => attempt(async () => {
+    const pack = ws.pack!, own = pack.texturePath(name)
+    if (own) return ws.open(own)
+    const yes = await ask({ title: tr('Draw your own {0}?', name.split('/').pop()!), text: tr('Your pack does not have this picture yet. A new one takes the place of the game’s picture everywhere. It starts empty.'), yes: tr('Create picture') })
+    if (yes === null) return
+    const like = ws.pictures.texture(name), size = (n: number | undefined) => Math.max(1, Math.min(256, n ?? 16))
+    pack.writeBitmap(`${name}.png`, createBitmap(size(like?.width), size(like?.height)))
+    ws.open(`${name}.png`)
+  })
+  const draw_ = useRef(drawOn)
+  draw_.current = drawOn
 
   const scene = w.currentScene, device = DEVICES.find((d) => d[0] === o.device) ?? DEVICES[0]
   const view = useMemo((): View => {
@@ -59,6 +73,7 @@ export function UiEditor({ path }: { path: string }) {
     if (import.meta.env.DEV) Object.assign(window, { stage: s }) // lets tests look inside
     s.onChange = () => setTick((t) => t + 1)
     s.onPlay = (text) => tell(text)
+    s.onPicture = (name) => void draw_.current(name)
     s.onMenu = (el, x, y) => setMenu({ el, x, y })
     return () => {
       s.destroy()
@@ -91,6 +106,10 @@ export function UiEditor({ path }: { path: string }) {
         if (drawing) s.cancel(), setDrawing(null)
         else if (play) setPlay(false)
         else act.parent()
+      } else if (e.key === 'Enter' && !t.closest('button, summary, a')) {
+        const el = s.chosen.at(-1), name = el && pictureOf(el)
+        if (!name) return
+        void draw_.current(name)
       } else if (e.key === 'Delete' || e.key === 'Backspace') act.remove()
       else if (mod && e.key === 'd') act.duplicate()
       else if (mod && e.key === 'c') act.copy()
@@ -113,6 +132,7 @@ export function UiEditor({ path }: { path: string }) {
   const items = (el: El): (MenuItem | null)[] => [
     { label: tr('Select parent'), icon: 'arrow-up', keys: 'Esc', off: !el.parent, run: act.parent },
     { label: tr('Show in the code'), icon: 'code', run: act.code },
+    { label: tr('Edit the picture'), icon: 'brush', keys: 'Enter', off: !pictureOf(el), run: () => void drawOn(pictureOf(el)!) },
     null,
     { label: tr('Copy'), icon: 'copy', keys: 'Ctrl C', run: act.copy },
     { label: tr('Paste into it'), icon: 'clipboard', keys: 'Ctrl V', off: !clipboard, run: act.paste },
