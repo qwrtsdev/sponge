@@ -15,6 +15,9 @@ if (address) {
   history.replaceState(null, '', location.pathname + location.search)
 }
 
+// lets tests look inside
+if (import.meta.env.DEV) Object.assign(window, { ws })
+
 function Root() {
   const w = useWorkspace(), { attempt } = useVoice()
   useEffect(() => {

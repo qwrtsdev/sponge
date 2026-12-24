@@ -513,7 +513,7 @@ export class Stage {
         }
       }
       if (by === null) continue
-      d[delta] += by
+      d[delta] = Math.round((d[delta] + by) * 2) / 2 // half pixels at most, so that files keep readable numbers
       this.guides.push({ [axis]: line })
     }
   }
