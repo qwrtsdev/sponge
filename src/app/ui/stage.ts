@@ -3,6 +3,7 @@ import type { Json } from '../../core/json.ts'
 import type { El } from '../../core/ui/build.ts'
 import { lengthOf, valueAt } from '../../core/ui/animate.ts'
 import { addPixels, listTarget, moveEl, ownValue, setProps, targetOf } from '../../core/ui/edit.ts'
+import { inBox } from '../../core/ui/inbox.ts'
 import { Layout, stackAxis, type Box } from '../../core/ui/layout.ts'
 import { drawList, newSurface, Painter, type Item, type Surface } from '../../core/ui/paint.ts'
 import { openScreen, type Screen } from '../../core/ui/screen.ts'
@@ -27,7 +28,7 @@ export interface View {
 type Handle = readonly [-1 | 0 | 1, -1 | 0 | 1]
 const HANDLES: Handle[] = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]]
 interface Drag {
-  kind: 'move' | 'size' | 'pan' | 'sort' | 'draw'
+  kind: 'move' | 'size' | 'pan' | 'sort' | 'draw' | 'box'
   x: number
   y: number
   moved: boolean
@@ -39,6 +40,8 @@ interface Drag {
   dh: number
   /** Sorting in a stack: where it would land. */
   into?: { parent: El; index: number; line: Box }
+  /** Drawing a box with Shift: what is in it so far. */
+  found?: El[]
 }
 
 const SNAP = 5
@@ -382,9 +385,21 @@ export class Stage {
       pen.fillStyle = accent
       pen.fillRect(x - 1.5, y - 1.5, Math.max(3, w), Math.max(3, h))
     }
-    if (d?.kind === 'draw' && d.moved) {
+    if ((d?.kind === 'draw' || d?.kind === 'box') && d.moved) {
+      const r = this.onScreen(this.drawn(d))
       pen.strokeStyle = accent
-      pen.strokeRect(...this.onScreen(this.drawn(d)))
+      if (d.kind === 'box') {
+        pen.globalAlpha = 0.14
+        pen.fillStyle = accent
+        pen.fillRect(...r)
+        pen.globalAlpha = 1
+        pen.lineWidth = 1.5
+        for (const el of d.found ?? []) pen.strokeRect(...this.onScreen(this.boxOf(el)!))
+        pen.lineWidth = 1
+        pen.setLineDash([4, 3])
+      }
+      pen.strokeRect(...r)
+      pen.setLineDash([])
     }
     const main = d?.moved && d.els[0] ? this.boxOf(d.els[0].el) : null
     if (main && (d!.kind === 'size' || d!.kind === 'move')) {
@@ -505,6 +520,10 @@ export class Stage {
       this.drag = { ...start, kind: 'size', handle, els: this.grab(this.chosen) }
       return
     }
+    if (e.shiftKey) {
+      this.drag = { ...start, kind: 'box' }
+      return
+    }
     const el = this.hit(e)
     if (!el) {
       ws.select([])
@@ -513,8 +532,7 @@ export class Stage {
     }
     // a click inside the selection keeps it, so that a parent can be dragged by its children
     const within = this.chosen.some((c) => el === c || isAbove(c, el))
-    if (e.shiftKey) ws.select(ws.selected.includes(el.id) ? ws.selected.filter((i) => i !== el.id) : [...ws.selected, el.id])
-    else if (!within) ws.select([el.id])
+    if (!within) ws.select([el.id])
     const main = this.chosen.at(-1)
     if (!main) return
     this.drag = { ...start, kind: this.inStack(main) ? 'sort' : 'move', els: this.grab(this.chosen) }
@@ -559,6 +577,10 @@ export class Stage {
     d.dx = mx / this.zoom
     d.dy = my / this.zoom
     if (d.kind === 'draw') return this.overlay()
+    if (d.kind === 'box') {
+      d.found = this.screen?.root ? inBox(this.screen.root, this.screen.layout.boxes, this.drawn(d)) : []
+      return this.overlay()
+    }
     if (d.kind === 'sort') return this.sort(d, e)
     const free = e.altKey
     if (!free) {
@@ -670,6 +692,11 @@ export class Stage {
         this.drawing = null
         const parent = this.containerAt(e)
         if (parent) draw(box, parent)
+      } else if (d.kind === 'box' && d.moved) ws.select([...new Set([...ws.selected, ...(d.found ?? []).map((x) => x.id)])])
+      else if (!d.moved && e.shiftKey) {
+        // adds one element or takes it away, also when the click lands on a handle
+        const el = this.hit(e)
+        if (el) ws.select(ws.selected.includes(el.id) ? ws.selected.filter((i) => i !== el.id) : [...ws.selected, el.id])
       } else if (d.moved && d.kind === 'sort' && d.into) ws.apply('Sort', moveEl(ws.pack!, d.els[0]!.el, d.into.parent, d.into.index))
       else if (d.moved && (d.kind === 'move' || d.kind === 'size')) {
         const edits = new Map<string, string>()

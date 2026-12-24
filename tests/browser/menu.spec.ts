@@ -198,3 +198,32 @@ test('nothing blinks while the panel is pulled', async ({ page }) => {
     await page.locator('.edge').dblclick()
   }
 })
+
+test('Shift and a drawn box select what is seen in it', async ({ page }) => {
+  await page.evaluate(() => window.ws.select([]))
+  const b = (await page.locator('.stage').boundingBox())!, z = 1.75, at = (x: number, y: number) => [b.x + (b.width - 480 * z) / 2 + x * z, b.y + (b.height - 270 * z) / 2 + y * z] as const
+  const box = async (x: number, y: number, x2: number, y2: number) => {
+    await page.keyboard.down('Shift')
+    await page.mouse.move(...at(x, y))
+    await page.mouse.down()
+    await page.mouse.move(...at(x2, y2), { steps: 6 })
+    await page.mouse.up()
+    await page.keyboard.up('Shift')
+    return page.evaluate(() => (window.ws.selected as string[]).map((s) => s.split('/').slice(-2).join('/')))
+  }
+  // three buttons, not the row that holds them
+  expect(await box(106, 64, 374, 118)).toEqual(['row0/tile0', 'row0/tile1', 'row0/tile2'])
+  // another box adds to it
+  expect(await box(106, 118, 198, 172)).toEqual(['row0/tile0', 'row0/tile1', 'row0/tile2', 'row1/tile0'])
+  await page.evaluate(() => window.ws.select([]))
+  // the whole window is one thing
+  expect(await box(92, 32, 388, 240)).toEqual(['menus_root[0]/grid'])
+  // a click with Shift still adds and takes away single ones
+  await page.evaluate(() => window.ws.select([]))
+  await page.keyboard.down('Shift')
+  await page.mouse.click(...at(240, 48))
+  await expect.poll(() => page.evaluate(() => window.ws.selected.length)).toBe(1)
+  await page.mouse.click(...at(240, 48))
+  await expect.poll(() => page.evaluate(() => window.ws.selected.length)).toBe(0)
+  await page.keyboard.up('Shift')
+})
