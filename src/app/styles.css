@@ -122,6 +122,7 @@ dialog form, .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap:
 .view { position: relative; display: flex; flex: 1; min-width: 0; min-height: 0; }
 .reference { position: absolute; z-index: 1; left: 50%; bottom: 12px; translate: -50%; display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: calc(var(--corner) + 3px); background: var(--raised); box-shadow: 0 0 0 1px var(--line), var(--shadow); cursor: default; }
 .reference input { width: 130px; }
+.swatches.ramp { grid-template-columns: repeat(9, 1fr); margin-top: 10px; }
 .rich { width: min(560px, 100vw - 24px); }
 /* letters in their colors, below a field whose own letters cannot be seen */
 .colored { display: grid; border-radius: var(--corner); background: oklch(0.29 0.012 95); }

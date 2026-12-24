@@ -3,9 +3,10 @@ import { tr } from '../../core/i18n.ts'
 import { alpha, bytesOf, createBitmap, cut, inside, intersect, over, toHsv, fromHsv, type Bitmap, type Rect } from '../../core/pixel/image.ts'
 import type { PixelDoc } from '../../core/pixel/doc.ts'
 import { brush, dithered, ellipse, lasso, line, pixelPerfect, rectangle, similar, type Point } from '../../core/pixel/shapes.ts'
+import { textBitmap } from '../../core/pixel/letters.ts'
 import { onPinch } from '../pinch.ts'
 
-export type ToolName = 'pencil' | 'eraser' | 'fill' | 'line' | 'rect' | 'ellipse' | 'pick' | 'select' | 'lasso' | 'wand' | 'move' | 'shade'
+export type ToolName = 'pencil' | 'eraser' | 'fill' | 'line' | 'rect' | 'ellipse' | 'pick' | 'select' | 'lasso' | 'wand' | 'move' | 'shade' | 'text'
 
 export interface PixelOptions {
   tool: ToolName
@@ -29,9 +30,14 @@ export interface PixelOptions {
   /** Shows the picture repeated around itself. */
   tiled: boolean
   onion: boolean
+  /** What the text tool writes. */
+  text: string
+  bold: boolean
+  shadow: boolean
+  letters: number
 }
 
-const NAMES: Record<ToolName, string> = { pencil: tr('Pencil'), eraser: tr('Eraser'), fill: tr('Fill'), line: tr('Line'), rect: tr('Rectangle'), ellipse: tr('Ellipse'), pick: 'Pick', select: tr('Select'), lasso: tr('Select'), wand: tr('Select'), move: tr('Move'), shade: 'Shade' }
+const NAMES: Record<ToolName, string> = { pencil: tr('Pencil'), eraser: tr('Eraser'), fill: tr('Fill'), line: tr('Line'), rect: tr('Rectangle'), ellipse: tr('Ellipse'), pick: 'Pick', select: tr('Select'), lasso: tr('Select'), wand: tr('Select'), move: tr('Move'), shade: 'Shade', text: tr('Text') }
 const MOST_ZOOM = 64
 
 const tiles = new Map<boolean, HTMLCanvasElement>()
@@ -66,6 +72,8 @@ export class PixelStage {
   onChange: () => void = () => {}
   onSlices: (s: [number, number, number, number], done: boolean) => void = () => {}
   onText: (t: string) => void = () => {}
+  /** Something was drawn in this color. */
+  onUse: (color: number) => void = () => {}
   /** The view was zoomed or moved by hand, or fits itself again (null). */
   onLook: (look: Look | null) => void = () => {}
 
@@ -304,6 +312,18 @@ export class PixelStage {
 
   private paintBrush(pen: CanvasRenderingContext2D, a: Rect): void {
     const p = this.at, o = this.options, z = this.zoom
+    if (p && o.tool === 'text') {
+      // the text as it would land
+      const { bitmap: b } = this.lettering(0)
+      if (!b) return
+      const image = new OffscreenCanvas(b.width, b.height), at = this.textAt(p, b)
+      image.getContext('2d')!.putImageData(new ImageData(bytesOf(b), b.width, b.height), 0, 0)
+      pen.imageSmoothingEnabled = false
+      pen.globalAlpha = 0.75
+      pen.drawImage(image, this.pan.x + (at.x - a.x) * z, this.pan.y + (at.y - a.y) * z, b.width * z, b.height * z)
+      pen.globalAlpha = 1
+      return
+    }
     if (!p || !['pencil', 'eraser', 'shade', 'line'].includes(o.tool) || z < 3) return
     const dots = brush(o.size, o.round), has = new Set(dots.map((d) => `${d.x},${d.y}`))
     pen.beginPath()
@@ -381,6 +401,16 @@ export class PixelStage {
     if (tool === 'fill') {
       const mask = similar(this.sampleFrom(), p.x, p.y, this.area, this.options.tolerance, this.options.connected), c = this.ink(e.button)
       this.doc.edit('Fill', this.area, (b) => mask.forEach((on, i) => on && (this.options.dither >= 1 || dithered(i % b.width, Math.floor(i / b.width), this.options.dither)) && (b.px[i] = c)))
+      this.onUse(c)
+      return
+    }
+    if (tool === 'text') {
+      const { bitmap, missing } = this.lettering(e.button)
+      if (!bitmap) return this.onText(tr('Write the text in the bar above first'))
+      const at = this.textAt(p, bitmap)
+      this.doc.edit(tr('Text'), this.area, (b) => stamp(b, bitmap, at.x, at.y, this.area))
+      this.onUse(this.ink(e.button))
+      if (missing.length) this.onText(tr('The pixel font has no {0}, so it was left out', missing.join(' ')))
       return
     }
     if (tool === 'wand') {
@@ -396,6 +426,10 @@ export class PixelStage {
   /** Filling looks at the layer itself. */
   private sampleFrom = (): Bitmap => this.doc.layer.bitmap
   private ink = (button: number): number => (button === 2 ? this.options.second : this.options.color)
+
+  private lettering = (button: number) => textBitmap({ text: this.options.text.replaceAll('\\n', '\n'), color: this.ink(button), bold: this.options.bold, shadow: this.options.shadow, scale: this.options.letters })
+  /** The pointer is at the middle of the left edge, so that the text does not hide behind it. */
+  private textAt = (p: Point, b: Bitmap): Point => ({ x: p.x, y: p.y - Math.floor(b.height / 2) })
 
   private combine(mask: Uint8Array, e: MouseEvent): Uint8Array {
     const old = this.doc.selection
@@ -454,6 +488,7 @@ export class PixelStage {
       })
       this.doc.setSelection(moved)
     }
+    if (['pencil', 'line', 'rect', 'ellipse'].includes(this.options.tool) && s.started) this.onUse(this.ink(s.button))
     if ((this.options.tool === 'select' || this.options.tool === 'lasso') && s.path.length < 2 && !e.shiftKey) this.doc.setSelection(null)
     this.onChange()
   }

@@ -3,7 +3,7 @@ import { tr } from '../../core/i18n.ts'
 import { parse, set, stringify, type Json, type JsonObject } from '../../core/json.ts'
 import type { PixelDoc } from '../../core/pixel/doc.ts'
 import { alpha, blue, bytesOf, cloneBitmap, contentRect, createBitmap, cut, fromHsv, green, parseHex, paste, red, rgba, toHex, toHsv, type Bitmap } from '../../core/pixel/image.ts'
-import { colorsOf, PALETTES, readPalette, writeHex, type Palette } from '../../core/pixel/palette.ts'
+import { colorsOf, PALETTES, readPalette, shades, writeHex, type Palette } from '../../core/pixel/palette.ts'
 import { decodePng, encodePng } from '../../core/pixel/png.ts'
 import { adjust, dropShadow, flipX, flipY, grayscale, invert, outline, replaceColor, rotate, rotate90, scale2x, scaleTo, toPalette, wrap } from '../../core/pixel/transform.ts'
 import { isObject } from '../../core/ui/library.ts'
@@ -17,7 +17,7 @@ import { PixelStage, readPicture, stamp, type PixelOptions, type ToolName } from
 
 const TOOLS: [ToolName, string, string, string][] = [
   ['pencil', 'pencil', tr('Pencil'), 'B'], ['eraser', 'eraser', tr('Eraser'), 'E'], ['fill', 'bucket', tr('Fill'), 'G'], ['pick', 'pick', tr('Pick color'), 'I'],
-  ['line', 'line', tr('Line'), 'L'], ['rect', 'square', tr('Rectangle'), 'U'], ['ellipse', 'circle', tr('Ellipse'), 'O'], ['shade', 'shade', tr('Lighten, right button darkens'), 'D'],
+  ['line', 'line', tr('Line'), 'L'], ['rect', 'square', tr('Rectangle'), 'U'], ['ellipse', 'circle', tr('Ellipse'), 'O'], ['shade', 'shade', tr('Lighten, right button darkens'), 'D'], ['text', 'label', tr('Text'), 'T'],
   ['select', 'marquee', tr('Select'), 'M'], ['lasso', 'lasso', tr('Select freely'), 'Q'], ['wand', 'wand', tr('Select a color'), 'W'], ['move', 'move', tr('Move'), 'V'],
 ]
 let clip: Bitmap | null = null
@@ -46,6 +46,7 @@ function Editor({ doc, path }: { doc: PixelDoc; path: string }) {
     s.onColor = (c, second) => option(second ? { second: c } : { color: c })
     s.onChange = redraw
     s.onText = (t) => tell(t)
+    s.onUse = (c) => void (alpha(c) && (useColor(c), redraw()))
     s.onSlices = (v, done) => done && setSlices(v)
     const stop = doc.subscribe(redraw)
     return () => (stop(), s.destroy(), ws.flush(path))
@@ -191,6 +192,14 @@ function Editor({ doc, path }: { doc: PixelDoc; path: string }) {
             </label>
           )}
           {brushy && o.size > 2 && <Tool icon="circle" label={tr('Round brush')} on={o.round} onClick={() => option({ round: !o.round })} />}
+          {o.tool === 'text' && (
+            <>
+              <input className="field" style={{ width: 170 }} aria-label={tr('Text to write')} placeholder={tr('Text to write')} title={tr('\\n begins a new line, §c colors what follows')} value={o.text} spellCheck={false} onChange={(e) => option({ text: e.target.value })} />
+              <Tool icon="bold" label={tr('Bold')} on={o.bold} onClick={() => option({ bold: !o.bold })} />
+              <Tool icon="layers" label={tr('With a shadow')} on={o.shadow} onClick={() => option({ shadow: !o.shadow })} />
+              <div style={{ width: 66, flex: 'none' }}><Choice label={tr('Size of the letters')} value={String(o.letters)} options={['1', '2', '3', '4'].map((n) => [n, `${n}x`] as const)} onChange={(n) => option({ letters: Number(n) })} /></div>
+            </>
+          )}
           {(o.tool === 'rect' || o.tool === 'ellipse') && <Tool icon="bucket" label={tr('Filled')} on={o.filled} onClick={() => option({ filled: !o.filled })} />}
           {o.tool === 'pencil' && <Tool icon="sparkles" label={tr('Clean lines without corners')} on={o.perfect} onClick={() => option({ perfect: !o.perfect })} />}
           {(o.tool === 'fill' || o.tool === 'wand') && (
@@ -199,7 +208,7 @@ function Editor({ doc, path }: { doc: PixelDoc; path: string }) {
               <Tool icon="link" label={tr('Only pixels that touch')} on={o.connected} onClick={() => option({ connected: !o.connected })} />
             </>
           )}
-          {o.tool !== 'pick' && !['select', 'lasso', 'wand', 'move'].includes(o.tool) && (
+          {o.tool !== 'pick' && !['select', 'lasso', 'wand', 'move', 'text'].includes(o.tool) && (
             <>
               <Pop menu button={(b) => <Tool icon="dither" label={tr('Pattern')} {...b} {...(o.dither < 1 ? { on: true } : {})} />}>{(close) => <MenuList close={close} items={([[1, tr('Every pixel')], [0.75, tr('Three of four')], [0.5, tr('Every second')], [0.25, tr('One of four')]] as const).map(([v, label]) => ({ label, on: o.dither === v, run: () => option({ dither: v }) }))} />}</Pop>
               <span className="sep" />
@@ -267,6 +276,15 @@ const own = (): Palette[] => {
     return []
   }
 }
+const recent = (): number[] => {
+  try {
+    return (JSON.parse(localStorage.getItem('sponge:recent') ?? '[]') as unknown[]).filter((c) => typeof c === 'number')
+  } catch {
+    return []
+  }
+}
+/** The last colors that somebody drew with, the newest first. */
+const useColor = (c: number): void => localStorage.setItem('sponge:recent', JSON.stringify([c, ...recent().filter((x) => x !== c)].slice(0, 14)))
 const activePalette = (): Palette => [...PALETTES, ...own()].find((p) => p.name === localStorage.getItem('sponge:palette')) ?? PALETTES[0]!
 
 function Colors({ o, option, doc }: { o: PixelOptions; option: (m: Partial<PixelOptions>) => void; doc: PixelDoc }) {
@@ -289,6 +307,7 @@ function Colors({ o, option, doc }: { o: PixelOptions; option: (m: Partial<Pixel
     i.click()
   }
   const css = (c: number) => (alpha(c) ? `rgb(${red(c)} ${green(c)} ${blue(c)} / ${alpha(c) / 255})` : 'repeating-conic-gradient(#888 0 25%, #bbb 0 50%) 0 0 / 8px 8px')
+  const swatch = (c: number, key = c) => <button key={key} type="button" className="swatch" style={{ '--c': css(c) } as CSSProperties} aria-pressed={c === o.color} aria-label={toHex(c)} title={toHex(c)} onClick={() => option({ color: c })} onContextMenu={(e) => (e.preventDefault(), option({ second: c }))} />
   return (
     <>
       <div className="section">
@@ -302,6 +321,13 @@ function Colors({ o, option, doc }: { o: PixelOptions; option: (m: Partial<Pixel
         <Slide label={tr('Saturation')} max={1} value={now[1]} track={`linear-gradient(to right, ${toHex(fromHsv(now[0], 0, now[2]))}, ${toHex(fromHsv(now[0], 1, Math.max(0.3, now[2])))})`} onChange={(v) => put(now[0], v, now[2])} />
         <Slide label={tr('Brightness')} max={1} value={now[2]} track={`linear-gradient(to right, #000, ${toHex(fromHsv(now[0], now[1], 1))})`} onChange={(v) => put(now[0], now[1], v)} />
         <Slide label={tr('Solid')} max={255} value={a} track={`linear-gradient(to right, transparent, ${toHex(o.color | (255 << 24)).slice(0, 7)})`} onChange={(v) => put(...now, Math.round(v))} />
+        <div className="swatches ramp" role="group" aria-label={tr('Darker and lighter')}>{shades(o.color).map((c, i) => swatch(c, i))}</div>
+        {recent().length > 0 && (
+          <>
+            <div className="muted small" style={{ margin: '10px 0 4px' }}>{tr('Drawn with lately')}</div>
+            <div className="swatches" role="group" aria-label={tr('Drawn with lately')}>{recent().map((c) => swatch(c))}</div>
+          </>
+        )}
       </div>
       <div className="section">
         <div className="title" style={{ gap: 2 }}>
@@ -320,7 +346,7 @@ function Colors({ o, option, doc }: { o: PixelOptions; option: (m: Partial<Pixel
         </div>
         <div style={{ marginBottom: 8 }}><Choice label={tr('Palette')} value={palette.name} options={[...PALETTES.map((p) => [p.name, tr(p.name)] as const), ...mine.map((p) => p.name)]} onChange={(n) => (localStorage.setItem('sponge:palette', n), again())} /></div>
         <div className="swatches">
-          {palette.colors.map((c) => <button key={c} type="button" className="swatch" style={{ '--c': css(c) } as CSSProperties} aria-pressed={c === o.color} aria-label={toHex(c)} title={toHex(c)} onClick={() => option({ color: c })} onContextMenu={(e) => (e.preventDefault(), option({ second: c }))} />)}
+          {palette.colors.map((c) => swatch(c))}
         </div>
       </div>
     </>

@@ -100,3 +100,33 @@ test.describe('with fingers', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
   })
 })
+
+test('text is written with the letters of the game, and used colors come back', async ({ page }) => {
+  const at = await place(page), click = (x: number, y: number) => page.mouse.click(...at(x, y))
+  await key(page, 't')
+  await page.getByLabel('Text to write').fill('Hi')
+  await page.getByRole('button', { name: 'With a shadow' }).click()
+  await page.getByLabel('Color as hex').fill('#ff8800')
+  await page.getByLabel('Color as hex').press('Enter')
+  const pixels = (color: number) => doc(page, `d.layer.bitmap.px.filter((c) => c === ${color}).length`)
+  await click(4, 16)
+  expect(await pixels(0xff0088ff)).toBeGreaterThan(20)
+  expect(await pixels(0xff00223f)).toBeGreaterThan(5) // the shadow
+  await key(page, 'Control+z')
+  expect(await pixels(0xff0088ff)).toBe(0)
+  const lately = page.getByRole('group', { name: 'Drawn with lately' })
+  await expect(lately.getByRole('button').first()).toHaveAccessibleName('#ff8800')
+  // nine steps from dark to light, the color itself in the middle
+  const ramp = page.getByRole('group', { name: 'Darker and lighter' }).getByRole('button')
+  await expect(ramp).toHaveCount(9)
+  await expect(ramp.nth(4)).toHaveAttribute('aria-pressed', 'true')
+  await ramp.nth(2).click()
+  await key(page, 'b')
+  await click(3, 3)
+  await expect(lately.getByRole('button').nth(1)).toHaveAccessibleName('#ff8800')
+  // what the font does not have is said
+  await key(page, 't')
+  await page.getByLabel('Text to write').fill('aก')
+  await click(4, 16)
+  await expect(page.getByText('The pixel font has no ก')).toBeVisible()
+})

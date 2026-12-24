@@ -78,6 +78,9 @@ What is checked: the menus with everything the game would silently ignore, the m
 
 Open any picture. Besides the usual tools there are layers, palettes, dithering, mirrored drawing and a repeated view for seamless textures.
 
+- Below the color are darker and lighter steps of it, and the colors you drew with lately. The right mouse button takes one as second color.
+- The text tool (`T`) writes with the letters of the game: type in the bar above, see it under the pointer, click to place it. `\n` begins a new line, `§c` colors what follows. It knows Latin letters only.
+
 - **Borders keep their size** writes the nine-slice file for panels and buttons.
 - **Add frames** makes an animation. **Use in a menu** writes the matching `ui/animations.json`.
 - `font/glyph_E1.png` and similar sheets show a grid. Sponge names the character that belongs to a cell, for use in chat or item names.
