@@ -1,0 +1,52 @@
+import { alpha, parseHex, rgba, toHex, type Bitmap } from './image.ts'
+
+export interface Palette {
+  name: string
+  colors: number[]
+}
+
+/** The colors of the "§" codes in Minecraft's chat, in the order 0–9, a–g. */
+export const CHAT_COLORS = '000000 0000aa 00aa00 00aaaa aa0000 aa00aa ffaa00 aaaaaa 555555 5555ff 55ff55 55ffff ff5555 ff55ff ffff55 ffffff ddd605'
+/** Dyes of wool, as the game writes them on maps. */
+const DYES = 'f9fffe f9801d c74ebd 3ab3da fed83d 80c71f f38baa 474f52 9d9d97 169c9c 8932b8 3c44aa 835432 5e7c16 b02e26 1d1d21'
+
+const list = (name: string, colors: string): Palette => ({ name, colors: colors.split(' ').map((c) => parseHex(c)!) })
+
+export const PALETTES: Palette[] = [
+  // Our own: ramps from dark to light whose hue moves a little, which looks better than only adding white.
+  list(
+    'Sponge 32',
+    '17141f 2b2737 474255 6b6679 9691a1 c4c0c9 eceae8 ffffff 3a2417 6b4020 a3672b d69a3a f2cb4e fdf0a0 5b1a2b 9e2a35 d94a3d f58a5b fcc79a 1c3a34 2c6b45 5aa54a a8d65c 1b2a55 2a4f9a 3f8fd6 7fd0ef 3c1f55 743a94 b862b8 ee9ec4 0f6b72',
+  ),
+  list('Chat colors', CHAT_COLORS),
+  list('Dyes', DYES),
+  list('Grays', '000000 242424 494949 6d6d6d 929292 b6b6b6 dbdbdb ffffff'),
+]
+
+/** Reads .hex (Lospec), .gpl (GIMP, Aseprite) and .pal (JASC). Throws if there is no color in it. */
+export function readPalette(name: string, text: string): Palette {
+  const colors: number[] = []
+  let title = name.replace(/\.\w+$/, '')
+  for (const raw of text.split(/\r?\n/)) {
+    const row = raw.trim()
+    const named = /^Name:\s*(.+)$/i.exec(row)
+    if (named) title = named[1]!
+    const rgb = /^(\d{1,3})[\s,]+(\d{1,3})[\s,]+(\d{1,3})(?:\s|,|$)/.exec(row)
+    if (rgb && rgb.slice(1, 4).every((n) => Number(n) < 256)) colors.push(rgba(Number(rgb[1]), Number(rgb[2]), Number(rgb[3])))
+    else if (/^[#;]?\s*[0-9a-f]{6}([0-9a-f]{2})?$/i.test(row)) {
+      const c = parseHex(row.replace(/^[#;]?\s*/, ''))
+      if (c !== null) colors.push(c)
+    }
+  }
+  if (!colors.length) throw new Error(`There are no colors in ${name}`)
+  return { name: title, colors: [...new Set(colors)] }
+}
+
+export const writeHex = (p: Palette): string => p.colors.map((c) => toHex(c).slice(1, 7)).join('\n') + '\n'
+
+/** All colors of a picture, the most used first. */
+export function colorsOf(b: Bitmap, most = 256): number[] {
+  const count = new Map<number, number>()
+  for (const c of b.px) if (alpha(c)) count.set(c, (count.get(c) ?? 0) + 1)
+  return [...count].sort((a, b) => b[1] - a[1]).slice(0, most).map(([c]) => c)
+}
