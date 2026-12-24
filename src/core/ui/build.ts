@@ -17,6 +17,8 @@ export interface Sample {
   factories?: Record<string, { control: string; values?: Record<string, Value>; vars?: JsonObject }[]>
   /** Things that depend on values nobody knows here are hidden. For screens of the game, where most parts only show at times. */
   hideUnknown?: boolean
+  /** Titles that were sent before. Elements that keep a value take the last one that is meant for them. */
+  kept?: string[]
   /** Variables the game sets for the device, such as "$touch". */
   vars?: JsonObject
 }
@@ -498,8 +500,20 @@ export class Builder {
     return el.bag.get(name)
   }
 
+  /**
+   * A value that is only taken over when the element appears or disappears. Pieces use that to keep one title after others were sent.
+   * Here it is the last title for which the element would be shown.
+   */
+  private keptBy(el: El, name: string): Value {
+    const rule = (el.props.bindings as Json[]).find((b): b is JsonObject => isObject(b) && b.target_property_name === '#visible'), texts = this.o.sample.kept!
+    if (typeof rule?.source_property_name !== 'string') return texts[0]
+    const expression = parseExpr(rule.source_property_name)
+    return texts.find((t) => truthy(evaluate(expression, (n) => (n === name ? t : n.startsWith('$') ? asValue(el.scope.get(n)) : '')))) ?? ''
+  }
+
   private bound(el: El, b: JsonObject): Value {
     const where = el.where
+    if (b.binding_condition === 'visibility_changed' && this.o.sample.kept && typeof b.binding_name === 'string') return this.keptBy(el, b.binding_name)
     if (b.binding_type === 'view') {
       let source: El | null = el
       if (typeof b.source_control_name === 'string') {

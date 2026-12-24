@@ -182,6 +182,19 @@ const WRITERS = {
   ],
 } satisfies Record<string, (m: Menu) => string[]>
 
+/** Sends a title: 4 seconds, without fading, because a piece on the screen reads it at once. */
+const TITLES: Record<keyof typeof WRITERS, (t: string, sub: string) => string[]> = {
+  geyser: (t, s) => ['// Paper. Geyser passes titles on to Bedrock players', 'import org.bukkit.entity.Player;', '', 'void show(Player player) {', `    player.sendTitle(${q(t)}, ${q(s)}, 0, 80, 0);`, '}'],
+  js: (t, s) => ['// Script API', 'export function show(player) {', `  player.onScreenDisplay.setTitle(${js(t)}, { ${s ? `subtitle: ${js(s)}, ` : ''}fadeInDuration: 0, stayDuration: 80, fadeOutDuration: 0 })`, '}'],
+  php: (t, s) => ['<?php', '// PocketMine-MP and Axolotl-PM', 'use pocketmine\\player\\Player;', '', 'function show(Player $player) : void{', `\t$player->sendTitle(${php(t)}, ${php(s)}, 0, 80, 0);`, '}'],
+  java: (t, s) => ['// PowerNukkitX', 'import org.powernukkitx.Player;', '', 'void show(Player player) {', `    player.sendTitle(${q(t)}, ${q(s)}, 0, 80, 0);`, '}'],
+  python: (t, s) => ['# Endstone', 'from endstone import Player', '', '', 'def show(player: Player) -> None:', `    player.send_title(${q(t)}, ${q(s)}, 0, 80, 0)`],
+  nukkit: (t, s) => ['// Nukkit and Nukkit-MOT', 'import cn.nukkit.Player;', '', 'void show(Player player) {', `    player.sendTitle(${q(t)}, ${q(s)}, 0, 80, 0);`, '}'],
+  lse: (t, s) => ['// LeviLamina with LegacyScriptEngine. 2 is a title, 3 the line below it', 'function show(player) {', ...(s ? [`  player.setTitle(${js(s)}, 3, 0, 80, 0)`] : []), `  player.setTitle(${js(t)}, 2, 0, 80, 0)`, '}'],
+  go: (t, s) => ['// Dragonfly', 'package menus', '', 'import (', '\t"time"', '', '\t"github.com/df-mc/dragonfly/server/player"', '\t"github.com/df-mc/dragonfly/server/player/title"', ')', '', 'func Show(p *player.Player) {', `\tp.SendTitle(title.New(${q(t)})${s ? `.WithSubtitle(${q(s)})` : ''}.WithFadeInDuration(0).WithDuration(4 * time.Second).WithFadeOutDuration(0))`, '}'],
+}
+export const titleCode = (title: string, subtitle: string, engine: Engine): string => `${TITLES[engine](title, subtitle).join('\n')}\n`
+
 export type Engine = keyof typeof WRITERS
 /** By how many servers use them. */
 export const ENGINES: readonly (readonly [Engine, string])[] = [['geyser', 'Geyser (Java servers)'], ['js', 'Script API'], ['php', 'PocketMine'], ['java', 'PowerNukkitX'], ['python', 'Endstone'], ['nukkit', 'Nukkit'], ['lse', 'LeviLamina'], ['go', 'Dragonfly']]

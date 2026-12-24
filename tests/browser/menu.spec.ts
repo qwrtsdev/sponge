@@ -688,7 +688,7 @@ test('pieces are found, clicked or dragged into the menu, and work in Try it', a
   const at = (id: string) => page.evaluate((id) => { const { stage } = window, b = stage.boxOf(stage.find(id)), r = document.querySelector('.stage')!.getBoundingClientRect(); return [r.x + stage.pan.x + (b.x + b.w / 2) * stage.zoom, r.y + stage.pan.y + (b.y + b.h / 2) * stage.zoom] as [number, number] }, id)
   await page.evaluate(() => window.ws.select([]))
   await open()
-  await expect(page.locator('.library .shot img')).toHaveCount(15)
+  await expect(page.locator('.library .shot img')).toHaveCount(19)
   // by a word that is not in its name
   await page.getByPlaceholder('Find something to add').fill('toggle pages')
   await expect(page.locator('.library .tile')).toHaveCount(1)
@@ -824,4 +824,27 @@ test('the hand moves the view and touches nothing', async ({ page }) => {
   await key(page, 'h')
   await page.getByRole('button', { name: 'Try it' }).click()
   await expect(hand).toHaveAttribute('aria-pressed', 'false')
+})
+
+test('pieces for the screen keep their value, come with an example and the code that sends it', async ({ page }) => {
+  const add = async (name: string) => {
+    await page.locator('.bar').getByRole('button', { name: 'Add', exact: true }).click()
+    await page.locator('.library').getByRole('button', { name, exact: true }).last().click()
+  }
+  const seen = (name: string) => page.evaluate((n) => { const { stage } = window, e = stage.screen.all.find((e: Any) => e.name === n), t = e?.children.find((c: Any) => c.type === 'label'); return t && (stage.boxOf(t)?.lines ?? []).map((l: Any) => l.glyphs.map((g: Any) => g.char).join('')).join() }, name)
+  await add('Add value that stays')
+  await expect(page.getByText('Titles that begin with coins: show it now')).toBeVisible()
+  expect(await page.evaluate(() => [window.ws.active, window.ws.currentScene.kind, window.ws.currentScene.title])).toEqual(['ui/hud_screen.json', 'hud', 'coins:§e120 coins'])
+  await expect.poll(() => seen('value1')).toBe('120 coins')
+  // selected, so that it can be moved at once
+  await expect.poll(() => page.evaluate(() => window.ws.selected.at(-1)?.split('/').pop())).toBe('value1')
+  // a message comes later, and the coins are still there
+  await add('Add message that slides in')
+  await expect.poll(() => page.evaluate(() => window.ws.currentScene.title)).toBe('note:§aQuest done')
+  await expect.poll(() => seen('value1')).toBe('120 coins')
+  await expect.poll(() => seen('message2')).toBe('Quest done')
+  await expect(page.locator('footer')).toContainText('No mistakes found')
+  await page.getByRole('button', { name: 'Code for the server' }).click()
+  await page.getByLabel('Kind of server').selectOption('js')
+  await expect(page.locator('.log')).toContainText("setTitle('note:§aQuest done'")
 })

@@ -38,7 +38,7 @@ const box = (on: boolean): string => [line('k', 10), ...TICK.map((r) => `k${on ?
 const PICTURES: Record<string, [string, number]> = { ...MENU_ART, switch_on: [knob(true), 0], switch_off: [knob(false), 0], check_on: [box(true), 0], check_off: [box(false), 0], star: [STAR, 0] }
 
 /** The pictures of ours that something uses, with the files beside them. */
-function filesFor(v: Json): [string, Uint8Array][] {
+export function filesFor(v: Json): [string, Uint8Array][] {
   const names = new Set([...JSON.stringify(v).matchAll(/"textures\/ui\/menus\/(\w+)"/g)].map((m) => m[1]!))
   return [...names].flatMap((name) => {
     const { bitmap, slices } = pictureOf(PICTURES[name]!), out: [string, Uint8Array][] = [[`${ART}${name}.png`, encodePng(bitmap)]]
@@ -82,6 +82,10 @@ export const PIECES: Piece[] = [
   // buttons
   { id: 'text_button', group: 'button', name: 'Text button', help: 'Changes under the mouse and when pressed', words: 'press click', make: (n, skin) => button(n, [90, 26], skin.press((ink) => ({ face: words('Button', ink, skin) }))) },
   { id: 'picture_button', group: 'button', name: 'Picture button', help: 'With a picture instead of a text', words: 'icon press click', make: (n, skin) => button(n, [26, 26], skin.press(() => ({ face: { ...skin.star, layer: 1 } }))) },
+  { id: 'hint', group: 'button', name: 'Button with a hint', help: 'Shows a note beside the pointer', words: 'tooltip hover note', make: (n, skin) => {
+    const [plain, over, pressed] = skin.press((ink) => ({ face: words('Button', ink, skin) })) as [JsonObject, JsonObject, JsonObject], hover = over.hover as JsonObject
+    return button(n, [90, 26], [plain, { hover: { ...hover, controls: [...(hover.controls as Json[]), { hint: { type: 'custom', renderer: 'hover_text_renderer', layer: 5, allow_clipping: false, property_bag: { '#hover_text': '§eA note\n§7with a second line' } } }] } }, pressed])
+  } },
   { id: 'close', group: 'button', name: 'Close button', help: 'Closes the menu', words: 'exit x', make: () => make('close', 'common.close_button', {}) },
   // switches and tabs
   { id: 'switch', group: 'choice', name: 'Switch', help: 'On or off. The server does not hear about it', words: 'toggle on off', make: (n, { toggle: t }) => make(`switch${n}`, '', toggle(`switch${n}`, { size: t.size, controls: [{ on: t.on }, { off: t.off }, { on_over: t.onHover }, { off_over: t.offHover }] })) },
@@ -107,7 +111,7 @@ export const PIECES: Piece[] = [
 
 /** The first number that no piece of the pack uses yet. */
 export function freeNumber(pack: Pack): number {
-  const all = pack.paths().filter((p) => /^ui\/.*\.json$/.test(p)).map((p) => pack.text(p)!).join('\n'), used = new Set([...all.matchAll(/"(?:window|scroll|grid|frame|line|button|switch|check|tabs|progress|gradient|item|player)(\d+)/g)].map((m) => Number(m[1])))
+  const all = pack.paths().filter((p) => /^ui\/.*\.json$/.test(p)).map((p) => pack.text(p)!).join('\n'), used = new Set([...all.matchAll(/"(?:window|scroll|grid|frame|line|button|switch|check|tabs|progress|gradient|item|player|hint|value|bar|message)(\d+)/g)].map((m) => Number(m[1])))
   let n = 1
   while (used.has(n)) n++
   return n

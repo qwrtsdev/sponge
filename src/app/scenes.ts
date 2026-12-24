@@ -61,7 +61,8 @@ export function loadScenes(project: string, pack: Pack, _library: Library): Scen
   return scenes
 }
 
-export function sampleOf(s: Scene, vars: Sample['vars']): { sample: Sample; root: string } {
+/** {@link others} are the examples whose titles were sent before, for pieces on the screen that keep a value. */
+export function sampleOf(s: Scene, vars: Sample['vars'], others: readonly Scene[] = []): { sample: Sample; root: string } {
   const texts = { '#title_text': s.title, '#form_text': s.text, '#hud_title_text_string': s.title, '#hud_subtitle_text_string': s.subtitle, '#objective_sidebar_name': s.sidebar.title, '#scoreboard_sidebar_size': s.sidebar.lines.length, '#hud_visible': true, '#hud_visible_centered': true, '#hud_visible_not_centered': true, '#hud_alpha': 1, '#submit_text': 'Submit', '#objective_sidebar_name_visible': true, '#scoreboard_visible': true, '#hotbar_visible': true, '#show_survival_ui': true, '#hotbar_elements_visible': true, '#scoreboard_sidebar_visible': true, '#hud_visible_centered_gui_elements': true, '#hotbar_with_xp_bar': true, '#hotbar_grid_dimensions': '9,1', '#hotbar_grid_resolution': '9,1', '#exp_progress': 0.4, '#actionbar_visible': true }
   const lines = s.sidebar.lines.map((l, i) => ({ '#player_name_sidebar': l, '#player_score_sidebar': String(s.sidebar.lines.length - i) }))
   const sample: Sample = {
@@ -79,6 +80,7 @@ export function sampleOf(s: Scene, vars: Sample['vars']): { sample: Sample; root
     },
     ...(vars ? { vars } : {}),
     hideUnknown: s.kind !== 'form',
+    kept: [s, ...others].filter((x) => x.kind === 'hud').map((x) => x.title),
   }
   return { sample, root: s.kind === 'form' ? 'server_form.main_screen_content' : s.kind === 'hud' ? 'hud.root_panel' : (s.element ?? '') }
 }
