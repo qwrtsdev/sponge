@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { rename, set, type Json, type JsonObject } from '../../core/json.ts'
 import type { El } from '../../core/ui/build.ts'
@@ -39,7 +39,9 @@ export function UiEditor({ path }: { path: string }) {
   const o = viewing.use(), option = viewing.set
   const [play, setPlay] = useState(false), [state, setState] = useState<View['state']>('default'), [tick, setTick] = useState(0)
   const [menu, setMenu] = useState<{ el: El; x: number; y: number } | null>(null), [drawing, setDrawing] = useState<string | null>(null), [coding, setCoding] = useState(false)
-  const host = useRef<HTMLDivElement>(null), stage = useRef<Stage | null>(null), slot = document.getElementById('side-slot')
+  const host = useRef<HTMLDivElement>(null), stage = useRef<Stage | null>(null), [slot, setSlot] = useState<HTMLElement | null>(null)
+  // the panel on the left can be closed and opened at any time
+  useLayoutEffect(() => setSlot(document.getElementById('side-slot')))
 
   const scene = w.currentScene, device = DEVICES.find((d) => d[0] === o.device) ?? DEVICES[0]
   const view = useMemo((): View => {
@@ -151,7 +153,7 @@ export function UiEditor({ path }: { path: string }) {
                 {(close) => <MenuList close={close} items={BACKDROPS.map(([id, label]) => ({ label, on: o.backdrop === id, run: () => option({ backdrop: id }) }))} />}
               </Pop>
               {screen?.all.some((e) => e.motions.length > 0) && <Tool icon="sparkles" label="Play animations" disabled={play} onClick={() => stage.current?.playAnimations()} />}
-              <Tool icon={play ? 'pause' : 'play'} label={play ? 'Back to editing' : 'Try it'} keys="P" on={play} onClick={() => setPlay(!play)} />
+              <Tool data-tour="try" icon={play ? 'pause' : 'play'} label={play ? 'Back to editing' : 'Try it'} keys="P" on={play} onClick={() => setPlay(!play)} />
             </>
           )}
           <span className="grow" />

@@ -1,0 +1,40 @@
+import { expect, test } from '@playwright/test'
+
+test.use({ storageState: { cookies: [], origins: [] } })
+
+test('greets, shows around by doing, and stays away when asked to', async ({ page }) => {
+  await page.goto('/app/')
+  const hello = page.getByRole('dialog', { name: 'Welcome to Sponge!' }), tip = (name: string) => page.getByRole('dialog', { name })
+  await hello.getByRole('button', { name: 'Show me around' }).click()
+
+  await expect(tip('Click the title bar')).toBeVisible()
+  const b = (await page.locator('.stage').boundingBox())!, bar = [b.x + b.width / 2, b.y + b.height / 2 - 145] as const
+  await page.mouse.click(...bar)
+  await expect(tip('Drag it')).toBeVisible()
+  await page.mouse.move(...bar)
+  await page.mouse.down()
+  await page.mouse.move(bar[0], bar[1] + 40, { steps: 5 })
+  await page.mouse.up()
+  await expect(tip('Set exact numbers')).toBeVisible()
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(tip('Try it like a player')).toBeVisible()
+  await page.getByRole('button', { name: 'Next' }).click()
+  // whoever does nothing is helped along
+  await expect(tip('Open a picture')).toBeVisible()
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(page.locator('.tabs')).toContainText('crown.png')
+  await expect(tip('Paint on it')).toBeVisible()
+  const s = (await page.locator('.stage').boundingBox())!
+  await page.mouse.click(s.x + s.width / 2, s.y + s.height / 2)
+  await expect(tip('Take it into the game')).toBeVisible()
+  await page.getByRole('button', { name: 'Finish' }).click()
+  await expect(page.locator('.tour')).toHaveCount(0)
+
+  // comes back, now with the tour in second place, until it is told not to
+  await page.reload()
+  await hello.getByText('Don’t show this again').click()
+  await hello.getByRole('button', { name: 'Start', exact: true }).click()
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'New pack' })).toBeVisible()
+  await expect(hello).toHaveCount(0)
+})

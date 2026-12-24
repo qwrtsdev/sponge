@@ -86,3 +86,11 @@ test('an exported pack opens again with the same files', async ({ page }) => {
 test('no mistakes are reported in the ready-made menus', async ({ page }) => {
   await expect(page.locator('footer')).toContainText('No mistakes found')
 })
+
+test('the elements are still listed after the files were closed and opened', async ({ page }) => {
+  const files = page.getByRole('button', { name: 'Files', exact: true })
+  await files.click()
+  await expect(page.locator('.tree')).toHaveCount(0)
+  await files.click()
+  await expect(page.locator('.tree').nth(1)).toContainText('menus_factory')
+})

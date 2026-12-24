@@ -181,6 +181,15 @@ dialog form, .stack { display: grid; gap: 14px; }
 .palette-box .list { max-height: 52dvh; padding: 6px; }
 .log { max-height: 46dvh; padding: 10px 12px; margin: 0; border-radius: var(--corner); background: var(--sunken); font: 12.5px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 
+/* the tour darkens everything but its target, and never takes a click away from it */
+.tour { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
+.spot { position: absolute; border-radius: 5px; outline: 2px solid var(--accent); outline-offset: 1px; box-shadow: 0 0 0 200vmax oklch(0.1 0.01 95 / 0.5); }
+.tip { position: absolute; width: min(330px, calc(100vw - 24px)); padding: 16px 18px; border-radius: 6px; background: var(--raised); box-shadow: 0 0 0 1px var(--line), var(--shadow); pointer-events: auto; }
+.tip h3 { font-size: 16px; }
+.tip p { margin: 6px 0 14px; }
+@media (prefers-reduced-motion: no-preference) { .tip { animation: tip var(--normal) var(--ease-out); } }
+@keyframes tip { from { opacity: 0; scale: 0.95; } }
+
 @media (max-width: 900px) {
   .work { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 42%; }
   .right { border: 0; border-top: 1px solid var(--line); }

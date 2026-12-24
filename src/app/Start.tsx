@@ -119,10 +119,7 @@ function NewPack({ kit, onClose }: { kit: Kit; onClose: () => void }) {
       <form onSubmit={(e) => {
         e.preventDefault()
         void attempt(async () => {
-          await ws.create(name.trim(), about.trim(), (pack) => fillKit(pack, kit))
-          if (kit.scenes.length) ws.setScenes(structuredClone(kit.scenes), 0)
-          if (kit.open) ws.open(kit.open)
-          await ws.save()
+          await newPack(kit, name.trim(), about.trim())
         })
       }}>
         <label className="label"><span>Name</span><input className="field" autoFocus required value={name} onChange={(e) => setName(e.target.value)} /></label>
@@ -131,6 +128,14 @@ function NewPack({ kit, onClose }: { kit: Kit; onClose: () => void }) {
       </form>
     </Dialog>
   )
+}
+
+/** Makes a pack from a kit and opens it. */
+export async function newPack(kit: Kit, name: string, about: string): Promise<void> {
+  await ws.create(name, about, (pack) => fillKit(pack, kit))
+  if (kit.scenes.length) ws.setScenes(structuredClone(kit.scenes), 0)
+  if (kit.open) ws.open(kit.open)
+  await ws.save()
 }
 
 /** The card of a kit shows the real thing: the same engine draws the kit's own files. */

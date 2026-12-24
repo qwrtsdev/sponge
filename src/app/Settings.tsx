@@ -7,18 +7,18 @@ import { LANGUAGES } from './ui/ServerCode.tsx'
 import { BACKDROPS, DEVICES } from './ui/UiEditor.tsx'
 import { useWorkspace, ws } from './workspace.ts'
 
-const PARTS = [['pack', 'box', 'Pack'], ['look', 'sun', 'Look'], ['editors', 'sliders', 'Editors'], ['storage', 'server', 'Storage'], ['keys', 'text-cursor', 'Shortcuts']] as const
+const PARTS = [['pack', 'box', 'Pack'], ['look', 'sun', 'Look'], ['editors', 'sliders', 'Editors'], ['storage', 'server', 'Storage'], ['help', 'info-box', 'Help']] as const
 type Part = (typeof PARTS)[number][0]
 
 /** Everything that can be chosen, in one place. The part about the pack is only there while one is open. */
-export function Settings({ onClose }: { onClose: () => void }) {
+export function Settings({ onClose, onTour }: { onClose: () => void; onTour: () => void }) {
   const { pack } = useWorkspace(), parts = PARTS.filter(([id]) => id !== 'pack' || pack), [part, setPart] = useState<Part>(pack ? 'pack' : 'look')
   return (
     <Dialog title="Settings" className="settings" onClose={onClose}>
       <nav aria-label="Settings">
         {parts.map(([id, icon, name]) => <button key={id} type="button" className="item" aria-current={id === part ? 'page' : undefined} onClick={() => setPart(id)}><Icon name={icon} />{name}</button>)}
       </nav>
-      <div className="panel scroll" key={part}>{{ pack: <PackPart />, look: <Look />, editors: <Editors />, storage: <Storage />, keys: <Keys /> }[part]}</div>
+      <div className="panel scroll" key={part}>{{ pack: <PackPart />, look: <Look />, editors: <Editors />, storage: <Storage />, help: <Help onTour={onTour} /> }[part]}</div>
       <div className="ends"><Button main onClick={onClose}>Done</Button></div>
     </Dialog>
   )
@@ -113,9 +113,17 @@ const KEYS: [string, [string, string][]][] = [
   ['Menus', [['Add panel, text, picture, stack, button', 'R T I S B'], ['Move by one pixel, by ten', 'Arrows, Shift'], ['Duplicate', 'Ctrl D'], ['Copy, cut, paste', 'Ctrl C X V'], ['Delete', 'Del'], ['Try it', 'P']]],
   ['Drawing', [['Pencil, eraser, fill, pick color', 'B E G I'], ['Line, rectangle, ellipse, lighten', 'L U O D'], ['Select, freely, by color, move', 'M Q W V'], ['Thinner, thicker', '[ ]'], ['Swap colors', 'X'], ['Frame before, after', ', .'], ['Select all, nothing', 'Ctrl A, Esc']]],
 ]
-const Keys = () => KEYS.map(([group, keys]) => (
-  <div key={group}>
-    <h3>{group}</h3>
-    <dl className="keys">{keys.map(([what, key]) => <div key={what}><dt>{what}</dt><dd className="mono">{key}</dd></div>)}</dl>
-  </div>
-))
+function Help({ onTour }: { onTour: () => void }) {
+  return (
+    <>
+      <Setting name="Tour" note="Shows the basics on an example pack"><Button onClick={onTour}>Start the tour</Button></Setting>
+      <Check name="Welcome window" note="When you open Sponge" on={general.use().welcome} set={(welcome) => general.set({ welcome })} />
+      {KEYS.map(([group, keys]) => (
+        <div key={group}>
+          <h3>{group === 'Everywhere' ? 'Shortcuts' : group}</h3>
+          <dl className="keys">{keys.map(([what, key]) => <div key={what}><dt>{what}</dt><dd className="mono">{key}</dd></div>)}</dl>
+        </div>
+      ))}
+    </>
+  )
+}

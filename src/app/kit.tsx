@@ -140,6 +140,7 @@ export function Dialog({ title, onClose, children, className = '' }: { title: st
   useEffect(() => {
     const d = ref.current!
     if (!d.open) d.showModal()
+    d.querySelector<HTMLElement>('[data-first]')?.focus()
     return () => d.close()
   }, [])
   return (

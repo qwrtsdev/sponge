@@ -6,6 +6,7 @@ import { general, setTheme } from './prefs.ts'
 import { Settings } from './Settings.tsx'
 import { SITE } from './site.ts'
 import { Start } from './Start.tsx'
+import { prepareTour, Tour, Welcome } from './Welcome.tsx'
 import { useWorkspace, ws } from './workspace.ts'
 
 setTheme(general.get().theme)
@@ -25,6 +26,15 @@ if (import.meta.env.DEV) Object.assign(window, { ws })
 
 function Root() {
   const w = useWorkspace(), { attempt } = useVoice(), [open, setOpen] = useState(false), settings = () => setOpen(true)
+  // whoever comes from the bridge wants to work on that pack
+  const [welcome, setWelcome] = useState(!address && general.get().welcome), [tour, setTour] = useState(0)
+  const startTour = () => attempt(async () => {
+    setWelcome(false)
+    setOpen(false)
+    setTour(0)
+    await prepareTour()
+    setTour(Date.now())
+  })
   useEffect(() => {
     if (address) void attempt(() => ws.openBridge(address))
   }, [attempt])
@@ -40,7 +50,9 @@ function Root() {
   return (
     <>
       {w.pack ? <App settings={settings} /> : <Start settings={settings} />}
-      {open && <Settings onClose={() => setOpen(false)} />}
+      {open && <Settings onClose={() => setOpen(false)} onTour={() => void startTour()} />}
+      {welcome && <Welcome onClose={() => setWelcome(false)} onTour={() => void startTour()} />}
+      {tour > 0 && w.pack && <Tour key={tour} onClose={() => setTour(0)} />}
     </>
   )
 }
