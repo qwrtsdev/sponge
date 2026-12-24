@@ -140,6 +140,8 @@ export class Stage {
     })
     on('contextmenu', (e) => {
       e.preventDefault()
+      // a finger that stays has its own way
+      if ((e as PointerEvent).pointerType === 'touch') return
       const el = this.hit(e)
       if (!el || this.view.play || this.holds) return
       if (!ws.selected.includes(el.id)) ws.select([el.id])
@@ -554,10 +556,31 @@ export class Stage {
     }
   }
 
+  /** A finger that stays opens the menu of the element. Safari does not tell about it by itself. */
+  private held = 0
+  private waitForMenu(e: PointerEvent): void {
+    clearTimeout(this.held)
+    if (e.pointerType === 'mouse' || this.view.play || this.drawing || this.holds) return
+    const el = this.hit(e), stop = (m?: PointerEvent): void => {
+      if (m?.type === 'pointermove' && Math.hypot(m.clientX - e.clientX, m.clientY - e.clientY) < 8) return
+      clearTimeout(this.held)
+      for (const n of ['pointermove', 'pointerup', 'pointercancel', 'pointerdown'] as const) removeEventListener(n, stop, true)
+    }
+    if (!el) return
+    this.held = window.setTimeout(() => {
+      stop()
+      this.cancel()
+      if (!ws.selected.includes(el.id)) ws.select([el.id])
+      this.onMenu(el, e.clientX, e.clientY)
+    }, 500)
+    setTimeout(() => { for (const n of ['pointermove', 'pointerup', 'pointercancel', 'pointerdown'] as const) addEventListener(n, stop, true) })
+  }
+
   private down(e: PointerEvent): void {
     this.host.focus({ preventScroll: true })
     if (e.button === 2) return
     this.host.setPointerCapture(e.pointerId)
+    this.waitForMenu(e)
     const start = { x: e.clientX, y: e.clientY, moved: false, els: [], dx: 0, dy: 0, dw: 0, dh: 0 }
     if (e.button === 1 || this.holds) {
       this.host.style.cursor = 'grabbing'

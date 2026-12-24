@@ -92,6 +92,14 @@ export function App({ settings }: { settings: () => void }) {
     return () => removeEventListener('keydown', down)
   }, [])
 
+  // two and three fingers on the preview or a picture
+  useEffect(() => {
+    const back = () => latest.current.undo(), again = () => latest.current.redo()
+    document.addEventListener('sponge:back', back)
+    document.addEventListener('sponge:again', again)
+    return () => (document.removeEventListener('sponge:back', back), document.removeEventListener('sponge:again', again))
+  }, [])
+
   const main: (MenuItem | null)[] = [
     { label: tr('All packs'), icon: 'home', run: () => void leave() },
     null,

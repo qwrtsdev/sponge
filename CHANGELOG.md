@@ -13,4 +13,5 @@ The first numbered version.
 - Pixel editor with layers, animations, stretchable borders and glyph sheets with up to 6,400 characters
 - Code editor with suggestions, checks and fixes, and a table for texts in all languages
 - History, drafts, comparison with the last save, and search in all files
+- Panels that can be put away, code beside or below the preview, and gestures for iPad and phone
 - English and Thai, works offline, and nothing leaves the device

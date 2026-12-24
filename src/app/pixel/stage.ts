@@ -121,6 +121,7 @@ export class PixelStage {
   private stroke: { button: number; path: Point[]; started: boolean; pan?: { x: number; y: number }; slice?: number; lift?: { bitmap: Bitmap; x: number; y: number; mask: Uint8Array | null; copy: boolean }; touched?: Set<number>; from: Point; keep?: Uint8Array | null } | null = null
   private readonly stops: (() => void)[] = []
   private space = false
+  private pencil = false
   /** How it was shown the last time. */
   private first: Look | undefined
   private playing: { fps: number; since: number; back: number } | null = null
@@ -464,7 +465,9 @@ export class PixelStage {
     this.before = this.doc.history.done
     this.host.setPointerCapture(e.pointerId)
     const p = this.point(e), base = { button: e.button, path: [p], started: false, from: p }
-    if (e.button === 1 || this.holds) {
+    // whoever draws with a pencil rests the hand on the screen and moves the view with a finger
+    if (e.pointerType === 'pen') this.pencil = true
+    if (e.button === 1 || this.holds || (this.pencil && e.pointerType === 'touch')) {
       this.host.style.cursor = 'grabbing'
       this.stroke = { ...base, pan: { x: e.clientX - this.pan.x, y: e.clientY - this.pan.y } }
       return
