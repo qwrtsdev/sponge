@@ -23,21 +23,49 @@ const prompt = (open: { menu?: number; form?: string } | null, code = false, req
 }
 
 describe('a prompt for an assistant', () => {
-  it('says which files there are, what to send, and what each button is called', () => {
+  it('says of every part what it does', () => {
     const p = prompt(null)
-    for (const part of ['`ui/menus.json`: look of the menus', '`manifest.json`: name, id and version', '# Workflow\n1. ', 'title `ui:shop:Item shop`', 'Always send 17 buttons', '- 5: `Wool x16\\n§f4 Iron`, picture `textures/blocks/wool_colored_white`', '- 13 to 16: empty text', '(type `modal`)', '- first: `§cDelete`', '(type `custom_form`)', '- 1: input "Nickname"', 'Line above the hotbar: §ePress jump twice to fly', '- slider `volume`: `Volume`, 0 to 100, step 5', 'button `Buy`, opens confirm']) expect(p).toContain(part)
+    for (const part of [
+      '`manifest.json`: names the pack', '`menus_root` reads the title and shows the one with that mark: `ui:grid:` is drawn by grid_body', '`button` makes a place pressable and sends its number', '`ui/popup_dialog.json`: hides the normal question', '# Workflow\n1. ',
+      '## Menu `Shop`\nIt shows five categories at the top (buttons 0 to 4)', 'with the title `ui:shop:Item shop`', 'The server always sends 17 buttons.',
+      '- Button 5 shows `Wool x16\\n§f4 Iron` with the picture `textures/blocks/wool_colored_white`.', '- Buttons 13 to 16 have no text, so their places stay empty.',
+      '(type `modal`)', '- The first button shows `§cDelete`.', '- The second button shows `Keep`. Pressing it brings back the menu before.',
+      '(type `custom_form`)', 'is the text field `Nickname`. The player types something, and the answer is the text.', 'is the switch `Show other players`. The player turns it on or off, and the answer is true or false. It begins on.',
+      'The line above the hotbar shows `§ePress jump twice to fly`.', 'A boss bar at the top says `Round 2 of 3` and is 60 percent full.',
+      '- Slider `volume` says `Volume`. The player picks a number from 0 to 100 in steps of 5, and the code reads it. It begins at 60. It is only there while `music` is on.',
+      'It changes at once when the player changes `volume`, `particles`.', '- Button `Buy`. Pressing it opens `confirm`.', 'It is opened by button `Buy` in `shop`.', '- A big button at the bottom closes the form.',
+    ]) expect(p).toContain(part)
   })
-  it('stays short, and shorter for one menu', () => {
-    expect(prompt(null).length).toBeLessThan(8500)
-    expect(prompt({ menu: 1 }).length).toBeLessThan(5200)
-    expect(prompt({ menu: 1 })).not.toContain('# Data-driven forms')
-    expect(prompt({ form: 'shop' })).not.toMatch(/ui:shop:Item|settings`/)
+  it('tells what every button leads to, as it was drawn in the flow', () => {
+    const pack = createPack('A', ''), b = (text: string, more = {}) => ({ text, picture: '', ...more })
+    const all = [
+      { ...sceneFor('grid'), name: 'Lobby', buttons: [b('§lShop\n§rCheap', { to: 'Wares' }), b('Staff', { to: 'Tools', when: 'is_admin' }), b('{friend}', { each: 'friends' }), b('News', { kind: 'header' }), b('Rules')] },
+      { ...sceneFor('shop'), name: 'Wares', buttons: [b('Back', { to: '<' })] }, { ...sceneFor('shop'), name: 'Alone', buttons: [b('x')] },
+    ]
+    const make = (open: Parameters<typeof factsOf>[3], language: 'en' | 'th' = 'en') => buildPrompt({ language, request: '', pack: { name: 'A', description: '', version: '1', id: 'i' }, ...factsOf(pack, library(pack), all, open, null) })
+    const p = make(null)
+    for (const line of [
+      'No button leads here, so a command, an item or an NPC opens it.\n- Button 0 shows `§lShop\\n§rCheap`. Pressing it opens `Wares`.', '- Button 1 shows `Staff`. Pressing it should open `Tools`, but the pack does not have that. It is only there if `is_admin` is true.',
+      '- Button 2 shows `{friend}`. There is one for every entry of `friends`.', '- `News` stands between the buttons. It cannot be pressed and has no number.', '- Button 3 shows `Rules`.', '- What buttons 2, 3 should do is not decided yet.',
+      'It is opened by button 0 `Shop` in `Lobby`.\n- Button 0 shows `Back`. Pressing it brings back the menu before.',
+    ]) expect(p).toContain(line)
+    // for one menu also what leads to it, and not the others
+    const one = make({ scenes: [all[1]!], form: null })
+    expect(one).toContain('It is opened by button 0 `Shop` in `Lobby`.')
+    expect(one).not.toMatch(/Alone|Staff/)
+    expect(make(null, 'th')).toContain('- ปุ่ม 0 แสดง `§lShop\\n§rCheap` กดแล้วเปิด `Wares`')
   })
-  it('names no server software, and the request comes last', () => {
+  it('is shorter for one menu or form', () => {
+    expect(prompt(null).length).toBeLessThan(16000)
+    expect(prompt({ menu: 1 }).length).toBeLessThan(7500)
+    expect(prompt({ menu: 1 })).not.toContain('# What each data-driven form does')
+    expect(prompt({ form: 'shop' })).not.toMatch(/ui:shop:Item|Form `settings`/)
+  })
+  it('names server software only in the links, and the request comes last', () => {
     const p = prompt(null, true, 'Make it blue')
-    expect(p).not.toMatch(/PowerNukkit|PocketMine|Geyser|Script API/)
+    expect(p.slice(0, p.indexOf('# Read more'))).not.toMatch(/PowerNukkit|PocketMine|Geyser|Script API/)
+    expect(p.slice(p.indexOf('# Read more'))).toMatch(/spge\.qwrts\.dev\/learn[^]*wiki\.bedrock\.dev[^]*bedrock-samples[^]*intro-to-ddui/)
     expect(p.trimEnd().endsWith('# My request\nMake it blue')).toBe(true)
-    expect(p.indexOf('# My request\nMake it blue')).toBeGreaterThan(p.indexOf('# How to change the pack'))
   })
   it('lets the assistant connect the pack with the server and sum it up', () => {
     const p = prompt(null)
@@ -46,9 +74,10 @@ describe('a prompt for an assistant', () => {
     for (const part of ['cannot open files: ask me', 'Put both sides into one table', 'Find what does not fit', 'short summary in plain words']) expect(p).toContain(part)
   })
   it('in Thai everything around the pack is Thai, and its own words stay', () => {
-    const p = prompt(null, true, '', 'th'), en = prompt(null, true)
-    expect(p.match(/^# /gm)).toHaveLength(en.match(/^# /gm)!.length)
-    expect(p.split('\n').filter((l) => /^(# |\d\. )/.test(l)).every((l) => /[\u0E00-\u0E7F]/.test(l))).toBe(true)
+    const p = prompt(null, true, '', 'th'), en = prompt(null, true), lines = (t: string) => t.slice(0, t.indexOf(t === p ? '# โค้ดของแพ็ก' : '# Code of the pack')).split('\n').filter((l) => /^(# |## |- |\d\. )/.test(l))
+    expect(lines(p)).toHaveLength(lines(en).length)
+    // without what stands in quotes there is no English sentence left
+    expect(lines(p).filter((l) => !/[\u0E00-\u0E7F]/.test(l.replace(/`[^`]*`/g, '')) && !/^- `?textures|^- id: /.test(l))).toEqual([])
     expect(p).toContain('`ui:shop:Item shop`')
     expect(p).toContain('ตอบเป็นภาษาไทย')
   })

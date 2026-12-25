@@ -1420,7 +1420,7 @@ test('a prompt for an AI is copied in English or Thai, and its answer comes back
   await dialog.getByLabel('Your request').fill('Make the title red')
   await dialog.getByRole('button', { name: 'Copy prompt' }).click()
   const short = await copied()
-  for (const part of ['# Structure of the pack', '# Workflow', 'Always send 9 buttons', '# Connect it with my server']) expect(short).toContain(part)
+  for (const part of ['# Structure of the pack', '# Workflow', 'The server always sends 9 buttons.', 'Pressing it opens `List with a text`.', '# Connect it with my server', '# Read more']) expect(short).toContain(part)
   expect(short.trimEnd().endsWith('# My request\nMake the title red')).toBe(true)
   expect(short).not.toContain('# Code of the pack')
   await dialog.getByRole('radio', { name: 'TH' }).or(dialog.getByRole('button', { name: 'TH' })).first().click()

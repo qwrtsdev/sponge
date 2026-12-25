@@ -5,18 +5,36 @@ import { isInput, type DataForm } from '../forms/form.ts'
  * button. It is the same for every server software, so it uses the names of the game's own protocol. The request stands at the end,
  * where all big models follow it best, and rules say why.
  */
+/** The same in English and Thai. */
+export type Both = [en: string, th: string]
+/** Where a press leads: a menu or form, "<" for the one before, "close", "stay", or "" while nobody has decided it. */
+interface Way {
+  to: string
+  /** It points to something that is not in the pack. */
+  missing?: boolean
+  /** Only there if this is true, or once for every entry of this list. */
+  when?: string | undefined
+  each?: string | undefined
+}
+/** A button of another menu that leads here. */
+interface Opener { menu: string; button: string; text: string }
 export interface MenuFacts {
   name: string
-  /** What the game calls this kind of form: form, modal or custom_form. Other things have a description instead. */
-  type: string
+  /** What the player sees. */
+  about: Both
+  /** What the server has to send for it. */
+  sends: Both
   title: string
   text: string
   /** The number of places that the layout always needs, 0 for any number. */
   places: number
   /** Headings and lines between the buttons have no number. */
-  buttons: { number: number | string | null; text: string; picture: string; opens: string }[]
-  /** Everything else that the server sends, such as fields or the lines of the scoreboard. */
-  more: string[]
+  buttons: ({ number: number | 'first' | 'second' | null; text: string; picture: string } & Way)[]
+  /** Everything else, one sentence each. */
+  more: Both[]
+  openers: Opener[]
+  /** Whether a player can only get here from outside, by a command or an NPC. */
+  starts: boolean
 }
 export interface PromptInput {
   /** The language of the prompt, and so of the answers. Words of the pack stay as they are. */
@@ -24,9 +42,9 @@ export interface PromptInput {
   request: string
   pack: { name: string; description: string; version: string; id: string }
   menus: MenuFacts[]
-  forms: { name: string; form: DataForm; text: string }[]
+  forms: { name: string; form: DataForm; text: string; openers: Opener[]; missing: string[] }[]
   /** What each part is for, in English and Thai. */
-  files: { path: string; about: [string, string] }[]
+  files: { path: string; about: Both }[]
   /** Paths without their ending. */
   pictures: string[]
   /** With the code an assistant can change the design. */
@@ -43,25 +61,63 @@ export interface PromptInput {
 
 const code = (s: string): string => `\`${s.replace(/`/g, "'").replace(/\n/g, '\\n')}\``, list = (names: readonly string[]): string => names.map(code).join(', ')
 
-const menu = (m: MenuFacts): string => {
-  const last = Number(m.buttons.at(-1)?.number ?? -1)
+type Say = (en: string, th: string) => string
+const plain = (t: string): string => code(t.replace(/§./g, '').split('\n')[0]!.trim() || '(picture)')
+
+const openers = (say: Say, all: readonly Opener[]): string => all.length ? say(`It is opened by ${all.map((o) => `button ${o.button ? `${o.button} ` : ''}${plain(o.text)} in ${code(o.menu)}`).join(' and ')}.`, `เปิดจาก${all.map((o) => `ปุ่ม ${o.button ? `${o.button} ` : ''}${plain(o.text)} ใน ${code(o.menu)}`).join(' และ ')}`) : ''
+/** What a press does, or nothing if nobody has decided it. */
+const press = (say: Say, w: Way): string => [
+  w.to === '<' ? say('Pressing it brings back the menu before.', 'กดแล้วกลับไปเมนูก่อนหน้า') : w.to === 'close' ? say('Pressing it closes the form.', 'กดแล้วฟอร์มปิด') : w.to === 'stay' ? say('Pressing it runs code on the server, and the form stays open.', 'กดแล้วโค้ดบนเซิร์ฟเวอร์ทำงาน ฟอร์มยังเปิดอยู่')
+    : w.missing ? say(`Pressing it should open ${code(w.to)}, but the pack does not have that.`, `กดแล้วควรเปิด ${code(w.to)} แต่ไม่มีในแพ็ก`) : w.to ? say(`Pressing it opens ${code(w.to)}.`, `กดแล้วเปิด ${code(w.to)}`) : '',
+  w.when ? say(`It is only there if \`${w.when}\` is true.`, `แสดงเฉพาะเมื่อ \`${w.when}\` เป็นจริง`) : '',
+  w.each ? say(`There is one for every entry of \`${w.each}\`.`, `มีหนึ่งปุ่มต่อหนึ่งรายการใน \`${w.each}\``) : '',
+].filter(Boolean).join(' ')
+
+/** One menu as a story: what it shows, what opens it, and what each button does. */
+function menu(say: Say, m: MenuFacts): string {
+  const nth = (n: number | string | null): string => (n === 'first' ? say('The first button', 'ปุ่มแรก') : n === 'second' ? say('The second button', 'ปุ่มที่สอง') : say(`Button ${n}`, `ปุ่ม ${n}`)), last = m.buttons.at(-1)?.number, open = m.buttons.filter((b) => b.number !== null && !b.to)
+  const start = m.starts ? say('No button leads here, so a command, an item or an NPC opens it.', 'ไม่มีปุ่มไหนนำมาที่นี่ จึงเปิดด้วยคำสั่ง ไอเทม หรือ NPC') : ''
   return [
-    `## ${m.name}`, `${m.type}, title ${code(m.title)}${m.text ? `, text ${code(m.text)}` : ''}${m.places ? `. Always send ${m.places} buttons` : ''}`,
-    ...m.buttons.map((b) => `- ${b.number ?? 'no number'}: ${b.text ? code(b.text) : 'empty'}${b.picture ? `, picture ${code(b.picture)}` : ''}${b.opens ? `, opens ${b.opens}` : ''}`),
-    ...(m.places && last < m.places - 1 ? [`- ${last + 1}${last + 1 < m.places - 1 ? ` to ${m.places - 1}` : ''}: empty text`] : []),
-    ...m.more.map((l) => `- ${l}`),
+    `## ${say('Menu', 'เมนู')} ${code(m.name)}`,
+    `${say('It shows', 'แสดง')}${say(' ', '')}${say(...m.about)}${say('.', '')}`,
+    [say(`It appears when the server sends ${m.sends[0]} with the title ${code(m.title)}${m.text ? ` and the text ${code(m.text)}` : ''}.`, `ปรากฏเมื่อเซิร์ฟเวอร์ส่ง${m.sends[1]} ชื่อ ${code(m.title)}${m.text ? ` และข้อความ ${code(m.text)}` : ''}`), m.places ? say(`The server always sends ${m.places} buttons.`, `เซิร์ฟเวอร์ส่งปุ่ม ${m.places} ปุ่มเสมอ`) : '', openers(say, m.openers), start].filter(Boolean).join(' '),
+    ...m.buttons.map((b) => b.number === null ? `- ${say(`${code(b.text) || 'A line'} stands between the buttons. It cannot be pressed and has no number.`, `${code(b.text)} อยู่ระหว่างปุ่ม กดไม่ได้และไม่มีหมายเลข`)}`
+      : `- ${nth(b.number)} ${b.text ? say(`shows ${code(b.text)}`, `แสดง ${code(b.text)}`) : say('is an empty place', 'เป็นช่องว่าง')}${b.picture ? say(` with the picture ${code(b.picture)}`, ` พร้อมรูป ${code(b.picture)}`) : ''}${say('.', '')} ${press(say, b)}`.trimEnd()),
+    ...(m.places && typeof last === 'number' && last < m.places - 1 ? [`- ${say(`Buttons ${last + 1} to ${m.places - 1} have no text, so their places stay empty.`, `ปุ่ม ${last + 1} ถึง ${m.places - 1} ไม่มีข้อความ ช่องจึงว่าง`)}`] : []),
+    ...m.more.map((l) => `- ${say(...l)}`),
+    ...(open.length ? [`- ${say(`What ${open.length === 1 ? nth(open[0]!.number).replace(/^./, (c) => c.toLowerCase()) : `buttons ${open.map((b) => b.number).join(', ')}`} should do is not decided yet. Work it out from the text and from my code, and ask me if it is not clear.`, `ยังไม่ได้กำหนดว่า${open.length === 1 ? nth(open[0]!.number) : `ปุ่ม ${open.map((b) => b.number).join(', ')}`} ควรทำอะไร ให้ดูจากข้อความและโค้ด และถามถ้าไม่ชัดเจน`)}`] : []),
   ].join('\n')
 }
-const form = ({ name, form: f }: { name: string; form: DataForm }): string => {
-  const button = (b: { text?: string; name?: string; to?: string; picture?: string }): string => `button ${code(b.text ?? '')}${b.name ? `, name ${code(b.name)}` : ''}${b.to === 'close' ? ', closes' : b.to ? `, opens ${b.to}` : ''}`
-  const rows = f.kind === 'message' ? [`text ${code(f.text)}`, ...f.answers.map((a, i) => `${i + 1}: ${button(a)}`)] : f.rows.flatMap((r) => {
-    const when = `${r.shown ? `, only while ${r.shown.replace('!', 'not ')}` : ''}${r.locked ? `, locked ${r.locked === 'always' ? 'always' : `while ${r.locked.replace('!', 'not ')}`}` : ''}`
-    if (isInput(r)) return [`${r.kind} ${code(r.name ?? '')}: ${code(r.text ?? '')}${r.kind === 'slider' ? `, ${r.min ?? 0} to ${r.max ?? 100}, step ${r.step ?? 1}` : ''}${r.items ? `, entries ${list(r.items)}` : ''}${r.value ? `, at first ${code(r.value)}` : ''}${when}`]
-    if (r.kind === 'button') return [button(r) + when]
-    if (r.kind === 'buttons') return r.buttons!.map((b) => button(b) + when)
-    return r.kind === 'header' || r.kind === 'label' ? [`${r.kind} ${code(r.text ?? '')}${when}`] : []
+
+/** A data-driven form in the same way: what the player can do, and what the code gets. */
+function form(say: Say, { name, form: f, openers: from, missing }: PromptInput['forms'][number]): string {
+  const inputs = new Set(f.rows.filter(isInput).map((r) => r.name!)), message = f.kind === 'message'
+  const when = (r: { shown?: string; locked?: string }): string => [r.shown ? say(`It is only there while \`${r.shown.replace('!', '')}\` is ${r.shown.startsWith('!') ? 'off' : 'on'}.`, `แสดงเฉพาะตอน \`${r.shown.replace('!', '')}\` ${r.shown.startsWith('!') ? 'ปิด' : 'เปิด'}อยู่`) : '',
+    r.locked === 'always' ? say('It is locked.', 'ถูกล็อก') : r.locked ? say(`It is locked while \`${r.locked.replace('!', '')}\` is ${r.locked.startsWith('!') ? 'off' : 'on'}.`, `ถูกล็อกตอน \`${r.locked.replace('!', '')}\` ${r.locked.startsWith('!') ? 'ปิด' : 'เปิด'}อยู่`) : ''].filter(Boolean).join(' ')
+  /** Values in a text change by themselves if an input has that name, and otherwise the server puts them in. */
+  const live = (t: string): string => { const names = [...new Set([...t.matchAll(/\{([a-z]\w*)\}/gi)].map((x) => x[1]!))], own = names.filter((n) => inputs.has(n)), theirs = names.filter((n) => !inputs.has(n))
+    return [own.length ? say(`It changes at once when the player changes ${list(own)}.`, `เปลี่ยนทันทีเมื่อผู้เล่นเปลี่ยน ${list(own)}`) : '', theirs.length ? say(`The server puts in ${list(theirs)}.`, `เซิร์ฟเวอร์ใส่ค่า ${list(theirs)}`) : ''].filter(Boolean).join(' ') }
+  const button = (b: { text?: string; name?: string; to?: string; picture?: string }): string => `${say(`Button ${code(b.text ?? '')}`, `ปุ่ม ${code(b.text ?? '')}`)}${b.name ? say(`, called \`${b.name}\` in the code`, ` ในโค้ดชื่อ \`${b.name}\``) : ''}${say('.', '')} ${press(say, { to: b.to || (message ? 'close' : 'stay'), missing: missing.includes(b.to ?? '') })}`
+  const rows = message ? f.answers.map((a, i) => `${button(a)} ${say(`The code gets ${i + 1}.`, `โค้ดได้รับ ${i + 1}`)}`) : f.rows.flatMap((r) => {
+    const says = say(`says ${code(r.text ?? '')}`, `เขียนว่า ${code(r.text ?? '')}`), v = r.value ?? ''
+    switch (r.kind) {
+      case 'toggle': return [`${say('Toggle', 'สวิตช์')} \`${r.name}\` ${says}${say('. The player turns it on or off, and the code reads true or false.', ' ผู้เล่นเปิดหรือปิด โค้ดอ่านเป็น true หรือ false')} ${say(`It begins ${v === 'true' ? 'on' : 'off'}.`, `เริ่มต้น${v === 'true' ? 'เปิด' : 'ปิด'}`)} ${when(r)}`]
+      case 'slider': return [`${say('Slider', 'แถบเลื่อน')} \`${r.name}\` ${says}${say(`. The player picks a number from ${r.min ?? 0} to ${r.max ?? 100}${(r.step ?? 1) !== 1 ? ` in steps of ${r.step}` : ''}, and the code reads it. It begins at ${v || 0}.`, ` ผู้เล่นเลือกตัวเลข ${r.min ?? 0} ถึง ${r.max ?? 100}${(r.step ?? 1) !== 1 ? ` ทีละ ${r.step}` : ''} โค้ดอ่านค่านั้น เริ่มต้นที่ ${v || 0}`)} ${when(r)}`]
+      case 'dropdown': return [`${say('Dropdown', 'ดรอปดาวน์')} \`${r.name}\` ${says}${say(`. The player picks one of ${list(r.items ?? [])}, and the code reads its place, counted from 0. It begins with ${code(r.items?.[Number(v)] ?? '')}.`, ` ผู้เล่นเลือกหนึ่งใน ${list(r.items ?? [])} โค้ดอ่านลำดับ นับจาก 0 เริ่มต้นที่ ${code(r.items?.[Number(v)] ?? '')}`)} ${when(r)}`]
+      case 'textField': return [`${say('Text field', 'ช่องข้อความ')} \`${r.name}\` ${says}${say('. The player types something, and the code reads the text.', ' ผู้เล่นพิมพ์ข้อความ โค้ดอ่านข้อความนั้น')}${v ? say(` It begins with ${code(v)}.`, ` เริ่มต้นเป็น ${code(v)}`) : ''} ${when(r)}`]
+      case 'button': return [`${button(r)} ${when(r)}`]
+      case 'buttons': return r.buttons!.map((b) => `${button(b)} ${when(r)}`)
+      case 'header': case 'label': return [`${say(r.kind === 'header' ? 'Heading' : 'Text', r.kind === 'header' ? 'หัวเรื่อง' : 'ข้อความ')} ${code(r.text ?? '')}${say('.', '')} ${live(r.text ?? '')} ${when(r)}`]
+      case 'image': return [`${say('Picture', 'รูป')} ${code(r.picture ?? '')}${say('.', '')} ${r.to !== undefined ? press(say, { to: r.to || 'stay', missing: missing.includes(r.to) }) : ''} ${when(r)}`]
+      default: return []
+    }
   })
-  return [`## ${name}`, `${f.kind === 'message' ? 'MessageBox' : 'CustomForm'}, title ${code(f.title)}${f.kind === 'custom' && f.close ? ', with a close button' : ''}`, ...rows.map((r) => `- ${r}`)].join('\n')
+  return [
+    `## ${say('Form', 'ฟอร์ม')} ${code(name)}`,
+    [say(`It appears when the server shows a \`${message ? 'MessageBox' : 'CustomForm'}\` with the title ${code(f.title)}.`, `ปรากฏเมื่อเซิร์ฟเวอร์แสดง \`${message ? 'MessageBox' : 'CustomForm'}\` ชื่อ ${code(f.title)}`), openers(say, from)].filter(Boolean).join(' '),
+    ...(message ? [`- ${say('Text', 'ข้อความ')} ${code(f.text)}${say('.', '')} ${live(f.text)}`] : []), ...rows.map((r) => `- ${r}`),
+    ...(!message && f.close ? [`- ${say('A big button at the bottom closes the form.', 'ปุ่มใหญ่ด้านล่างปิดฟอร์ม')}`] : []),
+  ].map((l) => l.replace(/ +$/, '').replace(/(\S) {2,}/g, '$1 ')).join('\n')
 }
 
 /** Many pictures lie in few folders. */
@@ -70,8 +126,6 @@ function folders(paths: readonly string[]): string[] {
   for (const p of paths) { const at = p.lastIndexOf('/') + 1; all.set(p.slice(0, at), [...(all.get(p.slice(0, at)) ?? []), p.slice(at)]) }
   return [...all].map(([folder, names]) => `- \`${folder}\`: ${names.join(', ')}`)
 }
-
-type Say = (en: string, th: string) => string
 
 const rules = (say: Say): string => say(`The game reports no mistakes in JSON UI: one wrong entry can make it ignore the whole file. So:
 - Use only properties that JSON UI has. It is not CSS. If something is not possible, say so instead of guessing.
@@ -97,6 +151,20 @@ ${ui ? `- ${say('For `ui/` files write only the outermost entries that are new o
 ${ui ? '{\n  "price": { "type": "label", "text": "Free", "color": [0.4, 0.9, 0.4] },\n  "old_price": null\n}' : '{ "kind": "custom", "title": "Shop", "rows": [{ "kind": "button", "text": "Buy", "name": "buy", "to": "" }], "close": true }'}
 \`\`\``
 
+const links = (say: Say, forms: boolean, ui: boolean): string => [
+  say('If you can open links, read what you need before you write something you are not sure about. For the server, take the one of my software.', 'ถ้าเปิดลิงก์ได้ ให้อ่านส่วนที่จำเป็นก่อนเขียนสิ่งที่ไม่แน่ใจ สำหรับเซิร์ฟเวอร์ ใช้ลิงก์ของซอฟต์แวร์ที่ใช้อยู่'),
+  `- ${say('The wiki of my editor: titles, numbers of buttons, code for servers', 'วิกิของโปรแกรมแก้ไข: ชื่อเมนู หมายเลขปุ่ม โค้ดเซิร์ฟเวอร์')}: https://spge.qwrts.dev/learn/`,
+  ...(ui ? [
+    `- JSON UI: https://wiki.bedrock.dev/json-ui/json-ui-intro , https://wiki.bedrock.dev/json-ui/json-ui-documentation`,
+    `- ${say('How JSON UI really behaves, measured in the game', 'พฤติกรรมจริงของ JSON UI ที่วัดในเกม')}: https://wiki.mcbe.dev/en/`,
+    `- ${say('The own files of the game, by Mojang', 'ไฟล์ของเกมจาก Mojang')}: https://github.com/Mojang/bedrock-samples`,
+  ] : []),
+  ...(forms ? [`- ${say('Data-driven forms', 'ฟอร์มแบบ data-driven')}: https://learn.microsoft.com/en-us/minecraft/creator/documents/scripting/intro-to-ddui`] : []),
+  `- Script API: https://wiki.bedrock.dev/scripting/server-forms , https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server-ui/minecraft-server-ui`,
+  `- PocketMine: https://doc.pmmp.io/en/rtfd/`, `- PowerNukkitX: https://github.com/PowerNukkitX/PowerNukkitX`, `- Nukkit-MOT: https://github.com/MemoriesOfTime/Nukkit-MOT`, `- Endstone: https://endstone.dev/latest/`,
+  `- LeviLamina: https://github.com/LiteLDev/LegacyScriptEngine`, `- Dragonfly: https://pkg.go.dev/github.com/df-mc/dragonfly/server/player/form`, `- Geyser: https://geysermc.org/wiki/geyser/forms/`,
+].join('\n')
+
 /** What a search in the code of a server finds: the mark at the beginning of a title, or the whole title. */
 const traces = (p: PromptInput): string[] => [...new Set([...p.menus.map((m) => /^ui:\w+:/.exec(m.title)?.[0] ?? m.title), ...p.forms.map((f) => f.form.title)].map((t) => t.split('{')[0]!.trim()).filter((t) => t.length > 2))]
 
@@ -104,15 +172,15 @@ const traces = (p: PromptInput): string[] => [...new Set([...p.menus.map((m) => 
 const connect = (say: Say, p: PromptInput): string => say(`The pack and the code of my server belong together. Connect them first:
 1. If you can open files, as Claude Code, Codex, Gemini CLI or Cursor can: find the pack (its \`manifest.json\` has the id \`${p.pack.id}\`) and the code of my server. Search the code for ${list(traces(p))} and for calls that create or send forms. The build files say which server software it is. Read what you find before you change something.
    If you cannot open files: ask me which server software I use, and for the part of my code that opens menus and reacts to buttons. If I have none yet, offer to write it.
-2. Put both sides into one table: each menu, where the code opens it, and for each button number or name what the code does.
-3. Find what does not fit: a menu that is never opened, a button that nothing reacts to, another order, too few buttons, another title.
+2. Put both sides into one table: each menu, where the code opens it, and for each button what should happen, as told above, and what the code does.
+3. Find what does not fit: a menu that is never opened, a button that nothing reacts to or that leads somewhere else, another order, too few buttons, another title.
 4. Give me a short summary in plain words, as I may not be a programmer: how the project is built, the way of each menu from what a player does to what happens in the end, what works, what is missing, and what you would do next.
 
 Then go on with my request.${p.code ? '' : ' Change the code of the server for it, not the pack.'} Use only calls that you are sure exist in my server software, and ask if something important is unclear.`, `แพ็กกับโค้ดของเซิร์ฟเวอร์ทำงานคู่กัน เชื่อมสองส่วนนี้ก่อน:
 1. ถ้าคุณเปิดไฟล์ได้ เช่น Claude Code, Codex, Gemini CLI หรือ Cursor: หาแพ็ก (\`manifest.json\` มี id \`${p.pack.id}\`) และโค้ดของเซิร์ฟเวอร์ ค้นหา ${list(traces(p))} ในโค้ด และคำสั่งที่สร้างหรือส่งฟอร์ม ไฟล์ build จะบอกว่าใช้ซอฟต์แวร์เซิร์ฟเวอร์อะไร อ่านสิ่งที่เจอก่อนแก้
    ถ้าเปิดไฟล์ไม่ได้: ถามว่าใช้ซอฟต์แวร์เซิร์ฟเวอร์อะไร และขอโค้ดส่วนที่เปิดเมนูและรับการกดปุ่ม ถ้ายังไม่มี ให้เสนอเขียนให้
-2. รวมสองฝั่งเป็นตารางเดียว: แต่ละเมนู โค้ดเปิดที่ไหน และปุ่มแต่ละหมายเลขหรือชื่อทำอะไร
-3. หาสิ่งที่ไม่ตรงกัน: เมนูที่ไม่เคยถูกเปิด ปุ่มที่ไม่มีโค้ดรองรับ ลำดับไม่ตรง จำนวนปุ่มไม่ครบ ชื่อฟอร์มไม่ตรง
+2. รวมสองฝั่งเป็นตารางเดียว: แต่ละเมนู โค้ดเปิดที่ไหน และแต่ละปุ่มควรทำอะไรตามที่บอกไว้ด้านบน กับโค้ดทำอะไรจริง
+3. หาสิ่งที่ไม่ตรงกัน: เมนูที่ไม่เคยถูกเปิด ปุ่มที่ไม่มีโค้ดรองรับหรือพาไปผิดที่ ลำดับไม่ตรง จำนวนปุ่มไม่ครบ ชื่อฟอร์มไม่ตรง
 4. สรุปสั้น ๆ ด้วยคำง่าย ๆ สำหรับคนที่อาจไม่ใช่โปรแกรมเมอร์: โปรเจกต์ประกอบด้วยอะไร แต่ละเมนูเริ่มจากผู้เล่นทำอะไรจนถึงผลลัพธ์ อะไรใช้ได้แล้ว อะไรยังขาด และควรทำอะไรต่อ
 
 จากนั้นทำตามคำขอ${p.code ? '' : ' โดยแก้โค้ดของเซิร์ฟเวอร์ ไม่ใช่แพ็ก'} ใช้เฉพาะคำสั่งที่แน่ใจว่ามีในซอฟต์แวร์เซิร์ฟเวอร์ และถามถ้ามีเรื่องสำคัญที่ไม่ชัดเจน`)
@@ -141,8 +209,8 @@ export function buildPrompt(p: PromptInput): string {
       say('The game shows it with the look of the pack, and the player presses a button.', 'เกมแสดงฟอร์มด้วยหน้าตาจากแพ็ก แล้วผู้เล่นกดปุ่ม'),
       say('The code gets the answer, checks it, does its work, and sends the next form if there is one.', 'โค้ดได้รับคำตอบ ตรวจสอบ ทำงาน แล้วส่งฟอร์มถัดไปถ้ามี'),
     ].map((l, i) => `${i + 1}. ${l}`).join('\n')),
-    p.menus.length > 0 && section('What the server sends', 'สิ่งที่เซิร์ฟเวอร์ส่ง', p.menus.map(menu).join('\n\n')),
-    p.forms.length > 0 && section('Data-driven forms', 'ฟอร์มแบบ data-driven', p.forms.map(form).join('\n\n')),
+    p.menus.length > 0 && section('What each menu does', 'แต่ละเมนูทำอะไร', p.menus.map((m) => menu(say, m)).join('\n\n')),
+    p.forms.length > 0 && section('What each data-driven form does', 'แต่ละฟอร์ม data-driven ทำอะไร', p.forms.map((f) => form(say, f)).join('\n\n')),
     p.pictures.length > 0 && section('Pictures', 'รูป', `${say('Written without ending, for example on buttons.', 'เขียนโดยไม่มีนามสกุล เช่น บนปุ่ม')}\n${folders(p.pictures).join('\n')}`),
     p.code && section('Code of the pack', 'โค้ดของแพ็ก', [
       ...files.map((f) => `\`${f.path}\`${f.left.length ? say(`, without ${f.left.length} entries that belong to other menus`, ` ไม่รวม ${f.left.length} รายการของเมนูอื่น`) : ''}:\n\`\`\`json\n${f.text.trim()}\n\`\`\``),
@@ -154,6 +222,7 @@ export function buildPrompt(p: PromptInput): string {
     files.length > 0 && section('Rules for the design', 'กฎของดีไซน์', rules(say)),
     p.code && section('How to change the pack', 'วิธีแก้แพ็ก', answer(say, files.length > 0, p.forms.length > 0)),
     section('Connect it with my server', 'เชื่อมกับเซิร์ฟเวอร์', connect(say, p)),
+    section('Read more', 'อ่านเพิ่มเติม', links(say, p.forms.length > 0, p.menus.length > 0)),
     section('My request', 'คำขอ', p.request.trim() || say('Connect the pack with my server as described, show me the table and the summary, and then ask me what I want to do.', 'เชื่อมแพ็กกับเซิร์ฟเวอร์ตามที่อธิบาย แสดงตารางและบทสรุปให้ดู แล้วถามว่าอยากทำอะไรต่อ')),
   ]
   return `${parts.filter(Boolean).join('\n\n')}\n`
