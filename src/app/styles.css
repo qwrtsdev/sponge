@@ -236,7 +236,12 @@ dialog.screens { width: min(1240px, calc(100vw - 32px)); }
 .colored > div { height: 114px; overflow: hidden; color: oklch(0.96 0.01 95); pointer-events: none; }
 .colored > textarea { height: 114px; resize: none; overflow-y: scroll; background: none; color: transparent; caret-color: oklch(0.96 0.01 95); }
 .colored > textarea::selection { background: oklch(0.8 0.12 98 / 0.35); }
-.glyphs { display: flex; flex-wrap: wrap; gap: 2px; max-height: 128px; }
+.glyphs { max-height: 168px; }
+.glyphs > div { display: flex; flex-wrap: wrap; gap: 2px; }
+.glyphs h4 { width: 100%; margin: 6px 2px 2px; font-size: 13px; font-weight: 600; }
+.pictures { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 2px; max-height: 320px; }
+.pictures .tool { width: auto; height: 44px; }
+.pictures p { grid-column: 1 / -1; padding: 6px; }
 .arrange { display: flex; flex-wrap: wrap; margin: 0 -4px 10px; }
 .node.off > :not(.marks) { opacity: 0.5; }
 /* lock and eye: at the edge of the panel, also when the names are scrolled sideways. Only where they matter */

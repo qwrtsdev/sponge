@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { tr } from '../../core/i18n.ts'
 import { kindOf } from '../../core/pack/pack.ts'
-import { bytesOf, cut } from '../../core/pixel/image.ts'
+import { bytesOf, cut, type Bitmap } from '../../core/pixel/image.ts'
+import { GAME_GLYPHS, gameSheet } from '../../core/ui/data/gameGlyphs.ts'
 import { PLAIN, readCodes, restyle, retype, writeCodes, type Look } from '../../core/ui/codes.ts'
 import { Library } from '../../core/ui/library.ts'
 import { drawList, Painter } from '../../core/ui/paint.ts'
@@ -143,21 +144,36 @@ function Sample({ raw }: { raw: string }) {
   return <canvas ref={ref} className="pixels" role="img" aria-label={tr('How it looks in the game')} style={{ width: '100%', borderRadius: 3 }} />
 }
 
-/** The drawn characters of the glyph sheets in the pack. */
+/** The drawn characters of the glyph sheets in the pack, and those that the game has. */
 function Glyphs({ onPick, hold }: { onPick: (char: string) => void; hold: object }) {
-  const found = useMemo(() => ws.pack!.paths().filter((p) => kindOf(p) === 'glyphs').flatMap((path) => {
-    const b = ws.pack!.bitmap(path), page = parseInt(/glyph_([0-9a-f]{2})/i.exec(path)![1]!, 16), size = b ? b.width / 16 : 0
-    if (!b || size % 1) return []
-    return Array.from({ length: 256 }, (_, i) => ({ char: String.fromCharCode((page << 8) | i), picture: cut(b, { x: (i % 16) * size, y: Math.floor(i / 16) * size, w: size, h: size }) })).filter((g) => g.picture.px.some((c) => c >>> 24 > 0))
-  }), [])
-  if (!found.length) return <p className="muted small">{tr('For your own icons, add a glyph sheet with the plus above the files.')}</p>
+  const groups = useMemo(() => {
+    const cell = (b: Bitmap, i: number): Bitmap => cut(b, { x: (i % 16) * (b.width / 16), y: Math.floor(i / 16) * (b.width / 16), w: b.width / 16, h: b.width / 16 }), pages = new Set<number>()
+    const own = ws.pack!.paths().filter((p) => kindOf(p) === 'glyphs').flatMap((path) => {
+      const b = ws.pack!.bitmap(path), page = parseInt(/glyph_([0-9a-f]{2})/i.exec(path)![1]!, 16)
+      if (!b || b.width % 16) return []
+      pages.add(page)
+      return Array.from({ length: 256 }, (_, i) => ({ code: (page << 8) | i, name: '', picture: cell(b, i) })).filter((g) => g.picture.px.some((c) => c >>> 24))
+    })
+    // a sheet of the pack takes the place of the game's whole sheet
+    const game = GAME_GLYPHS.map(([name, all]) => ({ name, all: all.filter(([code]) => !pages.has(code >> 8)).map(([code, , what]) => ({ code, name: what, picture: cell(gameSheet(code >> 8)!, code & 255) })) }))
+    return [{ name: tr('Icons of this pack'), all: own }, ...game].filter((g) => g.all.length)
+  }, [])
   return (
-    <div className="glyphs scroll" role="group" aria-label={tr('Icons of this pack')} {...hold}>
-      {found.map(({ char, picture }) => (
-        <button key={char} type="button" className="tool" aria-label={`\\u${char.charCodeAt(0).toString(16).toUpperCase()}`} title={`\\u${char.charCodeAt(0).toString(16).toUpperCase()}`} onClick={() => onPick(char)}>
-          <canvas className="pixels" width={picture.width} height={picture.height} style={{ width: 24, height: 24 }} ref={(c) => c?.getContext('2d')!.putImageData(new ImageData(bytesOf(picture), picture.width, picture.height), 0, 0)} />
-        </button>
+    <div className="glyphs scroll" {...hold}>
+      {groups.map((g) => (
+        <div key={g.name} role="group" aria-label={g.name}>
+          <h4>{g.name}</h4>
+          {g.all.map(({ code, name, picture }) => {
+            const label = [name, `U+${code.toString(16).toUpperCase()}`].filter(Boolean).join(', ')
+            return (
+              <button key={code} type="button" className="tool" aria-label={label} title={label} onClick={() => onPick(String.fromCharCode(code))}>
+                <canvas className="pixels" width={picture.width} height={picture.height} style={name ? { width: 32, height: 32, margin: -4 } : { width: 24, height: 24 }} ref={(c) => c?.getContext('2d')!.putImageData(new ImageData(bytesOf(picture), picture.width, picture.height), 0, 0)} />
+              </button>
+            )
+          })}
+        </div>
       ))}
+      {groups[0]?.name !== tr('Icons of this pack') && <p className="muted small">{tr('For your own icons, add a glyph sheet with the plus above the files.')}</p>}
     </div>
   )
 }

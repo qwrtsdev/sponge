@@ -1,6 +1,7 @@
 import { parse, type Json, type JsonObject } from '../core/json.ts'
 import type { Pack } from '../core/pack/pack.ts'
 import { bytesOf, type Bitmap } from '../core/pixel/image.ts'
+import { gameSheet } from '../core/ui/data/gameGlyphs.ts'
 import { standIn, unknownPicture } from '../core/ui/data/pictures.ts'
 import { isObject } from '../core/ui/library.ts'
 import { newSurface, sliceOf, type Texture } from '../core/ui/paint.ts'
@@ -15,6 +16,8 @@ export function textureOf(b: Bitmap, sidecar: string | undefined): Texture {
 
 /** A picture of the game while its files are not loaded: our own drawing of it, or a quiet question mark. Null: surely wrong. */
 export function placeholder(name: string): Texture | null {
+  const glyphs = /^font\/glyph_(E[01])$/.exec(name), sheet = glyphs && gameSheet(parseInt(glyphs[1]!, 16))
+  if (sheet) return textureOf(sheet, undefined)
   const s = standIn(name)
   if (s) return { ...textureOf(s.bitmap, undefined), slices: sliceOf(s.slices) }
   return /^textures\/(ui|items|blocks|gui|misc|entity|map|particle)\//.test(name) ? textureOf(unknownPicture(), undefined) : null

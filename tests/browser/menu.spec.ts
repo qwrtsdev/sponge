@@ -430,7 +430,7 @@ test('texts get colors, formats and icons without writing codes', async ({ page 
   await box.getByRole('button', { name: '§a', exact: true }).click()
   await field.press('Control+b')
   await field.evaluate((e: HTMLTextAreaElement) => e.setSelectionRange(6, 6))
-  await box.getByRole('button', { name: '\\uE101' }).click()
+  await box.getByRole('button', { name: 'U+E101' }).click()
   await field.pressSequentially('§c!') // typed codes work too
   await expect(field).toHaveValue('Hi you\ue101!')
   await box.getByRole('button', { name: 'Use this text' }).click()
@@ -449,6 +449,11 @@ test('texts get colors, formats and icons without writing codes', async ({ page 
   await expect(box).toHaveCount(0)
   await expect(page.getByLabel('Text of button 1', { exact: true })).toBeVisible() // the panel behind stays open
   expect(await value()).toBe('§a§lHi §ryou\ue101§c!')
+  // a small picture that the game has
+  await open()
+  await box.getByRole('button', { name: 'Jump, U+E084' }).click()
+  await box.getByRole('button', { name: 'Use this text' }).click()
+  await expect.poll(async () => (await value()).includes('\ue084')).toBe(true)
 })
 
 test('the preview can be saved and copied as a picture', async ({ page, context }) => {
@@ -1276,4 +1281,20 @@ test('headings, texts and lines can stand between the buttons of a list', async 
   await page.getByLabel('Title', { exact: true }).fill('ui:question:Sure?')
   await page.getByLabel('Title', { exact: true }).press('Enter')
   await expect(page.getByRole('button', { name: 'Add button', exact: true })).toBeVisible()
+})
+
+test('pictures and characters of the game can be chosen, and nothing of Mojang loads without a yes', async ({ page }) => {
+  const asked: string[] = []
+  await page.route('**/raw.githubusercontent.com/**', (r) => (asked.push(r.request().url()), r.fulfill({ status: 200, body: '{}', headers: { 'access-control-allow-origin': '*' } })))
+  const icon = page.locator('.right').getByRole('button', { name: 'Choose picture' }).first()
+  await icon.click()
+  await page.getByRole('button', { name: 'Minecraft', exact: true }).last().click()
+  await expect(page.getByText('These files belong to Mojang.', { exact: false })).toBeVisible()
+  expect(asked).toEqual([])
+  await expect(page.getByRole('button', { name: 'Accept and load' })).toBeVisible()
+  // as if all files of the game were there
+  await page.evaluate(() => { window.ws.game = { state: 'on', done: 1, all: 1 }; window.ws.changed() })
+  await page.getByPlaceholder('Find picture').fill('diamond sword')
+  await page.getByRole('button', { name: 'diamond_sword', exact: true }).click()
+  await expect.poll(async () => (await bar(page)).texture).toBe('textures/items/diamond_sword')
 })

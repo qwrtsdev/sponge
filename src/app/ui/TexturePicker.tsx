@@ -1,9 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { tr } from '../../core/i18n.ts'
 import type { Value } from '../../core/ui/expr.ts'
 import { kindOf } from '../../core/pack/pack.ts'
-import { Picker, Pop, Text, Tool } from '../kit.tsx'
+import { Picker, Pop, Switcher, Text, Tool } from '../kit.tsx'
 import { ws } from '../workspace.ts'
+
+const GamePictures = lazy(() => import('./GamePictures.tsx').then((m) => ({ default: m.GamePictures })))
 
 /** A small picture of a texture of the pack or of the game. */
 export function Thumb({ name, size = 28 }: { name: string; size?: number }) {
@@ -28,20 +30,32 @@ export function Thumb({ name, size = 28 }: { name: string; size?: number }) {
 
 export const texturesOf = (): string[] => ws.pack!.paths().filter((p) => kindOf(p) === 'texture').map((p) => p.replace(/\.\w+$/, ''))
 
+/** Those of the pack, and those that the game has. */
+function Pictures({ now, onPick }: { now: string; onPick: (id: string) => void }) {
+  const own = texturesOf(), [from, setFrom] = useState<'pack' | 'game'>(own.length && !(now && !ws.pack!.texturePath(now)) ? 'pack' : 'game')
+  return (
+    <div className="stack" style={{ gap: 6 }}>
+      <Switcher label={tr('Pictures from')} value={from} options={[['pack', tr('Your pack')], ['game', 'Minecraft']]} onChange={setFrom} />
+      {from === 'pack' ? <div><Picker placeholder={tr('Find picture')} options={own.map((id) => ({ id, picture: <Thumb name={id} /> }))} onPick={onPick} /></div>
+        : <Suspense fallback={null}><GamePictures onPick={onPick} /></Suspense>}
+    </div>
+  )
+}
+
 export function TexturePicker({ value, bound, onChange }: { value: string; bound?: Value; onChange: (v: string) => void }) {
   const file = value && ws.pack!.texturePath(value)
   return (
     <div style={{ display: 'grid', gap: 5 }}>
       <div className="row" style={{ gap: 5 }}>
         <Pop
-          width={320}
+          width={360}
           button={(b) => (
             <button type="button" {...b} style={{ padding: 0, border: 0, background: 'none', borderRadius: 2 }} aria-label={tr('Choose picture')} title={tr('Choose picture')}>
               <Thumb name={typeof bound === 'string' && bound ? bound : value} />
             </button>
           )}
         >
-          {(close) => <Picker placeholder={tr('Find picture')} options={texturesOf().map((id) => ({ id, picture: <Thumb name={id} /> }))} onPick={(id) => (close(), onChange(id))} />}
+          {(close) => <Pictures now={value} onPick={(id) => (close(), onChange(id))} />}
         </Pop>
         <Text label={tr('texture')} mono value={value} onChange={onChange} placeholder="textures/ui/…" />
         {file && <Tool tiny icon="brush" label={tr('Draw it')} onClick={() => ws.open(file)} />}

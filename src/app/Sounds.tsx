@@ -46,7 +46,7 @@ export function SoundField({ value, onChange }: { value: string; onChange: (v: s
       <Pop width={320} button={(b) => <Tool tiny icon="chevron-down" label={tr('Choose a sound')} {...b} />}>
         {(close) => (
           <>
-            <Picker placeholder={tr('Find a sound')} options={[...own.map((s) => ({ id: s.name, note: tr('in your pack') })), ...GAME_SOUNDS.map((id) => ({ id, note: tr('The game') }))]} onPick={(id) => (close(), onChange(id), playSound(id))} />
+            <Picker placeholder={tr('Find a sound')} options={[...own.map((s) => ({ id: s.name, note: tr('in your pack') })), ...GAME_SOUNDS.flatMap(([note, all]) => all.map((id) => ({ id, note })))]} onPick={(id) => (close(), onChange(id), playSound(id))} />
             <Button plain icon="upload" onClick={() => void attempt(async () => {
               const name = await newSound()
               if (name) close(), onChange(name), playSound(name)

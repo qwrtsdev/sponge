@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { tr } from '../core/i18n.ts'
 import { describePack, manifestOf, setVersion } from '../core/pack/pack.ts'
-import { allowGameFiles, forgetGameFiles, GAME_VERSION, gameFilesAllowed } from '../storage/vanilla.ts'
-import { Button, Choice, Dialog, Icon, Switcher, Text, useVoice, mix } from './kit.tsx'
+import { forgetGameFiles, GAME_VERSION, gameFilesAllowed } from '../storage/vanilla.ts'
+import { GameFiles } from './GameFiles.tsx'
+import { Button, Choice, Dialog, Icon, Switcher, Text, useVoice } from './kit.tsx'
 import { drawing, general, setTheme, viewing } from './prefs.ts'
 import { ENGINES } from '../core/templates/servers.ts'
 import { BACKDROPS, DEVICES } from './ui/UiEditor.tsx'
@@ -100,13 +101,7 @@ function Storage() {
           <Button disabled={!on} onClick={() => void attempt(async () => (await forgetGameFiles(), ws.dropGame()))}>{tr('Remove')}</Button>
         </Setting>
       ) : (
-        <>
-          <p>{tr('Shows the game’s own menus in the preview and finds wrong names.')}</p>
-          <p>{mix('These files belong to Mojang. They load from Mojang’s GitHub page, stay on this device and never go into your pack. Loading them means you accept the {0}.', <a href="https://www.minecraft.net/eula" target="_blank" rel="noreferrer">Minecraft End User License Agreement</a>)}</p>
-          <Setting name={game.state === 'failed' ? tr('They did not load') : tr('About 1 MB')} note={tr('Version {0}. Pictures load when needed', GAME_VERSION)}>
-            <Button onClick={() => (allowGameFiles(), void ws.loadGame())}>{game.state === 'failed' ? tr('Try again') : tr('Accept and load')}</Button>
-          </Setting>
-        </>
+        <GameFiles why={tr('Shows the game’s own menus in the preview and finds wrong names.')} />
       )}
       <h3>{tr('Saving')}</h3>
       <Check name={tr('Save by itself')} note={tr('Right after each change')} on={general.use().autosave} set={(autosave) => general.set({ autosave })} />

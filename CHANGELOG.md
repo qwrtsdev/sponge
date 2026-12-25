@@ -4,6 +4,9 @@ The number has three parts. The last one goes up when mistakes are fixed, the mi
 
 ## 1.5.0 (2026-12-25)
 
+- Choose from more than 500 pictures of the game: frames, buttons, bars, icons, items and blocks, by group or by word. A pack only needs their names, so they cost no space
+- The small characters of the game, such as the heart and the buttons of controllers, can be put into every text and show in the preview
+- Sounds of the game in groups, such as click, it worked, open and close, and countdown
 - **Box** in the menu of an element: put what is selected into a panel, a stack or a scroll area, make it a button, or take it out again
 - Scoreboard with a logo, among the parts of the game in the Add library
 
