@@ -175,7 +175,12 @@ const DONE = 'sponge:lessons'
 export async function prepareLesson(slug: string): Promise<Course | null> {
   const course = COURSES[slug]
   if (!course) return null
-  const { kit } = course
+  await practice(course.kit)
+  course.begin?.()
+  return course
+}
+/** Opens an example that is never saved. */
+export async function practice(kit: Kit): Promise<void> {
   viewing.set({ mode: 'design', dock: true })
   await ws.create(tr('Practice'), '', (pack) => fillKit(pack, kit), true)
   // from here on "changed" means changed by the person
@@ -183,8 +188,6 @@ export async function prepareLesson(slug: string): Promise<Course | null> {
   ws.setScenes(structuredClone(kit.scenes), 0)
   if (kit.open) ws.open(kit.open)
   ws.select([])
-  course.begin?.()
-  return course
 }
 export function finished(slug: string): void {
   const all = new Set(JSON.parse(localStorage.getItem(DONE) ?? '[]') as string[])

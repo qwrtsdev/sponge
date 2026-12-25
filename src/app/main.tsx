@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App.tsx'
 import { useVoice, Voices } from './kit.tsx'
@@ -6,11 +6,12 @@ import { general, setTheme } from './prefs.ts'
 import { Settings } from './Settings.tsx'
 import { SITE } from './site.ts'
 import { Start } from './Start.tsx'
-import { prepareTour, Tour, Welcome } from './Welcome.tsx'
-import { listProjects } from '../storage/projects.ts'
+import { Tour, Welcome } from './Welcome.tsx'
+import { KITS } from './kits.ts'
+import { listProjects, type Project } from '../storage/projects.ts'
 import { language } from '../core/i18n.ts'
 import { learnUrl } from './learn.ts'
-import { prepareLesson, type Step } from './lessons.ts'
+import { practice, prepareLesson, type Step } from './lessons.ts'
 import { useWorkspace, ws } from './workspace.ts'
 
 setTheme(general.get().theme)
@@ -41,12 +42,22 @@ function Root() {
   const w = useWorkspace(), { attempt } = useVoice(), [open, setOpen] = useState(false), settings = () => setOpen(true)
   // whoever comes from the bridge wants to work on that pack
   const [welcome, setWelcome] = useState(!address && !back && !wanted && general.get().welcome), [tour, setTour] = useState(0), [lesson, setLesson] = useState<{ slug: string; steps: Step[] } | null>(null)
+  const before = useRef<Project | null>(null)
   const startTour = () => attempt(async () => {
     setWelcome(false)
     setOpen(false)
     setTour(0)
-    await prepareTour()
+    if (ws.kept) before.current = ws.project
+    await practice(KITS[0]!)
     setTour(Date.now())
+  })
+  // the example goes, and the pack from before is there again
+  const endTour = () => attempt(async () => {
+    const p = before.current
+    before.current = null
+    setTour(0)
+    ws.close()
+    if (p) await ws.reopen(p)
   })
   useEffect(() => {
     if (address) void attempt(() => ws.openBridge(address))
@@ -75,7 +86,7 @@ function Root() {
       {open && <Settings onClose={() => setOpen(false)} onTour={() => void startTour()} />}
       {welcome && <Welcome onClose={() => setWelcome(false)} onTour={() => void startTour()} />}
       {lesson && w.pack && <Tour key={lesson.slug} lesson={lesson.slug} steps={lesson.steps} onClose={() => location.assign(learnUrl('lessons'))} />}
-      {tour > 0 && w.pack && <Tour key={tour} onClose={() => setTour(0)} />}
+      {tour > 0 && w.pack && <Tour key={tour} onClose={() => void endTour()} />}
     </>
   )
 }

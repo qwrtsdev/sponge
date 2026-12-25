@@ -21,8 +21,6 @@ export const TH: Record<string, string> = {
   'Paint on it': 'ลองระบาย',
   'Pick a color and draw. Every menu with this picture changes too.': 'เลือกสีแล้ววาด ทุกเมนูที่ใช้รูปนี้จะเปลี่ยนตาม',
   'Take it into the game': 'เอาเข้าเกม',
-  'Save keeps the pack in this browser. Click the logo to export it for Minecraft.': 'บันทึกจะเก็บแพ็กไว้ในเบราว์เซอร์นี้ คลิกโลโก้เพื่อส่งออกไป Minecraft',
-  'Example pack': 'แพ็กตัวอย่าง',
   'The tour is also in Settings, Help': 'ดูทัวร์อีกครั้งได้ที่ ตั้งค่า ช่วยเหลือ',
   '{0} of {1}': '{0} จาก {1}',
   'End tour': 'จบทัวร์',

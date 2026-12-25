@@ -29,6 +29,9 @@ test('greets, shows around by doing, and stays away when asked to', async ({ pag
   await expect(tip('Take it into the game')).toBeVisible()
   await page.getByRole('button', { name: 'Finish' }).click()
   await expect(page.locator('.tour')).toHaveCount(0)
+  // the example was only practice: it is gone, and not in the list of packs
+  await expect(page.getByRole('button', { name: 'New pack' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Your packs' })).toHaveCount(0)
 
   // comes back, now with the tour in second place, until it is told not to
   await page.reload()
@@ -37,4 +40,19 @@ test('greets, shows around by doing, and stays away when asked to', async ({ pag
   await page.reload()
   await expect(page.getByRole('button', { name: 'New pack' })).toBeVisible()
   await expect(hello).toHaveCount(0)
+})
+
+test('the tour gives the pack back that was open before, with its unsaved work', async ({ page }) => {
+  await page.goto('/app/')
+  await page.getByRole('button', { name: 'Not now' }).click()
+  await page.getByText('Server menus').click()
+  await page.getByRole('button', { name: 'Create pack' }).click()
+  await expect(page.locator('.tabs')).toContainText('menus.json')
+  await page.evaluate(() => window.ws.pack.editText('texts/en_US.lang', 'Typing', 'mine=yes'))
+  await page.keyboard.press('Control+,')
+  await page.getByRole('button', { name: 'Help' }).click()
+  await page.getByRole('button', { name: 'Start the tour' }).click()
+  await expect(page.getByText('Practice, not saved')).toBeVisible()
+  await page.getByRole('button', { name: 'End tour' }).click()
+  await expect.poll(() => page.evaluate(() => window.ws.pack?.text('texts/en_US.lang'))).toBe('mine=yes')
 })

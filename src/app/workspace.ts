@@ -194,7 +194,7 @@ class Workspace {
       this.selected = this.selected.slice()
       clearTimeout(this.draftTimer)
       // unsaved work must survive a closed tab
-      this.draftTimer = window.setTimeout(() => void (this.kept && keepDrafts(project.id, pack).catch(() => {})), 400)
+      this.draftTimer = window.setTimeout(() => void (project.kind !== 'practice' && keepDrafts(project.id, pack).catch(() => {})), 400)
       this.changed()
     })
     this.stopWatching = store.watch?.((changes) => this.takeOver(changes)) ?? null

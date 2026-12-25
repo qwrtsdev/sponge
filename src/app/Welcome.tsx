@@ -2,9 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { tr } from '../core/i18n.ts'
 import { parseHex } from '../core/pixel/image.ts'
 import { Button, Dialog, useVoice } from './kit.tsx'
-import { KITS } from './kits.ts'
-import { drawing, general, viewing } from './prefs.ts'
-import { newPack } from './Start.tsx'
+import { drawing, general } from './prefs.ts'
 import { finished, nowIs, turn, type Step } from './lessons.ts'
 import { ws } from './workspace.ts'
 
@@ -35,14 +33,8 @@ const TOUR: Step[] = [
   { at: '[data-tour=try]', title: tr('Try it like a player'), text: tr('Turn this on to use the menu like a player.'), leave: () => turn('try', false) },
   { at: '.stage', title: tr('Open a picture'), text: tr('Double click the crown to draw on it. All pictures are also on the left.'), done: () => ws.active === PICTURE, help: () => ws.open(PICTURE) },
   { at: '.stage', title: tr('Paint on it'), text: tr('Pick a color and draw. Every menu with this picture changes too.'), done: () => ws.pack!.unsaved.has(PICTURE), begin: () => drawing.set({ tool: 'pencil', color: parseHex('d8453c')! }) },
-  { at: '[data-tour=menu]', title: tr('Take it into the game'), text: tr('Save keeps the pack in this browser. Click the logo to export it for Minecraft.') },
+  { at: '[data-tour=menu]', title: tr('Take it into the game'), text: tr('Click the logo to export your pack for Minecraft. This one is only practice and is not saved.') },
 ]
-
-/** Opens the example that the tour talks about. */
-export async function prepareTour(): Promise<void> {
-  viewing.set({ mode: 'design' })
-  await newPack(KITS[0]!, tr('Example pack'), '')
-}
 
 /** Points at one thing after the other. Everything stays usable, because people learn by doing. */
 export function Tour({ steps: STEPS = TOUR, lesson, onClose }: { steps?: Step[]; lesson?: string; onClose: () => void }) {
