@@ -639,6 +639,40 @@ test('menus are connected on a table, and the code follows the arrows', async ({
   await expect(page.getByRole('dialog')).toContainText('lead to 1 more')
 })
 
+test('in a free menu buttons are drawn, copied and deleted, and keep their words', async ({ page }) => {
+  await page.goto('/app/')
+  await page.getByRole('button', { name: 'New pack', exact: true }).click()
+  await page.getByRole('button', { name: 'Create pack', exact: true }).click()
+  const names = () => page.evaluate(() => window.ws.currentScene.buttons.map((b: Any) => b.text.replace(/§./g, '').split('\n')[0]).join())
+  const at = (word: string) => page.evaluate((w) => { const s = window.stage, b = s.items.find((i: Any) => i.kind === 'label' && s.boxOf(i.el).text?.includes(w)).box, r = document.querySelector('.stage')!.getBoundingClientRect(); return [r.x + s.pan.x + (b.x + b.w / 2) * s.zoom, r.y + s.pan.y + (b.y + b.h / 2) * s.zoom] as [number, number] }, word)
+  await expect.poll(names).toBe('Play,Shop,Friends,Rewards,Settings')
+  // one click takes the whole button
+  await page.mouse.click(...(await at('Shop')))
+  await expect.poll(() => page.evaluate(() => window.ws.selected[0].split('/').pop())).toBe('button2')
+  await key(page, 'Control+d')
+  await expect.poll(names).toBe('Play,Shop,Friends,Rewards,Settings,Shop')
+  await key(page, 'Delete')
+  await expect.poll(names).toBe('Play,Shop,Friends,Rewards,Settings')
+  await page.mouse.click(...(await at('Shop')))
+  await key(page, 'Delete')
+  await expect.poll(names).toBe('Play,Friends,Rewards,Settings')
+  await key(page, 'Control+z')
+  await expect.poll(names).toBe('Play,Shop,Friends,Rewards,Settings')
+  // drawn right across the window, it still belongs to the menu
+  await page.evaluate(() => window.ws.select([]))
+  await key(page, 'b')
+  const [x, y] = await at('Play')
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 120, y + 60, { steps: 5 })
+  await page.mouse.up()
+  await expect.poll(names).toBe('Play,Shop,Friends,Rewards,Settings,Button 6')
+  await page.getByLabel('Look of the button').selectOption('Only text')
+  await expect.poll(() => page.evaluate(() => window.ws.pack.text('ui/menus.json').includes('menus.plain_face'))).toBe(true)
+  await page.locator('.bar').getByRole('button', { name: 'Code for the server' }).click()
+  await expect(page.getByRole('dialog').locator('pre')).toContainText('Button 6')
+})
+
 test('auto layout keeps elements apart, and dragging changes their order', async ({ page }) => {
   await page.evaluate((id) => {
     const { ws } = window, box = (x: number, y: number) => ({ type: 'image', texture: 'textures/ui/menus/bar', size: [40, 20], anchor_from: 'top_left', anchor_to: 'top_left', offset: [x, y], layer: 30 })
@@ -738,6 +772,7 @@ test('an element can be saved as my own component and put into another pack', as
   // a new, empty pack
   await page.evaluate(() => window.ws.close())
   await page.getByRole('button', { name: 'New pack', exact: true }).click()
+  await page.getByRole('button', { name: 'Nothing', exact: true }).click()
   await page.getByRole('button', { name: 'Create pack' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.evaluate(() => {
@@ -1082,6 +1117,7 @@ test('packs stand in rows of three, and the whole card lights up', async ({ page
   for (let i = 0; i < 4; i++) {
     await page.goto('/app/')
     await page.getByRole('button', { name: 'New pack', exact: true }).click()
+  await page.getByRole('button', { name: 'Nothing', exact: true }).click()
     await page.getByRole('button', { name: 'Create pack', exact: true }).click()
     await expect(page.locator('.tree').first()).toContainText('manifest.json')
   }

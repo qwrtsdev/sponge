@@ -1529,4 +1529,13 @@ export const TH: Record<string, string> = {
   'Move a menu': 'ย้ายเมนู',
   'Tidy up': 'จัดให้เป็นระเบียบ',
   'Shown in the preview if': 'แสดงในตัวอย่างเมื่อ',
+  'Free menu': 'เมนูอิสระ',
+  'A free menu': 'เมนูอิสระ',
+  'Nothing': 'ไม่มีอะไร',
+  'Draw, copy or delete buttons in the menu. They are counted for you.': 'วาด คัดลอก หรือลบปุ่มในเมนูได้เลย ระบบนับให้เอง',
+  'Picture above the text': 'รูปอยู่เหนือข้อความ',
+  'Picture beside the text': 'รูปอยู่ข้างข้อความ',
+  'Picture behind the text': 'รูปอยู่หลังข้อความ',
+  'Only text': 'มีแค่ข้อความ',
+  'Look of the button': 'หน้าตาของปุ่ม',
 }

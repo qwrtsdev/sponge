@@ -17,6 +17,7 @@ import type { Stage } from './stage.ts'
 import { Animations } from './Animations.tsx'
 import { SoundField } from '../Sounds.tsx'
 import { RichText } from './RichText.tsx'
+import { freeButton } from '../../core/ui/free.ts'
 import { autoOf, isAuto, setAuto, type Auto } from '../../core/ui/auto.ts'
 import { sentTo, type Sent } from '../sent.ts'
 import { fieldsOf } from '../../core/templates/flow.ts'
@@ -86,6 +87,7 @@ function Panel({ el, count, stage, change, onArrange }: { el: El; count: number;
     <div className="scroll" style={{ height: '100%' }}>
       <FromServer el={el} stage={stage} />
       <Conditions scene={ws.currentScene} />
+      <Face el={el} change={change} />
       <div className="section">
         <div className="title">
           <span className="grow">{count > 1 ? tr('{0} elements', count) : tr(TYPES[el.type] ?? el.type)}</span>
@@ -255,6 +257,14 @@ function Spacing({ el }: { el: El }) {
       <p className="muted small">{tr('Drag an element in it to another place, and the others make room.')}</p>
     </details>
   )
+}
+
+const FACES = [['tile_face', tr('Picture above the text')], ['line_face', tr('Picture beside the text')], ['art_face', tr('Picture behind the text')], ['plain_face', tr('Only text')]] as const
+/** How a button of a free menu shows its picture and text. */
+function Face({ el, change }: { el: El; change: Change }) {
+  if (freeButton(el) !== el) return null
+  const now = String(el.scope.get('$face') ?? ''), look = now.replace(/\w+_face$/, '')
+  return <div className="section"><div className="label"><span>{tr('Look of the button')}</span><Choice label={tr('Look of the button')} value={now.slice(look.length)} options={FACES} onChange={(v) => change({ $face: look + v }, tr('Look of the button'))} /></div></div>
 }
 
 /** What the server fills in, right where it is seen. It changes the example, because the pack does not hold these words. */

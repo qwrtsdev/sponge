@@ -1,4 +1,4 @@
-import { layoutOf, PLACES, progressOf } from './menus.ts'
+import { layoutOf, placesOf, progressOf } from './menus.ts'
 
 /** The code that opens a menu, for every server software. Written so that it can be pasted and then filled with life. */
 export interface FormSample {
@@ -553,7 +553,7 @@ export const askCode = (title: string, text: string, [yes, no]: readonly [string
 
 export function serverCode(f: Omit<FormSample, 'kind'>, engine: Engine): string {
   const layout = layoutOf(f.title)
-  const places = layout ? PLACES[layout] : 0
+  const places = placesOf(f.title, f.buttons.length)
   // a layout with fixed places counts everything, so there must be only buttons in it
   const all = places ? f.buttons.filter((b) => !b.kind) : f.buttons
   let nth = 0

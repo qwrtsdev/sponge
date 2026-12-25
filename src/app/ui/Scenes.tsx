@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { tr } from '../../core/i18n.ts'
 import { readForms } from '../../core/templates/read.ts'
-import { layoutOf, PLACES, progressOf, withoutProgress, withProgress } from '../../core/templates/menus.ts'
+import { layoutOf, placesOf, progressOf, withoutProgress, withProgress } from '../../core/templates/menus.ts'
 import { fieldsOf } from '../../core/templates/flow.ts'
 import type { Between, Input } from '../../core/templates/servers.ts'
 import { Button, Choice, Dialog, Icon, MenuList, Picker, Pop, Text, Tool } from '../kit.tsx'
@@ -18,7 +18,7 @@ export function ScenePanel({ scene }: { scene: Scene }) {
   const put = (more: Partial<Scene>, join: boolean | 'soon' = false) => ws.changeScene((s) => ({ ...s, ...more }), join)
   const marks = titleMarks(ws.pack!), [reading, setReading] = useState(false)
   const layout = layoutOf(scene.title), add = (b: Scene['buttons'][number]) => put({ buttons: [...scene.buttons, b] }), addButton = () => add({ text: tr('Button {0}', scene.buttons.filter((b) => !b.kind).length + 1), picture: '' })
-  const asks = scene.kind === 'confirm', places = layout ? PLACES[layout] : 0, last = scene.buttons.findLastIndex((b) => b.text || b.picture), used = places ? Math.max(scene.buttons.filter((b) => b.text || b.picture).length, last >= places ? last + 1 : 0) : scene.buttons.filter((b) => !b.kind).length
+  const asks = scene.kind === 'confirm', places = placesOf(scene.title, scene.buttons.length), free = layout === 'free', last = scene.buttons.findLastIndex((b) => b.text || b.picture), used = places ? Math.max(scene.buttons.filter((b) => b.text || b.picture).length, last >= places ? last + 1 : 0) : scene.buttons.filter((b) => !b.kind).length
   // servers count only the buttons
   let count = 0
   return (
@@ -84,12 +84,13 @@ export function ScenePanel({ scene }: { scene: Scene }) {
         <div>
           <div className="row" style={{ marginBottom: 4 }}>
             <h3 className="grow">{tr('Buttons')}</h3>
-            {!asks && <span className={`small num ${places && used > places ? 'bad' : 'muted'}`}>{places ? tr('{0} of {1} places', used, places) : used}</span>}
-            {asks ? null : scene.kind === 'element' || (layout && PLACES[layout]) ? <Tool tiny icon="plus" label={tr('Add button')} onClick={addButton} /> : (
+            {!asks && !free && <span className={`small num ${places && used > places ? 'bad' : 'muted'}`}>{places ? tr('{0} of {1} places', used, places) : used}</span>}
+            {asks || free ? null : scene.kind === 'element' || places ? <Tool tiny icon="plus" label={tr('Add button')} onClick={addButton} /> : (
               <Pop menu button={(b) => <Tool tiny icon="plus" label={tr('Add button or heading')} {...b} />}>{(close) => <MenuList close={close} items={[{ label: tr('Button'), run: addButton }, ...BETWEEN.map((kind) => ({ label: ROW_KINDS[kind], run: () => add({ text: kind === 'divider' ? '' : ROW_KINDS[kind], picture: '', kind }) }))]} />}</Pop>
             )}
           </div>
-          {layout && !asks && <p className={`small ${places && used > places ? 'bad' : 'muted'}`} style={{ marginBottom: 8 }}>{!places ? tr('As many as you like. The list scrolls.') : used > places ? tr('Only the first {0} are shown. This menu has no room for more.', places) : tr('This menu has {0} fixed places. Leave out what you do not need, and nothing is shown there.', places)}</p>}
+          {free && <p className="small muted" style={{ marginBottom: 8 }}>{tr('Draw, copy or delete buttons in the menu. They are counted for you.')}</p>}
+          {layout && !asks && !free && <p className={`small ${places && used > places ? 'bad' : 'muted'}`} style={{ marginBottom: 8 }}>{!places ? tr('As many as you like. The list scrolls.') : used > places ? tr('Only the first {0} are shown. This menu has no room for more.', places) : tr('This menu has {0} fixed places. Leave out what you do not need, and nothing is shown there.', places)}</p>}
           <div style={{ display: 'grid', gap: 6 }}>
             {scene.buttons.map((b, at) => {
               const progress = progressOf(b.text), set = (change: Partial<typeof b>, more?: boolean) => put({ buttons: scene.buttons.map((x, n) => (n === at ? { ...x, ...change } : x)) }, more), i = b.kind ? -1 : count++
@@ -123,7 +124,7 @@ export function ScenePanel({ scene }: { scene: Scene }) {
                     {ws.scenes.length > 1 && <Opens scene={scene} index={at} label={tr('Button {0} opens', i)} />}
                     {!asks && <details><summary className="small muted">{tr('Rules')}{(b.when || b.each) && <span className="mono"> {[b.when, b.each].filter(Boolean).join(', ')}</span>}</summary><Rules scene={scene} index={at} /></details>}
                   </div>
-                  {!asks && <div className="nowrap"><Tool tiny icon="close" label={tr('Remove button {0}', i)} onClick={remove} />{up}</div>}
+                  {!asks && <div className="nowrap">{!free && <Tool tiny icon="close" label={tr('Remove button {0}', i)} onClick={remove} />}{up}</div>}
                 </div>
               )
             })}

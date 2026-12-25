@@ -25,6 +25,7 @@ const slots = (count: number, some: Record<number, Scene['buttons'][number]>) =>
 
 const SCENES: Record<LayoutId, Scene> = {
   grid: newScene({ name: tr('Choose a game'), title: `${markOf('grid')}Games`, buttons: fill('grid', [b('§lBed Wars\n§r§e24 playing', icon('bedwars'), tr('List with a text')), b('§lDuels\n§r§e8 playing', icon('duels')), b('§lArchery\n§r§e2 playing', icon('archer')), b('Lobbies', icon('lobby')), b('Best players', icon('crown')), b('Rewards', icon('chest'), tr('Shop')), b('Profile', icon('profile')), b('My numbers', icon('stats')), b('Settings', icon('settings'))]) }),
+  free: newScene({ name: tr('Free menu'), title: `${markOf('free')}My menu`, buttons: [b('§lPlay\n§r§e54 online', icon('bedwars')), b('Shop', icon('chest')), b('Friends', icon('profile')), b('Rewards', icon('crown')), b('Settings', icon('settings'))] }),
   games: newScene({ name: tr('Game selector'), title: `${markOf('games')}Games`, buttons: fill('games', [b('§lBed Wars\n§r§e24 playing', art('bedwars')), b('§lDuels\n§r§e8 playing', art('duels')), b('§lArchery\n§r§e2 playing', art('archer')), b('§lSumo\n§r§e6 playing', art('sumo')), b('§lTreasure\n§r§e11 playing', art('chest')), b('§lLobby\n§r§e3 online', art('lobby'))]) }),
   maps: newScene({ name: tr('Map vote'), title: `${markOf('maps')}Choose a map`, buttons: [b('§lForest\n§r§a5 votes, yours', art('forest')), b('§lDesert\n§r§72 votes', art('desert')), b('§lSnow\n§r§70 votes', art('snow')), b('§lIslands\n§r§73 votes', art('islands'))] }),
   overview: newScene({ name: tr('Overview'), title: `${markOf('overview')}Welcome`, buttons: [b('§lPlay\n§r§e54 online', art('bedwars')), b('§lMap of the week\n§r§7Islands', art('islands')), b('§lShop', art('chest')), b('§lLobbies', art('lobby'))] }),
@@ -44,6 +45,7 @@ export const HUD = newScene({ ...DEFAULT_SCENES[1]! }), TOAST = newScene({ name:
 export const LAYOUT_NAMES: Record<LayoutId, string> = {
   grid: tr('Tiles'),
   games: tr('Game selector'),
+  free: tr('Free menu'),
   maps: tr('Map vote'),
   overview: tr('Overview'),
   shop: tr('Shop'),
@@ -59,7 +61,7 @@ export const LAYOUT_NAMES: Record<LayoutId, string> = {
   input: tr('Form with fields'),
 }
 /** For menus with entries inside entries. */
-export const LAYOUT_GROUPS: readonly (readonly [string, LayoutId[]])[] = [[tr('Pictures'), ['grid', 'games', 'maps', 'overview', 'rewards']], [tr('Shops and chests'), ['shop', 'chest', 'large_chest']], [tr('Lists'), ['list', 'wide', 'quests', 'profile']], [tr('Questions and forms'), ['question', 'confirm', 'input']]]
+export const LAYOUT_GROUPS: readonly (readonly [string, LayoutId[]])[] = [[tr('Pictures'), ['grid', 'games', 'maps', 'overview', 'rewards', 'free']], [tr('Shops and chests'), ['shop', 'chest', 'large_chest']], [tr('Lists'), ['list', 'wide', 'quests', 'profile']], [tr('Questions and forms'), ['question', 'confirm', 'input']]]
 export const sceneFor = (id: LayoutId, style: SkinId = 'sponge'): Scene => dressed(SCENES[id], style)
 
 /** Example texts in colors that can be read on the light buttons of the game. */
@@ -83,6 +85,7 @@ export const KITS: Kit[] = [
   { id: 'hud', name: tr('Screen texts'), about: tr('Scoreboard, boss bar, chat and toasts'), layouts: [], hud: true, scenes: [HUD, TOAST], open: 'ui/hud_screen.json' },
 ]
 export const EMPTY: Kit = { id: 'empty', name: '', about: '', layouts: [], hud: false, scenes: [] }
+export const FREE: Kit = { id: 'free', name: '', about: '', layouts: ['free'], hud: false, scenes: [SCENES.free], open: 'ui/menus.json' }
 
 /** Puts everything of a kit into a pack. The icons come with the editor. */
 export async function fillKit(pack: Pack, kit: Pick<Kit, 'layouts' | 'hud'>, style: SkinId = 'sponge'): Promise<void> {

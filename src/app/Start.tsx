@@ -5,8 +5,8 @@ import type { SkinId } from '../core/templates/skins.ts'
 import { canOpenFolders, pickFolder, readChosen, readDropped } from '../storage/folder.ts'
 import { forgetProject, listProjects, type Project } from '../storage/projects.ts'
 import { gameFilesAllowed } from '../storage/vanilla.ts'
-import { Button, Dialog, Icon, Tool, useVoice, mix } from './kit.tsx'
-import { dressed, EMPTY, fillKit, KITS, type Kit } from './kits.ts'
+import { Button, Dialog, Icon, Switcher, Tool, useVoice, mix } from './kit.tsx'
+import { dressed, EMPTY, FREE, fillKit, KITS, type Kit } from './kits.ts'
 import { LookSwitch } from './LookSwitch.tsx'
 import { general } from './prefs.ts'
 import { menuPainter } from './preview.ts'
@@ -123,10 +123,12 @@ export function Start({ settings }: { settings: () => void }) {
   )
 }
 
-function NewPack({ kit, onClose }: { kit: Kit; onClose: () => void }) {
+function NewPack({ kit: asked, onClose }: { kit: Kit; onClose: () => void }) {
+  // without a card of its own it is a free menu or nothing at all
+  const [bare, setBare] = useState(false), kit = asked === EMPTY && !bare ? FREE : asked
   const { attempt } = useVoice(), [name, setName] = useState(tr('My pack')), [about, setAbout] = useState(''), { style } = general.use(), looks = kit.layouts.length > 0
   return (
-    <Dialog title={kit.id === 'empty' ? tr('New pack') : tr('New pack: {0}', kit.name.toLowerCase())} onClose={onClose}>
+    <Dialog title={asked === EMPTY ? tr('New pack') : tr('New pack: {0}', kit.name.toLowerCase())} onClose={onClose}>
       <form onSubmit={(e) => {
         e.preventDefault()
         void attempt(async () => {
@@ -135,10 +137,11 @@ function NewPack({ kit, onClose }: { kit: Kit; onClose: () => void }) {
       }}>
         <label className="label"><span>{tr('Name')}</span><input className="field" autoFocus required value={name} onChange={(e) => setName(e.target.value)} /></label>
         <label className="label"><span>{tr('Description, shown in the game')}</span><input className="field" value={about} onChange={(e) => setAbout(e.target.value)} /></label>
+        {asked === EMPTY && <div className="label"><span>{tr('Begin with')}</span><Switcher label={tr('Begin with')} value={bare ? 'nothing' : 'free'} options={[['free', tr('A free menu')], ['nothing', tr('Nothing')]]} onChange={(v) => setBare(v === 'nothing')} /></div>}
         {looks && (
           <>
             <div className="label"><span>{tr('Default starter')}</span><LookSwitch /></div>
-            <KitPicture kit={kit} style={style} key={style} />
+            <KitPicture kit={kit} style={style} key={style + kit.id} />
             {style === 'minecraft' && ws.game.state !== 'on' && !gameFilesAllowed() && <p className="muted small">{tr('Shown with simple stand-ins until you load the game’s files in Settings, Storage. In the game it looks right in any case.')}</p>}
           </>
         )}

@@ -6,6 +6,7 @@ import type { El } from '../../core/ui/build.ts'
 import { arrange, type Arrange } from '../../core/ui/arrange.ts'
 import { addChild, addPixels, duplicateEl, freeName, listTarget, nodeValue, ownValue, removeEl, setProps, targetOf } from '../../core/ui/edit.ts'
 import { putComponent, takeComponent, type Component } from '../../core/ui/components.ts'
+import { isFreeBody } from '../../core/ui/free.ts'
 import { stackThem, swapEntries } from '../../core/ui/auto.ts'
 import { rowOf, swapRows } from '../sent.ts'
 import { expand } from '../../core/templates/flow.ts'
@@ -399,7 +400,14 @@ function create(s: Stage, kind: string, parent: El, box: { x: number; y: number;
   else if (drawn || kind === 'label') body.size = ['default', 'default']
   if (!stacked && drawn) Object.assign(body, { anchor_from: 'top_left', anchor_to: 'top_left', offset: [Math.round(box.x - pb.x), Math.round(box.y - pb.y)] })
   let key = freeName(used, kind === 'label' ? 'text' : kind)
-  if (kind === 'button') {
+  // in a free menu it is one that the server knows. It gets its number afterwards, see renumber
+  const mark = kind === 'button' && isFreeBody(parent) ? parent.chain.map((p) => JSON.stringify(p.body.controls ?? []).match(/@(menus\.(?:mc_)?free_button)"/)?.[1]).find(Boolean) ?? 'menus.free_button' : null
+  if (mark) {
+    key += `@${mark}`
+    body.collection_index = -1
+    if (!drawn) body.size = [84, 48]
+    if (!body.anchor_from) Object.assign(body, { anchor_from: 'top_left', anchor_to: 'top_left', offset: [Math.max(0, Math.round((pb.w - 84) / 2)), Math.max(0, Math.round((pb.h - 48) / 2))] })
+  } else if (kind === 'button') {
     key += '@common.button'
     const face = (color: number[]) => ({ type: 'panel', controls: [{ back: { type: 'image', texture: 'textures/ui/White', color, keep_ratio: false } }, { text: { type: 'label', text: tr('Button'), layer: 1 } }] })
     Object.assign(body, { $pressed_button_name: 'button.form_button_click', controls: [{ default: face([0.25, 0.25, 0.3]) }, { hover: face([0.4, 0.4, 0.48]) }, { pressed: face([0.18, 0.18, 0.22]) }] })
@@ -441,9 +449,9 @@ function actions(get: () => Stage | null, attempt: Attempt, say: (text: string) 
       clipboard = { name: el.name, key: String(t.path.at(-1)).split('/').pop()!, body: body ?? {} }
       void navigator.clipboard?.writeText(JSON.stringify({ [clipboard.key]: clipboard.body }, null, 2)).catch(() => {})
     }),
-    paste: () => run((el) => {
+    paste: () => run((el, s) => {
       if (!clipboard) return
-      const into = listTarget(ws.pack!, el) && !['label', 'image'].includes(el.type) ? el : el.parent!, name = freeName(new Set(into.children.map((c) => c.name)), clipboard.name), base = clipboard.key.split('@')[1]
+      const into = s.inFree(listTarget(ws.pack!, el) && !['label', 'image'].includes(el.type) ? el : el.parent)!, name = freeName(new Set(into.children.map((c) => c.name)), clipboard.name), base = clipboard.key.split('@')[1]
       const r = addChild(ws.pack!, ws.library, into, name + (base ? `@${base}` : ''), clipboard.body as JsonObject)
       ws.apply('Paste', r.edits)
       ws.select([`${into.id}/${name}`])
@@ -451,7 +459,7 @@ function actions(get: () => Stage | null, attempt: Attempt, say: (text: string) 
     /** Into the selected element, or where it was dropped, or into what is in the middle of the preview. */
     component: (c: Component, at?: PointerEvent) => void attempt(() => {
       const s = get(), el = s?.chosen.at(-1), need = needOf(c), spot = at ? s?.spotAt(at, need) : null
-      const into = spot?.into ?? (el ? (listTarget(ws.pack!, el) && !['label', 'image'].includes(el.type) ? el : el.parent) : s?.middle(need))
+      const into = spot?.into ?? (el ? s!.inFree(listTarget(ws.pack!, el) && !['label', 'image'].includes(el.type) ? el : el.parent) : s?.middle(need))
       if (!into) throw new Error(tr('Select where it should go first'))
       const body: JsonObject = { ...c.body }, inside = (v: number, size: number, room: number) => Math.round(Math.max(0, Math.min(room - size, v - size / 2)))
       if (spot?.free) Object.assign(body, { anchor_from: 'top_left', anchor_to: 'top_left', offset: [inside(spot.x - spot.box.x, need.w, spot.box.w), inside(spot.y - spot.box.y, need.h, spot.box.h)] })

@@ -8,15 +8,17 @@ import { ART, SKINS, type Skin, type SkinId } from './skins.ts'
  * of its own layouts for it and hides the game's form. Forms without a marker stay as they are, and players without the pack still
  * get a form that works.
  */
-export type LayoutId = 'grid' | 'games' | 'maps' | 'overview' | 'shop' | 'rewards' | 'chest' | 'large_chest' | 'list' | 'wide' | 'quests' | 'profile' | 'question' | 'confirm' | 'input'
+export type LayoutId = 'grid' | 'games' | 'maps' | 'overview' | 'shop' | 'rewards' | 'chest' | 'large_chest' | 'list' | 'wide' | 'quests' | 'profile' | 'question' | 'confirm' | 'input' | 'free'
 export const MARK = 'ui:'
 export const markOf = (id: LayoutId): string => `${MARK}${id}:`
 
 /** How many buttons each layout always needs; the server fills up with empty ones. 0: any number. */
-export const PLACES: Record<LayoutId, number> = { grid: 9, games: 12, maps: 4, overview: 4, shop: 17, rewards: 7, chest: 27, large_chest: 54, list: 0, wide: 0, quests: 0, profile: 0, question: 3, confirm: 2, input: 0 }
+export const PLACES: Record<LayoutId, number> = { grid: 9, games: 12, maps: 4, overview: 4, shop: 17, rewards: 7, chest: 27, large_chest: 54, list: 0, wide: 0, quests: 0, profile: 0, question: 3, confirm: 2, input: 0, free: 0 }
 
 /** The layout that a title asks for. */
-export const layoutOf = (title: string): LayoutId | undefined => (Object.keys(PLACES) as LayoutId[]).find((id) => title.startsWith(markOf(id)))
+export const layoutOf = (title: string): LayoutId | undefined => (/^ui:free\d*:/.test(title) ? 'free' : (Object.keys(PLACES) as LayoutId[]).find((id) => title.startsWith(markOf(id))))
+/** How many places the menu for a title has, or 0. A free one has as many as it has buttons. */
+export const placesOf = (title: string, buttons: number): number => { const id = layoutOf(title); return id === 'free' ? buttons : id ? PLACES[id] : 0 }
 
 const NS = 'menus', FILE = 'ui/menus.json'
 
@@ -119,6 +121,15 @@ const partsOf = (skin: Skin): Record<Exclude<LayoutId, 'input' | 'confirm'>, { w
     elements: {
       grid_body: { type: 'panel', controls: [{ rows: { type: 'stack_panel', orientation: 'vertical', controls: [0, 3, 6].map((from, i) => ({ [`row${i}`]: row(from, 3, 52, 'tile') })) } }] },
       tile: { type: 'panel', size: [88, 52], bindings: HIDE_EMPTY, controls: [{ [`press@${NS}.button`]: { size: [84, 48], $face: `${NS}.tile_face` } }] },
+    },
+  },
+  // every button stands where somebody put it, see core/ui/free.ts
+  free: {
+    window: { $size: [280, 190] },
+    elements: {
+      free_body: { type: 'collection_panel', size: ['100%', '100%'], collection_name: 'form_buttons', $free: markOf('free'), controls: ([[0, 0, 128, 98, 'tile_face'], [134, 0, 128, 46, 'line_face'], [134, 52, 128, 46, 'line_face'], [0, 104, 128, 46, 'line_face'], [134, 104, 128, 46, 'line_face']] as const).map(([x, y, w, h, face], i) => ({ [`button${i + 1}@${NS}.free_button`]: { collection_index: i, size: [w, h], ...place('top_left'), offset: [x, y], $face: `${NS}.${face}` } })) },
+      free_button: { type: 'panel', '$face|default': `${NS}.tile_face`, size: [84, 48], bindings: HIDE_EMPTY, controls: [{ [`press@${NS}.button`]: { size: ['100%', '100%'] } }] },
+      art_face: ART_FACE,
     },
   },
   chest: chest(skin, 'chest', 3),
@@ -340,22 +351,29 @@ const confirmParts = ({ ask, press, onButton }: Skin): { window: JsonObject; ele
 
 // ---- putting it into a pack ----
 
-/** Adds a layout. What is there already stays, so several layouts can be added one after the other. */
-export const addMenu = (pack: Pack, id: LayoutId, style: SkinId = 'sponge'): void => pack.together('Add menu', () => putMenu(pack, id, SKINS[style]))
+/** Adds a layout, and says how titles for it begin. What is there already stays, so several can be added one after the other. */
+export function addMenu(pack: Pack, id: LayoutId, style: SkinId = 'sponge'): string {
+  let mark = markOf(id)
+  // there can be many free ones, each with a title of its own
+  for (let n = 2; id === 'free' && (pack.text(FILE) ?? '').includes(`"${mark}"`); n++) mark = `${MARK}free${n}:`
+  pack.together('Add menu', () => putMenu(pack, id, SKINS[style], mark))
+  return mark
+}
 
 /** Definitions of the second look have names of their own, so that a pack can have menus of both. */
 const renamed = (v: Json, skin: Skin): Json => (skin.id === 'sponge' ? v : (JSON.parse(JSON.stringify(v).replace(/menus\.([a-z_]+)/g, 'menus.mc_$1')) as Json))
 
-function putMenu(pack: Pack, id: LayoutId, skin: Skin): void {
-  const label = 'Add menu', { window, elements } = id === 'input' ? inputParts(skin) : id === 'confirm' ? confirmParts(skin) : partsOf(skin)[id], mc = skin.id === 'sponge' ? '' : 'mc_'
+function putMenu(pack: Pack, layout: LayoutId, skin: Skin, mark: string): void {
+  const id = mark.slice(MARK.length, -1)
+  const label = 'Add menu', { window, elements } = id === 'input' ? inputParts(skin) : id === 'confirm' ? confirmParts(skin) : partsOf(skin)[layout as Exclude<LayoutId, 'input' | 'confirm'>], mc = skin.id === 'sponge' ? '' : 'mc_'
   let text = pack.text(FILE) ?? `{\n  // Menus for forms whose title begins with "${MARK}". Made with Sponge, change what you like.\n  "namespace": "${NS}"\n}\n`
   if (id !== 'confirm' && !nodeAt(parse(text).root, ['menus_root'])) text = set(text, ['menus_root'], { type: 'panel', bindings: [{ binding_name: '#title_text' }], controls: [] })
   // a form with fields is another form of the game with a place of its own. The window looks for the title in "menus_root"
   const root = id === 'input' ? ['input_root', 'controls', 0, 'menus_root', 'controls'] : [id === 'confirm' ? 'confirm_root' : 'menus_root', 'controls']
   if (id === 'input' && !nodeAt(parse(text).root, ['input_root'])) text = set(text, ['input_root'], { type: 'panel', controls: [{ menus_root: { type: 'panel', bindings: [{ binding_name: '#title_text' }], controls: [] } }] })
   if (id === 'confirm' && !nodeAt(parse(text).root, ['confirm_root'])) text = set(text, ['confirm_root'], { type: 'panel', controls: [] })
-  if (!hasChild(text, root, id)) text = insert(text, root, 99, renamed(id === 'confirm' ? { [`confirm@${NS}.confirm_window`]: { $mark: markOf(id) } } : { [`${id}@${NS}.window`]: { $mark: markOf(id), $body: `${NS}.${id}_body`, ...window } }, skin) as JsonObject)
-  for (const [name, body] of Object.entries(renamed({ ...elements, ...(id === 'confirm' ? {} : shared(skin)) }, skin) as JsonObject).map(([k, v]) => [mc + k, v] as const)) if (!nodeAt(parse(text).root, [name]) && !Object.keys(parse(text).value as JsonObject).some((k) => k.split('@')[0] === name.split('@')[0])) text = set(text, [name], body)
+  if (!hasChild(text, root, id)) text = insert(text, root, 99, renamed(id === 'confirm' ? { [`confirm@${NS}.confirm_window`]: { $mark: mark } } : { [`${id}@${NS}.window`]: { $mark: mark, $body: `${NS}.${id}_body`, ...window } }, skin) as JsonObject)
+  for (const [name, body] of Object.entries(renamed({ ...(id === layout ? elements : { ...elements, [`${id}_body`]: { ...(elements.free_body as JsonObject), $free: mark } }), ...(id === 'confirm' ? {} : shared(skin)) }, skin) as JsonObject).map(([k, v]) => [mc + k, v] as const)) if (!nodeAt(parse(text).root, [name]) && !Object.keys(parse(text).value as JsonObject).some((k) => k.split('@')[0] === name.split('@')[0])) text = set(text, [name], body)
   pack.editText(FILE, label, text)
   listFile(pack, FILE, label)
   if (id === 'confirm') hookPopup(pack, label)

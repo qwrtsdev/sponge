@@ -1,4 +1,4 @@
-import { layoutOf, PLACES } from './menus.ts'
+import { placesOf } from './menus.ts'
 import { formCode, js, php, q, type Between, type Engine, type Input } from './servers.ts'
 
 /** A button as people write it: with values in its text, a condition, or once for every entry of a list. */
@@ -37,7 +37,7 @@ export const fillIn = (text: string, known: Record<string, string | undefined>):
 
 /** The buttons as a player sees them, and which one of the example each of them is. A menu with fixed places keeps the place of a hidden one. */
 export function expand(m: Pick<FlowMenu, 'title' | 'buttons'> & Known): { button: FlowButton; from: number; entry?: number }[] {
-  const layout = layoutOf(m.title), places = layout ? PLACES[layout] : 0
+  const places = placesOf(m.title, m.buttons.length)
   return m.buttons.flatMap((b, from) => {
     const put = (more: Record<string, string>, entry?: number) => ({ button: { ...b, text: fillIn(b.text, { ...m.values, ...more }), picture: fillIn(b.picture, { ...m.values, ...more }) }, from, ...(entry === undefined ? {} : { entry }) })
     if (b.when && m.flags?.[b.when] === false) return places ? [{ button: { text: '', picture: '' }, from }] : []
@@ -271,7 +271,7 @@ export function flowCode(all: readonly FlowMenu[], start: FlowMenu, engine: Engi
   const before = (m: FlowMenu): FlowMenu | undefined => menus.find((x) => x !== m && x.buttons.some((b) => b.to === m.name))
   const use: Use = { menu: menus.some((m) => m.kind === 'form'), ask: menus.some((m) => m.kind === 'confirm'), between: false, picture: true, lists: false, values: false }
   const body = menus.filter((m) => m.kind !== 'input').flatMap((m) => {
-    const layout = layoutOf(m.title), places = layout ? PLACES[layout] : 0, buttons = places || m.kind === 'confirm' ? m.buttons.filter((b) => !b.kind) : m.buttons, asks = m.kind === 'confirm'
+    const places = placesOf(m.title, m.buttons.length), buttons = places || m.kind === 'confirm' ? m.buttons.filter((b) => !b.kind) : m.buttons, asks = m.kind === 'confirm'
     const loops = new Map(asks ? [] : buttons.filter((b) => b.each).map((b) => [b, new Set(fieldsOf(b, m))])), taken = new Map<string, string>()
     /** A name of its own for everything: a value and a list may be called the same. */
     const called = (kind: 'value' | 'when' | 'list' | 'entry', name: string): string => {

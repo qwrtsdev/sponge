@@ -5,6 +5,7 @@ import type { El } from '../../core/ui/build.ts'
 import { lengthOf, valueAt } from '../../core/ui/animate.ts'
 import { addPixels, listTarget, moveEl, ownValue, placeOfEl, setProps, targetOf } from '../../core/ui/edit.ts'
 import { isAuto } from '../../core/ui/auto.ts'
+import { freeButton, isFreeBody } from '../../core/ui/free.ts'
 import { inBox } from '../../core/ui/inbox.ts'
 import { Layout, stackAxis, type Box } from '../../core/ui/layout.ts'
 import { drawList, newSurface, Painter, type Item, type Surface } from '../../core/ui/paint.ts'
@@ -47,6 +48,8 @@ interface Drag {
   dh: number
   /** Sorting in a stack: where it would land. */
   into?: { parent: El; index: number; line: Box }
+  /** The press selected a whole button, so letting go does not go into it. */
+  whole?: boolean
   /** Drawing a box with Shift: what is in it so far. */
   found?: El[]
 }
@@ -645,12 +648,14 @@ export class Stage {
       return
     }
     // a click inside the selection keeps it, so that a parent can be dragged by its children
-    const within = this.chosen.some((c) => el === c || isAbove(c, el))
-    if (!within) ws.select([el.id])
+    const around = freeButton(el), within = this.chosen.some((c) => el === c || isAbove(c, el)) && (!around || this.chosen.some((c) => c === around || isAbove(around, c)))
+    // of a button in a free menu the whole of it is meant, and a second click goes into it
+    const whole = within ? null : around
+    if (!within) ws.select([(whole ?? el).id])
     const main = this.chosen.at(-1)
     if (!main) return
     const row = this.rowOf(main)
-    this.drag = { ...start, kind: row || this.inStack(main) ? 'sort' : 'move', els: this.grab(row ? [row] : this.chosen) }
+    this.drag = { ...start, kind: row || this.inStack(main) ? 'sort' : 'move', els: this.grab(row ? [row] : this.chosen), whole: !!whole }
   }
 
   /** Rows that the server sends are sorted in the example, because the pack has only one for all of them. */
@@ -833,7 +838,7 @@ export class Stage {
         const edits = new Map<string, string>()
         for (const g of d.els) setProps(ws.pack!, ws.library, g.el, d.kind === 'move' ? { offset: g.el.props.offset! } : { size: g.el.props.size!, ...(changed(g.el.props.offset, g.offset) ? { offset: g.el.props.offset! } : {}) }, edits)
         ws.apply(d.kind === 'move' ? tr('Move') : 'Resize', edits)
-      } else if (!d.moved && d.kind !== 'pan' && !e.shiftKey) {
+      } else if (!d.moved && !d.whole && d.kind !== 'pan' && !e.shiftKey) {
         const el = this.hit(e)
         if (el) ws.select([el.id])
       }
@@ -856,7 +861,7 @@ export class Stage {
   spotAt(e: MouseEvent, need = NOTHING): { into: El; x: number; y: number; box: Box; free: boolean } | null {
     const r = this.host.getBoundingClientRect(), p = this.point(e)
     if (e.clientX < r.left || e.clientY < r.top || e.clientX > r.right || e.clientY > r.bottom) return null
-    const into = this.fitting(this.hit(e) ?? this.screen?.root ?? null, need), box = into && this.boxOf(into)
+    const into = this.inFree(this.fitting(this.hit(e) ?? this.screen?.root ?? null, need)), box = into && this.boxOf(into)
     return into && box ? { into, x: Math.round(p.x), y: Math.round(p.y), box, free: !['stack_panel', 'grid'].includes(into.type) } : null
   }
   /** Shows where something would go that is dragged over the preview. */
@@ -868,7 +873,7 @@ export class Stage {
   }
   middle(need = NOTHING): El | null {
     const r = this.host.getBoundingClientRect()
-    return this.fitting(this.hit(new MouseEvent('click', { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })) ?? this.screen?.root ?? null, need)
+    return this.inFree(this.fitting(this.hit(new MouseEvent('click', { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })) ?? this.screen?.root ?? null, need))
   }
   /** In how many places of the screen a change of this element's content shows, because they share one definition. */
   copies(el: El): number {
@@ -903,7 +908,13 @@ export class Stage {
     let el = this.hit(e) ?? this.screen?.root ?? null
     // a picture can hold children too, but what is drawn onto a background belongs to the panel around it
     while (el && (!CONTAINERS.has(el.type) || el.type === 'image' || !listTarget(ws.pack!, el))) el = el.parent
-    return el
+    return this.inFree(el)
+  }
+
+  /** In a free menu everything new belongs beside its buttons: not into one of them, and not behind the menu. */
+  inFree(el: El | null): El | null {
+    const body = this.screen?.all.find((e) => isFreeBody(e) && this.reallyShown(e))
+    return !body || !el || (el !== body && isAbove(body, el) && !freeButton(el)) ? el : body
   }
 
   private switchOver(b: El): void {

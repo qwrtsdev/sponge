@@ -40,6 +40,7 @@ Bedrock servers can only send plain forms. A pack can draw a form differently wh
 
 | Title begins with | Layout | Buttons to send |
 |---|---|---|
+| `ui:free:` | A free menu: buttons stand where you put them, and Sponge counts them | As many as you draw |
 | `ui:grid:` | Tiles with pictures | 9 |
 | `ui:games:` | Big pictures from edge to edge, four in a row | 12 |
 | `ui:maps:` | Four wide pictures, for a vote | 4 |

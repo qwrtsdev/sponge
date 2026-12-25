@@ -1,4 +1,5 @@
 import { tidyStacks } from '../core/ui/auto.ts'
+import { renumber, type Renumbered } from '../core/ui/free.ts'
 import { useSyncExternalStore } from 'react'
 import { tr } from '../core/i18n.ts'
 import type { Path } from '../core/json.ts'
@@ -511,7 +512,21 @@ class Workspace {
 
   /** One undo step for one or several files. */
   apply(label: string, edits: Edits, join = false): void {
-    this.pack!.editTexts(label, [...edits].map(([path, text]) => [path, typeof text === 'string' && path.endsWith('.json') ? tidyStacks(text) : text] as const), { selected: this.selected }, join)
+    const pack = this.pack!, moves: Renumbered[] = [], files = [...edits].map(([path, text]) => {
+      if (typeof text !== 'string' || !path.endsWith('.json')) return [path, text] as const
+      const r = renumber(tidyStacks(text), pack.text(path))
+      moves.push(...r.moves)
+      return [path, r.text] as const
+    })
+    if (!moves.length) return pack.editTexts(label, files, { selected: this.selected }, join)
+    // the examples of a free menu keep their words at the same buttons
+    pack.together(label, () => {
+      pack.editTexts(label, files, { selected: this.selected })
+      this.changeScenes(this.scenes.map((s) => {
+        const m = moves.find((x) => s.title.startsWith(x.mark))
+        return m ? { ...s, buttons: m.from.map((from, n) => (from === null ? undefined : s.buttons[from]) ?? { text: tr('Button {0}', n + 1), picture: '' }) } : s
+      }))
+    })
   }
 
   undo(): void {

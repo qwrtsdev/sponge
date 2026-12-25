@@ -2,6 +2,7 @@ Each menu has a mark for the title. Some have a fixed number of places, and the 
 
 | Title begins with | Menu | Buttons |
 |---|---|---|
+| `ui:free:` | Free menu: draw, copy and delete buttons where you like | As many as you draw |
 | `ui:grid:` | Nine tiles with pictures | 9 |
 | `ui:games:` | Game selector with big pictures | 12 |
 | `ui:maps:` | Map vote | 4 |
@@ -17,6 +18,16 @@ Each menu has a mark for the title. Some have a fixed number of places, and the 
 | `ui:question:` | A text and up to three answers | 3 |
 | `ui:confirm:` | Yes or no | Form with two buttons |
 | `ui:input:` | Text fields, switches, sliders, lists | Form with fields |
+
+## A menu of your own
+
+**New pack** begins with a free menu. Its buttons stand anywhere:
+
+- Drag one to move it, pull its corners to change its size. `Ctrl D` copies it, `Del` takes it away.
+- `B` draws another one.
+- **Look of the button** in the panel on the right puts the picture above, beside or behind the text.
+
+A server knows buttons only by their number. Sponge counts them after every change and keeps your texts at the right buttons, so **Code for the server** always fits the menu. Copy the code again after you added or took away a button.
 
 ## Headings between the buttons
 
