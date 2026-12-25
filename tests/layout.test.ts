@@ -210,3 +210,8 @@ describe('as measured in the game', () => {
     expect([box('row').w, box('row').h, findEl(s.root, 'row')!.props.layer]).toEqual([100, 9, 7])
   })
 })
+
+it('children from a variable, as in the dropdowns of the game', () => {
+  const s = openScreen(new Library([{ path: 'ui/t.json', origin: 'pack', text: JSON.stringify({ namespace: 't', a: { type: 'panel', controls: [{ 'in@t.b': { $list: [{ one: { type: 'label', text: '$said' } }], $said: 'Hi' } }] }, b: { type: 'panel', '$list|default': [], controls: '$list' } }) }], builtinLibrary()), 't.a', { width: 100, height: 100, sample: { values: {}, collections: {} } })
+  expect(s.all.map((e) => [e.name, e.props.text])).toEqual([['a', undefined], ['in', undefined], ['one', 'Hi']])
+})

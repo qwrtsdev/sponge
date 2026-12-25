@@ -327,6 +327,8 @@ export class Builder {
     this.indices.set(el, mine)
     if (isObject(props.property_bag)) for (const [k, v] of Object.entries(props.property_bag)) el.bag.set(k, asValue(v))
 
+    // the game also takes the whole list from a variable, for example for what is in a dropdown
+    if (typeof raw.controls === 'string') raw.controls = scope.get(raw.controls) ?? []
     // where the list of children is written: in the own body, or in the definition it comes from
     if (Array.isArray(raw.controls)) {
       const owner = body?.controls === raw.controls ? where : placeOf(found.parts, raw.controls)

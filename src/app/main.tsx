@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { App } from './App.tsx'
 import { useVoice, Voices } from './kit.tsx'
 import { general, setTheme } from './prefs.ts'
+import { AskGameFiles } from './GameFiles.tsx'
 import { Settings } from './Settings.tsx'
 import { SITE } from './site.ts'
 import { Start } from './Start.tsx'
@@ -85,6 +86,7 @@ function Root() {
       {w.pack ? <App settings={settings} /> : <Start settings={settings} />}
       {open && <Settings onClose={() => setOpen(false)} onTour={() => void startTour()} />}
       {welcome && <Welcome onClose={() => setWelcome(false)} onTour={() => void startTour()} />}
+      {!welcome && !tour && <AskGameFiles />}
       {lesson && w.pack && <Tour key={lesson.slug} lesson={lesson.slug} steps={lesson.steps} onClose={() => location.assign(learnUrl('lessons'))} />}
       {tour > 0 && w.pack && <Tour key={tour} onClose={() => void endTour()} />}
     </>

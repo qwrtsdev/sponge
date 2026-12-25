@@ -20,7 +20,7 @@ import { db } from '../storage/db.ts'
 import { bridgeProject, browserStore, changesOf, dropDrafts, keepDrafts, loadDrafts, placeOf, practiceStore, projectOfFolder, protectStorage, rememberProject, storeOf, type Project } from '../storage/projects.ts'
 import { mayWrite } from '../storage/folder.ts'
 import type { Store } from '../storage/store.ts'
-import { gameFilesAllowed, gameSidecar, gameTexture, loadGameUi } from '../storage/vanilla.ts'
+import { gameFilesAllowed, gameSidecar, gameTexture, loadGameUi, loadGameWords } from '../storage/vanilla.ts'
 import { loadScenes, type Scene } from './scenes.ts'
 import { standIn } from '../core/ui/data/pictures.ts'
 import { placeholder, textureOf } from './textures.ts'
@@ -386,26 +386,37 @@ class Workspace {
     this.changed()
   }
 
+  private gameLoad = 0
+  /** What the keys of the game say in English. */
+  gameWords: ReadonlyMap<string, string> = new Map()
   loadGame = async (): Promise<void> => {
     if (this.game.state === 'loading' || this.game.state === 'on') return
+    const load = ++this.gameLoad // another version may be chosen meanwhile
     this.game = { state: 'loading', done: 0, all: 1 }
     this.changed()
     try {
-      const files = await loadGameUi((done, all) => {
+      const words = loadGameWords(), files = await loadGameUi((done, all) => {
+        if (load !== this.gameLoad) return
         this.game = { state: 'loading', done, all }
         if (done % 20 === 0) this.changed()
       })
+      const said = await words
+      if (load !== this.gameLoad) return
+      this.gameWords = said
       this.gameLibrary = new Library(files)
       this.library_ = null
       this.textures.clear()
       this.game = { state: 'on', done: 1, all: 1 }
     } catch {
+      if (load !== this.gameLoad) return
       this.game = { state: 'failed', done: 0, all: 1 }
     }
     this.changed()
   }
   dropGame(): void {
+    this.gameLoad++
     this.gameLibrary = this.library_ = null
+    this.gameWords = new Map()
     this.textures.clear()
     this.game = { state: 'off', done: 0, all: 0 }
     this.changed()

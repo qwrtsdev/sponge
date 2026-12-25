@@ -233,7 +233,7 @@ export class Stage {
 
   private options() {
     const pack = ws.pack!, lang = pack.text('texts/en_US.lang')
-    return { width: this.view.width, height: this.view.height, inset: this.view.safe?.inset, sample: this.view.sample, scroll: this.scroll, chosen: this.toggles, translate: (key: string) => (lang && key ? langLine(lang, key) : undefined) }
+    return { width: this.view.width, height: this.view.height, inset: this.view.safe?.inset, sample: this.view.sample, scroll: this.scroll, chosen: this.toggles, translate: (key: string) => (lang && key ? langLine(lang, key) : undefined) ?? ws.gameWords.get(key) }
   }
 
   private build(): void {

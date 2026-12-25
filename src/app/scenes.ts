@@ -112,13 +112,13 @@ export function sampleOf(raw: Scene, vars: Sample['vars'], others: readonly Scen
       scoreboard_players: lines,
       scoreboard_scores: lines,
       boss_bars: s.boss.text ? [{ '#bossName': s.boss.text, '#progress_percentage': 1 - s.boss.fill / 100, '#bar_color': s.boss.color, '#bar_visible': true }] : [],
-      hotbar_items: Array.from({ length: 9 }, () => (chest ? EMPTY_SLOT : {})),
+      hotbar_items: Array.from({ length: 9 }, (_, i) => (chest ? EMPTY_SLOT : { '#slot_selected': i === 0 })),
       ...(s.kind === 'npc' ? { student_buttons_collection: s.buttons.slice(0, 6).map((b) => ({ '#student_button_text': b.text, '#student_button_visible': b.text !== '' })) } : {}),
       ...(chest ? { inventory_items: Array.from({ length: 27 }, () => EMPTY_SLOT), container_items: Array.from({ length: 27 }, (_, i) => { const x = things.find((t) => t.slot === i); return x ? { '#item_renderer_data': x.item, '#inventory_stack_count': x.count > 1 ? String(x.count) : '', '#hover_text': x.name } : EMPTY_SLOT }) } : {}),
     },
     factories: {
       server_form_factory: [{ control: s.kind === 'input' ? 'custom_form' : 'long_form' }],
-      hud_title_text_factory: s.title ? [{ control: 'hud_title_text', vars: { $title_text: s.title, $subtitle_text: s.subtitle, $title_fade_in_time: 0, $title_stay_time: 9, $title_fade_out_time: 0, $title_alpha: 1, $title_shadow: true, $subtitle_initially_visible: true } }] : [],
+      hud_title_text_factory: s.title ? [{ control: 'hud_title_text', vars: { $title_text: s.title, $subtitle_text: s.subtitle, $title_fade_in_time: 0, $title_stay_time: 9, $title_fade_out_time: 0, $title_alpha: 0, $title_shadow: true, $subtitle_initially_visible: true } }] : [],
       chat_item_factory: s.chat.map((t) => ({ control: 'chat_item', values: { '#text': t, '#chat_text': t }, vars: { $chat_font_type: 'default', $chat_font_scale_factor: 1, $chat_line_spacing: 0, $chat_background_opacity: 0.5, $chat_item_lifetime: 9 } })),
       // the game decides about its size
       toast_factory: [{ control: 'popup', vars: { $popup_size: [160, 32], $popup_distance_from: [0, 0], $popup_distance_to: [0, 32], $transition_time: 0.3 } }],

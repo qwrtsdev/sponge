@@ -120,7 +120,7 @@ export class Painter {
     let clip: Box['clip'] = null
     pen.save()
     for (const { el, box, kind } of items) {
-      if (box.w <= 0 || box.h <= 0) continue
+      if ((box.w <= 0 && el.props.renderer !== 'hotbar_slots_renderer') || box.h <= 0) continue
       if (box.clip !== clip) {
         pen.restore()
         pen.save()
@@ -333,6 +333,11 @@ export class Painter {
       if (t) for (let i = 0; i < 10; i++) pen.drawImage(t.image, 0, 0, t.width, t.height, box.x + (row.left ? -i * 8 - 9 + box.w : i * 8), box.y, 9, 9)
       return
     }
+    if (renderer === 'hotbar_slots_renderer') {
+      // has no width of its own and paints its nine slots to the right
+      for (let i = 0; i < 9; i++) { const t = this.pictures.texture(`textures/ui/hotbar_${i}`); if (t) pen.drawImage(t.image, 0, 0, t.width, t.height, box.x + i * 20, box.y, 20, 22) }
+      return
+    }
     if (renderer === 'gradient_renderer') {
       const flat = el.props.gradient_direction === 'horizontal', g = pen.createLinearGradient(box.x, box.y, flat ? box.x + box.w : box.x, flat ? box.y : box.y + box.h)
       for (const [at, c] of [[0, el.props.color1], [1, el.props.color2]] as const) {
@@ -353,8 +358,8 @@ export class Painter {
       return this.figure(pen, box, GEM)
     }
     if (/player_renderer$|^paper_doll_renderer$/.test(renderer)) return this.figure(pen, box, PERSON)
-    // effects over the whole screen, such as the dark edges, would only be in the way
-    if (WHOLE_SCREEN.has(renderer)) return
+    // effects over the whole screen, such as the dark edges, would only be in the way. Others are only there while riding, diving or pointing at something
+    if (WHOLE_SCREEN.has(renderer) || AT_TIMES.has(renderer)) return
     pen.save()
     pen.globalAlpha *= 0.35
     pen.fillStyle = '#8a93a6'
@@ -395,6 +400,7 @@ const PERSON: Figure = { w: 16, h: 32, parts: [['#d9a87c', 4, 0, 8, 8], ['#4b352
 const ROWS: Record<string, { picture: string; left?: boolean }> = { heart_renderer: { picture: 'textures/ui/heart' }, hunger_renderer: { picture: 'textures/ui/hunger_full', left: true }, armor_renderer: { picture: 'textures/ui/armor_full' } }
 const isTrue = (bag: Json | undefined, key: string): boolean => typeof bag === 'object' && bag !== null && !Array.isArray(bag) && bag[key] === true
 const WHOLE_SCREEN = new Set(['flying_item_renderer', 'vignette_renderer', 'progress_indicator_renderer', 'cursor_renderer', 'camera_renderer', 'debug_screen_renderer', 'debug_overlay_renderer', 'splash_text_renderer', 'panorama_renderer', 'dirtscreen_renderer', 'mob_effects_renderer'])
+const AT_TIMES = new Set(['bubbles_renderer', 'horse_heart_renderer', 'horse_jump_renderer', 'dash_renderer', 'locator_bar', 'hotbar_cooldown_renderer', 'hover_text_renderer', 'bundle_tooltip_renderer', 'trial_time_renderer'])
 
 /** Where each letter stands in {@link Painter.sheet}, and how wide its place is. */
 const PLACE = new Map(LETTERS.map((c, i) => [c, i])), CELL = 8

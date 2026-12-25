@@ -17,7 +17,8 @@ const key = async (p: Page, k: string) => {
 const starter = async (page: Page, card: string, example: string): Promise<void> => {
   await page.locator('.kits').getByText(card, { exact: true }).click()
   await page.getByRole('button', { name: 'Create pack', exact: true }).click()
-  await page.waitForFunction(() => window.ws.scenes.length > 1)
+  // a pack has two plain examples until the ones of the starter are in place
+  await page.waitForFunction((n) => window.ws.scenes.some((s: { name: string }) => s.name === n), example)
   await page.evaluate((n) => { const { ws } = window; ws.setScenes([ws.scenes.find((s: { name: string }) => s.name === n)], 0) }, example)
 }
 

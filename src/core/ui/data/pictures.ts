@@ -54,6 +54,9 @@ const ART: Record<string, { rows: string[]; slices?: number | number[] }> = {
   'textures/ui/dialog_background_hollow_3': { rows: frame(33), slices: [8, 23, 8, 8] },
   'textures/ui/dialog_background_hollow_1': { rows: frame(101, 76), slices: [8, 23, 8, 76] },
   'textures/ui/dialog_background_opaque': { rows: box(12, 'k', 'w', 'y', 'g'), slices: 3 },
+  'textures/ui/header_bar': { rows: box(8, 'k', 'w', 'y', 'g'), slices: 2 },
+  'textures/ui/background_panel': { rows: box(4, 'k', 'y', 'y', 'y'), slices: 1 },
+  'textures/ui/dropdown_chevron': { rows: ['........', '........', 'GGGGGGGG', '.GGGGGG.', '..GGGG..', '...GG...', '........', '........'] },
   // the parts of a form with fields, in the colors that a screenshot of the game shows
   'textures/ui/edit_box_indent': { rows: ['zzz', 'zEz', 'zez', 'zZz', 'zzz'], slices: [1, 2, 1, 2] },
   'textures/ui/list_item_divider_line_light': { rows: ['y'] },

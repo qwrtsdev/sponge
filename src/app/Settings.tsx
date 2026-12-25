@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { tr } from '../core/i18n.ts'
 import { describePack, manifestOf, setVersion } from '../core/pack/pack.ts'
 import { nextVersion } from '../storage/next.ts'
-import { forgetGameFiles, GAME_VERSION, gameFilesAllowed } from '../storage/vanilla.ts'
+import { chooseGameVersion, forgetGameFiles, GAME_VERSIONS, gameFilesAllowed, gameVersion } from '../storage/vanilla.ts'
 import { GameFiles } from './GameFiles.tsx'
 import { Button, Choice, Dialog, Icon, Switcher, Text, useVoice } from './kit.tsx'
 import { drawing, general, setTheme, viewing } from './prefs.ts'
@@ -121,12 +121,15 @@ function Storage() {
     <>
       <h3>{tr('The game’s files')}</h3>
       {on || game.state === 'loading' ? (
-        <Setting name={on ? tr('Loaded') : tr('Loading, {0}%', Math.round((game.done / game.all) * 100))} note={tr('Version {0}', GAME_VERSION)}>
+        <Setting name={on ? tr('Loaded') : tr('Loading, {0}%', Math.round((game.done / game.all) * 100))} note={tr('From Mojang’s GitHub page')}>
           <Button disabled={!on} onClick={() => void attempt(async () => (await forgetGameFiles(), ws.dropGame()))}>{tr('Remove')}</Button>
         </Setting>
       ) : (
         <GameFiles why={tr('Shows the game’s own menus in the preview and finds wrong names.')} />
       )}
+      <Setting name={tr('Game version')} note={tr('The preview becomes the next version')}>
+        <Choice label={tr('Game version')} value={gameVersion()} options={[['stable', `${GAME_VERSIONS.stable.name} ${tr('Stable')}`], ['preview', `${GAME_VERSIONS.preview.name} ${tr('Preview version')}`]] as const} onChange={(v) => { chooseGameVersion(v); ws.dropGame(); if (gameFilesAllowed()) void ws.loadGame() }} />
+      </Setting>
       <h3>{tr('Saving')}</h3>
       <Check name={tr('Autosave')} note={tr('Right after each change')} on={general.use().autosave} set={(autosave) => general.set({ autosave })} />
       <h3>{tr('This browser')}</h3>

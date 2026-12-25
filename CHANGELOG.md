@@ -14,6 +14,9 @@ The number has three parts. The last one goes up when mistakes are fixed, the mi
 - More effects for any element: shake, color cycle, fill, wipe in, and a staggered fade for everything in a box
 - **Opening transition**, under the three dots: slide as in the game, fade only, or none
 - **New pack** asks for the type of the project: menus with a look of their own, data-driven forms, or a blank pack. All forms of a pack can be exported as one code file
+- The preview asks once whether it may use the real files of the game, from Mojang’s own page. Settings, Storage has the choice between the stable version and the preview
+- The stand-ins for the forms, the question, the chest and the texts of the HUD were measured against Mojang’s own files and stand on the same pixels now
+- The preview shows what the game takes from variables (the contents of dropdowns and tooltips), draws the hotbar, and says the game’s own texts in English
 - Settings, Pack: compare what your pack changes in the game with Mojang’s preview, which becomes the next version
 - The checks tell about screens that the game does not show any more, and about calculations that can freeze it
 - The checks find movements that look right here and wrong in the game, such as chains in a grid that run too fast

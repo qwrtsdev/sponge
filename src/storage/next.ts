@@ -32,6 +32,6 @@ export async function nextVersion(pack: Pack): Promise<{ version: string; change
     return r.text()
   }
   const files = pack.paths().filter((p) => isVanillaFile(p) && isObject(pack.json(p) ?? undefined))
-  const [version, ...found] = await Promise.all([load('version.json'), ...files.map(async (p) => changesIn(p, pack.json(p) as JsonObject, await gameFile(p), await load(`resource_pack/${p}`)))])
+  const [version, ...found] = await Promise.all([load('version.json'), ...files.map(async (p) => changesIn(p, pack.json(p) as JsonObject, await gameFile(p, 'stable'), await load(`resource_pack/${p}`)))])
   return { version: String(((parse(version ?? '{}').value as JsonObject | undefined)?.latest as JsonObject | undefined)?.version ?? ''), changes: found.flat(), files: files.length }
 }

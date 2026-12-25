@@ -7,7 +7,7 @@ export default defineConfig({
   fullyParallel: true,
   workers: 3,
   reporter: 'list',
-  use: { baseURL: 'http://localhost:5175', viewport: { width: 1500, height: 900 }, colorScheme: 'dark', storageState: { cookies: [], origins: ['http://localhost:5175', 'http://localhost:5176'].map((origin) => ({ origin, localStorage: [{ name: 'sponge:general', value: '{"welcome":false}' }] })) }, launchOptions: process.env.BROWSER ? { executablePath: process.env.BROWSER } : {} },
+  use: { baseURL: 'http://localhost:5175', viewport: { width: 1500, height: 900 }, colorScheme: 'dark', storageState: { cookies: [], origins: ['http://localhost:5175', 'http://localhost:5176'].map((origin) => ({ origin, localStorage: [{ name: 'sponge:general', value: '{"welcome":false}' }, { name: 'sponge:game-files', value: 'no' }] })) }, launchOptions: process.env.BROWSER ? { executablePath: process.env.BROWSER } : {} },
   webServer: [
     { command: 'npx vite --port 5175 --strictPort --bypass-lock', url: 'http://localhost:5175', reuseExistingServer: true },
     // the finished page, for what only exists there

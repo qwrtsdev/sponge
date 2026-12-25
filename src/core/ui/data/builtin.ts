@@ -137,7 +137,7 @@ const common = {
   },
 }
 
-const buttonFace = (texture: string, color: number[], edge = [0.075, 0.075, 0.075]) => ({ type: 'panel', size: ['100%', '100%'], controls: [{ border: { type: 'image', texture: 'textures/ui/focus_border_white', color: edge } }, { face: { type: 'image', texture, size: ['100% - 2px', '100% - 2px'], layer: 1 } }, { text: { type: 'label', text: '$button_text', color, layer: 2, shadow: false, text_alignment: 'center', size: ['100% - 6px', 'default'] } }] })
+const buttonFace = (texture: string, color: number[], edge = [0.075, 0.075, 0.075]) => ({ type: 'panel', size: ['100%', '100%'], controls: [{ border: { type: 'image', texture: 'textures/ui/focus_border_white', color: edge } }, { face: { type: 'image', texture, size: ['100% - 2px', '100% - 2px'], layer: 1 } }, { text: { type: 'label', text: '$button_text', color, layer: 2, shadow: false, text_alignment: 'center', size: ['default', 'default'], max_size: ['100% - 6px', 10] } }] })
 const commonButtons = {
   namespace: 'common_buttons',
   'light_text_button@common.button': {
@@ -181,46 +181,47 @@ const popupDialog = {
     controls: [
       { inside: { type: 'image', texture: 'textures/ui/control', size: ['100% - 8px', '100% - 8px'], layer: 1 } },
       { back: { type: 'image', texture: 'textures/ui/dialog_background_hollow_1', layer: 2 } },
-      { title: { type: 'label', ...popupText('#modal_title_text'), color: [0.3, 0.3, 0.3], layer: 3, anchor_from: 'top_left', anchor_to: 'top_left', offset: [9, 9], max_size: ['90%', 10] } },
-      { text: { type: 'label', ...popupText('#modal_label_text'), layer: 3, size: ['100% - 22px', 'default'], max_size: ['100%', '100% - 100px'], anchor_from: 'top_middle', anchor_to: 'top_middle', offset: [0, 25] } },
+      { title: { type: 'label', ...popupText('#modal_title_text'), color: [0.3, 0.3, 0.3], layer: 3, anchor_from: 'top_left', anchor_to: 'top_left', offset: [9, 9], size: ['90%', 'default'] } },
+      { text: { type: 'label', ...popupText('#modal_label_text'), layer: 3, size: ['100% - 21px', 'default'], max_size: ['100%', '100% - 100px'], anchor_from: 'top_left', anchor_to: 'top_left', offset: [12, 25] } },
       popupButton('left', -40),
       popupButton('rightcancel', -7),
     ],
   },
 }
 
+const top = { anchor_from: 'top_middle', anchor_to: 'top_middle' }
+/** The window that both forms stand in, with something in it that scrolls. */
+const formFrame = (inside: string) => [
+  { inside: { type: 'image', texture: 'textures/ui/control', size: ['100% - 8px', '100% - 8px'], alpha: 0.8 } },
+  { back: { type: 'image', texture: 'textures/ui/dialog_background_hollow_3', size: ['100%', '100%'], layer: 1 } },
+  { title: { type: 'label', text: '#title_text', color: [0.3, 0.3, 0.3], layer: 2, ...top, offset: [0, 9], size: ['default', 10], max_size: ['100% - 15px', 10], bindings: [{ binding_name: '#title_text' }] } },
+  { 'close@common.close_button': {} },
+  { 'content@common.scrolling_panel': {
+    size: ['100% - 16px', '100% - 31px'], offset: [0, 23], ...top, layer: 2, $show_background: false, $scrolling_content: inside,
+    $scroll_size: [5, '100% - 4px'], $scrolling_pane_size: ['100% - 4px', '100% - 2px'], $scrolling_pane_offset: [2, 0], $scroll_bar_right_padding_size: [0, 0],
+  } },
+]
+
 /** The rows of forms with fields are only as good as the preview needs them; the game has its own. */
 const serverForm = {
   namespace: 'server_form',
   main_screen_content: { type: 'panel', size: [0, 0], controls: [{ server_form_factory: { type: 'factory', control_ids: { long_form: '@server_form.long_form', custom_form: '@server_form.custom_form' } } }] },
-  long_form: {
-    type: 'panel',
-    size: [225, 200],
-    layer: 2,
-    controls: [
-      { back: { type: 'image', texture: 'textures/ui/dialog_background_hollow_3', size: ['100%', '100%'] } },
-      { title: { type: 'label', text: '#title_text', color: [0.3, 0.3, 0.3], layer: 2, anchor_from: 'top_middle', anchor_to: 'top_middle', offset: [0, 7], size: ['100% - 30px', 10], text_alignment: 'center', bindings: [{ binding_name: '#title_text' }] } },
-      { 'close@common.close_button': {} },
-      {
-        'content@common.scrolling_panel': { size: ['100% - 16px', '100% - 31px'], offset: [0, 23], anchor_from: 'top_middle', anchor_to: 'top_middle', layer: 2, $show_background: false, $scrolling_content: 'server_form.long_form_content' },
-      },
-    ],
-  },
+  long_form: { type: 'panel', size: [225, 200], layer: 2, controls: formFrame('server_form.long_form_content') },
   long_form_content: {
     type: 'stack_panel',
-    size: ['100%', '100%c'],
+    size: ['100% - 4px', '100%c'],
     controls: [
-      { text: { type: 'label', text: '#form_text', size: ['100%', 'default'], color: [0.3, 0.3, 0.3], bindings: [{ binding_name: '#form_text' }] } },
+      { words: { type: 'panel', size: ['100%', '100%c'], controls: [{ text: { type: 'label', text: '#form_text', size: ['100%', 'default'], color: [1, 1, 1], ...corner, offset: [2, 2], bindings: [{ binding_name: '#form_text' }] } }] } },
       { gap: { type: 'panel', size: ['100%', 4] } },
-      {
-        list: {
-          type: 'stack_panel',
-          size: ['100%', '100%c'],
-          factory: { name: 'buttons', control_ids: { button: 'server_form.dynamic_button', label: '@server_form.dynamic_label', header: '@server_form.dynamic_header', divider: '@settings_common.option_group_section_divider' } },
-          collection_name: 'form_buttons',
-          bindings: [{ binding_name: '#form_button_contents', binding_name_override: '#collection_length' }],
-        },
-      },
+      { wide: { type: 'panel', size: ['100%', '100%c'], controls: [{ list: {
+        type: 'stack_panel',
+        size: ['100% - 4px', '100%c'],
+        offset: [2, 0],
+        ...top,
+        factory: { name: 'buttons', control_ids: { button: 'server_form.dynamic_button', label: '@server_form.dynamic_label', header: '@server_form.dynamic_header', divider: '@settings_common.option_group_section_divider' } },
+        collection_name: 'form_buttons',
+        bindings: [{ binding_name: '#form_button_contents', binding_name_override: '#collection_length' }],
+      } }] } },
     ],
   },
   dynamic_button: {
@@ -253,15 +254,27 @@ const serverForm = {
       },
     ],
   },
-  custom_form: { type: 'panel', size: [225, 200], controls: [{ back: { type: 'image', texture: 'textures/ui/dialog_background_hollow_3', size: ['100%', '100%'] } }] },
+  custom_form: { type: 'panel', size: [225, 200], layer: 2, controls: formFrame('server_form.custom_form_content') },
+  custom_form_content: { type: 'stack_panel', size: ['100% - 4px', '100%c'], offset: [2, 0], controls: [
+    { fields: {
+      type: 'stack_panel', size: ['100%', '100%c'], collection_name: 'custom_form', bindings: [{ binding_name: '#custom_form_length', binding_name_override: '#collection_length' }],
+      factory: { name: 'buttons', control_ids: { ...Object.fromEntries(['label', 'toggle', 'slider', 'step_slider', 'dropdown', 'input', 'header', 'multiselect'].map((n) => [n, `@server_form.custom_${n}`])), divider: '@settings_common.option_group_section_divider' } },
+    } },
+    { 'send@common_buttons.light_text_button': { size: ['100%', 32], $pressed_button_name: 'button.submit_custom_form', $button_text: '#submit_text' } },
+  ] },
   dynamic_label: textRow({ text: '#form_button_text', bindings: [{ binding_name: '#form_button_text', binding_type: 'collection', binding_collection_name: 'form_buttons' }] }, 11, 5),
   dynamic_header: textRow({ text: '#form_button_text', font_size: 'large', bindings: [{ binding_name: '#form_button_text', binding_type: 'collection', binding_collection_name: 'form_buttons' }] }, 9, 4),
   custom_label: textRow({}, 9, 4),
   custom_header: textRow({ font_size: 'large' }, 5, 2),
-  custom_toggle: { type: 'panel', size: ['100%', 20], '$control_name|default': 'settings_common.option_toggle_control', controls: [{ 'control@$control_name': corner }, { text: { ...rowText('#custom_text'), ...corner, size: ['100% - 34px', 'default'], offset: [34, 3] } }] },
+  // in one line, and on phones the switch is below its text
+  custom_toggle: {
+    type: 'panel', '$control_name|default': 'settings_common.option_toggle_control', '$high|default': 20, '$down|default': 0, '$aside|default': '100% - 34px', '$text_at|default': [34, 3], size: ['100%', '$high'],
+    variables: [{ requires: '(not $desktop_screen)', $high: 32, $down: 12, $aside: '100%', $text_at: [0, 0] }],
+    controls: [{ 'control@$control_name': { ...corner, offset: [0, '$down'] } }, { text: { ...rowText('#custom_text'), ...corner, size: ['$aside', 'default'], offset: '$text_at' } }],
+  },
   custom_slider: slider('#custom_slider_text'),
   custom_step_slider: slider('#custom_slider_step_text'),
-  custom_dropdown: field('#custom_text', { type: 'image', texture: 'textures/ui/button_borderless_light', controls: [{ text: { ...rowText('#dropdown_option_text'), ...left, size: ['100% - 30px', 'default'], offset: [11, 0], color: [0.3, 0.3, 0.3] } }] }),
+  custom_dropdown: field('#custom_text', { type: 'panel', controls: [{ border: { type: 'image', texture: 'textures/ui/focus_border_white', color: [0.075, 0.075, 0.075] } }, { face: { type: 'image', texture: 'textures/ui/button_borderless_light', size: ['100% - 2px', '100% - 2px'] } }, { arrow: { type: 'image', texture: 'textures/ui/dropdown_chevron', size: [8, 8], layer: 1, anchor_from: 'right_middle', anchor_to: 'right_middle', offset: [-11, 0] } }, { text: { ...rowText('#dropdown_option_text'), ...left, size: ['100% - 30px', 'default'], offset: [11, 0], color: [0.3, 0.3, 0.3] } }] }),
   custom_multiselect: field('#custom_text', { type: 'image', texture: 'textures/ui/button_borderless_light', controls: [] }),
   custom_input: field('#custom_text', { type: 'image', texture: 'textures/ui/edit_box_indent', controls: [{ text: { ...rowText('#custom_placeholder_text'), ...left, size: ['100% - 6px', 'default'], offset: [3, 0], color: [0.851, 0.851, 0.851] } }] }),
 }
@@ -315,7 +328,7 @@ const hud = {
       { actionbar: { type: 'factory', size: ['100%', '100%'], factory: { name: 'hud_actionbar_text_factory', control_ids: { hud_actionbar_text: '@hud.hud_actionbar_text' } } } },
       { 'sidebar@scoreboard.scoreboard_sidebar': { anchor_from: 'right_middle', anchor_to: 'right_middle' } },
       { chat_stack: { type: 'stack_panel', size: ['40%', '100%'], anchor_from: 'top_left', anchor_to: 'top_left', controls: [{ padding: { type: 'panel', size: ['100%', 32], bindings: [{ binding_name: '#hud_visible_not_centered', binding_name_override: '#visible' }] } }, { 'chat_panel@hud.chat_panel': {} }] } },
-      { boss_health_panel: { type: 'panel', size: ['100%', '100%'], controls: [{ 'boss_health_grid@hud.boss_health_grid': { offset: [0, 2] } }] } },
+      { boss_health_panel: { type: 'stack_panel', size: ['100%', '100%'], controls: [{ boss_hud_touch_padding: { type: 'panel', size: ['100%', '15%'], bindings: [{ binding_name: '#boss_hud_touch_padding', binding_name_override: '#visible' }] } }, { boss_hud_panel: { type: 'panel', controls: [{ 'boss_health_grid@hud.boss_health_grid': { offset: [0, 2] } }] } }] } },
       {
         hotbar: {
           type: 'grid',
@@ -357,24 +370,22 @@ const hud = {
     size: ['100%', '100%c'],
     offset: [0, -19],
     controls: [
-      { title: label('#hud_title_text_string', { size: ['100%', 'default'], font_size: 'extra_large', text_alignment: 'center', bindings: [{ binding_name: '#hud_title_text_string' }] }) },
-      { subtitle: label('#hud_subtitle_text_string', { size: ['100%', 'default'], font_size: 'large', text_alignment: 'center', bindings: [{ binding_name: '#hud_subtitle_text_string' }] }) },
+      // the heights are those of the boxes behind the texts, which players only see with a setting for it
+      { title_frame: { type: 'panel', size: ['100%', '100%c + 6px'], controls: [{ title: label('#hud_title_text_string', { ...top, offset: [0, 6], font_size: 'extra_large', text_alignment: 'center', bindings: [{ binding_name: '#hud_title_text_string' }] }) }] } },
+      { subtitle_frame: { type: 'panel', size: ['100%', '100%c + 5px'], controls: [{ subtitle: label('#hud_subtitle_text_string', { ...top, offset: [1, 19], font_size: 'large', text_alignment: 'center', bindings: [{ binding_name: '#hud_subtitle_text_string' }] }) }] } },
     ],
   },
   hud_actionbar_text: {
     type: 'image',
     texture: 'textures/ui/hud_tip_text_background',
     size: ['100%c + 12px', '100%c + 5px'],
-    offset: [0, -68],
+    offset: [0, '50% - 68px'],
     alpha: 0.6,
-    anchor_from: 'bottom_middle',
-    anchor_to: 'bottom_middle',
     controls: [{ actionbar_message: label('$actionbar_text', { text_alignment: 'center' }) }],
   },
 }
 const lines = (collection: string, text: string, factory: string, more = {}) => ({ type: 'stack_panel', size: ['100%cm', '100%c'], collection_name: collection, factory: { name: factory, control_name: `scoreboard.${text}` }, bindings: [{ binding_name: '#scoreboard_sidebar_size', binding_name_override: '#collection_length' }], ...more })
 const lineOf = (collection: string, name: string, more = {}) => label(name, { size: ['default', 10], bindings: [{ binding_name: name, binding_type: 'collection', binding_collection_name: collection }], ...more })
-const top = { anchor_from: 'top_middle', anchor_to: 'top_middle' }
 const scoreboard = {
   namespace: 'scoreboard',
   scoreboard_sidebar: {
@@ -426,19 +437,23 @@ const chest = {
   namespace: 'chest',
   ...Object.fromEntries(['container_items', 'inventory_items', 'hotbar_items'].map((l) => [`${l}_slot@common.container_item`, { $item_collection_name: l }])),
   small_chest_panel: { type: 'panel', size: ['100%', '100%'], controls: [{ 'root_panel@common.root_panel': { controls: [
-    { back: { type: 'image', texture: 'textures/ui/dialog_background_opaque' } }, { name: { type: 'label', text: '$container_title', color: [0.3, 0.3, 0.3], layer: 2, anchor_from: 'top_left', anchor_to: 'top_left', offset: [7, 5] } },
-    cells('container_items', 3, 16), cells('inventory_items', 3, 82), cells('hotbar_items', 1, 140),
+    { back: { type: 'image', texture: 'textures/ui/dialog_background_opaque' } }, { name: { type: 'label', text: '$container_title', color: [0.3, 0.3, 0.3], layer: 2, anchor_from: 'top_left', anchor_to: 'top_left', offset: [7, 11], size: ['90%', 'default'] } },
+    { below: { type: 'label', text: 'Inventory', color: [0.3, 0.3, 0.3], layer: 2, anchor_from: 'top_left', anchor_to: 'top_left', offset: [7, 76] } },
+    cells('container_items', 3, 21), cells('inventory_items', 3, 86), cells('hotbar_items', 1, 143),
   ] } }] },
 }
 /** On phones: what the player has on the left, the chest on the right. */
 const pocket = {
   namespace: 'pocket_containers',
-  half: { type: 'image', texture: 'textures/ui/dialog_background_opaque', size: ['50% - 4px', '100% - 30px'], layer: 2 },
+  item: { type: 'panel', size: [28, 28], controls: [{ field: { type: 'image', texture: 'textures/ui/cell_image' } }, { item: { type: 'custom', renderer: 'inventory_item_renderer', size: [24, 24], layer: 5, bindings: [{ binding_name: '#item_renderer_data', binding_type: 'collection', binding_collection_name: 'container_items' }] } }] },
+  title: { type: 'panel', size: ['50%', 27], controls: [{ back: { type: 'image', texture: 'textures/ui/header_bar' } }, { name: { type: 'label', text: '$words', color: [0.3, 0.3, 0.3], layer: 2, size: ['default', 10] } }] },
+  // each side is a little smaller than its half and scrolls
+  side: { type: 'panel', size: ['50%', '100% - 27px'], controls: [{ inner: { type: 'panel', size: ['80%', '95%'], controls: [{ view: { type: 'panel', size: ['100%', '100% - 2px'], ...corner, clips_children: true, controls: '$inside' } }] } }] },
   panel: { type: 'panel', size: ['100%', '100%'], controls: [
-    { header: { type: 'panel', size: ['100%', 24], anchor_from: 'top_middle', anchor_to: 'top_middle', controls: [{ name: { type: 'label', text: '$container_title', color: [1, 1, 1], layer: 3 } }] } },
-    { bg: { type: 'image', texture: 'textures/ui/Black', alpha: 0.6, keep_ratio: false, size: ['100%', '100%'] } },
-    { 'inventory@pocket_containers.half': { anchor_from: 'bottom_left', anchor_to: 'bottom_left', offset: [3, -3] } },
-    { 'container@pocket_containers.half': { anchor_from: 'bottom_right', anchor_to: 'bottom_right', offset: [-3, -3], controls: [cells('container_items', 3, 10)] } },
+    { bg: { type: 'image', texture: 'textures/ui/background_panel' } },
+    { header: { type: 'panel', layer: 3, controls: [{ 'mine@pocket_containers.title': { ...corner, $words: 'Inventory' } }, { 'theirs@pocket_containers.title': { anchor_from: 'top_right', anchor_to: 'top_right', $words: '$container_title' } }] } },
+    { 'inventory@pocket_containers.side': { anchor_from: 'bottom_left', anchor_to: 'bottom_left', layer: 4, $inside: [{ rail: { type: 'image', texture: 'textures/ui/ScrollRail' } }] } },
+    { 'container@pocket_containers.side': { anchor_from: 'bottom_right', anchor_to: 'bottom_right', layer: 4, $inside: [{ items: { type: 'grid', size: ['100%', 140], grid_dimensions: [6, 5], maximum_grid_items: 27, grid_item_template: 'pocket_containers.item', collection_name: 'container_items', ...corner } }] } },
   ] },
   'small_chest_panel@pocket_containers.panel': {},
 }
