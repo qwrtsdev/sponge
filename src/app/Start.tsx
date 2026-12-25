@@ -6,7 +6,7 @@ import { canOpenFolders, pickFolder, readChosen, readDropped } from '../storage/
 import { forgetProject, listProjects, type Project } from '../storage/projects.ts'
 import { gameFilesAllowed } from '../storage/vanilla.ts'
 import { Button, Dialog, Icon, Tool, useVoice, mix } from './kit.tsx'
-import { dressed, fillKit, KITS, type Kit } from './kits.ts'
+import { dressed, EMPTY, fillKit, KITS, type Kit } from './kits.ts'
 import { LookSwitch } from './LookSwitch.tsx'
 import { general } from './prefs.ts'
 import { menuPainter } from './preview.ts'
@@ -58,7 +58,7 @@ export function Start({ settings }: { settings: () => void }) {
         <a className="brand" href={SITE}><img className="pixels logo" src={`${SITE}icon.png`} width={64} height={64} alt="" /><h1>Sponge</h1><span className="beta">Beta</span></a>
         <p>{tr('Menus and pictures for Minecraft Bedrock. Your packs stay on this device.')}</p>
         <div className="actions">
-          <Button main icon="plus" onClick={() => setKit(KITS.at(-1)!)}>{tr('New pack')}</Button>
+          <Button main icon="plus" onClick={() => setKit(EMPTY)}>{tr('New pack')}</Button>
           {canOpenFolders() && <Button icon="folder" onClick={() => void open(async () => {
             const f = await pickFolder()
             if (f) await ws.openFolder(f)

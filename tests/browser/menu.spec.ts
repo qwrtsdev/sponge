@@ -620,7 +620,7 @@ test('an element can be saved as my own component and put into another pack', as
   await expect(page.getByText('Saved in “My components”')).toBeVisible()
   // a new, empty pack
   await page.evaluate(() => window.ws.close())
-  await page.getByText('Empty pack').click()
+  await page.getByRole('button', { name: 'New pack', exact: true }).click()
   await page.getByRole('button', { name: 'Create pack' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.evaluate(() => {
@@ -968,7 +968,7 @@ test('packs stand in rows of three, and the whole card lights up', async ({ page
   await page.setViewportSize({ width: 1700, height: 900 })
   for (let i = 0; i < 4; i++) {
     await page.goto('/app/')
-    await page.getByText('Empty pack').first().click()
+    await page.getByRole('button', { name: 'New pack', exact: true }).click()
     await page.getByRole('button', { name: 'Create pack', exact: true }).click()
     await expect(page.locator('.tree').first()).toContainText('manifest.json')
   }
@@ -989,18 +989,19 @@ test('packs stand in rows of three, and the whole card lights up', async ({ page
 })
 
 test('only the right side of the start screen scrolls', async ({ page }) => {
-  await page.setViewportSize({ width: 1300, height: 760 })
+  await page.setViewportSize({ width: 1000, height: 760 })
   await page.goto('/app/')
-  const top = (name: string | RegExp) => page.getByText(name).first().boundingBox().then((b) => Math.round(b!.y)), before = [await top('Sponge'), await top('New pack'), await top('qwrtsdev')], card = await top('Game selector')
+  await expect(page.locator('.kits .card')).toHaveCount(6)
+  const top = (name: string | RegExp) => page.getByText(name).first().boundingBox().then((b) => Math.round(b!.y)), before = [await top('Sponge'), await top('New pack'), await top('qwrtsdev')], card = await top('Shops and chests')
   expect(before[2]).toBeLessThan(760)
-  await page.mouse.move(900, 500)
-  await page.mouse.wheel(0, 400)
-  await expect.poll(() => top('Game selector')).toBeLessThan(card - 100)
+  await page.mouse.move(700, 500)
+  await page.mouse.wheel(0, 200)
+  await expect.poll(() => top('Shops and chests')).toBeLessThan(card - 100)
   expect([await top('Sponge'), await top('New pack'), await top('qwrtsdev')]).toEqual(before)
   expect(await page.evaluate(() => document.scrollingElement!.scrollTop)).toBe(0)
   // the last card can be reached
   await page.mouse.wheel(0, 9999)
-  await expect.poll(async () => (await top('Empty pack')) < 740).toBe(true)
+  await expect.poll(async () => (await top('Screen texts')) < 740).toBe(true)
   // on a phone it is one page
   await page.setViewportSize({ width: 390, height: 800 })
   await page.mouse.wheel(0, 500)

@@ -41,22 +41,22 @@ const SCENES: Record<LayoutId, Scene> = {
   input: newScene({ name: tr('Form with fields'), kind: 'input', title: `${markOf('input')}Settings`, inputs: [{ kind: 'label', text: '§7What you change here counts in every game.' }, { kind: 'input', text: 'Nickname', value: 'Your name' }, { kind: 'toggle', text: 'Show other players', value: 'true' }, { kind: 'toggle', text: 'Invitations from friends', value: '' }, { kind: 'slider', text: 'Players in a team', value: '4', options: ['1', '8'] }, { kind: 'dropdown', text: 'Language', value: 'English', options: ['English', 'ไทย'] }] }),
 }
 export const HUD = newScene({ ...DEFAULT_SCENES[1]! }), TOAST = newScene({ name: tr('Toast'), kind: 'toast', title: 'Quest done', text: 'You get 50 coins' })
-export const LAYOUT_NAMES: Record<LayoutId, [string, string]> = {
-  grid: [tr('Tiles'), tr('Nine tiles with pictures')],
-  games: [tr('Game selector'), tr('Big pictures, up to 12 games')],
-  maps: [tr('Map vote'), tr('Four maps with their votes')],
-  overview: [tr('Overview'), tr('One big, one wide and two small pictures')],
-  shop: [tr('Shop'), tr('Categories, money and 12 wares')],
-  rewards: [tr('Daily rewards'), tr('Seven days, the last one is wider')],
-  chest: [tr('Chest'), tr('A form that looks like a chest')],
-  large_chest: [tr('Large chest'), tr('The same with 54 places')],
-  list: [tr('List with a text'), tr('A list that scrolls')],
-  wide: [tr('Friends'), tr('Wide rows with a line above them')],
-  quests: [tr('Quests'), tr('Rows with a bar for the progress')],
-  profile: [tr('Profile'), tr('The player, a text and buttons')],
-  question: [tr('Question'), tr('A text with up to 3 answers')],
-  confirm: [tr('Yes or no'), tr('A question with two buttons')],
-  input: [tr('Form with fields'), tr('Text fields, switches, sliders and lists')],
+export const LAYOUT_NAMES: Record<LayoutId, string> = {
+  grid: tr('Tiles'),
+  games: tr('Game selector'),
+  maps: tr('Map vote'),
+  overview: tr('Overview'),
+  shop: tr('Shop'),
+  rewards: tr('Daily rewards'),
+  chest: tr('Chest'),
+  large_chest: tr('Large chest'),
+  list: tr('List with a text'),
+  wide: tr('Friends'),
+  quests: tr('Quests'),
+  profile: tr('Profile'),
+  question: tr('Question'),
+  confirm: tr('Yes or no'),
+  input: tr('Form with fields'),
 }
 /** For menus with entries inside entries. */
 export const LAYOUT_GROUPS: readonly (readonly [string, LayoutId[]])[] = [[tr('Pictures'), ['grid', 'games', 'maps', 'overview', 'rewards']], [tr('Shops and chests'), ['shop', 'chest', 'large_chest']], [tr('Lists'), ['list', 'wide', 'quests', 'profile']], [tr('Questions and forms'), ['question', 'confirm', 'input']]]
@@ -71,12 +71,18 @@ export function dressed(scene: Scene, style: SkinId): Scene {
 }
 
 const ALL = LAYOUT_GROUPS.flatMap(([, ids]) => ids)
+const names = (ids: LayoutId[]): string => ids.map((id, i) => (i ? LAYOUT_NAMES[id].toLowerCase() : LAYOUT_NAMES[id])).join(', ')
+/** One for each kind of menu, with everything of that kind. Single menus are in "New file" of an open pack. */
 export const KITS: Kit[] = [
-  { id: 'all', name: tr('Server menus'), about: tr('{0} ready menus for your server', ALL.length), layouts: ALL, hud: false, scenes: ALL.map((id) => SCENES[id]), open: 'ui/menus.json' },
-  ...ALL.filter((id) => id !== 'grid').map((id): Kit => ({ id, name: LAYOUT_NAMES[id][0], about: LAYOUT_NAMES[id][1], layouts: [id], hud: false, scenes: [SCENES[id]], open: 'ui/menus.json' })),
+  { id: 'all', name: tr('Server menus'), about: tr('All {0} menus below in one pack', ALL.length), layouts: ALL, hud: false, scenes: ALL.map((id) => SCENES[id]), open: 'ui/menus.json' },
+  ...LAYOUT_GROUPS.map(([name, all], i): Kit => {
+    // the tiles are on the card before this one already
+    const ids = all[0] === 'grid' ? [...all.slice(1), all[0]] : all
+    return { id: `group${i}`, name, about: names(ids), layouts: ids, hud: false, scenes: ids.map((id) => SCENES[id]), open: 'ui/menus.json' }
+  }),
   { id: 'hud', name: tr('Screen texts'), about: tr('Scoreboard, boss bar, chat and toasts'), layouts: [], hud: true, scenes: [HUD, TOAST], open: 'ui/hud_screen.json' },
-  { id: 'empty', name: tr('Empty pack'), about: tr('Only what every pack needs'), layouts: [], hud: false, scenes: [] },
 ]
+export const EMPTY: Kit = { id: 'empty', name: '', about: '', layouts: [], hud: false, scenes: [] }
 
 /** Puts everything of a kit into a pack. The icons come with the editor. */
 export async function fillKit(pack: Pack, kit: Pick<Kit, 'layouts' | 'hud'>, style: SkinId = 'sponge'): Promise<void> {

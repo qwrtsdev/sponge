@@ -8,6 +8,8 @@ The number has three parts. The last one goes up when mistakes are fixed, the mi
 - The tablet in the preview has the size and the margins of an iPad, measured in the game
 - Bars fill up in the game. They stayed almost empty, because the game cuts pictures only between whole pixels. The preview now does the same, and the checks find bars from older versions and fix them with a click
 - The message that slides in stays below the buttons at the top of phones, and the logo below the hunger bar
+- The start screen has six packs to begin with, one for each kind of menu, instead of 18 cards. Single menus are in **New file**, **Menu**
+- The window for finding anything shows its title and the names of files once
 
 ## 1.2.0 (2026-12-25)
 
