@@ -8,7 +8,7 @@ import type { Library } from '../core/ui/library.ts'
 /** What the preview pretends the server has sent. */
 export interface Scene {
   name: string
-  kind: 'form' | 'input' | 'hud' | 'element'
+  kind: 'form' | 'confirm' | 'input' | 'hud' | 'element'
   /** Only for "element": which one, such as "menu.tile". Empty: the one that is selected. */
   element?: string
   title: string
@@ -44,10 +44,10 @@ export function titleMarks(pack: Pack): string[] {
   const found = new Set<string>()
   for (const p of pack.paths()) {
     const text = /^ui\/.*\.json$/.test(p) ? pack.text(p)! : ''
-    if (!text.includes('#title_text')) continue
-    for (const m of text.matchAll(/#title_text\s*-\s*'([^']+)'/g)) found.add(m[1]!)
+    if (!/#(modal_)?title_text/.test(text)) continue
+    for (const m of text.matchAll(/#(?:modal_)?title_text\s*-\s*'([^']+)'/g)) found.add(m[1]!)
     // … or in a variable that is taken away from the title
-    for (const v of text.matchAll(/#title_text\s*-\s*(\$[\w]+)/g)) for (const m of text.matchAll(new RegExp(`"\\${v[1]!}(?:\\|default)?"\\s*:\\s*"([^"]+)"`, 'g'))) found.add(m[1]!)
+    for (const v of text.matchAll(/#(?:modal_)?title_text\s*-\s*(\$[\w]+)/g)) for (const m of text.matchAll(new RegExp(`"\\${v[1]!}(?:\\|default)?"\\s*:\\s*"([^"]+)"`, 'g'))) found.add(m[1]!)
   }
   return [...found]
 }
@@ -70,12 +70,20 @@ function rowOf({ kind, text, value = '', options = [] }: Input): Record<string, 
   return { '#control': kind, '#custom_text': text, '#custom_toggle_state': value === 'true', '#custom_slider_text': line, '#custom_slider_step_text': line, '#custom_slider_value': (at - from!) / (to! - from! || 1) || 0, '#dropdown_option_text': value, '#custom_placeholder_text': value }
 }
 
+/** The two answers of a question. Headings are only for menus. */
+export const answersOf = (s: Scene): [string, string] => {
+  const [a, b] = s.buttons.filter((x) => !x.kind)
+  return [a?.text ?? '', b?.text ?? '']
+}
+const TWO_BUTTONS = Object.fromEntries(['three_buttons', 'two_buttons_checkbox', 'destructive_three_buttons', 'two_buttons', 'destructive_two_buttons', 'single_button', 'single_button_checkbox', 'no_buttons'].map((n) => [`$${n}_visible`, n === 'two_buttons']))
+
 /** {@link others} are the examples whose titles were sent before, for pieces on the screen that keep a value. */
 export function sampleOf(s: Scene, vars: Sample['vars'], others: readonly Scene[] = []): { sample: Sample; root: string } {
   const texts = { '#title_text': s.title, '#form_text': s.text, '#hud_title_text_string': s.title, '#hud_subtitle_text_string': s.subtitle, '#objective_sidebar_name': s.sidebar.title, '#scoreboard_sidebar_size': s.sidebar.lines.length, '#hud_visible': true, '#hud_visible_centered': true, '#hud_visible_not_centered': true, '#hud_alpha': 1, '#submit_text': 'Submit', '#objective_sidebar_name_visible': true, '#scoreboard_visible': true, '#hotbar_visible': true, '#show_survival_ui': true, '#hotbar_elements_visible': true, '#scoreboard_sidebar_visible': true, '#hud_visible_centered_gui_elements': true, '#hotbar_with_xp_bar': true, '#hotbar_grid_dimensions': '9,1', '#hotbar_grid_resolution': '9,1', '#exp_progress': 0.4, '#actionbar_visible': true }
   const lines = s.sidebar.lines.map((l, i) => ({ '#player_name_sidebar': l, '#player_score_sidebar': String(s.sidebar.lines.length - i) }))
+  const asks = s.kind === 'confirm', [left, right] = answersOf(s)
   const sample: Sample = {
-    values: { ...texts, '#submit_text': tr('Send'), '#submit_button_visible': true, '#custom_form_length': s.inputs?.length ?? 0, ...Object.fromEntries(Object.entries(s.extra).map(([k, v]) => [k, v === 'true' ? true : v === 'false' ? false : /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v])) },
+    values: { ...texts, ...(asks ? { '#modal_title_text': s.title, '#modal_label_text': s.text, '#modal_left_button_text': left, '#modal_rightcancel_button_text': right, '#close_button_visible': false } : {}), '#submit_text': tr('Send'), '#submit_button_visible': true, '#custom_form_length': s.inputs?.length ?? 0, ...Object.fromEntries(Object.entries(s.extra).map(([k, v]) => [k, v === 'true' ? true : v === 'false' ? false : /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v])) },
     collections: {
       form_buttons: s.buttons.map((b) => ({ '#form_button_text': b.text, '#form_button_texture': b.picture, '#form_button_texture_file_system': 'InUserPackage', '#control': b.kind ?? 'button' })),
       custom_form: (s.inputs ?? []).map(rowOf),
@@ -88,9 +96,9 @@ export function sampleOf(s: Scene, vars: Sample['vars'], others: readonly Scene[
       hud_title_text_factory: s.title ? [{ control: 'hud_title_text', vars: { $title_text: s.title, $subtitle_text: s.subtitle, $title_fade_in_time: 0, $title_stay_time: 9, $title_fade_out_time: 0, $title_alpha: 1, $title_shadow: true, $subtitle_initially_visible: true } }] : [],
       hud_actionbar_text_factory: s.actionbar ? [{ control: 'hud_actionbar_text', vars: { $actionbar_text: s.actionbar, $actionbar_text_background_alpha: 0.6 } }] : [],
     },
-    ...(vars ? { vars } : {}),
-    hideUnknown: s.kind !== 'form' && s.kind !== 'input',
+    ...(vars || asks ? { vars: { ...vars, ...(asks ? TWO_BUTTONS : {}) } } : {}),
+    hideUnknown: s.kind === 'hud' || s.kind === 'element',
     kept: [s, ...others].filter((x) => x.kind === 'hud').map((x) => x.title),
   }
-  return { sample, root: s.kind === 'form' || s.kind === 'input' ? 'server_form.main_screen_content' : s.kind === 'hud' ? 'hud.root_panel' : (s.element ?? '') }
+  return { sample, root: asks ? 'popup_dialog.modal_dialog_popup' : s.kind === 'form' || s.kind === 'input' ? 'server_form.main_screen_content' : s.kind === 'hud' ? 'hud.root_panel' : (s.element ?? '') }
 }

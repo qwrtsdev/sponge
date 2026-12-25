@@ -2,7 +2,7 @@
  * Makes an addon that shows every menu and every piece of Sponge in the real game, one after the other. No server is needed: open the
  * file with Minecraft, make a world with both packs, and use the compass.
  *
- *   node tools/game-test.ts [out.mcaddon]
+ *   node tools/game-test.ts [out.mcaddon] [number that is added to its name]
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { zipSync, type Zippable } from 'fflate'
@@ -22,24 +22,24 @@ import { isVanillaFile } from '../src/core/ui/data/vanilla.ts'
 import { Library } from '../src/core/ui/library.ts'
 import { builtinLibrary, openScreen, packSources } from '../src/core/ui/screen.ts'
 
-/** One thing to look at. "ui" is a form of ours, "input" one with fields, "title" goes to the screen, "game" is a form without a mark. */
+/** One thing to look at. "ui" is a form of ours, "input" one with fields, "ask" one with two buttons, "title" goes to the screen, "game" is a form without a mark. */
 interface Test {
   name: string
   look: string
-  kind: 'ui' | 'input' | 'title' | 'game'
+  kind: 'ui' | 'input' | 'ask' | 'title' | 'game'
   title: string
   text?: string
   buttons?: { text: string; picture: string; kind?: Between }[]
   /** Not seen in the game yet. These come first. */
   fresh?: boolean
 }
-const tests: Test[] = [], pack = createPack('Sponge test', 'Every menu and piece of Sponge')
+const tests: Test[] = [], NAME = `Sponge test ${process.argv[3] ?? ''}`.trim(), pack = createPack(NAME, 'Every menu and piece of Sponge')
 for (const f of readdirSync('public/kits')) pack.editTexts('x', [[`textures/ui/icons/${f}`, new Uint8Array(readFileSync(`public/kits/${f}`))]])
 
 // ---- the menus ----
 
-/** The form with fields is sent in another way, see below. */
-const SIMPLE = (Object.keys(PLACES) as LayoutId[]).filter((id) => id !== 'input')
+/** The form with fields and the question are sent in another way, see below. */
+const SIMPLE = (Object.keys(PLACES) as LayoutId[]).filter((id) => id !== 'input' && id !== 'confirm')
 const LOOK: Partial<Record<LayoutId, string>> = { grid: 'Nine tiles with pictures. A tile gets a yellow edge under the finger or mouse.', list: 'Lines on the left that scroll, a text on the right.', shop: 'Five categories, the money, twelve wares.', question: 'A text and two answers.' }
 for (const id of SIMPLE) {
   addMenu(pack, id)
@@ -129,12 +129,24 @@ addMenu(pack, 'input')
   ;(mine.input_root as unknown as Root).controls[0]!.menus_root.controls.push({ [`mc${key}`]: { ...(body as JsonObject), $mark: 'ui:mcinput:' } })
   pack.editTexts('x', [['ui/menus.json', `${stringify({ ...mine, ...Object.fromEntries(Object.entries(all).filter(([k]) => k.startsWith('mc_'))) })}\n`]])
 }
+addMenu(pack, 'confirm')
+{
+  const other = createPack('x', '')
+  addMenu(other, 'confirm', 'minecraft')
+  const all = other.json('ui/menus.json') as JsonObject, mine = pack.json('ui/menus.json') as JsonObject, [key, body] = Object.entries((all.confirm_root as { controls: JsonObject[] }).controls[0]!)[0]!
+  ;(mine.confirm_root as { controls: JsonObject[] }).controls.push({ [`mc${key}`]: { ...(body as JsonObject), $mark: 'ui:mcconfirm:' } })
+  pack.editTexts('x', [['ui/menus.json', `${stringify({ ...mine, ...Object.fromEntries(Object.entries(all).filter(([k]) => k.startsWith('mc_'))) })}\n`]])
+}
+const ASKED = 'Press Yes, please: the chat must say button 0. Then look at it once more and press No: button 1.', asking = { text: 'Is this text readable?', buttons: [{ text: 'Yes, please', picture: '' }, { text: 'No', picture: '' }] }
 const FIELDS = 'Change everything and send it: the chat shows what arrived.'
 const between: Test['buttons'] = [{ text: 'Play', picture: '', kind: 'header' }, { text: 'Solo', picture: 'textures/ui/icons/bedwars' }, { text: 'Duo', picture: 'textures/ui/icons/bedwars' }, { text: '', picture: '', kind: 'divider' }, { text: 'Only for members', picture: '', kind: 'label' }, { text: 'My numbers', picture: 'textures/ui/icons/stats' }]
 const ROWS = 'A big heading above the buttons, then a line and a small text before the last button. Press Solo: the chat must say button 0.'
 tests.push(
   { name: 'Form with fields', look: `Our window with yellow switches and a white X. ${FIELDS}`, kind: 'input', title: 'ui:input:Form with fields', fresh: true },
   { name: 'Form with fields, Minecraft look', look: `Gray like the game. ${FIELDS}`, kind: 'input', title: 'ui:mcinput:Form with fields', fresh: true },
+  { name: 'Yes or no', look: `Our window with a yellow title bar, no X, two buttons side by side. ${ASKED}`, kind: 'ask', title: 'ui:confirm:Yes or no', ...asking, fresh: true },
+  { name: 'Yes or no, Minecraft look', look: `Gray, the title on the left, two wide buttons one above the other. ${ASKED}`, kind: 'ask', title: 'ui:mcconfirm:Yes or no', ...asking, fresh: true },
+  { name: 'Yes or no of the game', look: 'The same as the one before, to the pixel, but drawn by the game itself.', kind: 'ask', title: 'Yes or no', ...asking, fresh: true },
   { name: 'Heading, text and line', look: ROWS, kind: 'ui', title: 'ui:list:Bed Wars', text: 'Some text', buttons: between, fresh: true },
   { name: 'Heading, text and line, Minecraft look', look: ROWS, kind: 'ui', title: 'ui:mclist:Bed Wars', text: 'Some text', buttons: between, fresh: true },
 )
@@ -159,12 +171,12 @@ for (const f of problems) console.log('MISTAKE', f.file, f.message)
 const rp = pack.json('manifest.json') as { header: { uuid: string; version: number[]; min_engine_version: number[] } }
 const manifest = {
   format_version: 2,
-  header: { name: 'Sponge test, script', description: 'Opens the tests. Use the compass', uuid: crypto.randomUUID(), version: [1, 0, 0], min_engine_version: [1, 21, 90] },
+  header: { name: `${NAME}, script`, description: 'Opens the tests. Use the compass', uuid: crypto.randomUUID(), version: [1, 0, 0], min_engine_version: [1, 21, 90] },
   modules: [{ type: 'script', language: 'javascript', entry: 'scripts/main.js', uuid: crypto.randomUUID(), version: [1, 0, 0] }],
   dependencies: [{ module_name: '@minecraft/server', version: '2.0.0' }, { module_name: '@minecraft/server-ui', version: '2.0.0' }, { uuid: rp.header.uuid, version: rp.header.version }],
 }
 const script = `import { ItemStack, system, world } from '@minecraft/server'
-import { ActionFormData, ModalFormData } from '@minecraft/server-ui'
+import { ActionFormData, MessageFormData, ModalFormData } from '@minecraft/server-ui'
 
 const TESTS = ${JSON.stringify(tests, null, 1)}
 
@@ -184,6 +196,9 @@ async function run(player, i) {
       f.toggle('Music', { defaultValue: true }).slider('Volume', 0, 10, { valueStep: 1, defaultValue: 4 }).dropdown('Mode', ['Solo', 'Team', 'Squad'], { defaultValueIndex: 1 }).submitButton('Save it')
       const r = await f.show(player)
       player.sendMessage(r.canceled ? '§7closed' : \`§7arrived: \${JSON.stringify(r.formValues)}\`)
+    } else if (t.kind === 'ask') {
+      const r = await new MessageFormData().title(t.title).body(t.text).button1(t.buttons[0].text).button2(t.buttons[1].text).show(player)
+      player.sendMessage(r.canceled ? '§7closed' : \`§7pressed button \${r.selection}\`)
     } else {
       const f = new ActionFormData().title(t.title).body(t.text ?? '')
       for (const b of t.buttons) b.kind === 'divider' ? f.divider() : b.kind ? f[b.kind](b.text) : b.picture ? f.button(b.text, b.picture) : f.button(b.text)

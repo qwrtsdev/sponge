@@ -25,10 +25,11 @@ const SCENES: Record<LayoutId, Scene> = {
   list: newScene({ name: tr('List with a text'), title: `${markOf('list')}Bed Wars`, text: '§fProtect your bed.\n\n§7While it stands you come back to life. The last team wins.', buttons: [b('Solo\n§78 teams of 1', icon('bedwars')), b('Duo\n§78 teams of 2', icon('bedwars')), b('Team\n§74 teams of 4', icon('bedwars')), b('My numbers', icon('stats')), b('Back', icon('back'), '<')] }),
   shop: newScene({ name: tr('Shop'), title: `${markOf('shop')}Item shop`, text: '§f42 Iron   §63 Gold   §b0 Diamonds', buttons: fill('shop', [b('§eFavorites'), b('Blocks'), b('Weapons'), b('Armor'), b('Tools'), b('Wool x16\n§f4 Iron', 'textures/blocks/wool_colored_white'), b('Sword\n§f10 Iron', 'textures/items/stone_sword'), b('Bow\n§c12 Gold', 'textures/items/bow_standby'), b('Pickaxe\n§f10 Iron', 'textures/items/iron_pickaxe'), b('Apple\n§63 Gold', 'textures/items/apple_golden'), b('Pearl\n§c4 Diamonds', 'textures/items/ender_pearl'), b('Chest\n§f24 Iron', icon('chest')), b('Tracker\n§63 Gold', icon('compass'))]) }),
   question: newScene({ name: tr('Question'), title: `${markOf('question')}Leave the match?`, text: '§fYour team keeps playing without you.', buttons: fill('question', [b('§aStay', '', '<'), b('§cLeave')]) }),
+  confirm: newScene({ name: tr('Yes or no'), kind: 'confirm', title: `${markOf('confirm')}Delete this home?`, text: '§fThe place disappears from your list. What you have built there stays.', buttons: [b('§cDelete'), b('Keep', '', '<')] }),
   input: newScene({ name: tr('Form with fields'), kind: 'input', title: `${markOf('input')}Settings`, inputs: [{ kind: 'label', text: '§7What you change here counts in every game.' }, { kind: 'input', text: 'Nickname', value: 'Your name' }, { kind: 'toggle', text: 'Show other players', value: 'true' }, { kind: 'toggle', text: 'Invitations from friends', value: '' }, { kind: 'slider', text: 'Players in a team', value: '4', options: ['1', '8'] }, { kind: 'dropdown', text: 'Language', value: 'English', options: ['English', 'ไทย'] }] }),
 }
 const HUD = newScene({ ...DEFAULT_SCENES[1]! })
-export const LAYOUT_NAMES: Record<LayoutId, [string, string]> = { grid: [tr('Tiles'), tr('Nine tiles with pictures')], list: [tr('List with a text'), tr('A list that scrolls')], shop: [tr('Shop'), tr('Categories, money and 12 wares')], question: [tr('Question'), tr('A text with up to 3 answers')], input: [tr('Form with fields'), tr('Text fields, switches, sliders and lists')] }
+export const LAYOUT_NAMES: Record<LayoutId, [string, string]> = { grid: [tr('Tiles'), tr('Nine tiles with pictures')], list: [tr('List with a text'), tr('A list that scrolls')], shop: [tr('Shop'), tr('Categories, money and 12 wares')], question: [tr('Question'), tr('A text with up to 3 answers')], confirm: [tr('Yes or no'), tr('A question with two buttons')], input: [tr('Form with fields'), tr('Text fields, switches, sliders and lists')] }
 export const sceneFor = (id: LayoutId, style: SkinId = 'sponge'): Scene => dressed(SCENES[id], style)
 
 /** Example texts in colors that can be read on the light buttons of the game. */
@@ -39,10 +40,11 @@ export function dressed(scene: Scene, style: SkinId): Scene {
 }
 
 export const KITS: Kit[] = [
-  { id: 'all', name: tr('Server menus'), about: tr('Five ready menus for your server'), layouts: ['grid', 'list', 'shop', 'question', 'input'], hud: false, scenes: Object.values(SCENES), open: 'ui/menus.json' },
+  { id: 'all', name: tr('Server menus'), about: tr('Six ready menus for your server'), layouts: ['grid', 'list', 'shop', 'question', 'confirm', 'input'], hud: false, scenes: Object.values(SCENES), open: 'ui/menus.json' },
   { id: 'shop', name: tr('Shop'), about: LAYOUT_NAMES.shop[1], layouts: ['shop'], hud: false, scenes: [SCENES.shop], open: 'ui/menus.json' },
   { id: 'list', name: tr('List with a text'), about: LAYOUT_NAMES.list[1], layouts: ['list'], hud: false, scenes: [SCENES.list], open: 'ui/menus.json' },
   { id: 'question', name: tr('Question'), about: LAYOUT_NAMES.question[1], layouts: ['question'], hud: false, scenes: [SCENES.question], open: 'ui/menus.json' },
+  { id: 'confirm', name: LAYOUT_NAMES.confirm[0], about: LAYOUT_NAMES.confirm[1], layouts: ['confirm'], hud: false, scenes: [SCENES.confirm], open: 'ui/menus.json' },
   { id: 'input', name: LAYOUT_NAMES.input[0], about: LAYOUT_NAMES.input[1], layouts: ['input'], hud: false, scenes: [SCENES.input], open: 'ui/menus.json' },
   { id: 'hud', name: tr('Screen texts'), about: tr('A calmer scoreboard and actionbar'), layouts: [], hud: true, scenes: [HUD], open: 'ui/hud_screen.json' },
   { id: 'empty', name: tr('Empty pack'), about: tr('Only what every pack needs'), layouts: [], hud: false, scenes: [] },
@@ -52,7 +54,7 @@ export const KITS: Kit[] = [
 export async function fillKit(pack: Pack, kit: Pick<Kit, 'layouts' | 'hud'>, style: SkinId = 'sponge'): Promise<void> {
   for (const id of kit.layouts) addMenu(pack, id, style)
   if (kit.hud) addHud(pack)
-  if (kit.layouts.some((l) => l !== 'question' && l !== 'input')) await Promise.all(ICONS.map(async (name) => {
+  if (kit.layouts.some((l) => l !== 'question' && l !== 'confirm' && l !== 'input')) await Promise.all(ICONS.map(async (name) => {
     const path = `${icon(name)}.png`
     if (!pack.has(path)) pack.write(path, new Uint8Array(await (await fetch(`${SITE}kits/${name}.png`)).arrayBuffer()))
   }))

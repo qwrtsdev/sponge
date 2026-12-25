@@ -622,7 +622,7 @@ test('forms are read from the code of a server', async ({ page }) => {
   await expect(box.getByText('2 forms found: ui:grid:Games (1), Bye (0)')).toBeVisible()
   await box.getByRole('button', { name: 'Add as examples' }).click()
   await expect(box).toHaveCount(0)
-  expect(await page.evaluate(() => { const { ws } = window; return [ws.scenes.length, ws.currentScene.name, ws.currentScene.buttons] })).toEqual([7, 'Games', [{ text: '§lSky\nwars', picture: 'textures/ui/icons/crown' }]])
+  expect(await page.evaluate(() => { const { ws } = window; return [ws.scenes.length, ws.currentScene.name, ws.currentScene.buttons] })).toEqual([8, 'Games', [{ text: '§lSky\nwars', picture: 'textures/ui/icons/crown' }]])
 })
 
 test('a sound is added, set on a button and heard in Try it', async ({ page }) => {
@@ -882,6 +882,31 @@ test('the rows of a form with fields can be changed, and the code follows them',
   await page.getByRole('button', { name: 'Code for the server' }).click()
   await page.getByLabel('Kind of server').selectOption('php')
   await expect(page.locator('.log')).toContainText('["type" => "dropdown", "text" => "Arena", "options" => ["Desert", "Forest"], "default" => 1]')
+})
+
+test('a question with two buttons has its own window, answers and code', async ({ page }) => {
+  await page.goto('/app/')
+  await page.getByText('Yes or no').first().click()
+  await page.getByRole('button', { name: 'Create pack', exact: true }).click()
+  const drawn = () => page.evaluate(() => window.stage.screen.all.filter((e: Any) => e.type === 'label' && window.stage.boxOf(e)).map((e: Any) => window.stage.boxOf(e).text ?? '').join('|'))
+  await expect.poll(drawn).toContain('Delete this home?')
+  await page.locator('.example').click()
+  // two buttons, no more and no less, and no pictures
+  await expect(page.getByLabel(/^Text of button/)).toHaveCount(2)
+  await expect(page.getByRole('button', { name: /^(Add button|Remove button)/ })).toHaveCount(0)
+  await page.getByLabel('Text of button 1', { exact: true }).fill('Not now')
+  await page.getByLabel('Text of button 1', { exact: true }).press('Enter')
+  await expect.poll(drawn).toContain('Not now')
+  // a menu becomes a question and gets the answers it lacks
+  await page.getByRole('button', { name: 'New example' }).click()
+  await page.getByLabel('What is shown').selectOption('confirm')
+  expect(await page.evaluate(() => window.ws.currentScene.buttons.map((b: Any) => b.text))).toEqual(['Yes', 'No'])
+  // without the mark it is the window of the game
+  await expect.poll(() => page.evaluate(() => window.stage.screen.all.filter((e: Any) => /^(modal_bg_buttons|confirm)$/.test(e.name)).map((e: Any) => `${e.name} ${e.visible}`))).toEqual(['modal_bg_buttons true', 'confirm false'])
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Code for the server' }).click()
+  await page.getByLabel('Kind of server').selectOption('js')
+  await expect(page.locator('.log')).toContainText("form.button1('Yes').button2('No')")
 })
 
 test('headings, texts and lines can stand between the buttons of a list', async ({ page }) => {

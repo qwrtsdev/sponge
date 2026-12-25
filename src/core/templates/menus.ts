@@ -8,12 +8,12 @@ import { ART, SKINS, type Skin, type SkinId } from './skins.ts'
  * of its own layouts for it and hides the game's form. Forms without a marker stay as they are, and players without the pack still
  * get a form that works.
  */
-export type LayoutId = 'grid' | 'list' | 'shop' | 'question' | 'input'
+export type LayoutId = 'grid' | 'list' | 'shop' | 'question' | 'confirm' | 'input'
 export const MARK = 'ui:'
 export const markOf = (id: LayoutId): string => `${MARK}${id}:`
 
 /** How many buttons each layout always needs; the server fills up with empty ones. 0: any number. */
-export const PLACES: Record<LayoutId, number> = { grid: 9, list: 0, shop: 17, question: 3, input: 0 }
+export const PLACES: Record<LayoutId, number> = { grid: 9, list: 0, shop: 17, question: 3, confirm: 2, input: 0 }
 
 /** The layout that a title asks for. */
 export const layoutOf = (title: string): LayoutId | undefined => (Object.keys(PLACES) as LayoutId[]).find((id) => title.startsWith(markOf(id)))
@@ -70,7 +70,7 @@ const shared = (skin: Skin): JsonObject => ({
   tab_face: { type: 'panel', controls: [{ [`text@${NS}.button_text`]: lines(1) }] },
 })
 
-const partsOf = (skin: Skin): Record<Exclude<LayoutId, 'input'>, { window: JsonObject; elements: JsonObject }> => ({
+const partsOf = (skin: Skin): Record<Exclude<LayoutId, 'input' | 'confirm'>, { window: JsonObject; elements: JsonObject }> => ({
   grid: {
     window: {},
     elements: {
@@ -183,6 +183,34 @@ function inputParts(skin: Skin): { window: JsonObject; elements: JsonObject } {
   }
 }
 
+// ---- a question with two buttons ----
+
+/**
+ * The game draws it in a window of its own (ui/popup_dialog.json), which it also uses for its own questions. The texts belong to that
+ * window, so everything is read from "modal_bg_buttons", like the game does. It has no close button: one of the answers is wanted.
+ */
+const POPUP = 'modal_bg_buttons'
+const fromPopup = (expression: string, to: string): JsonObject => ({ binding_type: 'view', source_control_name: POPUP, source_property_name: expression, target_property_name: to })
+
+const confirmParts = ({ ask, press, onButton }: Skin): { window: JsonObject; elements: JsonObject } => ({
+  window: {},
+  elements: {
+    confirm_window: {
+      type: 'panel',
+      size: ask.size,
+      layer: 2,
+      bindings: [fromPopup('(not ((#modal_title_text - $mark) = #modal_title_text))', '#visible'), { binding_type: 'view', source_property_name: '(#visible)', target_property_name: '#enabled' }],
+      controls: [
+        ...ask.frame({ text: '#menu_title', bindings: [fromPopup('(#modal_title_text - $mark)', '#menu_title')] }),
+        { 'text@common.scrolling_panel': { layer: 3, $show_background: false, $scrolling_content: `${NS}.confirm_text`, ...ask.scroll } },
+        ...(['left', 'rightcancel'] as const).map((side, i) => ({ [`${side}@${NS}.confirm_button`]: { $pressed_button_name: `popup_dialog.${side}_button`, $text: `#modal_${side}_button_text`, layer: 3, ...ask.answers[i] } })),
+      ],
+    },
+    confirm_text: { type: 'stack_panel', size: ['100% - 4px', '100%c'], ...place('top_middle'), ...ask.column, controls: [{ gap: { type: 'panel', size: [0, 2] } }, { text: { type: 'label', text: '#text', size: ['100%', 'default'], ...ask.text, bindings: [fromPopup('#modal_label_text', '#text')] } }] },
+    'confirm_button@common.button': { controls: press((ink) => ({ text: { type: 'label', text: '$text', color: ink, ...onButton, layer: 1, size: ['100% - 6px', 'default'], ...lines(2), text_alignment: 'center' } })) },
+  },
+})
+
 // ---- putting it into a pack ----
 
 /** Adds a layout. What is there already stays, so several layouts can be added one after the other. */
@@ -192,17 +220,19 @@ export const addMenu = (pack: Pack, id: LayoutId, style: SkinId = 'sponge'): voi
 const renamed = (v: Json, skin: Skin): Json => (skin.id === 'sponge' ? v : (JSON.parse(JSON.stringify(v).replace(/menus\.([a-z_]+)/g, 'menus.mc_$1')) as Json))
 
 function putMenu(pack: Pack, id: LayoutId, skin: Skin): void {
-  const label = 'Add menu', { window, elements } = id === 'input' ? inputParts(skin) : partsOf(skin)[id], mc = skin.id === 'sponge' ? '' : 'mc_'
+  const label = 'Add menu', { window, elements } = id === 'input' ? inputParts(skin) : id === 'confirm' ? confirmParts(skin) : partsOf(skin)[id], mc = skin.id === 'sponge' ? '' : 'mc_'
   let text = pack.text(FILE) ?? `{\n  // Menus for forms whose title begins with "${MARK}". Made with Sponge, change what you like.\n  "namespace": "${NS}"\n}\n`
-  if (!nodeAt(parse(text).root, ['menus_root'])) text = set(text, ['menus_root'], { type: 'panel', bindings: [{ binding_name: '#title_text' }], controls: [] })
+  if (id !== 'confirm' && !nodeAt(parse(text).root, ['menus_root'])) text = set(text, ['menus_root'], { type: 'panel', bindings: [{ binding_name: '#title_text' }], controls: [] })
   // a form with fields is another form of the game with a place of its own. The window looks for the title in "menus_root"
-  const root = id === 'input' ? ['input_root', 'controls', 0, 'menus_root', 'controls'] : ['menus_root', 'controls']
+  const root = id === 'input' ? ['input_root', 'controls', 0, 'menus_root', 'controls'] : [id === 'confirm' ? 'confirm_root' : 'menus_root', 'controls']
   if (id === 'input' && !nodeAt(parse(text).root, ['input_root'])) text = set(text, ['input_root'], { type: 'panel', controls: [{ menus_root: { type: 'panel', bindings: [{ binding_name: '#title_text' }], controls: [] } }] })
-  if (!hasChild(text, root, id)) text = insert(text, root, 99, renamed({ [`${id}@${NS}.window`]: { $mark: markOf(id), $body: `${NS}.${id}_body`, ...window } }, skin) as JsonObject)
-  for (const [name, body] of Object.entries(renamed({ ...elements, ...shared(skin) }, skin) as JsonObject).map(([k, v]) => [mc + k, v] as const)) if (!nodeAt(parse(text).root, [name]) && !Object.keys(parse(text).value as JsonObject).some((k) => k.split('@')[0] === name.split('@')[0])) text = set(text, [name], body)
+  if (id === 'confirm' && !nodeAt(parse(text).root, ['confirm_root'])) text = set(text, ['confirm_root'], { type: 'panel', controls: [] })
+  if (!hasChild(text, root, id)) text = insert(text, root, 99, renamed(id === 'confirm' ? { [`confirm@${NS}.confirm_window`]: { $mark: markOf(id) } } : { [`${id}@${NS}.window`]: { $mark: markOf(id), $body: `${NS}.${id}_body`, ...window } }, skin) as JsonObject)
+  for (const [name, body] of Object.entries(renamed({ ...elements, ...(id === 'confirm' ? {} : shared(skin)) }, skin) as JsonObject).map(([k, v]) => [mc + k, v] as const)) if (!nodeAt(parse(text).root, [name]) && !Object.keys(parse(text).value as JsonObject).some((k) => k.split('@')[0] === name.split('@')[0])) text = set(text, [name], body)
   pack.editText(FILE, label, text)
   listFile(pack, FILE, label)
-  hookForms(pack, label)
+  if (id === 'confirm') hookPopup(pack, label)
+  else hookForms(pack, label)
   if (id === 'input') hookInputs(pack, label)
   const art: typeof MENU_ART = { ...MENU_ART, ...(id === 'input' ? SWITCH_ART : {}) }
   if (skin.id === 'sponge') for (const name of Object.keys(art)) {
@@ -245,6 +275,17 @@ function hookInputs(pack: Pack, label: string): void {
   }))
   const at = nodeAt(parse(text).root, ['custom_form', 'modifications'])?.children?.length ?? 0
   text = insert(text, ['custom_form', 'modifications'], at, { array_name: 'bindings', operation: 'insert_back', value: [{ binding_name: '#title_text' }, { binding_type: 'view', source_property_name: `((#title_text - '${MARK}') = #title_text)`, target_property_name: '#visible' }] })
+  pack.editText(file, label, text)
+}
+
+/** Our question beside the one of the game. Other questions of the game, such as those before a world is deleted, have no marker and stay as they are. */
+function hookPopup(pack: Pack, label: string): void {
+  const file = 'ui/popup_dialog.json', input = 'modal_dialog_popup/modal_input'
+  let text = pack.text(file) ?? '{\n  "namespace": "popup_dialog"\n}\n'
+  if (text.includes(`@${NS}.confirm_root`)) return
+  const count = (path: string[]): number => nodeAt(parse(text).root, path)?.children?.length ?? 0
+  text = insert(text, [input, 'modifications'], count([input, 'modifications']), { array_name: 'controls', operation: 'insert_back', value: [{ [`menus@${NS}.confirm_root`]: {} }] })
+  text = insert(text, [`${input}/${POPUP}`, 'bindings'], count([`${input}/${POPUP}`, 'bindings']), fromPopup(`((#modal_title_text - '${MARK}') = #modal_title_text)`, '#visible'))
   pack.editText(file, label, text)
 }
 

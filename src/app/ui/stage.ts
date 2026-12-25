@@ -875,7 +875,7 @@ export class Stage {
 
   private report(b: El): void {
     const maps = Array.isArray(b.props.button_mappings) ? b.props.button_mappings : [], action = maps.map((m) => (m as { to_button_id?: string }).to_button_id).find((t) => t)
-    const i = this.screen!.builder.indexOf(b, 'form_buttons') ?? this.screen!.builder.indexOf(b)
+    const answer = ['popup_dialog.left_button', 'popup_dialog.rightcancel_button'].indexOf(action ?? ''), i = answer >= 0 ? answer : (this.screen!.builder.indexOf(b, 'form_buttons') ?? this.screen!.builder.indexOf(b))
     if (typeof b.props.sound_name === 'string') this.onSound(b.props.sound_name, Number(b.props.sound_volume ?? 1), Number(b.props.sound_pitch ?? 1))
     if (b.type !== 'button') return this.switchOver(b)
     if (i !== undefined && this.onPress(i)) return

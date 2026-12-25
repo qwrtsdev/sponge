@@ -1394,7 +1394,7 @@ export const TH: Record<string, string> = {
   'Show the panel': 'แสดงแผง',
   'Code beside the preview': 'โค้ดข้างตัวอย่าง',
   'Code below the preview': 'โค้ดใต้ตัวอย่าง',
-  'Five ready menus for your server': 'เมนูพร้อมใช้ 5 แบบสำหรับเซิร์ฟเวอร์',
+  'Six ready menus for your server': 'เมนูพร้อมใช้ 6 แบบสำหรับเซิร์ฟเวอร์',
   'Form with fields': 'ฟอร์มกรอกข้อมูล',
   'Text fields, switches, sliders and lists': 'ช่องกรอก สวิตช์ แถบเลื่อน และรายการ',
   'Heading': 'หัวข้อ',
@@ -1416,4 +1416,8 @@ export const TH: Record<string, string> = {
   'Remove row {0}': 'ลบแถว {0}',
   'Move row {0} up': 'เลื่อนแถว {0} ขึ้น',
   'Add button or heading': 'เพิ่มปุ่มหรือหัวข้อ',
+  'Yes or no': 'ใช่หรือไม่',
+  'A question with two buttons': 'คำถามที่มีสองปุ่ม',
+  'Yes': 'ใช่',
+  'No': 'ไม่',
 }

@@ -142,6 +142,26 @@ const textRow = (more = {}) => ({ type: 'stack_panel', size: ['100%', '100%c'], 
 const field = (name: string, control: object) => ({ type: 'stack_panel', size: ['100%', '100%c'], controls: [{ text: rowText(name) }, { gap: { type: 'panel', size: ['100%', 2] } }, { control: { size: ['100%', 22], ...control } }, { end: { type: 'panel', size: ['100%', 8] } }] })
 const slider = (name: string) => field(name, { type: 'image', texture: 'textures/ui/Black', keep_ratio: false, size: ['100%', 6], controls: [{ full: { type: 'image', texture: 'textures/ui/White', layer: 1, size: ['100%', 4], keep_ratio: false, clip_direction: 'left', bindings: [ofForm('#custom_slider_value'), { binding_type: 'view', source_property_name: '(1 - #custom_slider_value)', target_property_name: '#clip_ratio' }] } }] })
 
+const popupText = (name: string) => ({ text: '#text', bindings: [{ binding_type: 'view', source_control_name: 'modal_bg_buttons', source_property_name: name, target_property_name: '#text' }] })
+const popupButton = (side: string, y: number) => ({ [`${side}@common_buttons.light_text_button`]: { size: ['100% - 14px', 31], anchor_from: 'bottom_middle', anchor_to: 'bottom_middle', offset: [0, y], layer: 3, $pressed_button_name: `popup_dialog.${side}_button`, $button_text: `#modal_${side}_button_text` } })
+/** The question with two buttons. */
+const popupDialog = {
+  namespace: 'popup_dialog',
+  modal_dialog_popup: { type: 'panel', controls: [{ modal_input: { type: 'input_panel', modal: true, layer: 100, controls: [{ 'modal_bg_buttons@popup_dialog.modal_dialog_with_buttons': { layer: 2 } }] } }] },
+  modal_dialog_with_buttons: {
+    type: 'panel',
+    size: [214, 175],
+    controls: [
+      { inside: { type: 'image', texture: 'textures/ui/control', size: ['100% - 8px', '100% - 8px'], layer: 1 } },
+      { back: { type: 'image', texture: 'textures/ui/dialog_background_hollow_1', layer: 2 } },
+      { title: { type: 'label', ...popupText('#modal_title_text'), color: [0.3, 0.3, 0.3], layer: 3, anchor_from: 'top_left', anchor_to: 'top_left', offset: [9, 9], max_size: ['90%', 10] } },
+      { text: { type: 'label', ...popupText('#modal_label_text'), layer: 3, size: ['100% - 22px', 'default'], max_size: ['100%', '100% - 100px'], anchor_from: 'top_middle', anchor_to: 'top_middle', offset: [0, 25] } },
+      popupButton('left', -40),
+      popupButton('rightcancel', -7),
+    ],
+  },
+}
+
 /** The rows of forms with fields are only as good as the preview needs them; the game has its own. */
 const serverForm = {
   namespace: 'server_form',
@@ -329,6 +349,7 @@ export const BUILTIN: SourceFile[] = [
   file('ui_template_buttons', commonButtons),
   file('settings_sections/settings_common', settingsCommon),
   file('server_form', serverForm),
+  file('popup_dialog', popupDialog),
   file('hud_screen', hud),
   file('scoreboards', scoreboard),
 ]

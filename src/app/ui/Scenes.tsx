@@ -9,13 +9,14 @@ import { ws } from '../workspace.ts'
 import { RichText } from './RichText.tsx'
 import { TexturePicker } from './TexturePicker.tsx'
 
-const KINDS = [['form', tr('Server menu')], ['input', tr('Form with fields')], ['hud', tr('Screen texts and scoreboard')], ['element', tr('One element or screen')]] as const
+const KINDS = [['form', tr('Server menu')], ['confirm', tr('Yes or no')], ['input', tr('Form with fields')], ['hud', tr('Screen texts and scoreboard')], ['element', tr('One element or screen')]] as const
 
 /** Lets the user decide what the server "sends", so that menus can be tried without a server. */
 export function ScenePanel({ scene }: { scene: Scene }) {
   const put = (more: Partial<Scene>) => ws.setScenes(ws.scenes.map((s, i) => (i === ws.scene ? { ...s, ...more } : s)))
   const marks = titleMarks(ws.pack!), [reading, setReading] = useState(false)
   const layout = layoutOf(scene.title), add = (b: Scene['buttons'][number]) => put({ buttons: [...scene.buttons, b] }), addButton = () => add({ text: tr('Button {0}', scene.buttons.filter((b) => !b.kind).length + 1), picture: '' })
+  const asks = scene.kind === 'confirm'
   // servers count only the buttons
   let count = 0
   return (
@@ -27,7 +28,7 @@ export function ScenePanel({ scene }: { scene: Scene }) {
       </div>
       <label className="label">
         <span>{tr('What is shown')}</span>
-        <Choice label={tr('What is shown')} value={scene.kind} options={KINDS} onChange={(kind) => put({ kind, ...(kind === 'input' && !scene.inputs ? { inputs: [rowOf('input'), rowOf('toggle')] } : {}) })} />
+        <Choice label={tr('What is shown')} value={scene.kind} options={KINDS} onChange={(kind) => put({ kind, ...(kind === 'confirm' ? { buttons: [...scene.buttons, ...[tr('Yes'), tr('No')].slice(scene.buttons.filter((b) => !b.kind).length).map((text) => ({ text, picture: '' }))] } : {}), ...(kind === 'input' && !scene.inputs ? { inputs: [rowOf('input'), rowOf('toggle')] } : {}) })} />
       </label>
       {scene.kind === 'element' && (
         <div className="label">
@@ -41,7 +42,7 @@ export function ScenePanel({ scene }: { scene: Scene }) {
         <span>{tr('Title')}</span>
         <RichText label={tr('Title')} value={scene.title} onChange={(title) => put({ title })} />
       </div>
-      {marks.length > 0 && (scene.kind === 'form' || scene.kind === 'input') && (
+      {marks.length > 0 && scene.kind !== 'hud' && scene.kind !== 'element' && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
           {marks.map((m) => (
             <button key={m} type="button" className="btn mono small" style={{ minHeight: 26, padding: '1px 8px 3px' }} title={tr('This pack looks for it in the title')} onClick={() => put({ title: scene.title.includes(m) ? scene.title.replace(m, '') : m + scene.title })}>
@@ -50,7 +51,7 @@ export function ScenePanel({ scene }: { scene: Scene }) {
           ))}
         </div>
       )}
-      {(scene.kind === 'form' || scene.kind === 'element') && (
+      {scene.kind !== 'input' && scene.kind !== 'hud' && (
         <div className="label">
           <span>{tr('Text')}</span>
           <RichText label={tr('Text')} area value={scene.text} onChange={(text) => put({ text })} />
@@ -65,12 +66,12 @@ export function ScenePanel({ scene }: { scene: Scene }) {
         </>
       )}
       {scene.kind === 'input' && <Rows rows={scene.inputs ?? []} set={(inputs) => put({ inputs })} />}
-      {(scene.kind === 'form' || scene.kind === 'element') && (
+      {scene.kind !== 'input' && scene.kind !== 'hud' && (
         <div>
           <div className="row" style={{ marginBottom: 4 }}>
             <h3 className="grow">{tr('Buttons')}</h3>
-            <span className="muted small num">{scene.buttons.filter((b) => !b.kind).length}</span>
-            {scene.kind === 'element' || (layout && PLACES[layout]) ? <Tool tiny icon="plus" label={tr('Add button')} onClick={addButton} /> : (
+            {!asks && <span className="muted small num">{scene.buttons.filter((b) => !b.kind).length}</span>}
+            {asks ? null : scene.kind === 'element' || (layout && PLACES[layout]) ? <Tool tiny icon="plus" label={tr('Add button')} onClick={addButton} /> : (
               <Pop menu button={(b) => <Tool tiny icon="plus" label={tr('Add button or heading')} {...b} />}>{(close) => <MenuList close={close} items={[{ label: tr('Button'), run: addButton }, ...BETWEEN.map((kind) => ({ label: ROW_KINDS[kind], run: () => add({ text: kind === 'divider' ? '' : ROW_KINDS[kind], picture: '', kind }) }))]} />}</Pop>
             )}
           </div>
@@ -78,6 +79,8 @@ export function ScenePanel({ scene }: { scene: Scene }) {
             {scene.buttons.map((b, at) => {
               const set = (more: Partial<typeof b>) => put({ buttons: scene.buttons.map((x, n) => (n === at ? { ...x, ...more } : x)) }), i = b.kind ? -1 : count++
               const remove = () => put({ buttons: scene.buttons.filter((_, n) => n !== at) }), up = <Tool tiny icon="arrow-up" label={tr('Move row {0} up', at)} disabled={at === 0} onClick={() => put({ buttons: scene.buttons.map((x, n) => (n === at - 1 ? b : n === at ? scene.buttons[at - 1]! : x)) })} />
+              // the question has two buttons without pictures. The other ones stay for when it becomes a menu again
+              if (asks && (b.kind || i > 1)) return null
               if (b.kind) return (
                 <div key={at} className="row" style={{ gap: 5, alignItems: 'start' }}>
                   <span style={{ width: 14 }} />
@@ -90,10 +93,10 @@ export function ScenePanel({ scene }: { scene: Scene }) {
                   <span className="muted small num" style={{ width: 14, paddingTop: 5 }}>{i}</span>
                   <div className="grow" style={{ display: 'grid', gap: 4 }}>
                     <RichText label={tr('Text of button {0}', i)} value={b.text} placeholder={tr('no text')} onChange={(text) => set({ text })} />
-                    <TexturePicker value={b.picture} onChange={(picture) => set({ picture })} />
+                    {!asks && <TexturePicker value={b.picture} onChange={(picture) => set({ picture })} />}
                     {ws.scenes.length > 1 && <Choice label={tr('Button {0} opens in Try it', i)} value={b.to ?? ''} options={[['', tr('opens nothing')], ['<', tr('goes back')], ...ws.scenes.filter((s) => s !== scene).map((s) => [s.name, tr('opens {0}', s.name)] as const)]} onChange={(to) => set({ to })} />}
                   </div>
-                  <div className="nowrap"><Tool tiny icon="close" label={tr('Remove button {0}', i)} onClick={remove} />{up}</div>
+                  {!asks && <div className="nowrap"><Tool tiny icon="close" label={tr('Remove button {0}', i)} onClick={remove} />{up}</div>}
                 </div>
               )
             })}

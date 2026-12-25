@@ -34,7 +34,7 @@ Minecraft downloads a pack again only when its version is higher. If a build scr
 
 ## Menus
 
-Bedrock servers can only send plain forms. A pack can draw a form differently when its title begins with a mark. Sponge brings five layouts that work this way:
+Bedrock servers can only send plain forms. A pack can draw a form differently when its title begins with a mark. Sponge brings six layouts that work this way:
 
 | Title begins with | Layout | Buttons to send |
 |---|---|---|
@@ -42,6 +42,7 @@ Bedrock servers can only send plain forms. A pack can draw a form differently wh
 | `ui:list:` | Scrolling list with a text beside it | Any number |
 | `ui:shop:` | Five categories, a line of text, twelve wares | 17 |
 | `ui:question:` | A text and up to three answers | 3 |
+| `ui:confirm:` | A question with two buttons | None, it is a question form |
 | `ui:input:` | Text fields, switches, sliders and lists | None, it is a form with fields |
 
 Layouts with a fixed number of places need that many buttons. Fill up with empty ones, which stay invisible. **Code for the server** writes this for Geyser (Java servers), the Script API, PocketMine, PowerNukkitX, Endstone, Nukkit, LeviLamina or Dragonfly, with the title and buttons of the preview. Players without the pack see an ordinary form that still works.
@@ -49,6 +50,8 @@ Layouts with a fixed number of places need that many buttons. Fill up with empty
 In `ui:list:`, and in forms without a mark, headings, texts and lines can stand between the buttons. Servers do not count them, so the first button is always number 0. Geyser cannot send them. A list menu made with an older version of Sponge does not know them yet: delete `list_content` in `ui/menus.json` and add the menu again.
 
 For `ui:input:` the server sends a form with fields (custom form, or modal form in the Script API). The rows are the game's own, because only they can send answers back; the window around them and, in the Sponge look, the switches are drawn by the pack. Choose, order and fill the rows in the examples above the preview; **Code for the server** then writes the form and reads every answer.
+
+For `ui:confirm:` the server sends the form that has exactly two buttons (`MessageFormData` in the Script API, modal form elsewhere). The game draws it in the window that it also uses for its own questions, `ui/popup_dialog.json`. Those have no mark in their title and stay as they are. There is no close button, as in the game: a player answers, or leaves with the back key. `ui:question:` is an ordinary menu instead, with up to three answers.
 
 Menus and pieces come in two looks. **Sponge** has pictures of its own, which go into your pack. **Minecraft** looks like the normal menus of the game, to the pixel: it uses the game's pictures by their name, so nothing is copied. For the real pictures in the preview, load the game's files in **Settings**, **Storage**. Double click such a picture to make your own version of it, for your menus only or for the whole game.
 

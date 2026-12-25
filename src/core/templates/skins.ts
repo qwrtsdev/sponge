@@ -28,6 +28,8 @@ export interface Skin {
   bar: { size: [number, number]; empty: JsonObject; full: JsonObject }
   line: JsonObject
   star: JsonObject
+  /** The question with two buttons: its size and frame, the text that scrolls, and where the two answers are. */
+  ask: { size: [number, number]; frame: (title: JsonObject) => JsonObject[]; scroll: JsonObject; column: JsonObject; text: JsonObject; answers: [JsonObject, JsonObject] }
 }
 
 export const ART = 'textures/ui/menus/'
@@ -37,9 +39,11 @@ const game = (name: string, more: JsonObject = {}): JsonObject => ({ type: 'imag
 const list = (...all: JsonObject[]): JsonObject[] => all
 const WHITE = [1, 1, 1], LIGHT = [0.8, 0.78, 0.72]
 
+const spongeWindow = (title: JsonObject): JsonObject[] => list({ back: own('window', { layer: 1 }) }, { bar: own('bar', { size: ['100% - 8px', 19], ...place('top_middle', 0, 4), layer: 2 }) }, { title: { type: 'label', ...title, max_size: ['100% - 40px', 10], color: WHITE, shadow: true, layer: 3, ...place('top_left', 11, 9) } })
+
 const sponge: Skin = {
   id: 'sponge',
-  window: (title) => list({ back: own('window', { layer: 1 }) }, { bar: own('bar', { size: ['100% - 8px', 19], ...place('top_middle', 0, 4), layer: 2 }) }, { title: { type: 'label', ...title, max_size: ['100% - 40px', 10], color: WHITE, shadow: true, layer: 3, ...place('top_left', 11, 9) } }),
+  window: spongeWindow,
   // the light one of the game asks a value whether it is there, which a form does not have
   close: { 'close@common.light_close_button': { $close_button_offset: [-3, 3], $close_button_visible_binding_type: 'none', layer: 6 } },
   box: (more) => own('slot', more),
@@ -53,6 +57,14 @@ const sponge: Skin = {
   bar: { size: [120, 10], empty: own('slot'), full: { type: 'image', texture: 'textures/ui/White', color: [0.88, 0.75, 0.3], size: ['100% - 4px', '100% - 4px'], keep_ratio: false } },
   line: { type: 'image', texture: 'textures/ui/White', color: [0.55, 0.52, 0.42], size: ['100% - 8px', 1], keep_ratio: false },
   star: own('star', { size: [18, 18] }),
+  ask: {
+    size: [230, 120],
+    frame: spongeWindow,
+    scroll: { size: ['100% - 16px', '100% - 70px'], ...place('top_middle', 0, 30), $scroll_size: [5, '100% - 2px'], $scrolling_pane_size: ['100% - 4px', '100%'] },
+    column: {},
+    text: { color: [0.86, 0.85, 0.8], text_alignment: 'center' },
+    answers: [{ size: [100, 26], ...place('bottom_left', 12, -11) }, { size: [100, 26], ...place('bottom_right', -12, -11) }],
+  },
 }
 
 /** The text sinks by one pixel with a pressed button. */
@@ -79,6 +91,15 @@ const minecraft: Skin = {
   bar: { size: [120, 5], empty: game('experiencebarempty'), full: game('experiencebarfull', { size: ['100%', '100%'] }) },
   line: game('divider', { size: ['100% - 8px', 1] }),
   star: game('filledStar', { size: [16, 16] }),
+  // the numbers of popup_dialog.modal_dialog_popup
+  ask: {
+    size: [214, 175],
+    frame: (title) => list({ inside: game('control', { size: ['100% - 8px', '100% - 8px'], layer: 1 }) }, { back: game('dialog_background_hollow_1', { layer: 2 }) }, { title: { type: 'label', ...title, max_size: ['90%', 10], color: GRAY, layer: 3, ...place('top_left', 9, 9) } }),
+    scroll: { size: ['100% - 16px', '100% - 96px'], ...place('top_middle', 0, 23), $scroll_size: [5, '100% - 4px'], $scrolling_pane_size: ['100% - 1px', '100% - 3px'], $scrolling_pane_offset: [2, 0] },
+    column: { offset: [2, 0] },
+    text: { color: WHITE, font_type: 'smooth' },
+    answers: [{ size: ['100% - 14px', 31], ...place('bottom_middle', 0, -40) }, { size: ['100% - 14px', 31], ...place('bottom_middle', 0, -7) }],
+  },
 }
 
 export const SKINS: Record<SkinId, Skin> = { sponge, minecraft }

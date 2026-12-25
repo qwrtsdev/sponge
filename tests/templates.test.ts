@@ -2,13 +2,14 @@ import type { El } from '../src/core/ui/build.ts'
 import { describe, expect, it } from 'vitest'
 import { createPack } from '../src/core/pack/create.ts'
 import { addHud, addMenu, markOf, PLACES, type LayoutId } from '../src/core/templates/menus.ts'
-import { ENGINES, formCode, serverCode, type Input } from '../src/core/templates/servers.ts'
+import { askCode, ENGINES, formCode, serverCode, type Input } from '../src/core/templates/servers.ts'
+import { newScene, sampleOf, titleMarks } from '../src/app/scenes.ts'
 import { checkPack } from '../src/core/ui/check.ts'
 import { isVanillaFile } from '../src/core/ui/data/vanilla.ts'
 import { Library } from '../src/core/ui/library.ts'
 import { builtinLibrary, findEl, guiSize, openScreen, packSources } from '../src/core/ui/screen.ts'
 
-const ALL: LayoutId[] = ['grid', 'list', 'shop', 'question']
+const ALL: LayoutId[] = ['grid', 'list', 'shop', 'question', 'confirm']
 const show = (pack: ReturnType<typeof createPack>, title: string, count: number, w = 480, h = 270) =>
   openScreen(new Library(packSources(pack), builtinLibrary()), 'server_form.main_screen_content', { width: w, height: h, sample: { values: { '#title_text': title, '#form_text': 'Text' }, collections: { form_buttons: Array.from({ length: count }, (_, i) => ({ '#form_button_text': `Button\n${i}`, '#form_button_texture': 'textures/a' })) }, factories: { server_form_factory: [{ control: 'long_form' }] } } })
 
@@ -19,10 +20,10 @@ describe('templates', () => {
       for (const id of some) addMenu(pack, id)
       addHud(pack)
       expect(checkPack(pack, new Library(packSources(pack), builtinLibrary()), isVanillaFile, false).filter((f) => f.level !== 'info')).toEqual([])
-      for (const id of some) {
+      for (const id of some.filter((o) => o !== 'confirm')) {
         const s = show(pack, `${markOf(id)}Hello`, PLACES[id] || 12)
         expect(s.notes).toEqual([])
-        expect(some.filter((o) => findEl(s.root, o)!.visible)).toEqual([id])
+        expect(some.filter((o) => findEl(s.root, o)?.visible)).toEqual([id])
         expect(findEl(s.root, 'long_form')!.visible).toBe(false)
         const window = s.layout.boxes.get(findEl(s.root, id)!)!, title = findEl(s.root, id, 'title')!
         expect(s.layout.boxes.get(title)!.text).toBe('Hello')
@@ -95,7 +96,8 @@ describe('templates', () => {
       const g = guiSize(width, height, desktop), words = 'A long text that says a lot. '.repeat(20), text = long ? 'Capture the flag deluxe\n1,204 playing now' : 'Bed Wars\n24 playing'
       const row = { '#form_button_text': id === 'question' || id === 'shop' ? (long ? text : 'Stay') : text, '#form_button_texture': 'textures/a', '#control': 'button' }
       const values = { '#title_text': markOf(id) + (long ? words : 'Games'), '#form_text': long ? words : 'Some text', '#form_button_length': 20, '#form_button_contents': 20, '#submit_text': 'Send', '#custom_form_length': 5 }
-      const s = openScreen(library, 'server_form.main_screen_content', { width: g.w, height: g.h, sample: { values, collections: { form_buttons: Array.from({ length: PLACES[id] || 8 }, () => row), custom_form: ['label', 'toggle', 'slider', 'dropdown', 'input'].map((k) => ({ '#control': k, '#custom_text': text, '#custom_slider_text': text, '#dropdown_option_text': 'A', '#custom_placeholder_text': 'B' })) }, factories: { server_form_factory: [{ control: id === 'input' ? 'custom_form' : 'long_form' }] } } }), box = (e: El) => s.layout.boxes.get(e)
+      const asked = sampleOf(newScene({ kind: 'confirm', title: values['#title_text'], text: values['#form_text'], buttons: [row, row].map((r) => ({ text: r['#form_button_text'], picture: '' })) }), {})
+      const s = id === 'confirm' ? openScreen(library, asked.root, { width: g.w, height: g.h, sample: asked.sample }) : openScreen(library, 'server_form.main_screen_content', { width: g.w, height: g.h, sample: { values, collections: { form_buttons: Array.from({ length: PLACES[id] || 8 }, () => row), custom_form: ['label', 'toggle', 'slider', 'dropdown', 'input'].map((k) => ({ '#control': k, '#custom_text': text, '#custom_slider_text': text, '#dropdown_option_text': 'A', '#custom_placeholder_text': 'B' })) }, factories: { server_form_factory: [{ control: id === 'input' ? 'custom_form' : 'long_form' }] } } }), box = (e: El) => s.layout.boxes.get(e)
       const window = s.all.find((e) => e.name === id && box(e))!, w = box(window)!, where = `${long ? 'long ' : ''}${g.w}x${g.h}`
       if (w.x < 0 || w.y < 0 || w.x + w.w > g.w || w.y + w.h > g.h) bad.push(`${where}: window ${w.w}x${w.h}`)
       for (const e of s.all) {
@@ -110,6 +112,36 @@ describe('templates', () => {
       }
     }
     expect([...new Set(bad)]).toEqual([])
+  })
+
+  it('ask with two buttons in the window of the game, and leave its own questions alone', () => {
+    for (const style of ['sponge', 'minecraft'] as const) {
+      const pack = createPack('T', '')
+      addMenu(pack, 'confirm', style)
+      addMenu(pack, 'grid', style)
+      addMenu(pack, 'confirm', style)
+      const popup = pack.json('ui/popup_dialog.json') as Record<string, any>, library = new Library(packSources(pack), builtinLibrary())
+      expect(popup['modal_dialog_popup/modal_input'].modifications).toHaveLength(1)
+      expect(popup['modal_dialog_popup/modal_input/modal_bg_buttons'].bindings).toHaveLength(1)
+      expect((pack.json('ui/menus.json') as Record<string, any>)['confirm_root'].controls).toHaveLength(1)
+      expect(titleMarks(pack)).toContain('ui:confirm:')
+      const look = (title: string) => {
+        const { sample, root } = sampleOf(newScene({ kind: 'confirm', title, text: 'Body', buttons: [{ text: 'Head', picture: '', kind: 'header' }, { text: 'Go', picture: '' }, { text: 'Stay', picture: '' }] }), {}), s = openScreen(library, root, { width: 480, height: 270, sample })
+        const seen = s.all.filter((e) => { for (let a: El | null = e; a; a = a.parent) if (!a.visible || a.offState) return false; return e.type === 'label' })
+        expect(s.notes).toEqual([])
+        return seen.map((e) => [s.layout.boxes.get(e)?.text, e.id.includes('confirm')])
+      }
+      expect(look('ui:confirm:Sure?')).toEqual([['Sure?', true], ['Body', true], ['Go', true], ['Stay', true]])
+      expect(look('Delete world?')).toEqual([['Delete world?', false], ['Body', false], ['Go', false], ['Stay', false]])
+    }
+  })
+  it('write code for a question, for every server', () => {
+    for (const [e] of ENGINES) {
+      const code = askCode('ui:confirm:"Sure"', "It's\n$x", ['§cYes', 'No'], e)
+      for (const part of ['ui:confirm:', '§cYes', 'No', 'It']) expect(code, e).toContain(part)
+      expect(code, e).not.toContain('undefined')
+      if (e === 'js' || e === 'lse') expect(() => new Function(code.replace(/^import.*$/m, '').replace('export ', ''))).not.toThrow()
+    }
   })
 
   // the same parts as in the test pack that was tried in the game
