@@ -1,3 +1,4 @@
+import { tidyStacks } from '../core/ui/auto.ts'
 import { useSyncExternalStore } from 'react'
 import { tr } from '../core/i18n.ts'
 import type { Path } from '../core/json.ts'
@@ -497,7 +498,7 @@ class Workspace {
 
   /** One undo step for one or several files. */
   apply(label: string, edits: Edits, join = false): void {
-    this.pack!.editTexts(label, edits, { selected: this.selected }, join)
+    this.pack!.editTexts(label, [...edits].map(([path, text]) => [path, typeof text === 'string' && path.endsWith('.json') ? tidyStacks(text) : text] as const), { selected: this.selected }, join)
   }
 
   undo(): void {
