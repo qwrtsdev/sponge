@@ -2,12 +2,8 @@
 
 The number has three parts. The last one goes up when mistakes are fixed, the middle one when something new is added, and the first one when old packs or habits stop working. It is set in `package.json`, and Sponge shows it in the settings under **Help**.
 
-## 1.3.0 (2026-12-25)
+## 1.4.0 (2026-12-25)
 
-- Safe areas: the preview shows the edges and the buttons that the game keeps for itself on phones, tablets and TVs. A button that covers something of the pack turns red
-- The tablet in the preview has the size and the margins of an iPad, measured in the game
-- Bars fill up in the game. They stayed almost empty, because the game cuts pictures only between whole pixels. The preview now does the same, and the checks find bars from older versions and fix them with a click
-- The message that slides in stays below the buttons at the top of phones, and the logo below the hunger bar
 - Click a text or picture of a menu and write another one in the panel on the right, also when the server sends it. The preview follows every letter. A double click on a text begins to write
 - Rows that the server sends are sorted by dragging
 - With nothing selected, the panel shows the steps to a menu that works in the game
@@ -16,6 +12,13 @@ The number has three parts. The last one goes up when mistakes are fixed, the mi
 - The example says how many buttons a menu has room for, or that it takes any number
 - The start screen has six packs to begin with, one for each kind of menu, instead of 18 cards. Single menus are in **New file**, **Menu**
 - The window for finding anything shows its title and the names of files once
+
+## 1.3.0 (2026-12-25)
+
+- Safe areas: the preview shows the edges and the buttons that the game keeps for itself on phones, tablets and TVs. A button that covers something of the pack turns red
+- The tablet in the preview has the size and the margins of an iPad, measured in the game
+- Bars fill up in the game. They stayed almost empty, because the game cuts pictures only between whole pixels. The preview now does the same, and the checks find bars from older versions and fix them with a click
+- The message that slides in stays below the buttons at the top of phones, and the logo below the hunger bar
 
 ## 1.2.0 (2026-12-25)
 
