@@ -80,7 +80,7 @@ export function Start({ settings }: { settings: () => void }) {
         {!canOpenFolders() && (
           <div className="note bad" role="note">
             <Icon name="problems" />
-            <p>{tr('This browser cannot save into folders.')} {'brave' in navigator && mix('Brave can: open {0}, choose Enabled and restart it.', <span className="mono">brave://flags/#file-system-access-api</span>)} {tr('Until then, save here and export, or use the bridge (see the guide).')}</p>
+            <p>{tr('This browser cannot save into folders.')} {'brave' in navigator ? <>{mix('Brave can: open {0}, choose Enabled and restart it.', <span className="mono">brave://flags/#file-system-access-api</span>)} {tr('Until then, save here and export, or use the bridge (see the guide).')}</> : tr('Save here and export.')}</p>
           </div>
         )}
         <div className="maker">

@@ -1731,4 +1731,5 @@ export const TH: Record<string, string> = {
   'The title begins with a mark such as ui:shop:. The pack looks for it to show this menu, and all other forms stay as they are.': 'ชื่อฟอร์มขึ้นต้นด้วยเครื่องหมาย เช่น ui:shop: แพ็กมองหาเครื่องหมายนี้เพื่อแสดงเมนู ส่วนฟอร์มอื่นยังเหมือนเดิม',
   'Why?': 'ทำไม?',
   'The codes are part of the text, and the game knows them by itself. So players without your pack see the colors, too.': 'โค้ดเป็นส่วนหนึ่งของข้อความ และเกมรู้จักอยู่แล้ว ผู้เล่นที่ไม่มีแพ็กของคุณจึงเห็นสีด้วย',
+  'Save here and export.': 'บันทึกไว้ที่นี่แล้วส่งออก',
 }

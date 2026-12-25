@@ -63,3 +63,19 @@ test('fields have letters that Safari does not zoom into', async ({ page }) => {
   await expect(page.locator('.right input:visible').first()).toBeVisible()
   expect(await page.locator('input:not([type=range]):not([type=checkbox]):not([type=color]), select, textarea').evaluateAll((all) => all.filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16).map((e) => e.getAttribute('aria-label')))).toEqual([])
 })
+
+test('on an iPad the left side of the start screen fits, only the packs scroll', async ({ page }) => {
+  // like Safari: no folders, and not the longer hint for Brave
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(window, 'showDirectoryPicker')
+    Reflect.deleteProperty(Navigator.prototype, 'brave')
+    Reflect.deleteProperty(navigator, 'brave')
+  })
+  // iPad and iPad mini, with and without the bars of the browser
+  for (const [width, height] of [[1180, 788], [1180, 687], [1133, 610], [1024, 650]] as const) {
+    await page.setViewportSize({ width, height })
+    await page.goto('/app/')
+    await expect(page.locator('.legal')).toBeInViewport({ ratio: 1 })
+    expect(await page.evaluate(() => [...document.querySelectorAll('.start > section')].map((s) => s.scrollHeight > s.clientHeight)), `${width}x${height}`).toEqual([false, true])
+  }
+})
