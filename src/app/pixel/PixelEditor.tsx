@@ -16,7 +16,7 @@ import { NewGlyphs } from '../Glyphs.tsx'
 import { Button, Choice, Dialog, Edge, Icon, MenuList, Pop, Text, Tool, useVoice, type MenuItem } from '../kit.tsx'
 import { drawing, viewing } from '../prefs.ts'
 import { useWorkspace, ws } from '../workspace.ts'
-import { inkIn, lettering, letterTop, PixelStage, readPicture, stamp, type PixelOptions, type ToolName } from './stage.ts'
+import { hasPattern, inkIn, lettering, letterTop, PixelStage, readPicture, stamp, type PixelOptions, type ToolName } from './stage.ts'
 
 const TOOLS: [ToolName, string, string, string][] = [
   ['pencil', 'pencil', tr('Pencil'), 'B'], ['eraser', 'eraser', tr('Eraser'), 'E'], ['fill', 'bucket', tr('Fill'), 'G'], ['pick', 'pick', tr('Pick color'), 'I'],
@@ -222,7 +222,7 @@ function Editor({ doc, path }: { doc: PixelDoc; path: string }) {
           )}
           {o.tool !== 'pick' && !['select', 'lasso', 'wand', 'move', 'text'].includes(o.tool) && (
             <>
-              <Pop menu button={(b) => <Tool icon="dither" label={tr('Pattern')} {...b} {...(o.dither < 1 ? { on: true } : {})} />}>{(close) => <MenuList close={close} items={([[1, tr('Every pixel')], [0.75, tr('Three of four')], [0.5, tr('Every second')], [0.25, tr('One of four')]] as const).map(([v, label]) => ({ label, on: o.dither === v, run: () => option({ dither: v }) }))} />}</Pop>
+              {hasPattern(o) && <Pop menu button={(b) => <Tool icon="dither" label={tr('Pattern')} {...b} {...(o.dither < 1 ? { on: true } : {})} />}>{(close) => <MenuList close={close} items={([[1, tr('Every pixel')], [0.75, tr('Three of four')], [0.5, tr('Every second')], [0.25, tr('One of four')]] as const).map(([v, label]) => ({ label, on: o.dither === v, run: () => option({ dither: v }) }))} />}</Pop>}
               <span className="sep" />
               <Tool icon="flip-horizontal-2" label={tr('Draw mirrored left and right')} on={o.mirrorX} onClick={() => option({ mirrorX: !o.mirrorX })} />
               <Tool icon="flip-vertical-2" label={tr('Draw mirrored up and down')} on={o.mirrorY} onClick={() => option({ mirrorY: !o.mirrorY })} />

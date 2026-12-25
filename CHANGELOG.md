@@ -17,6 +17,7 @@ The number has three parts. The last one goes up when mistakes are fixed, the mi
 - The toolbar shows the tools for drawing elements, and **Arrange** has everything for placing them
 - The example says how many buttons a menu has room for, or that it takes any number
 - The start screen has six packs to begin with, one for each kind of menu, instead of 18 cards. Single menus are in **New file**, **Menu**
+- Lines and outlines in the pixel editor have no holes when a pattern is chosen, and a pattern is not kept for the next visit
 - The window for finding anything shows its title and the names of files once
 
 ## 1.3.0 (2026-12-25)

@@ -491,7 +491,7 @@ export class PixelStage {
     if (!this.doc.layer.visible && !['select', 'lasso', 'wand'].includes(tool)) return this.onText(tr('This layer is hidden'))
     if (tool === 'fill') {
       const mask = similar(this.sampleFrom(), p.x, p.y, this.area, this.options.tolerance, this.options.connected), c = this.ink(e.button)
-      this.doc.edit('Fill', this.area, (b) => mask.forEach((on, i) => on && (this.options.dither >= 1 || dithered(i % b.width, Math.floor(i / b.width), this.options.dither)) && (b.px[i] = c)))
+      this.doc.edit('Fill', this.area, (b) => mask.forEach((on, i) => on && (!patterned(this.options) || dithered(i % b.width, Math.floor(i / b.width), this.options.dither)) && (b.px[i] = c)))
       this.onUse(c)
       return
     }
@@ -623,7 +623,7 @@ export class PixelStage {
             px = a.x + ((((px - a.x) % a.w) + a.w) % a.w)
             py = a.y + ((((py - a.y) % a.h) + a.h) % a.h)
           }
-          if (!inside(a, px, py) || (o.dither < 1 && !dithered(px, py, o.dither))) continue
+          if (!inside(a, px, py) || (patterned(o) && !dithered(px, py, o.dither))) continue
           points.push({ x: px, y: py })
           area.x = Math.min(area.x, px)
           area.y = Math.min(area.y, py)
@@ -684,6 +684,10 @@ export class PixelStage {
     this.setZoom(z > 4 && Math.abs(e.deltaY) >= 20 ? (f > 1 ? Math.ceil(z) : Math.floor(z)) : z, at)
   }
 }
+
+/** Whether pixels are left out for a pattern. A line or an outline would only get holes. */
+export const patterned = (o: Pick<PixelOptions, 'tool' | 'filled' | 'dither'>): boolean => o.dither < 1 && hasPattern(o)
+export const hasPattern = (o: Pick<PixelOptions, 'tool' | 'filled'>): boolean => o.tool !== 'line' && (o.filled || (o.tool !== 'rect' && o.tool !== 'ellipse'))
 
 /** Puts a picture over another one, transparent pixels let the old ones through. */
 export function stamp(into: Bitmap, from: Bitmap, x: number, y: number, limit: Rect): void {

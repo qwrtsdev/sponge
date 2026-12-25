@@ -227,3 +227,26 @@ test('the hand moves a picture without drawing on it', async ({ page }) => {
   await expect.poll(place).not.toBe(seen)
   expect(await sum(page)).toBe(before)
 })
+
+test('a line has no holes, also when a pattern is chosen, and the pattern is forgotten afterwards', async ({ page }) => {
+  const at = await place(page), pattern = page.getByRole('button', { name: 'Pattern', exact: true })
+  await pattern.click()
+  await page.getByRole('menuitem', { name: 'Three of four' }).click()
+  await key(page, 'l')
+  // a line has no use for it, so it is not offered either
+  await expect(pattern).toHaveCount(0)
+  await drag(page, at(1, 1), at(14, 8))
+  // one pixel in every column, all of them in the same color
+  const columns = await doc<number[]>(page, '(() => { const p = d.flatten().px, ink = p[d.width + 1]; return Array.from({ length: 14 }, (_, x) => Array.from({ length: 9 }, (_, y) => p[(y + 1) * d.width + x + 1] === ink ? 1 : 0).reduce((a, b) => a + b, 0)) })()')
+  expect(columns.every((n) => n >= 1), columns.join()).toBe(true)
+  // filled shapes do have one, outlines do not
+  await key(page, 'u')
+  await expect(pattern).toHaveCount(0)
+  await page.getByRole('button', { name: 'Filled' }).click()
+  await expect(pattern).toHaveAttribute('aria-pressed', 'true')
+  await page.reload()
+  expect(await page.evaluate(() => (JSON.parse(localStorage.getItem('sponge:pixels')!) as { dither: number }).dither)).toBe(0.75)
+  await page.locator('.recent .item').first().click()
+  await page.evaluate(() => window.ws.open('textures/ui/icons/crown.png'))
+  await expect(pattern).not.toHaveAttribute('aria-pressed', 'true')
+})
