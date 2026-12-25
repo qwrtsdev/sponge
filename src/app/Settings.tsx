@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { tr } from '../core/i18n.ts'
 import { describePack, manifestOf, setVersion } from '../core/pack/pack.ts'
+import { nextVersion } from '../storage/next.ts'
 import { forgetGameFiles, GAME_VERSION, gameFilesAllowed } from '../storage/vanilla.ts'
 import { GameFiles } from './GameFiles.tsx'
 import { Button, Choice, Dialog, Icon, Switcher, Text, useVoice } from './kit.tsx'
@@ -39,6 +40,28 @@ const Check = ({ name, note, on, set }: { name: string; note?: string; on: boole
   <Setting name={name} {...(note ? { note } : {})}><input type="checkbox" className="check" aria-label={name} checked={on} onChange={(e) => set(e.target.checked)} /></Setting>
 )
 
+/** Compares what the pack changes in the game with the preview, before players get that version. */
+function NextVersion() {
+  const { pack } = useWorkspace(), { attempt } = useVoice(), [found, setFound] = useState<Awaited<ReturnType<typeof nextVersion>> | 'busy' | null>(null), allowed = gameFilesAllowed()
+  const compare = async (): Promise<void> => {
+    setFound('busy')
+    setFound((await attempt(() => nextVersion(pack!))) ?? null)
+  }
+  return (
+    <>
+      <Setting name={tr('Next game version')} note={allowed ? tr('Compares the game files your pack changes with Mojang’s preview') : tr('Needs the game’s files, see Storage')}>
+        <Button disabled={!allowed || found === 'busy'} onClick={() => void compare()}>{found === 'busy' ? tr('Comparing') : tr('Compare')}</Button>
+      </Setting>
+      {found && found !== 'busy' && (
+        <div className="next" role="status">
+          <p>{!found.files ? tr('Your pack changes no menu files of the game') : found.changes.length ? tr('Different in {0}. Look at these again:', found.version) : tr('Nothing you change is different in {0}', found.version)}</p>
+          {found.changes.length > 0 && <ul>{found.changes.map((c) => <li key={c.file + (c.name ?? '')}><code>{c.name ?? c.file}</code> {c.gone ? tr('is gone') : tr('changed')}{c.name && <span className="muted"> {c.file}</span>}</li>)}</ul>}
+        </div>
+      )}
+    </>
+  )
+}
+
 function PackPart() {
   const { pack } = useWorkspace(), m = pack && manifestOf(pack)
   if (!m) return <p className="muted">{tr('manifest.json is missing or broken.')}</p>
@@ -50,6 +73,7 @@ function PackPart() {
       <Setting name={tr('Version')} note={fixed ? tr('{0} is filled in by a build script', m.version) : tr('Raise it so players download the pack again')}>
         {fixed ? <span /> : <Text label={tr('Version')} mono value={m.version} check={(v) => /^\d+\.\d+\.\d+$/.test(v)} onChange={(v) => setVersion(pack, v)} />}
       </Setting>
+      <NextVersion />
     </>
   )
 }

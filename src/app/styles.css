@@ -541,3 +541,6 @@ button, a, label, select, summary { touch-action: manipulation; }
 .types input { flex: none; width: 16px; height: 16px; margin: 3px 0 0; accent-color: var(--accent-edge); }
 .types strong { display: block; font-weight: 600; }
 .types ~ .kit-picture { aspect-ratio: 7 / 2; object-fit: cover; object-position: top; }
+.next { font-size: 13px; }
+.next ul { margin: 6px 0 0; padding-left: 18px; }
+.next li { overflow-wrap: anywhere; }

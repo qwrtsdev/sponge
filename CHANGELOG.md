@@ -14,6 +14,7 @@ The number has three parts. The last one goes up when mistakes are fixed, the mi
 - More effects for any element: shake, color cycle, fill, wipe in, and a staggered fade for everything in a box
 - **Opening transition**, under the three dots: slide as in the game, fade only, or none
 - **New pack** asks for the type of the project: menus with a look of their own, data-driven forms, or a blank pack. All forms of a pack can be exported as one code file
+- Settings, Pack: compare what your pack changes in the game with Mojang’s preview, which becomes the next version
 - The checks tell about screens that the game does not show any more, and about calculations that can freeze it
 - The checks find movements that look right here and wrong in the game, such as chains in a grid that run too fast
 - The preview has the timing of the game: a movement without a duration takes one second, and an element that waits first shows as it is written

@@ -65,10 +65,13 @@ export function gameTexture(name: string): Promise<Bitmap | null> {
   return p
 }
 
-export async function gameSidecar(name: string): Promise<string | null> {
-  const bytes = await read(name + '.json').catch(() => null)
+/** A text file of the game, or null if the game has none there. */
+export async function gameFile(path: string): Promise<string | null> {
+  const bytes = await read(path)
   return bytes && new TextDecoder().decode(bytes)
 }
+
+export const gameSidecar = (name: string): Promise<string | null> => gameFile(name + '.json').catch(() => null)
 
 export async function forgetGameFiles(): Promise<void> {
   localStorage.removeItem(AGREED)
