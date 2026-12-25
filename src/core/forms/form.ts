@@ -49,6 +49,8 @@ export interface DataForm {
   side: boolean
   /** Examples for what the server puts into texts, such as {coins}. */
   values: Record<string, string>
+  /** Where it lies in the flow view. */
+  spot?: [number, number] | undefined
 }
 
 export const FORMS = 'forms/'
@@ -60,6 +62,23 @@ export const isInput = (r: FormRow): boolean => INPUTS.includes(r.kind)
 export const canLock = (r: FormRow): boolean => r.kind === 'button' || isInput(r)
 
 export const EMPTY_FORM: DataForm = { kind: 'custom', title: '', rows: [], close: true, text: '', answers: [{ text: 'Yes', to: 'close' }, { text: 'No', to: 'close' }], side: false, values: {} }
+
+/** Lets a button open another form. {@link at} counts all buttons and pictures from the top. */
+export function leadTo(f: DataForm, at: number, to: string): DataForm {
+  let n = -1
+  const set = <T extends Partial<FormButton>>(b: T): T => (++n === at ? { ...b, to } : b)
+  if (f.kind === 'message') return { ...f, answers: f.answers.map(set) }
+  return { ...f, rows: f.rows.map((r) => (r.kind === 'button' || r.kind === 'image' ? set(r) : r.kind === 'buttons' ? { ...r, buttons: r.buttons!.map(set) } : r)) }
+}
+
+/** The forms with a button to one that got another name, with the new one in them. */
+export function followForm(pack: Pack, from: string, to: string): [string, string][] {
+  const turn = <T extends Partial<FormButton>>(b: T): T => (b.to === from ? { ...b, to } : b)
+  return formsOf(pack).flatMap(({ name, form }): [string, string][] => {
+    const next = { ...form, answers: form.answers.map(turn), rows: form.rows.map((r) => ({ ...turn(r), ...(r.buttons ? { buttons: r.buttons.map(turn) } : {}) })) }
+    return writeForm(next) === writeForm(form) ? [] : [[`${FORMS}${name}.json`, writeForm(next)]]
+  })
+}
 
 /** Another name for an input, also in the texts and conditions that use it. */
 export function renameInput(f: DataForm, row: number, name: string): DataForm {
@@ -95,10 +114,12 @@ export function readForm(text: string | undefined): DataForm {
     kind: v.kind === 'message' ? 'message' : 'custom', title: str(v.title), text: str(v.text), close: v.close !== false, side: v.side === true,
     rows: (objects(v.rows) as unknown as FormRow[]).filter((r) => typeof r.kind === 'string'),
     answers: answers.length >= 2 ? answers : structuredClone(EMPTY_FORM.answers),
+    ...(Array.isArray(v.spot) && v.spot.length === 2 && v.spot.every((n) => typeof n === 'number') ? { spot: v.spot as [number, number] } : {}),
     values: isObject(v.values) ? Object.fromEntries(Object.entries(v.values).map(([k, x]) => [k, String(x)])) : {},
   }
 }
-export const writeForm = (f: DataForm): string => `${stringify((f.kind === 'custom' ? { kind: f.kind, title: f.title, rows: f.rows, close: f.close, values: f.values } : { kind: f.kind, title: f.title, text: f.text, answers: f.answers, side: f.side, values: f.values }) as unknown as Json)}\n`
+const spot = (f: DataForm): object => (f.spot ? { spot: f.spot } : {})
+export const writeForm = (f: DataForm): string => `${stringify((f.kind === 'custom' ? { kind: f.kind, title: f.title, rows: f.rows, close: f.close, values: f.values, ...spot(f) } : { kind: f.kind, title: f.title, text: f.text, answers: f.answers, side: f.side, values: f.values, ...spot(f) }) as unknown as Json)}\n`
 export const formsOf = (pack: Pack): { name: string; form: DataForm }[] => pack.paths().filter(isFormFile).map((p) => ({ name: formName(p), form: readForm(pack.text(p)) }))
 
 /** Every text of a form that may have placeholders. */

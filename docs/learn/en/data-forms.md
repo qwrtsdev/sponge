@@ -29,6 +29,10 @@ A **message box** is the small one for a question, with two or three buttons.
 
 Every input has a name, such as `volume`. Write `{volume}` into a text, and it shows the value while the player drags the slider. All other names in braces are placeholders for your server, such as `{coins}`.
 
+## From one form to the next
+
+**Flow** shows all forms of the pack on one table. Drag from the circle beside a button to the form that it opens. A click on the circle offers the same as a list, with **Stays open** and **Closes the form**. **Try it** and the code for the server follow the arrows.
+
 ## Names for buttons
 
 The game has no names for buttons: it runs a function when one is pressed. Give a button a **Name in the code**, such as `buy`, and the code gets a function `onBuy` for it, together with everything the player entered. Buttons without a name only send a message, as an example.

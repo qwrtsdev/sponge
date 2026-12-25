@@ -8,6 +8,7 @@ import { Button, Choice, Dialog, Edge, MenuList, Pop, Switcher, Text, Tool, useV
 import { general, viewing } from '../prefs.ts'
 import { TexturePicker } from '../ui/TexturePicker.tsx'
 import { useWorkspace, ws } from '../workspace.ts'
+import { FormFlow } from './FormFlow.tsx'
 import { FormView } from './FormView.tsx'
 
 const KINDS: Record<RowKind, [string, string]> = {
@@ -19,7 +20,7 @@ const GROUPS: [string, RowKind[]][] = [[tr('Buttons'), ['button', 'buttons']], [
 /** Builds a data-driven form: rows that the game draws in its own look. The file is the plan, the code is what a server needs. */
 export default function FormEditor({ path }: { path: string }) {
   const w = useWorkspace(), pack = w.pack!, text = pack.text(path), form = useMemo(() => readForm(text), [text]), { tell } = useVoice(), o = viewing.use()
-  const [picked, setChosen] = useState(-1), [play, setPlay] = useState(false), [state, setState] = useState<State>({}), [coding, setCoding] = useState(false), [closed, setClosed] = useState(false), stage = useRef<HTMLDivElement>(null), [scale, setScale] = useState(2)
+  const [picked, setChosen] = useState(-1), [play, setPlay] = useState(false), [state, setState] = useState<State>({}), [coding, setCoding] = useState(false), [flow, setFlow] = useState(false), [closed, setClosed] = useState(false), stage = useRef<HTMLDivElement>(null), [scale, setScale] = useState(2)
   const forms = formsOf(pack), others = forms.map((f) => f.name).filter((n) => n !== formName(path)), message = form.kind === 'message', rows = message ? form.answers.length : form.rows.length
   // another form may have fewer rows
   const chosen = picked < rows ? picked : -1
@@ -101,6 +102,7 @@ export default function FormEditor({ path }: { path: string }) {
           <Tool icon="copy" label={tr('Duplicate')} keys="Ctrl D" disabled={!row || play} onClick={copy} />
           <Tool icon="trash" label={tr('Delete')} keys="Del" disabled={!row || play} onClick={drop} />
           <span className="grow" />
+          <Button plain data-tour="flow" className="word" icon="git-branch" title={tr('Flow')} disabled={play} onClick={() => setFlow(true)}>{tr('Flow')}</Button>
           <Button className="word" icon={play ? 'pause' : 'play'} aria-pressed={play} title={`${play ? tr('Back to editing') : tr('Try it')} (P)`} onClick={() => begin(!play)}>{play ? tr('Editing') : tr('Try it')}</Button>
           <Tool icon="server" label={tr('Code for the server')} onClick={() => setCoding(true)} />
         </div>
@@ -122,6 +124,7 @@ export default function FormEditor({ path }: { path: string }) {
           <Button icon="server" onClick={() => setCoding(true)}>{tr('Show the code')}</Button>
         </Section>}
       </div>
+      {flow && <FormFlow from={formName(path)} onClose={() => setFlow(false)} onOpen={(p) => (ws.open(p), setFlow(false))} onTry={(p) => (ws.open(p), setFlow(false), begin(true))} />}
       {coding && <Code form={form} name={formName(path)} onClose={() => setCoding(false)} />}
     </div>
   )

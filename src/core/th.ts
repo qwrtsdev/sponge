@@ -1915,4 +1915,8 @@ export const TH: Record<string, string> = {
   'A name needs letters and numbers, and begins with a letter': 'ชื่อต้องเป็นตัวอักษรอังกฤษหรือตัวเลข และขึ้นต้นด้วยตัวอักษร',
   'Two rows are called "{0}"': 'มีสองแถวชื่อ "{0}"',
   'A press calls {0} in the code': 'เมื่อกดจะเรียก {0} ในโค้ด',
+  'Drag from a button to the form that it opens.': 'ลากจากปุ่มไปยังฟอร์มที่จะเปิด',
+  'Connect forms': 'เชื่อมฟอร์ม',
+  'Move a form': 'ย้ายฟอร์ม',
+  'closes': 'ปิด',
 }

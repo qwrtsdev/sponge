@@ -4,6 +4,7 @@ import { parse, set, stringify, type Json } from '../core/json.ts'
 import { checkPath, kindOf, type Kind } from '../core/pack/pack.ts'
 import { createBitmap } from '../core/pixel/image.ts'
 import { encodePng } from '../core/pixel/png.ts'
+import { followForm, formName, isFormFile } from '../core/forms/form.ts'
 import { Floating, Icon, MenuList, Pop, Tool, useVoice, type MenuItem } from './kit.tsx'
 import { addMenuTo } from './addMenu.ts'
 import { LAYOUT_GROUPS, LAYOUT_NAMES } from './kits.ts'
@@ -74,7 +75,7 @@ export function Files() {
   const items = (path: string): (MenuItem | null)[] => [
     { label: tr('Open'), icon: 'file', run: () => ws.open(path) },
     { label: tr('Rename'), icon: 'pencil', run: () => void ask({ title: tr('Rename file'), yes: tr('Rename'), field: { label: tr('New path'), value: path, check: (v) => (v === path ? tr('This is the old name') : badName(v, '')) } }).then(async (to) => {
-      if (to) await attempt(() => (ws.flush(path), pack.rename(path, to), ws.renamed(path, to), followTexture(path, to, tell)))
+      if (to) await attempt(() => (ws.flush(path), pack.rename(path, to), ws.renamed(path, to), followTexture(path, to, tell), isFormFile(path) && isFormFile(to) && pack.editTexts('Rename', followForm(pack, formName(path), formName(to)))))
     }) },
     { label: tr('Duplicate'), icon: 'copy', run: () => void attempt(() => {
       ws.flush(path)

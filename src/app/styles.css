@@ -122,6 +122,8 @@ dialog form, .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap:
 .sheet-of header strong { font-weight: 600; font-size: 14px; }
 .shot-of { display: block; width: 100%; padding: 0; border: 0; background: none; }
 .shot-of canvas { display: block; width: 100%; aspect-ratio: 16 / 9; }
+.shot-form { display: grid; justify-items: center; align-items: start; box-sizing: border-box; width: 100%; aspect-ratio: 16 / 9; padding: 8px; overflow: hidden; background: #5d6b7a; text-align: start; }
+.shot-form .dd-form { min-height: 0; }
 .way-out { display: flex; align-items: center; gap: 6px; height: 28px; padding-inline-start: 10px; }
 .port { position: relative; display: grid; place-items: center; flex: none; width: 24px; height: 24px; margin-inline-end: -12px; padding: 0; border: 0; border-radius: 50%; background: var(--raised); color: var(--muted); box-shadow: 0 0 0 1px var(--line); cursor: crosshair; touch-action: none; }
 .port[data-on='true'] { background: var(--accent-edge); color: var(--page); }

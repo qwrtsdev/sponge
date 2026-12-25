@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { allFormsCode, dataFormCode, reachedForms } from '../src/core/forms/code.ts'
-import { EMPTY_FORM, fromServer, holds, newRow, readForm, renameInput, said, startOf, troubleOf, writeForm, type DataForm, type RowKind } from '../src/core/forms/form.ts'
+import { allFormsCode, buttonsOf, dataFormCode, reachedForms } from '../src/core/forms/code.ts'
+import { EMPTY_FORM, followForm, fromServer, holds, leadTo, newRow, readForm, renameInput, said, startOf, troubleOf, writeForm, type DataForm, type RowKind } from '../src/core/forms/form.ts'
+import { createPack } from '../src/core/pack/create.ts'
 import { ENGINES } from '../src/core/templates/servers.ts'
 
 const form = (more: Partial<DataForm>): DataForm => ({ ...structuredClone(EMPTY_FORM), title: 'Settings', ...more })
@@ -166,4 +167,20 @@ describe('names', () => {
     expect(troubleOf({ ...form, rows: [...form.rows, { kind: 'button', text: 'x', name: 'amount', to: '' }] }, pack, []).map((t) => t.text)).toEqual(['Two rows are called "amount"'])
     expect(troubleOf(form, pack, [])).toEqual([])
   })
+})
+
+it('a button is led to another form by its place among all buttons, and the place on the table is kept', () => {
+  const f: DataForm = { ...EMPTY_FORM, title: 'A', spot: [10, -4], rows: [{ kind: 'button', text: '1', to: '' }, { kind: 'label', text: 'x' }, { kind: 'buttons', buttons: [{ text: '2', to: '' }, { text: '3', to: '' }] }, { kind: 'button', text: '4', to: 'close' }] }
+  const tos = (x: DataForm) => buttonsOf(x).map((b) => b.to)
+  expect([tos(leadTo(f, 2, 'shop')), tos(leadTo(f, 3, 'shop')), tos(f)]).toEqual([['', '', 'shop', 'close'], ['', '', '', 'shop'], ['', '', '', 'close']])
+  expect(readForm(writeForm(f)).spot).toEqual([10, -4])
+  expect(leadTo({ ...EMPTY_FORM, kind: 'message' }, 1, 'shop').answers.map((a) => a.to)).toEqual(['close', 'shop'])
+})
+
+it('another name for a form goes along in the buttons that open it', () => {
+  const p = createPack('A', '')
+  for (const { name, form: f } of both) p.editText(`forms/${name}.json`, 'x', writeForm(f))
+  const edits = followForm(p, 'shop', 'market')
+  expect(edits.map(([path]) => path)).toEqual(['forms/settings.json'])
+  expect(buttonsOf(readForm(edits[0]![1])).map((b) => b.to)).toContain('market')
 })

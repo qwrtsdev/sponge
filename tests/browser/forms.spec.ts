@@ -167,3 +167,36 @@ test('with the editor in Thai, what goes into a pack is English', async ({ page 
   expect(made.files).not.toMatch(THAI)
   expect(made.scenes).not.toMatch(THAI)
 })
+
+test('in the flow, a button is dragged to the form that it opens', async ({ page }) => {
+  await page.getByRole('button', { name: 'Flow', exact: true }).click()
+  const flow = page.getByRole('region', { name: 'Flow' }), card = (name: string) => flow.getByRole('article', { name, exact: true }), port = (of: string, text: string) => card(of).getByRole('button', { name: `${text} opens` })
+  await expect(flow.getByRole('article')).toHaveCount(3)
+  const arrows = flow.locator('svg > path'), before = await arrows.count()
+  // Back in the shop opened the settings, now it opens the question
+  const from = (await port('shop', 'Back').boundingBox())!, to = (await card('confirm').boundingBox())!
+  await page.mouse.move(from.x + 12, from.y + 12)
+  await page.mouse.down()
+  await page.mouse.move(to.x + to.width / 2, to.y + 60, { steps: 6 })
+  await expect(card('confirm')).toHaveAttribute('data-over', 'true')
+  await page.mouse.up()
+  await expect.poll(async () => (await form(page, 'shop')).rows.find((r: Any) => r.text === 'Back').to).toBe('confirm')
+  expect(await arrows.count()).toBe(before)
+  // dropped on the table it opens nothing, and one undo brings the arrow back
+  const again = (await port('shop', 'Back').boundingBox())!, table = (await flow.locator('.table').boundingBox())!
+  await page.mouse.move(again.x + 12, again.y + 12)
+  await page.mouse.down()
+  await page.mouse.move(table.x + 8, table.y + table.height - 8, { steps: 6 })
+  await page.mouse.up()
+  await expect(arrows).toHaveCount(before - 1)
+  await page.evaluate(() => window.ws.undo())
+  await expect(arrows).toHaveCount(before)
+  // a click offers the same as a list
+  await port('shop', 'Back').click()
+  await page.getByRole('menuitem', { name: 'Closes the form' }).click()
+  await expect.poll(async () => (await form(page, 'shop')).rows.find((r: Any) => r.text === 'Back').to).toBe('close')
+  // from here it can be tried, and opened
+  await card('shop').getByRole('button', { name: 'Try from shop' }).click()
+  await expect(page.getByRole('button', { name: 'Editing' })).toBeVisible()
+  await expect(page.locator('.tabs')).toContainText('shop.json')
+})
