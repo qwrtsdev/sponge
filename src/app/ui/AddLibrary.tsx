@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useReducer, useState, type PointerEvent as Press } from 'react'
-import { tr } from '../../core/i18n.ts'
+import { tr, within } from '../../core/i18n.ts'
 import { createPack } from '../../core/pack/create.ts'
 import { HUD_PIECES, type HudPiece } from '../../core/templates/hud.ts'
 import { GAME_PARTS, type GamePart } from '../../core/templates/parts.ts'
@@ -130,7 +130,7 @@ export function AddLibrary({ basics, close, onDraw, onPut, onScreen, onPart, onA
   }
   const tile = (e: Entry) => (
     <div key={`${e.id} ${style}`} className="tile">
-      <button type="button" title={e.icon ? `${e.name} (${e.help})` : e.help || e.name} aria-label={tr('Add {0}', e.name.toLowerCase())} onPointerDown={(p) => carry(e, p)} onClick={() => add(e)}>
+      <button type="button" title={e.icon ? `${e.name} (${e.help})` : e.help || e.name} aria-label={tr('Add {0}', within(e.name))} onPointerDown={(p) => carry(e, p)} onClick={() => add(e)}>
         <span className="shot">{e.icon ? <Icon name={e.icon} /> : <Shot entry={e} id={`${style} ${e.id}`} />}</span>
         <span className="cut">{e.name}</span>
       </button>

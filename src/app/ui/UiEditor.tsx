@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { tr } from '../../core/i18n.ts'
+import { tr, within } from '../../core/i18n.ts'
 import { rename, set, type Json, type JsonObject } from '../../core/json.ts'
 import type { El } from '../../core/ui/build.ts'
 import { arrange, type Arrange } from '../../core/ui/arrange.ts'
@@ -436,7 +436,7 @@ function create(s: Stage, kind: string, parent: El, box: { x: number; y: number;
     Object.assign(body, { $pressed_button_name: 'button.form_button_click', controls: [{ default: face([0.25, 0.25, 0.3]) }, { hover: face([0.4, 0.4, 0.48]) }, { pressed: face([0.18, 0.18, 0.22]) }] })
   }
   const r = addChild(ws.pack!, ws.library, parent, key, body)
-  ws.apply(tr('Add {0}', NEW[kind]!.label.toLowerCase()), r.edits)
+  ws.apply(tr('Add {0}', within(NEW[kind]!.label)), r.edits)
   ws.select([`${parent.id}/${key.split('@')[0]}`])
 }
 

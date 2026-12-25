@@ -964,7 +964,7 @@ test('pieces are found, clicked or dragged into the menu, and work in Try it', a
   const at = (id: string) => page.evaluate((id) => { const { stage } = window, b = stage.boxOf(stage.find(id)), r = document.querySelector('.stage')!.getBoundingClientRect(); return [r.x + stage.pan.x + (b.x + b.w / 2) * stage.zoom, r.y + stage.pan.y + (b.y + b.h / 2) * stage.zoom] as [number, number] }, id)
   await page.evaluate(() => window.ws.select([]))
   await open()
-  await expect(page.locator('.library .shot img')).toHaveCount(37)
+  await expect(page.locator('.library .shot img')).toHaveCount(39)
   // by a word that is not in its name
   await page.getByPlaceholder('Search components').fill('toggle pages')
   await expect(page.locator('.library .tile')).toHaveCount(1)
@@ -1363,4 +1363,30 @@ test('everything in a box comes in one after the other, and menus can open at on
   await page.getByRole('menuitem', { name: 'Opening transition' }).click()
   await page.getByRole('menuitem', { name: 'No transition' }).click()
   await expect.poll(() => page.evaluate(() => window.ws.pack.json('ui/server_form.json').third_party_server_screen)).toEqual({ $screen_animations: [], $background_animations: [] })
+})
+
+test('the real files of the game are offered once', async ({ page }) => {
+  await page.evaluate(() => localStorage.removeItem('sponge:game-files'))
+  const begin = async () => { await page.goto('/app/'); await page.getByText('Server menus').click(); await page.getByRole('button', { name: 'Create pack' }).click() }, question = page.getByRole('dialog', { name: 'Preview with the real game files?' })
+  await begin()
+  await expect(question).toContainText('End User License Agreement')
+  await question.getByRole('button', { name: 'Not now' }).click()
+  await expect(question).toHaveCount(0)
+  await begin()
+  await expect(page.locator('.tree').nth(1)).toContainText('menus_factory')
+  await expect(question).toHaveCount(0)
+})
+
+test('an NPC dialog and a loading screen, with code for the dialog', async ({ page }) => {
+  const add = async (name: string) => { await page.locator('.bar').getByRole('button', { name: 'Add', exact: true }).click(); await page.locator('.library').getByRole('button', { name, exact: true }).click() }
+  await add('Add NPC dialog')
+  await expect.poll(() => page.evaluate(() => window.ws.currentScene.kind)).toBe('npc')
+  await expect.poll(() => page.evaluate(() => window.stage.screen.all.filter((e: Any) => /^answer\d$/.test(e.name) && e.visible).length)).toBe(3)
+  await page.getByRole('button', { name: 'Code for the server' }).click()
+  await page.getByLabel('Server software').selectOption('java')
+  await expect(page.locator('.log')).toContainText('new FormWindowDialog("Mira the smith"')
+  await page.keyboard.press('Escape')
+  await add('Add loading screen')
+  await expect.poll(() => page.evaluate(() => window.ws.currentScene.kind)).toBe('loading')
+  await expect(page.locator('footer')).toContainText('No mistakes found')
 })

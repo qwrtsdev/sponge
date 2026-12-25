@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { language, tr } from '../core/i18n.ts'
+import { language, tr, within } from '../core/i18n.ts'
 import { createPack } from '../core/pack/create.ts'
 import type { SkinId } from '../core/templates/skins.ts'
 import { canOpenFolders, pickFolder, readChosen, readDropped } from '../storage/folder.ts'
@@ -136,7 +136,7 @@ function NewPack({ kit: asked, onClose }: { kit: Kit; onClose: () => void }) {
   const [type, setType] = useState<keyof typeof TYPES>('menus'), kit = asked === EMPTY ? TYPES[type].kit : asked
   const { attempt } = useVoice(), [name, setName] = useState(tr('My pack')), [about, setAbout] = useState(''), { style } = general.use(), looks = kit.layouts.length > 0
   return (
-    <Dialog title={asked === EMPTY ? tr('New pack') : tr('New pack: {0}', kit.name.toLowerCase())} onClose={onClose}>
+    <Dialog title={asked === EMPTY ? tr('New pack') : tr('New pack: {0}', within(kit.name))} onClose={onClose}>
       <form onSubmit={(e) => {
         e.preventDefault()
         void attempt(async () => {

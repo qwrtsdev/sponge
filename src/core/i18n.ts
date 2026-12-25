@@ -25,3 +25,6 @@ const words: Record<string, string> = language === 'th' ? (await import('./th.ts
 /** Fills {0}, {1} … in a text with values, after finding it in the language of the person. */
 export const tr = (text: string, ...values: (string | number | undefined)[]): string => fill(words[text] ?? text, values)
 export const fill = (text: string, values: (string | number | undefined)[]): string => (values.length ? text.replace(/\{(\d)\}/g, (_, i) => String(values[Number(i)] ?? '')) : text)
+
+/** A name inside a sentence: "Text field" becomes "text field", and "NPC dialog" stays. */
+export const within = (name: string): string => name.replace(/^\p{Lu}(?=\p{Ll})/u, (c) => c.toLowerCase())
