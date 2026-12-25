@@ -1,6 +1,7 @@
 import { tr } from '../core/i18n.ts'
 import type { Pack } from '../core/pack/pack.ts'
-import { addHud, addMenu, markOf, PLACES, type LayoutId } from '../core/templates/menus.ts'
+import { addMenu, markOf, PLACES, type LayoutId } from '../core/templates/menus.ts'
+import { addHud } from '../core/templates/parts.ts'
 import type { SkinId } from '../core/templates/skins.ts'
 import { DEFAULT_SCENES, newScene, type Scene } from './scenes.ts'
 import { SITE } from './site.ts'
@@ -28,7 +29,7 @@ const SCENES: Record<LayoutId, Scene> = {
   confirm: newScene({ name: tr('Yes or no'), kind: 'confirm', title: `${markOf('confirm')}Delete this home?`, text: '§fThe place disappears from your list. What you have built there stays.', buttons: [b('§cDelete'), b('Keep', '', '<')] }),
   input: newScene({ name: tr('Form with fields'), kind: 'input', title: `${markOf('input')}Settings`, inputs: [{ kind: 'label', text: '§7What you change here counts in every game.' }, { kind: 'input', text: 'Nickname', value: 'Your name' }, { kind: 'toggle', text: 'Show other players', value: 'true' }, { kind: 'toggle', text: 'Invitations from friends', value: '' }, { kind: 'slider', text: 'Players in a team', value: '4', options: ['1', '8'] }, { kind: 'dropdown', text: 'Language', value: 'English', options: ['English', 'ไทย'] }] }),
 }
-const HUD = newScene({ ...DEFAULT_SCENES[1]! })
+export const HUD = newScene({ ...DEFAULT_SCENES[1]! }), TOAST = newScene({ name: tr('Toast'), kind: 'toast', title: 'Quest done', text: 'You get 50 coins' })
 export const LAYOUT_NAMES: Record<LayoutId, [string, string]> = { grid: [tr('Tiles'), tr('Nine tiles with pictures')], list: [tr('List with a text'), tr('A list that scrolls')], shop: [tr('Shop'), tr('Categories, money and 12 wares')], question: [tr('Question'), tr('A text with up to 3 answers')], confirm: [tr('Yes or no'), tr('A question with two buttons')], input: [tr('Form with fields'), tr('Text fields, switches, sliders and lists')] }
 export const sceneFor = (id: LayoutId, style: SkinId = 'sponge'): Scene => dressed(SCENES[id], style)
 
@@ -46,14 +47,14 @@ export const KITS: Kit[] = [
   { id: 'question', name: tr('Question'), about: LAYOUT_NAMES.question[1], layouts: ['question'], hud: false, scenes: [SCENES.question], open: 'ui/menus.json' },
   { id: 'confirm', name: LAYOUT_NAMES.confirm[0], about: LAYOUT_NAMES.confirm[1], layouts: ['confirm'], hud: false, scenes: [SCENES.confirm], open: 'ui/menus.json' },
   { id: 'input', name: LAYOUT_NAMES.input[0], about: LAYOUT_NAMES.input[1], layouts: ['input'], hud: false, scenes: [SCENES.input], open: 'ui/menus.json' },
-  { id: 'hud', name: tr('Screen texts'), about: tr('A calmer scoreboard and actionbar'), layouts: [], hud: true, scenes: [HUD], open: 'ui/hud_screen.json' },
+  { id: 'hud', name: tr('Screen texts'), about: tr('Scoreboard, boss bar, chat and toasts'), layouts: [], hud: true, scenes: [HUD, TOAST], open: 'ui/hud_screen.json' },
   { id: 'empty', name: tr('Empty pack'), about: tr('Only what every pack needs'), layouts: [], hud: false, scenes: [] },
 ]
 
 /** Puts everything of a kit into a pack. The icons come with the editor. */
 export async function fillKit(pack: Pack, kit: Pick<Kit, 'layouts' | 'hud'>, style: SkinId = 'sponge'): Promise<void> {
   for (const id of kit.layouts) addMenu(pack, id, style)
-  if (kit.hud) addHud(pack)
+  if (kit.hud) addHud(pack, style)
   if (kit.layouts.some((l) => l !== 'question' && l !== 'confirm' && l !== 'input')) await Promise.all(ICONS.map(async (name) => {
     const path = `${icon(name)}.png`
     if (!pack.has(path)) pack.write(path, new Uint8Array(await (await fetch(`${SITE}kits/${name}.png`)).arrayBuffer()))

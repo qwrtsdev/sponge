@@ -10,6 +10,7 @@ import { stackAxis } from '../../core/ui/layout.ts'
 import { keepComponent } from '../../storage/components.ts'
 import { guiSize, type Screen } from '../../core/ui/screen.ts'
 import { Choice, Edge, Floating, Button, MenuList, Pop, Tool, useNarrow, useVoice, type MenuItem } from '../kit.tsx'
+import { HUD, TOAST } from '../kits.ts'
 import { newScene, nextScene, sampleOf, type Scene } from '../scenes.ts'
 import { useWorkspace, ws } from '../workspace.ts'
 import { Inspector } from './Inspector.tsx'
@@ -20,6 +21,7 @@ import { general, viewing, type Mode } from '../prefs.ts'
 import { playSound } from '../Sounds.tsx'
 import { Screens } from './Screens.tsx'
 import { putHudPiece, type HudPiece } from '../../core/templates/hud.ts'
+import { putPart, type GamePart } from '../../core/templates/parts.ts'
 import { SKINS } from '../../core/templates/skins.ts'
 import { AddLibrary, needOf } from './AddLibrary.tsx'
 import { OwnPicture } from '../OwnPicture.tsx'
@@ -217,7 +219,7 @@ export function UiEditor({ path }: { path: string }) {
   })
   const show = (mode: Mode) => option({ mode, ...(mode === 'split' || mode === 'below' ? { code: mode } : {}) }), both = o.mode === 'split' || o.mode === 'below'
   const more: (MenuItem | null)[] = [
-    ...(narrow && scene.kind !== 'element' ? [{ label: tr('Code for the server'), icon: 'server', run: () => setCoding(true) }, null] : []),
+    ...(narrow && scene.kind !== 'element' && scene.kind !== 'toast' ? [{ label: tr('Code for the server'), icon: 'server', run: () => setCoding(true) }, null] : []),
     { label: tr('Reference picture…'), icon: 'layers', run: () => {
       const i = document.createElement('input')
       i.type = 'file'
@@ -241,7 +243,7 @@ export function UiEditor({ path }: { path: string }) {
           <div className="group">
             {o.mode !== 'code' && (
               <Pop width={384} button={(b) => <Button icon="plus" disabled={play} {...b}>{tr('Add')}</Button>}>
-                {(close) => <AddLibrary basics={BASICS} close={close} onPut={act.component} onScreen={act.screen} onAim={(e, need) => stage.current?.aim(e, need) ?? false} onDraw={(kind, e) => {
+                {(close) => <AddLibrary basics={BASICS} close={close} onPut={act.component} onScreen={act.screen} onPart={act.part} onAim={(e, need) => stage.current?.aim(e, need) ?? false} onDraw={(kind, e) => {
                   const spot = e && stage.current?.spotAt(e, { w: 0, h: 0, press: kind === 'button' })
                   spot ? void attempt(() => create(stage.current!, kind, spot.into, { x: spot.x, y: spot.y, w: 0, h: 0 }, spot.free ? { anchor_from: 'top_left', anchor_to: 'top_left', offset: [spot.x - spot.box.x, spot.y - spot.box.y] } : {})) : draw(kind)
                 }} />}
@@ -277,7 +279,7 @@ export function UiEditor({ path }: { path: string }) {
             </>
           )}
           <span className="grow" />
-          {scene.kind !== 'element' && <Tool icon="server" className={o.mode === 'code' ? '' : 'hide-phone'} label={tr('Code for the server')} onClick={() => setCoding(true)} />}
+          {scene.kind !== 'element' && scene.kind !== 'toast' && <Tool icon="server" className={o.mode === 'code' ? '' : 'hide-phone'} label={tr('Code for the server')} onClick={() => setCoding(true)} />}
           <div className={`group ${o.mode === 'code' ? '' : 'hide-phone'}`} role="group" aria-label={tr('View')}>
             {MODES.map(([m, icon, label]) => <Tool key={m} icon={icon} label={label} on={o.mode === m} onClick={() => show(m)} />)}
           </div>
@@ -413,6 +415,15 @@ function actions(get: () => Stage | null, attempt: Attempt, say: (text: string) 
         if (el) ws.select([el.id])
       }))
       say(mark ? tr('Titles that begin with {0} show it now', mark) : tr('It is always on the screen now'))
+    }),
+    /** Another look for something the game has. The example that shows it comes up, or a new one. */
+    part: (part: GamePart) => void attempt(() => {
+      putPart(ws.pack!, part, general.get().style)
+      ws.open(part.file)
+      const shows = (s: Scene): boolean => (part.id === 'toast' ? s.kind === 'toast' : s.kind === 'hud' && Boolean({ sidebar: s.sidebar.title, actionbar: s.actionbar, boss: s.boss.text, chat: s.chat.length }[part.id]))
+      if (!ws.scenes.some(shows)) ws.setScenes([...ws.scenes, structuredClone(part.id === 'toast' ? TOAST : HUD)], ws.scenes.length)
+      else if (!shows(ws.currentScene)) ws.setScenes(ws.scenes, ws.scenes.findIndex(shows))
+      say(tr('{0} looks like this everywhere now', tr(part.name)))
     }),
     layer: (by: number) => run((el) => {
       const others = (el.parent?.children ?? []).filter((c) => c !== el).map((c) => Number(c.props.layer) || 0), to = by > 0 ? Math.max(0, ...others) + 1 : Math.min(0, ...others) - 1

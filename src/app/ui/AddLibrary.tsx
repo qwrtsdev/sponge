@@ -2,6 +2,7 @@ import { useEffect, useMemo, useReducer, useState, type PointerEvent as Press } 
 import { tr } from '../../core/i18n.ts'
 import { createPack } from '../../core/pack/create.ts'
 import { HUD_PIECES, type HudPiece } from '../../core/templates/hud.ts'
+import { GAME_PARTS, type GamePart } from '../../core/templates/parts.ts'
 import { filesFor, freeNumber, GROUPS, PIECES } from '../../core/templates/pieces.ts'
 import { SKINS } from '../../core/templates/skins.ts'
 import { putComponent, type Component } from '../../core/ui/components.ts'
@@ -32,6 +33,8 @@ interface Entry {
   make?: () => Component
   /** For the screen while playing, where it has its own place. */
   hud?: HudPiece
+  /** Something that the game has already and that gets another look. */
+  part?: GamePart
 }
 
 /** How much room a component wants, and whether it is something to press. */
@@ -63,12 +66,13 @@ function pictureOf(c: Component): { src: string; done: boolean } {
 const drawn = new Map<string, string>()
 
 /** Everything that can be added, to click or to drag onto the preview. */
-export function AddLibrary({ basics, close, onDraw, onPut, onScreen, onAim }: {
+export function AddLibrary({ basics, close, onDraw, onPut, onScreen, onPart, onAim }: {
   basics: Basic[]
   close: () => void
   onDraw: (kind: string, at?: PointerEvent) => void
   onPut: (c: Component, at?: PointerEvent) => void
   onScreen: (piece: HudPiece) => void
+  onPart: (part: GamePart) => void
   /** While something is dragged: shows where it would go. Tells whether it can go there. */
   onAim: (at: PointerEvent | null, need: Need) => boolean
 }) {
@@ -79,6 +83,7 @@ export function AddLibrary({ basics, close, onDraw, onPut, onScreen, onAim }: {
     ...own.map((c) => ({ id: `own:${c.name}`, group: tr('My components'), name: c.name, help: '', words: '', make: () => c })),
     ...PIECES.map((p) => ({ id: p.id, group: tr(GROUPS[p.group]), name: tr(p.name), help: tr(p.help), words: `${p.name} ${p.words ?? ''}`, make: () => p.make(freeNumber(ws.pack!), SKINS[style]) })),
     ...HUD_PIECES.map((p) => ({ id: `hud:${p.id}`, group: tr('On the screen while playing'), name: tr(p.name), help: tr(p.help), words: `${p.name} ${p.words} hud`, hud: p, make: () => ({ name: p.id, key: p.id, body: p.shot(SKINS[style]), parts: {}, files: filesFor(p.shot(SKINS[style])) }) })),
+    ...GAME_PARTS.map((p) => ({ id: `part:${p.id}`, group: tr('Parts of the game'), name: tr(p.name), help: tr(p.help), words: `${p.name} ${p.words} hud`, part: p, make: () => ({ name: p.id, key: p.id, body: p.shot(SKINS[style]), parts: {}, files: filesFor(p.shot(SKINS[style])) }) })),
   ], [basics, own, style])
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean), found = all.filter((e) => words.every((w) => `${e.name} ${e.group} ${e.help} ${e.words}`.toLowerCase().includes(w)))
   const { used } = viewing.use(), last = words.length ? [] : used.flatMap((id) => all.filter((e) => e.id === id && e.make)).slice(0, 4)
@@ -86,6 +91,7 @@ export function AddLibrary({ basics, close, onDraw, onPut, onScreen, onAim }: {
     if (e.make) viewing.set({ used: [e.id, ...used.filter((u) => u !== e.id)].slice(0, 8) })
     close()
     if (e.hud) onScreen(e.hud)
+    else if (e.part) onPart(e.part)
     else e.make ? onPut(e.make(), at) : onDraw(e.id, at)
   }
   /** Follows the mouse with the picture. A press that does not move is a click. */

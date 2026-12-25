@@ -4,12 +4,12 @@ import { readForms } from '../../core/templates/read.ts'
 import { layoutOf, PLACES } from '../../core/templates/menus.ts'
 import type { Between, Input } from '../../core/templates/servers.ts'
 import { Button, Choice, Dialog, Icon, MenuList, Picker, Pop, Text, Tool } from '../kit.tsx'
-import { newScene, titleMarks, type Scene } from '../scenes.ts'
+import { BOSS_COLORS, newScene, titleMarks, type Scene } from '../scenes.ts'
 import { ws } from '../workspace.ts'
 import { RichText } from './RichText.tsx'
 import { TexturePicker } from './TexturePicker.tsx'
 
-const KINDS = [['form', tr('Server menu')], ['confirm', tr('Yes or no')], ['input', tr('Form with fields')], ['hud', tr('Screen texts and scoreboard')], ['element', tr('One element or screen')]] as const
+const KINDS = [['form', tr('Server menu')], ['confirm', tr('Yes or no')], ['input', tr('Form with fields')], ['hud', tr('Screen texts and scoreboard')], ['toast', tr('Toast')], ['element', tr('One element or screen')]] as const
 
 /** Lets the user decide what the server "sends", so that menus can be tried without a server. */
 export function ScenePanel({ scene }: { scene: Scene }) {
@@ -42,7 +42,7 @@ export function ScenePanel({ scene }: { scene: Scene }) {
         <span>{tr('Title')}</span>
         <RichText label={tr('Title')} value={scene.title} onChange={(title) => put({ title })} />
       </div>
-      {marks.length > 0 && scene.kind !== 'hud' && scene.kind !== 'element' && (
+      {marks.length > 0 && /^(form|confirm|input)$/.test(scene.kind) && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
           {marks.map((m) => (
             <button key={m} type="button" className="btn mono small" style={{ minHeight: 26, padding: '1px 8px 3px' }} title={tr('This pack looks for it in the title')} onClick={() => put({ title: scene.title.includes(m) ? scene.title.replace(m, '') : m + scene.title })}>
@@ -63,10 +63,21 @@ export function ScenePanel({ scene }: { scene: Scene }) {
           <div className="label"><span>{tr('Line above the hotbar')}</span><RichText label={tr('Line above the hotbar')} value={scene.actionbar} onChange={(actionbar) => put({ actionbar })} /></div>
           <div className="label"><span>{tr('Scoreboard title')}</span><RichText label={tr('Scoreboard title')} value={scene.sidebar.title} onChange={(title) => put({ sidebar: { ...scene.sidebar, title } })} /></div>
           <div className="label"><span>{tr('Scoreboard lines')}</span><RichText label={tr('Scoreboard lines')} area value={scene.sidebar.lines.join('\n')} onChange={(t) => put({ sidebar: { ...scene.sidebar, lines: t.split('\n') } })} /></div>
+          <div className="label">
+            <span>{tr('Boss bar')}</span>
+            <RichText label={tr('Boss bar')} value={scene.boss.text} placeholder={tr('no text')} onChange={(text) => put({ boss: { ...scene.boss, text } })} />
+            {scene.boss.text && (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 116px', gap: 10, alignItems: 'center' }}>
+                <input type="range" min={0} max={100} aria-label={tr('How full the boss bar is')} value={scene.boss.fill} onChange={(e) => put({ boss: { ...scene.boss, fill: Number(e.target.value) } })} />
+                <Choice label={tr('Color of the boss bar')} value={scene.boss.color} options={BOSS_COLORS} onChange={(color) => put({ boss: { ...scene.boss, color } })} />
+              </div>
+            )}
+          </div>
+          <div className="label"><span>{tr('Chat')}</span><RichText label={tr('Chat')} area value={scene.chat.join('\n')} onChange={(t) => put({ chat: t ? t.split('\n') : [] })} /></div>
         </>
       )}
       {scene.kind === 'input' && <Rows rows={scene.inputs ?? []} set={(inputs) => put({ inputs })} />}
-      {scene.kind !== 'input' && scene.kind !== 'hud' && (
+      {/^(form|confirm|element)$/.test(scene.kind) && (
         <div>
           <div className="row" style={{ marginBottom: 4 }}>
             <h3 className="grow">{tr('Buttons')}</h3>

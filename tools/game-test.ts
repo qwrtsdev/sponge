@@ -13,6 +13,7 @@ import { addMenu, listFile, PLACES, type LayoutId } from '../src/core/templates/
 import { newSheet, sheetPath } from '../src/core/pixel/glyphs.ts'
 import { encodePng } from '../src/core/pixel/png.ts'
 import { HUD_PIECES, putHudPiece } from '../src/core/templates/hud.ts'
+import { addHud } from '../src/core/templates/parts.ts'
 import { PIECES } from '../src/core/templates/pieces.ts'
 import type { Between } from '../src/core/templates/servers.ts'
 import { SKINS } from '../src/core/templates/skins.ts'
@@ -22,11 +23,11 @@ import { isVanillaFile } from '../src/core/ui/data/vanilla.ts'
 import { Library } from '../src/core/ui/library.ts'
 import { builtinLibrary, openScreen, packSources } from '../src/core/ui/screen.ts'
 
-/** One thing to look at. "ui" is a form of ours, "input" one with fields, "ask" one with two buttons, "title" goes to the screen, "game" is a form without a mark. */
+/** One thing to look at. "ui" is a form of ours, "input" one with fields, "ask" one with two buttons, "title" goes to the screen, "parts" fills scoreboard, chat and the line above the hotbar, "game" is a form without a mark. */
 interface Test {
   name: string
   look: string
-  kind: 'ui' | 'input' | 'ask' | 'title' | 'game'
+  kind: 'ui' | 'input' | 'ask' | 'title' | 'parts' | 'boss' | 'game'
   title: string
   text?: string
   buttons?: { text: string; picture: string; kind?: Between }[]
@@ -162,6 +163,11 @@ for (const p of HUD_PIECES) {
   const { mark } = putHudPiece(pack, p, SKINS.sponge)
   if (mark) tests.push({ name: p.name, look: SEEN[p.id] ?? p.help, kind: 'title', title: mark + p.value, fresh: true })
 }
+addHud(pack)
+tests.push(
+  { name: 'Scoreboard, chat and line', look: 'Right: a dark frame with a yellow heading and three lines, no red numbers. Above the hotbar: a yellow text in a frame. In the chat every message has a frame of its own.', kind: 'parts', title: '', fresh: true },
+  { name: 'Boss bar', look: 'At the top: a dark frame with Round 2 of 3 and a bar in it that is a bit more than half full. It goes away after eight seconds.', kind: 'boss', title: '', fresh: true },
+)
 tests.push({ name: 'A value goes away', look: 'The box with 120 coins is gone. Everything else is still there.', kind: 'title', title: 'coins:', fresh: true })
 
 tests.push(
@@ -183,10 +189,10 @@ const rp = pack.json('manifest.json') as { header: { uuid: string; version: numb
 const manifest = {
   format_version: 2,
   header: { name: `${NAME}, script`, description: 'Opens the tests. Use the compass', uuid: crypto.randomUUID(), version: [1, 0, 0], min_engine_version: [1, 21, 90] },
-  modules: [{ type: 'script', language: 'javascript', entry: 'scripts/main.js', uuid: crypto.randomUUID(), version: [1, 0, 0] }],
+  modules: [{ type: 'data', uuid: crypto.randomUUID(), version: [1, 0, 0] }, { type: 'script', language: 'javascript', entry: 'scripts/main.js', uuid: crypto.randomUUID(), version: [1, 0, 0] }],
   dependencies: [{ module_name: '@minecraft/server', version: '2.0.0' }, { module_name: '@minecraft/server-ui', version: '2.0.0' }, { uuid: rp.header.uuid, version: rp.header.version }],
 }
-const script = `import { ItemStack, system, world } from '@minecraft/server'
+const script = `import { DisplaySlotId, ItemStack, ObjectiveSortOrder, system, world } from '@minecraft/server'
 import { ActionFormData, MessageFormData, ModalFormData } from '@minecraft/server-ui'
 
 const TESTS = ${JSON.stringify(tests, null, 1)}
@@ -200,6 +206,20 @@ async function run(player, i) {
     if (t.kind === 'title') {
       player.onScreenDisplay.setTitle(t.title, { fadeInDuration: 0, stayDuration: 80, fadeOutDuration: 0 })
       return system.runTimeout(() => next(player, i), 100)
+    }
+    if (t.kind === 'parts') {
+      const o = world.scoreboard.getObjective('sponge') ?? world.scoreboard.addObjective('sponge', '§l§eSPONGE'), side = DisplaySlotId.Sidebar
+      ;['§7Lobby 1', 'Players: §a12', 'Coins: §6340'].forEach((line, n) => o.setScore(line, 3 - n))
+      world.scoreboard.setObjectiveAtDisplaySlot(side, { objective: o, sortOrder: ObjectiveSortOrder.Descending })
+      player.onScreenDisplay.setActionBar('§ePress jump twice to fly')
+      player.sendMessage('§7Sam joined the game')
+      return system.runTimeout(() => (world.scoreboard.clearObjectiveAtDisplaySlot(side), next(player, i)), 140)
+    }
+    if (t.kind === 'boss') {
+      const boss = player.dimension.spawnEntity('sponge:boss', player.location)
+      boss.nameTag = 'Round 2 of 3'
+      boss.getComponent('minecraft:health').setCurrentValue(60)
+      return system.runTimeout(() => (boss.remove(), next(player, i)), 160)
     }
     if (t.kind === 'input') {
       const f = new ModalFormData().title(t.title)
@@ -246,6 +266,8 @@ const out: Zippable = {}, text = (s: string) => new TextEncoder().encode(s)
 for (const [path, bytes] of pack.entries()) out[`sponge_test_rp/${path}`] = bytes
 out['sponge_test_bp/manifest.json'] = text(`${JSON.stringify(manifest, null, 2)}\n`)
 out['sponge_test_bp/scripts/main.js'] = text(script)
+// nobody sees it, but it has a boss bar
+out['sponge_test_bp/entities/boss.json'] = text(stringify({ format_version: '1.21.0', 'minecraft:entity': { description: { identifier: 'sponge:boss', is_spawnable: false, is_summonable: true }, components: { 'minecraft:boss': { should_darken_sky: false, hud_range: 55, name: 'Round 2 of 3' }, 'minecraft:health': { value: 100, max: 100 }, 'minecraft:physics': { has_gravity: false, has_collision: false }, 'minecraft:damage_sensor': { triggers: { cause: 'all', deals_damage: false } }, 'minecraft:collision_box': { width: 0.1, height: 0.1 } } } }))
 out['sponge_test_bp/pack_icon.png'] = spongeIcon()
 const file = process.argv[2] ?? 'sponge-test.mcaddon'
 writeFileSync(file, zipSync(out))

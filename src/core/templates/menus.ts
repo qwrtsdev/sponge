@@ -288,25 +288,3 @@ function hookPopup(pack: Pack, label: string): void {
   text = insert(text, [`${input}/${POPUP}`, 'bindings'], count([`${input}/${POPUP}`, 'bindings']), fromPopup(`((#modal_title_text - '${MARK}') = #modal_title_text)`, '#visible'))
   pack.editText(file, label, text)
 }
-
-/** Quieter texts on the screen: a framed line above the hotbar and a scoreboard without the red numbers. */
-export const addHud = (pack: Pack): void => pack.together('Add screen texts', () => putHud(pack))
-function putHud(pack: Pack): void {
-  const label = 'Add screen texts'
-  const put = (file: string, namespace: string, changes: JsonObject) => {
-    let text = pack.text(file) ?? `{\n  "namespace": "${namespace}"\n}\n`
-    for (const [k, v] of Object.entries(changes)) if (!nodeAt(parse(text).root, [k])) text = set(text, [k], v)
-    pack.editText(file, label, text)
-  }
-  put('ui/hud_screen.json', 'hud', { hud_actionbar_text: { texture: `${ART}slot`, size: ['100%c + 16px', '100%c + 8px'] } })
-  put('ui/scoreboards.json', 'scoreboard', {
-    'scoreboard_sidebar/main': { texture: `${ART}slot`, size: ['100%cm + 12px', '100%c + 6px'] },
-    'scoreboard_sidebar/main/lists/horizontal_padding': { size: [0, 0] },
-    'scoreboard_sidebar/main/lists/scores': { ignored: true },
-  })
-  const { bitmap, slices } = pictureOf(MENU_ART['slot']!)
-  if (!pack.has(`${ART}slot.png`)) {
-    pack.writeBitmap(`${ART}slot.png`, bitmap)
-    pack.editText(`${ART}slot.json`, label, `${stringify({ nineslice_size: slices, base_size: [bitmap.width, bitmap.height] })}\n`)
-  }
-}

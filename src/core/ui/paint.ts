@@ -59,6 +59,7 @@ const WHITE: Color = [1, 1, 1]
 
 function colorOf(v: Json | undefined): Color {
   if (Array.isArray(v) && v.length >= 3) return [Number(v[0]) || 0, Number(v[1]) || 0, Number(v[2]) || 0]
+  if (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)) return [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16) / 255) as unknown as Color
   return typeof v === 'string' ? (NAMED[v] ?? WHITE) : WHITE
 }
 const NAMED: Record<string, Color> = { white: [1, 1, 1], black: [0, 0, 0], red: [1, 0, 0], green: [0, 1, 0], blue: [0, 0, 1], yellow: [1, 1, 0], gray: [0.5, 0.5, 0.5], grey: [0.5, 0.5, 0.5], orange: [1, 0.6, 0.2], cyan: [0, 1, 1], purple: [0.5, 0, 0.5], brown: [0.4, 0.3, 0.2], nil: [1, 1, 1] }

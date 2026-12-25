@@ -3,7 +3,7 @@ import { newScene, sampleOf } from '../src/app/scenes.ts'
 import { createPack } from '../src/core/pack/create.ts'
 import type { Pack } from '../src/core/pack/pack.ts'
 import { HUD_PIECES, hudMarks, putHudPiece } from '../src/core/templates/hud.ts'
-import { addHud } from '../src/core/templates/menus.ts'
+import { addHud, GAME_PARTS, putPart } from '../src/core/templates/parts.ts'
 import { SKINS } from '../src/core/templates/skins.ts'
 import { checkPack } from '../src/core/ui/check.ts'
 import { isVanillaFile } from '../src/core/ui/data/vanilla.ts'
@@ -63,5 +63,41 @@ describe('pieces for the screen', () => {
     expect([words(s, bar.name), s.layout.boxes.get(left)!.w]).toEqual(['Go', 120])
     expect((pack.json('ui/pieces.json') as Record<string, unknown>)[`${bar.name}_time`]).toMatchObject({ duration: '$title_stay_time', from: ['100%', '100%'], to: [0, '100%'] })
     expect(findEl(show(pack, 'VICTORY').root, bar.name)!.visible).toBe(false)
+  })
+})
+
+describe('parts of the game', () => {
+  const example = newScene({ kind: 'hud', title: '', actionbar: 'Line', sidebar: { title: 'Side', lines: ['One', 'Two'] }, chat: ['Hello', 'You'], boss: { text: 'Round 2', fill: 60, color: '#ec3500' } })
+  const draw = (pack: Pack, scene = example, vars = {}): Screen => { const { sample, root } = sampleOf(scene, vars); return openScreen(library(pack), root, { width: 480, height: 270, sample }) }
+  const seen = (s: Screen): string[] => s.all.filter((e) => { for (let a: typeof e | null = e; a; a = a.parent) if (!a.visible || a.offState || a.props.ignored === true) return false; return e.type === 'label' }).map((e) => s.layout.boxes.get(e)?.text ?? '').filter(Boolean)
+  it('are in the preview without any design', () => {
+    const s = draw(createPack('A', ''))
+    expect(s.notes).toEqual([])
+    expect(seen(s)).toEqual(expect.arrayContaining(['Line', 'Side', 'One', 'Two', '2', '1', 'Hello', 'You', 'Round 2']))
+    expect(s.builder.value(findEl(s.root, 'bar', 'fill')!, '#clip_ratio')).toBeCloseTo(0.4)
+    expect(seen(draw(createPack('A', ''), newScene({ kind: 'toast', title: 'News', text: 'More' })))).toEqual(['News', 'More'])
+    // the parts of a game without values are not there
+    expect(seen(draw(createPack('A', ''), newScene({ kind: 'hud', title: '' })))).toEqual([])
+  })
+  it.each(Object.values(SKINS))('get a design one by one, and the rest of a pack stays: $id', (skin) => {
+    const pack = createPack('A', '')
+    pack.editText('ui/scoreboards.json', 'x', '{ "namespace": "scoreboard", "scoreboard_sidebar/main": { "layer": 7 }, "mine": { "type": "panel" } }')
+    const before = pack.history.done
+    for (const p of [...GAME_PARTS, ...GAME_PARTS]) putPart(pack, p, skin.id)
+    // the second time changes nothing
+    expect(pack.history.done).toBe(before + GAME_PARTS.length)
+    expect(pack.json('ui/scoreboards.json')).toMatchObject({ mine: { type: 'panel' }, 'scoreboard_sidebar/main': { layer: 7, alpha: 0.9 } })
+    expect(checkPack(pack, library(pack), isVanillaFile, false).filter((f) => f.level !== 'info').map((f) => f.message)).toEqual([])
+    const s = draw(pack)
+    expect(s.notes).toEqual([])
+    // no red numbers
+    expect(seen(s).sort()).toEqual(['Hello', 'Line', 'One', 'Round 2', 'Side', 'Two', 'You'])
+    const box = (...at: string[]) => s.layout.boxes.get(findEl(s.root, ...at)!)!, inside = (a: typeof outer, b: typeof outer) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h, outer = box('scoreboard_sidebar_player') && box('main')
+    for (const e of s.all.filter((e) => e.name === 'scoreboard_sidebar_player' || e.name === 'displayed_objective')) expect(inside(s.layout.boxes.get(e)!, outer)).toBe(true)
+    expect([inside(box('boss_name'), box('boss_health_panel', 'back')), inside(box('bar', 'fill'), box('boss_health_panel', 'back')), inside(box('chat_text'), box('chat_background'))]).toEqual([true, true, true])
+  })
+  it('hearts of phones are in the corner, others above the hotbar', () => {
+    const { sample } = sampleOf(example, { $pocket_screen: true }), { sample: desktop } = sampleOf(example, {})
+    expect([sample.values['#hud_visible_centered'], sample.values['#hud_visible_not_centered'], desktop.values['#hud_visible_centered'], desktop.values['#hud_visible_not_centered']]).toEqual([false, true, true, false])
   })
 })

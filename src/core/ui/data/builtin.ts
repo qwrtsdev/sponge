@@ -265,6 +265,19 @@ const settingsCommon = {
 }
 
 const label = (text: string, more = {}) => ({ type: 'label', text, color: [1, 1, 1], shadow: true, layer: 2, ...more })
+const ofBoss = (name: string, to?: string) => ({ binding_name: name, ...(to ? { binding_name_override: to } : {}), binding_type: 'collection', binding_collection_name: 'boss_bars' })
+const toast = {
+  namespace: 'toast_screen',
+  toast_screen_content: { type: 'panel', size: ['100%', '100%'], factory: { name: 'toast_factory', control_ids: { popup: 'popup@toast_screen.popup' } } },
+  popup: {
+    type: 'panel',
+    size: '$popup_size',
+    anchor_from: 'top_middle',
+    anchor_to: 'top_middle',
+    controls: [{ background: { type: 'image', texture: 'textures/ui/greyBorder' } }, { 'text@toast_screen.text_stack_panel': { layer: 1, offset: [6, 1] } }],
+  },
+  text_stack_panel: { type: 'stack_panel', size: ['100%', 20], controls: [{ title: label('#toast_title', { size: ['100%-10px', 10], bindings: [{ binding_name: '#toast_title' }] }) }, { subtitle: label('#toast_subtitle', { size: ['100%-10px', 10], bindings: [{ binding_name: '#toast_subtitle' }] }) }] },
+}
 const hud = {
   namespace: 'hud',
   root_panel: {
@@ -274,6 +287,8 @@ const hud = {
       { title: { type: 'factory', name: 'title', size: ['100%', '100%'], factory: { name: 'hud_title_text_factory', control_ids: { hud_title_text: '@hud.hud_title_text' } } } },
       { actionbar: { type: 'factory', size: ['100%', '100%'], factory: { name: 'hud_actionbar_text_factory', control_ids: { hud_actionbar_text: '@hud.hud_actionbar_text' } } } },
       { 'sidebar@scoreboard.scoreboard_sidebar': { anchor_from: 'right_middle', anchor_to: 'right_middle' } },
+      { chat_stack: { type: 'stack_panel', size: ['40%', '100%'], anchor_from: 'top_left', anchor_to: 'top_left', controls: [{ padding: { type: 'panel', size: ['100%', 32], bindings: [{ binding_name: '#hud_visible_not_centered', binding_name_override: '#visible' }] } }, { 'chat_panel@hud.chat_panel': {} }] } },
+      { boss_health_panel: { type: 'panel', size: ['100%', '100%'], controls: [{ 'boss_health_grid@hud.boss_health_grid': { offset: [0, 2] } }] } },
       {
         hotbar: {
           type: 'grid',
@@ -286,6 +301,26 @@ const hud = {
         },
       },
     ],
+  },
+  chat_panel: { type: 'panel', size: ['100%', '100%c'], controls: [{ stack_panel: { type: 'stack_panel', factory: { name: 'chat_item_factory', control_ids: { chat_item: 'chat_item@hud.chat_grid_item' } } } }] },
+  chat_grid_item: {
+    type: 'panel',
+    size: ['100%-2px', '100%c'],
+    anchor_from: 'top_left',
+    anchor_to: 'top_left',
+    controls: [{ chat_background: { type: 'image', texture: 'textures/ui/Black', alpha: '$chat_background_opacity', size: ['100%', '100%c'], keep_ratio: false, controls: [{ chat_text: label('#text', { size: ['100% - 5px', 'default'], offset: [2, 0], anchor_from: 'top_left', anchor_to: 'top_left', layer: 31, bindings: [{ binding_name: '#chat_text', binding_name_override: '#text', binding_type: 'collection', binding_collection_name: 'chat_text_grid' }] }) }] } }],
+  },
+  boss_health_grid: { type: 'grid', size: [182, '30%'], anchor_from: 'top_middle', anchor_to: 'top_middle', grid_dimension_binding: '#boss_grid_dimension', grid_item_template: 'hud.boss_health_panel', collection_name: 'boss_bars' },
+  boss_health_panel: {
+    type: 'panel',
+    size: [182, 20],
+    anchor_from: 'top_middle',
+    anchor_to: 'top_middle',
+    controls: [
+      { boss_name: label('#bossName', { anchor_from: 'top_middle', anchor_to: 'top_middle', bindings: [ofBoss('#bossName')] }) },
+      { bar: { type: 'image', texture: 'textures/ui/White', color: [0.2, 0.2, 0.2], keep_ratio: false, size: [182, 5], offset: [0, 10], anchor_from: 'top_middle', anchor_to: 'top_middle', controls: [{ fill: { type: 'image', texture: 'textures/ui/White', layer: 1, keep_ratio: false, size: ['100%', '100%'], clip_direction: 'left', bindings: [ofBoss('#progress_percentage', '#clip_ratio'), ofBoss('#bar_color', '#color')] } }] } },
+    ],
+    bindings: [ofBoss('#bar_visible', '#visible')],
   },
   hotbar_slot: { type: 'image', texture: 'textures/ui/hotbar_1', size: [20, 22], keep_ratio: false },
   hud_title_text: {
@@ -308,6 +343,9 @@ const hud = {
     controls: [{ actionbar_message: label('$actionbar_text', { text_alignment: 'center' }) }],
   },
 }
+const lines = (collection: string, text: string, factory: string, more = {}) => ({ type: 'stack_panel', size: ['100%cm', '100%c'], collection_name: collection, factory: { name: factory, control_name: `scoreboard.${text}` }, bindings: [{ binding_name: '#scoreboard_sidebar_size', binding_name_override: '#collection_length' }], ...more })
+const lineOf = (collection: string, name: string, more = {}) => label(name, { size: ['default', 10], bindings: [{ binding_name: name, binding_type: 'collection', binding_collection_name: collection }], ...more })
+const top = { anchor_from: 'top_middle', anchor_to: 'top_middle' }
 const scoreboard = {
   namespace: 'scoreboard',
   scoreboard_sidebar: {
@@ -316,30 +354,40 @@ const scoreboard = {
     visible: '(not (#objective_sidebar_name = \'\'))',
     bindings: [{ binding_name: '#objective_sidebar_name' }],
     controls: [
-      { back: { type: 'image', texture: 'textures/ui/White', color: [0, 0, 0], alpha: 0.4, size: ['100%sm + 6px', '100%sm'], keep_ratio: false } },
       {
-        content: {
-          type: 'stack_panel',
+        main: {
+          type: 'image',
+          texture: 'textures/ui/Black',
+          alpha: '#alpha',
           size: ['100%cm + 4px', '100%c'],
-          layer: 1,
+          keep_ratio: false,
+          ...top,
+          bindings: [{ binding_name: '#objective_background_opacity', binding_name_override: '#alpha' }],
           controls: [
-            { displayed_objective: label('#objective_sidebar_name', { text_alignment: 'center', bindings: [{ binding_name: '#objective_sidebar_name' }] }) },
-            { lists: { type: 'stack_panel', size: ['100%cm', '100%c'], factory: { name: 'scoreboard_players', control_ids: { player: 'scoreboard.scoreboard_sidebar_player' } }, collection_name: 'scoreboard_scores' } },
+            { displayed_objective: label('#objective_sidebar_name', { ...top, size: ['default', 10], layer: 2, bindings: [{ binding_name: '#objective_sidebar_name' }] }) },
+            {
+              lists: {
+                type: 'panel',
+                ...top,
+                offset: [0, 10],
+                size: ['100%c', '100%cm'],
+                layer: 2,
+                inherit_max_sibling_width: true,
+                controls: [
+                  { players: lines('scoreboard_players', 'scoreboard_sidebar_player', 'player_list_factory', { anchor_from: 'top_left', anchor_to: 'top_left' }) },
+                  { horizontal_padding: { type: 'panel', size: [10, '100%c'] } },
+                  { scores: lines('scoreboard_scores', 'scoreboard_sidebar_score', 'player_score_factory', { anchor_from: 'top_right', anchor_to: 'top_right' }) },
+                ],
+              },
+            },
           ],
         },
       },
+      { displayed_objective_background: { type: 'image', texture: 'textures/ui/Black', alpha: '#alpha', size: ['100%sm', 9], keep_ratio: false, ...top, layer: 1, bindings: [{ binding_name: '#scoreboard_objective_background_opacity', binding_name_override: '#alpha' }] } },
     ],
   },
-  scoreboard_sidebar_player: {
-    type: 'stack_panel',
-    orientation: 'horizontal',
-    size: ['100%c', 10],
-    controls: [
-      { name: label('#player_name_sidebar', { bindings: [{ binding_name: '#player_name_sidebar', binding_type: 'collection', binding_collection_name: 'scoreboard_scores' }] }) },
-      { gap: { type: 'panel', size: [8, 10] } },
-      { score: label('#player_score_sidebar', { color: [1, 0.33, 0.33], bindings: [{ binding_name: '#player_score_sidebar', binding_type: 'collection', binding_collection_name: 'scoreboard_scores' }] }) },
-    ],
-  },
+  scoreboard_sidebar_player: lineOf('scoreboard_players', '#player_name_sidebar'),
+  scoreboard_sidebar_score: lineOf('scoreboard_scores', '#player_score_sidebar', { color: [1, 0.33, 0.33] }),
 }
 
 const file = (name: string, content: object): SourceFile => ({ path: `ui/${name}.json`, text: JSON.stringify(content), origin: 'builtin' })
@@ -352,4 +400,5 @@ export const BUILTIN: SourceFile[] = [
   file('popup_dialog', popupDialog),
   file('hud_screen', hud),
   file('scoreboards', scoreboard),
+  file('toast_screen', toast),
 ]

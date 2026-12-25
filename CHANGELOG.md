@@ -6,6 +6,7 @@ The number has three parts. The last one goes up when mistakes are fixed, the mi
 
 - Form with fields: a fifth menu with text fields, switches, sliders and lists, in both looks. Its rows can be changed in the example, and the code for the server is written for all eight kinds
 - Yes or no: a sixth menu for questions with two buttons, in both looks, with the code for all eight kinds of servers. Such questions are also read from code
+- Boss bar, chat and toasts in the preview, and a new look for them, the scoreboard and the line above the hotbar
 - Four more pieces for the screen while playing: coins with a picture, quest, time bar and logo. A value that stays is hidden until it is sent, and goes away when the server sends only its mark
 - Popup: a button that opens a small window over the menu, without the server
 - Headings, texts and lines between the buttons of a list, in the preview, in the code for the server and when code is read

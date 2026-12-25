@@ -56,6 +56,7 @@ const ART: Record<string, { rows: string[]; slices?: number | number[] }> = {
   'textures/ui/divider': { rows: ['GG', 'GG'], slices: 1 },
   'textures/ui/filledStar': { rows: '....o.... ....o.... ...ooo... ooooooooo .ooooooo. ..ooooo.. ..ooOoo.. .ooO.Ooo. .oO...Oo.'.split(' ') },
   'textures/items/gold_nugget': { rows: [...Array<string>(5).fill('.'.repeat(16)), '......kkk.......', '.....kowok......', '.....koook......', '.....kooOOk.....', '......kOOk......', '.......kk.......', ...Array<string>(5).fill('.'.repeat(16))] },
+  'textures/ui/greyBorder': { rows: box(16, 'k', 'G', 'K', 'K'), slices: 4 },
   // the wares of the example shop
   'textures/blocks/wool_colored_white': { rows: box(16, 'l', 'w', 'L', 'g') },
   'textures/items/stone_sword': { rows: ('.............kkk ............kLLk ...........kLlLk ..........kLlLk. .........kLlLk.. ........kLlLk... .......kLlLk.... ..kk..kLlLk..... ..kgkkLlLk...... ..kGgklLk....... ...kGgkk........ ...kkGgk........ ..kBbkkGk....... .kBbk..kkk...... kBbk............ kkk.............').split(' ') },

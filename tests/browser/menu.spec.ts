@@ -688,7 +688,7 @@ test('pieces are found, clicked or dragged into the menu, and work in Try it', a
   const at = (id: string) => page.evaluate((id) => { const { stage } = window, b = stage.boxOf(stage.find(id)), r = document.querySelector('.stage')!.getBoundingClientRect(); return [r.x + stage.pan.x + (b.x + b.w / 2) * stage.zoom, r.y + stage.pan.y + (b.y + b.h / 2) * stage.zoom] as [number, number] }, id)
   await page.evaluate(() => window.ws.select([]))
   await open()
-  await expect(page.locator('.library .shot img')).toHaveCount(24)
+  await expect(page.locator('.library .shot img')).toHaveCount(29)
   // by a word that is not in its name
   await page.getByPlaceholder('Find something to add').fill('toggle pages')
   await expect(page.locator('.library .tile')).toHaveCount(1)
@@ -907,6 +907,39 @@ test('a question with two buttons has its own window, answers and code', async (
   await page.getByRole('button', { name: 'Code for the server' }).click()
   await page.getByLabel('Kind of server').selectOption('js')
   await expect(page.locator('.log')).toContainText("form.button1('Yes').button2('No')")
+})
+
+test('scoreboard, boss bar, chat and toasts are in the preview and get a design', async ({ page }) => {
+  await page.goto('/app/')
+  await page.getByText('Screen texts').first().click()
+  await page.getByRole('button', { name: 'Create pack', exact: true }).click()
+  const drawn = () => page.evaluate(() => window.stage.screen.all.filter((e: Any) => e.type === 'label' && window.stage.boxOf(e)).map((e: Any) => window.stage.boxOf(e).text ?? '').join('|'))
+  await expect.poll(drawn).toContain('Round 2 of 3')
+  await page.locator('.example').click()
+  await page.getByLabel('Chat', { exact: true }).fill('First\nSecond')
+  await page.getByLabel('Chat', { exact: true }).blur()
+  await page.getByLabel('How full the boss bar is').fill('25')
+  await page.getByLabel('Color of the boss bar').selectOption('Blue')
+  await expect.poll(drawn).toContain('First|Second')
+  expect(await page.evaluate(() => window.ws.currentScene.boss)).toEqual({ text: 'Round 2 of 3', fill: 25, color: '#00b7ec' })
+  // without a text there is no bar, and nothing to set
+  await page.getByLabel('Boss bar', { exact: true }).fill('')
+  await page.getByLabel('Boss bar', { exact: true }).blur()
+  await expect(page.getByLabel('How full the boss bar is')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  // another look is one step, and the example that shows it comes up
+  const before = await page.evaluate(() => window.ws.pack.history.done), look = async (name: string) => {
+    await page.locator('.bar').getByRole('button', { name: 'Add', exact: true }).click()
+    await page.locator('.library').getByRole('button', { name, exact: true }).click()
+  }
+  await page.locator('.bar').getByRole('button', { name: 'Add', exact: true }).click()
+  await page.locator('.library').getByRole('radio', { name: 'Minecraft' }).or(page.locator('.library').getByRole('button', { name: 'Minecraft', exact: true })).first().click()
+  await page.keyboard.press('Escape')
+  await look('Add toast')
+  expect(await page.evaluate(() => [window.ws.active, window.ws.currentScene.kind, window.ws.pack.history.done])).toEqual(['ui/toast_screen.json', 'toast', before + 1])
+  await expect.poll(drawn).toBe('Quest done|You get 50 coins')
+  await look('Add boss bar')
+  expect(await page.evaluate(() => [window.ws.active, window.ws.currentScene.kind, window.ws.currentScene.boss.text])).toEqual(['ui/hud_screen.json', 'hud', 'Round 2 of 3'])
 })
 
 test('headings, texts and lines can stand between the buttons of a list', async ({ page }) => {

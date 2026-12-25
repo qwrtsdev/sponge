@@ -6,6 +6,7 @@ import { TH } from '../src/core/th.ts'
 import { ANCHORS, ANIMATIONS, BINDINGS, PROPERTIES, TYPES } from '../src/core/ui/data/schema.ts'
 import { ANIMATION, BINDING, FIELDS, SIDECAR } from '../src/core/suggest.ts'
 import { HUD_PIECES } from '../src/core/templates/hud.ts'
+import { GAME_PARTS } from '../src/core/templates/parts.ts'
 import { GROUPS, PIECES } from '../src/core/templates/pieces.ts'
 import { PALETTES } from '../src/core/pixel/palette.ts'
 
@@ -38,7 +39,7 @@ function texts(): { asked: Set<string>; all: Set<string> } {
     for (const k in node) if (k !== 'type') visit(node[k], inside)
   }
   for (const f of readdirSync('src', { recursive: true, withFileTypes: true })) if (f.isFile() && /\.tsx?$/.test(f.name) && f.name !== 'th.ts') visit(parseAst(readFileSync(`${f.parentPath}/${f.name}`, 'utf8'), { lang: f.name.endsWith('x') ? 'tsx' : 'ts' }).body, false)
-  for (const t of [...Object.values(TYPES), ...Object.values(BINDINGS), ...Object.values(ANIMATIONS), ...PROPERTIES.flatMap((p) => [p.name, p.help, p.group, ...(p.editor.kind === 'choice' ? p.editor.of.filter((v) => v.length > 2) : [])]), ...ANCHORS, ...[...PIECES, ...HUD_PIECES].flatMap((p) => [p.name, p.help]), ...Object.values(GROUPS), ...[...FIELDS.flatMap((f) => f.fields), ...SIDECAR, ...ANIMATION, ...BINDING].map((f) => f[1]), ...PALETTES.map((p) => p.name).filter((n) => !/\d/.test(n))]) asked.add(t)
+  for (const t of [...Object.values(TYPES), ...Object.values(BINDINGS), ...Object.values(ANIMATIONS), ...PROPERTIES.flatMap((p) => [p.name, p.help, p.group, ...(p.editor.kind === 'choice' ? p.editor.of.filter((v) => v.length > 2) : [])]), ...ANCHORS, ...[...PIECES, ...HUD_PIECES, ...GAME_PARTS].flatMap((p) => [p.name, p.help]), ...Object.values(GROUPS), ...[...FIELDS.flatMap((f) => f.fields), ...SIDECAR, ...ANIMATION, ...BINDING].map((f) => f[1]), ...PALETTES.map((p) => p.name).filter((n) => !/\d/.test(n))]) asked.add(t)
   return { asked, all }
 }
 

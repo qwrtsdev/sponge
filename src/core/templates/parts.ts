@@ -1,0 +1,89 @@
+import { nodeAt, parse, set, type Json, type JsonObject } from '../json.ts'
+import type { Pack } from '../pack/pack.ts'
+import { filesFor } from './pieces.ts'
+import { SKINS, type Skin, type SkinId } from './skins.ts'
+
+/**
+ * Parts of the game that every server fills: scoreboard, line above the hotbar, boss bar, chat and toasts. A pack can only have one
+ * look for each, and it counts everywhere. Only what is different is written, so the rest follows the next versions of the game.
+ */
+export interface GamePart {
+  id: 'sidebar' | 'actionbar' | 'boss' | 'chat' | 'toast'
+  name: string
+  help: string
+  words: string
+  /** The part by itself, for its picture in the library. */
+  shot: (skin: Skin) => JsonObject
+  file: 'ui/scoreboards.json' | 'ui/hud_screen.json' | 'ui/toast_screen.json'
+  changes: (skin: Skin) => Record<string, JsonObject>
+}
+
+const place = (at: string, x = 0, y = 0): JsonObject => ({ anchor_from: at, anchor_to: at, ...(x || y ? { offset: [x, y] } : {}) })
+const label = (text: string, more: JsonObject = {}): JsonObject => ({ type: 'label', text, color: [1, 1, 1], shadow: true, layer: 2, ...more })
+const ofBoss = (name: string, to?: string): JsonObject => ({ binding_name: name, ...(to ? { binding_name_override: to } : {}), binding_type: 'collection', binding_collection_name: 'boss_bars' })
+/** Texture and transparency of a box, for something that is a picture already. */
+const boxed = (skin: Skin): JsonObject => { const { type: _, ...look } = skin.box(); return look }
+
+/** Name and bar in a frame. {@link live} is what the server decides: how full it is, and its color. */
+const boss = (skin: Skin, name: JsonObject, live: JsonObject): JsonObject[] => [
+  { back: skin.box({ size: ['100%', 25], ...place('top_middle'), layer: 1 }) },
+  { boss_name: label('#bossName', { ...place('top_middle', 0, 4), max_size: ['100% - 12px', 10], ...name }) },
+  { bar: { ...skin.bar.empty, size: [170, 8], ...place('top_middle', 0, 14), layer: 2, controls: [{ fill: { type: 'image', texture: 'textures/ui/White', size: ['100% - 2px', '100% - 2px'], keep_ratio: false, clip_direction: 'left', layer: 1, ...live } }] } },
+]
+
+export const GAME_PARTS: GamePart[] = [
+  {
+    id: 'sidebar', name: 'Scoreboard', help: 'In a frame, without the red numbers', words: 'sidebar lines score', file: 'ui/scoreboards.json',
+    shot: (skin) => skin.box({ size: [84, 40], controls: [{ title: label('§eSPONGE', place('top_middle', 0, 4)) }, { lines: label('Players: §a12\nCoins: §6340', place('top_left', 6, 15)) }] }),
+    changes: (skin) => ({
+      // without its bindings, or the frame would be as faint as the player sets the background of texts
+      'scoreboard_sidebar/main': { texture: skin.box().texture!, alpha: 0.9, bindings: [], size: ['100%cm + 14px', '100%c + 10px'] },
+      'scoreboard_sidebar/main/displayed_objective': { offset: [0, 4] },
+      'scoreboard_sidebar/main/lists': { offset: [0, 15] },
+      'scoreboard_sidebar/main/lists/horizontal_padding': { size: [0, 0] },
+      'scoreboard_sidebar/main/lists/scores': { ignored: true },
+      'scoreboard_sidebar/displayed_objective_background': { ignored: true },
+    }),
+  },
+  {
+    id: 'actionbar', name: 'Line above the hotbar', help: 'In a frame', words: 'actionbar text', file: 'ui/hud_screen.json',
+    shot: (skin) => skin.box({ size: [110, 18], controls: [{ text: label('§ePress jump twice') }] }),
+    changes: (skin) => ({ hud_actionbar_text: { texture: skin.box().texture!, size: ['100%c + 16px', '100%c + 8px'] } }),
+  },
+  {
+    id: 'boss', name: 'Boss bar', help: 'Name and bar together in a frame. The server chooses the color', words: 'health dragon progress top', file: 'ui/hud_screen.json',
+    shot: (skin) => ({ type: 'panel', size: [182, 26], controls: boss(skin, { text: 'Round 2' }, { color: [0.93, 0.21, 0], clip_ratio: 0.4 }) }),
+    changes: (skin) => ({ boss_health_panel: { size: [182, 28], controls: boss(skin, { bindings: [ofBoss('#bossName')] }, { bindings: [ofBoss('#progress_percentage', '#clip_ratio'), ofBoss('#bar_color', '#color')] }) } }),
+  },
+  {
+    id: 'chat', name: 'Chat', help: 'Every message in a frame of its own', words: 'messages lines text', file: 'ui/hud_screen.json',
+    shot: (skin) => ({ type: 'stack_panel', size: [120, 36], controls: ['<Alex> Ready?', '§7Sam joined the game'].map((t, i) => ({ [`line${i}`]: { type: 'panel', size: ['100%', 18], controls: [{ back: skin.box({ size: ['100%', 16], ...place('top_left'), controls: [{ text: label(t, place('left_middle', 6)) }] }) }] } })) }),
+    changes: (skin) => ({
+      chat_grid_item: { size: ['100% - 2px', '100%c + 2px'] },
+      'chat_grid_item/chat_background': { texture: skin.box().texture!, size: ['100%', '100%c + 6px'] },
+      'chat_grid_item/chat_background/chat_text': { offset: [6, 3], size: ['100% - 12px', 'default'] },
+    }),
+  },
+  {
+    id: 'toast', name: 'Toast', help: 'The short news at the top, in a frame', words: 'notification news popup', file: 'ui/toast_screen.json',
+    shot: (skin) => skin.box({ size: [120, 30], controls: [{ title: label('§eQuest done', place('top_left', 7, 5)) }, { text: label('You get 50 coins', place('top_left', 7, 15)) }] }),
+    changes: (skin) => ({ 'popup/background': boxed(skin), 'text_stack_panel/title': { color: [0.96, 0.82, 0.35] } }),
+  },
+]
+
+/** Gives a part of the game our look. What a pack says about the same things already is replaced. */
+export const putPart = (pack: Pack, part: GamePart, style: SkinId): void => pack.together('Change a part of the game', () => {
+  const label = 'Change a part of the game', all = part.changes(SKINS[style])
+  let text = pack.text(part.file) ?? `{\n  "namespace": "${{ 'ui/scoreboards.json': 'scoreboard', 'ui/hud_screen.json': 'hud', 'ui/toast_screen.json': 'toast_screen' }[part.file]}"\n}\n`
+  for (const [k, v] of Object.entries(all)) {
+    const old = nodeAt(parse(text).root, [k])
+    // other settings of the same element stay
+    if (old?.type === 'object') for (const [name, value] of Object.entries(v)) text = set(text, [k, name], value as Json)
+    else text = set(text, [k], v)
+  }
+  pack.editText(part.file, label, text)
+  for (const [path, bytes] of filesFor(all as Json)) if (!pack.has(path)) pack.editTexts(label, [[path, path.endsWith('.json') ? new TextDecoder().decode(bytes) : bytes]])
+})
+
+/** All of them at once, for a new pack. */
+export const addHud = (pack: Pack, style: SkinId = 'sponge'): void => pack.together('Add screen texts', () => { for (const p of GAME_PARTS) putPart(pack, p, style) })
