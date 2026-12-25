@@ -86,3 +86,40 @@ test('a new project asks for its type, and forms can leave as code', async ({ pa
   await page.getByRole('menuitem', { name: 'Export forms as code' }).click()
   expect((await file).suggestedFilename()).toMatch(/^forms\.js$|^Forms\.java$/)
 })
+
+test('a row goes with the pointer, the others make room, and the scroll bar is the one of the game', async ({ page }) => {
+  const rows = page.locator('.dd-row'), box = async (i: number) => (await rows.nth(i).boundingBox())!, kinds = () => page.evaluate(() => JSON.parse(window.ws.pack.text(window.ws.active)).rows.map((r: { kind: string }) => r.kind))
+  // as wide as the form, whether it scrolls or not
+  for (let i = 0; i < 6; i++) { await page.getByRole('button', { name: 'Add', exact: true }).first().click(); await page.getByRole('menuitem', { name: 'Slider', exact: true }).click() }
+  await page.locator('.dd-rows').evaluate((e) => { e.scrollTop = 0 })
+  expect(await page.locator('.dd-rows').evaluate((e) => [e.scrollHeight > e.clientHeight, (e as HTMLElement).offsetWidth - e.clientWidth])).toEqual([true, 0])
+  await expect(page.locator('.dd-bar')).toBeVisible()
+  const before = await kinds(), one = before.indexOf('toggle'), from = await box(one), under = await box(one + 1)
+  await page.mouse.move(from.x + 30, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(from.x + 30, from.y + from.height / 2 + 7)
+  await page.mouse.move(from.x + 30, from.y + from.height / 2 + 23)
+  expect((await box(one)).y).toBeCloseTo(from.y + 23, 0)
+  await page.mouse.move(from.x + 30, from.y + from.height / 2 + under.height, { steps: 4 })
+  await expect.poll(async () => Math.round((await box(one + 1)).y)).toBe(Math.round(from.y))
+  expect(await kinds()).toEqual(before)
+  await page.mouse.up()
+  const after = [...before]
+  after.splice(one + 1, 0, after.splice(one, 1)[0])
+  await expect.poll(kinds).toEqual(after)
+  await expect.poll(async () => Math.round((await box(one)).y)).toBe(Math.round(from.y))
+})
+
+test('the knob of a slider goes with the pointer and ends on a step', async ({ page }) => {
+  await page.evaluate(() => { const { ws } = window, f = JSON.parse(ws.pack.text(ws.active)); f.rows = [{ kind: 'slider', name: 'speed', text: 'Speed', value: '0', min: 0, max: 100, step: 25 }]; ws.pack.editText(ws.active, 'x', JSON.stringify(f)) })
+  await page.getByRole('button', { name: 'Try it' }).click()
+  const track = page.locator('.dd-track'), t = (await track.boundingBox())!, part = () => track.evaluate((e) => Number(getComputedStyle(e).getPropertyValue('--part'))), at = (p: number) => t.x + ((7 + 136 * p) / 152) * t.width, value = () => page.getByRole('slider', { name: 'Speed' }).inputValue()
+  await page.mouse.move(at(0), t.y + t.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(at(0.4), t.y + t.height / 2, { steps: 4 })
+  expect([await part(), await value()]).toEqual([expect.closeTo(0.4, 2), '50'])
+  await page.mouse.up()
+  await expect.poll(part).toBeCloseTo(0.5, 3)
+  await page.keyboard.press('ArrowRight')
+  await expect.poll(value).toBe('75')
+})

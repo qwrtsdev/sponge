@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as Press, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as Press, type ReactNode, type RefObject } from 'react'
 import { tr } from '../../core/i18n.ts'
 import { holds, isInput, said, type DataForm, type FormButton, type FormRow, type State } from '../../core/forms/form.ts'
 import { fillIn } from '../../core/templates/flow.ts'
@@ -10,6 +10,9 @@ import { ws } from '../workspace.ts'
  * A data-driven form as the game draws it. The game has its own fixed look for them, which no pack can change. Sizes and colors were
  * measured in pictures of game 26.10 to 26.71; one --u is one pixel of the game's menus.
  */
+/** A row in the hand: where it was taken, where all rows were then, and the place it would get now. */
+interface Drag { row: number; el: HTMLElement; y: number; now: number; places: { top: number; h: number }[] | null; scroll: number; most: number; top: number; to: number }
+
 /** Only a picture of a form: nothing in it can be pressed, and it may stand inside of a button. */
 const Still = createContext(false)
 const useTag = (tag: 'button' | 'label'): 'button' => (useContext(Still) ? 'span' : tag) as 'button'
@@ -28,41 +31,74 @@ export function FormView({ form, state, onState, play, chosen, onChoose, onOrder
   onClose: () => void
   scale: number
 }) {
-  const rows = useRef<HTMLDivElement>(null), drag = useRef<{ row: number; y: number; moved: boolean } | null>(null), [line, setLine] = useState<number | null>(null)
+  const rows = useRef<HTMLDivElement>(null), drag = useRef<Drag | null>(null), landing = useRef<{ row: number; from: number } | null>(null), [lift, setLift] = useState<{ row: number; to: number; h: number } | null>(null)
   const known = said(form, state), put = (t: string | undefined): string => fillIn(t ?? '', known)
   // while editing everything is there. What a player would not see is faint
   const shown = (r: FormRow): boolean => holds(r.shown, state, true), message = form.kind === 'message'
 
-  const over = (y: number): number => {
-    const all = [...rows.current!.children].filter((c): c is HTMLElement => c instanceof HTMLElement && c.dataset.row !== undefined)
-    const at = all.findIndex((c) => { const b = c.getBoundingClientRect(); return y < b.y + b.height / 2 })
-    return at < 0 ? all.length : Number(all[at]!.dataset.row)
-  }
-  const take = (e: Press, row: number): void => {
+  const take = (e: Press<HTMLElement>, row: number): void => {
     if (play || e.button) return
     onChoose(row)
     if (row < 0) return
     e.stopPropagation()
-    drag.current = { row, y: e.clientY, moved: false }
+    drag.current = { row, el: e.currentTarget, y: e.clientY, now: e.clientY, places: null, scroll: 0, most: 0, top: 0, to: row }
     e.currentTarget.setPointerCapture(e.pointerId)
   }
-  const move = (e: Press): void => {
-    const d = drag.current
-    if (!d || (!d.moved && Math.abs(e.clientY - d.y) < 5)) return
-    d.moved = true
-    setLine(over(e.clientY))
+  /** The row is where the pointer is, and the others make room for it. */
+  const follow = (d: Drag): void => {
+    const box = rows.current!, all = d.places!, { top, h } = all[d.row]!, last = all.at(-1)!, end = last.top + last.h - h, want = top + d.now - d.y + box.scrollTop - d.scroll
+    // it resists beyond the first and the last place
+    d.top = want < 0 ? want / 4 : want > end ? end + (want - end) / 4 : want
+    d.el.style.translate = `0 ${d.top - top}px`
+    let to = d.row
+    while (to > 0 && d.top < all[to - 1]!.top + all[to - 1]!.h / 2) to--
+    if (to === d.row) while (to < all.length - 1 && d.top + h > all[to + 1]!.top + all[to + 1]!.h / 2) to++
+    if (to !== d.to || !lift) setLift({ row: d.row, to: (d.to = to), h })
   }
-  const drop = (e: Press): void => {
+  const move = (e: Press): void => {
+    const d = drag.current, box = rows.current!
+    if (!d) return
+    d.now = e.clientY
+    if (!d.places) {
+      if (Math.abs(d.now - d.y) < 5) return
+      const from = box.getBoundingClientRect().y - box.scrollTop
+      d.places = [...box.querySelectorAll('[data-row]')].map((c) => { const b = c.getBoundingClientRect(); return { top: b.y - from, h: b.height } })
+      d.scroll = box.scrollTop
+      d.most = box.scrollHeight - box.clientHeight
+      // near an edge the form scrolls along
+      const tick = (): void => {
+        if (drag.current !== d) return
+        const b = box.getBoundingClientRect(), over = d.now < b.y + 28 ? d.now - b.y - 28 : d.now > b.bottom - 28 ? d.now - b.bottom + 28 : 0, at = Math.max(0, Math.min(d.most, box.scrollTop + Math.max(-10, Math.min(10, over / 3))))
+        if (over && at !== box.scrollTop) (box.scrollTop = at), follow(d)
+        requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    }
+    follow(d)
+  }
+  const drop = (keep: boolean): void => {
     const d = drag.current
     drag.current = null
-    setLine(null)
-    if (d?.moved) onOrder(d.row, over(e.clientY))
+    if (!d?.places) return
+    const to = keep ? d.to : d.row, at = d.places[to]!, slot = to > d.row ? at.top + at.h - d.places[d.row]!.h : at.top
+    d.el.style.translate = ''
+    landing.current = { row: to, from: d.top - slot }
+    setLift(null)
+    if (to !== d.row) onOrder(d.row, to > d.row ? to + 1 : to)
   }
+  // from the pointer into its place
+  useLayoutEffect(() => {
+    const l = landing.current
+    if (!l || lift) return
+    landing.current = null
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) rows.current?.querySelector(`[data-row="${l.row}"]`)?.animate([{ translate: `0 ${l.from}px`, zIndex: 5 }, { translate: '0 0', zIndex: 5 }], { duration: 180, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
+  })
+  const room = (i: number): number => (!lift || i === lift.row ? 0 : i > lift.row && i <= lift.to ? -lift.h : i < lift.row && i >= lift.to ? lift.h : 0)
 
   const row = (r: FormRow, i: number): ReactNode => {
     if (play && !shown(r)) return null
     return (
-      <div key={i} data-row={i} className="dd-row" aria-selected={!play && chosen === i} data-faint={(!play && !shown(r)) || undefined} data-line={line === i || (line === form.rows.length && i === line - 1 ? 'after' : undefined)} onPointerDown={(e) => take(e, i)} onPointerMove={move} onPointerUp={drop} onPointerCancel={() => ((drag.current = null), setLine(null))}>
+      <div key={i} data-row={i} className="dd-row" aria-selected={!play && chosen === i} data-faint={(!play && !shown(r)) || undefined} data-lifted={lift?.row === i || undefined} style={room(i) ? { translate: `0 ${room(i)}px` } : undefined} onPointerDown={(e) => take(e, i)} onPointerMove={move} onPointerUp={() => drop(true)} onPointerCancel={() => drop(false)}>
         <div inert={!play}><Row r={r} put={put} state={state} onState={onState} onPress={onPress} off={r.locked !== undefined && r.locked !== '' && holds(r.locked, state, false)} /></div>
       </div>
     )
@@ -72,10 +108,10 @@ export function FormView({ form, state, onState, play, chosen, onChoose, onOrder
     <Still value={still}><div className="dd-form" style={{ '--u': `${scale}px`, borderImageSource: `url(${panel()})` } as CSSProperties} role="group" aria-label={put(form.title).replace(/§./g, '') || tr('Data-driven form')} onPointerDown={(e) => take(e, -1)} aria-selected={!play && chosen === -1}>
       <div className="dd-title"><Colored text={put(form.title)} /></div>
       {!message && <X className="dd-x" {...(still ? {} : { type: 'button', 'aria-label': tr('Close'), tabIndex: play ? 0 : -1 })} onClick={() => play && onClose()}>x</X>}
-      <div className="dd-rows" ref={rows}>
+      <div className="dd-scroll"><div className="dd-rows" ref={rows} data-sorting={lift !== null || undefined}>
         {message ? <div className="dd-label"><Colored text={put(form.text)} /></div> : form.rows.map(row)}
         {!message && !form.rows.length && <p className="dd-none">{tr('Add the first row above')}</p>}
-      </div>
+      </div>{!still && <ScrollBar of={rows} play={play} />}</div>
       {message ? (
         <div className={form.side ? 'dd-answers dd-flat' : 'dd-answers'}>
           {!form.side && <div className="dd-divider" />}
@@ -92,18 +128,17 @@ export function FormView({ form, state, onState, play, chosen, onChoose, onOrder
 }
 
 function Row({ r, put, state, onState, onPress, off }: { r: FormRow; put: (t: string | undefined) => string; state: State; onState: (s: State) => void; onPress: (b: Partial<FormButton>) => void; off: boolean }) {
-  const Press = useTag('button'), Label = useTag('label'), still = useContext(Still), value = r.name ? (state[r.name] ?? '') : '', set = (v: string): void => { if (r.name) onState({ ...state, [r.name]: v }) }, tip = put(r.tooltip) || undefined
+  const Press = useTag('button'), Label = useTag('label'), value = r.name ? (state[r.name] ?? '') : '', set = (v: string): void => { if (r.name) onState({ ...state, [r.name]: v }) }, tip = put(r.tooltip) || undefined
   const words = <><span className="dd-word">{put(r.text)}</span>{r.description && <span className="dd-more">{put(r.description)}</span>}</>
   if (isInput(r)) {
     if (r.kind === 'toggle') return <Press type="button" role="switch" aria-checked={value === 'true'} disabled={off} title={tip} className="dd-control dd-toggle" onClick={() => set(String(value !== 'true'))}><span>{words}</span><i /></Press>
     if (r.kind === 'textField') return <label className="dd-control" title={tip}><span className="dd-word">{put(r.text)}</span><input className="dd-field" value={value} disabled={off} spellCheck={false} onChange={(e) => set(e.target.value)} />{r.description && <span className="dd-more">{put(r.description)}</span>}</label>
     if (r.kind === 'dropdown') return <Dropdown r={r} words={words} value={value} set={set} off={off} tip={tip} />
-    const from = r.min ?? 0, to = r.max ?? 100, part = to > from ? Math.max(0, Math.min(1, (Number(value) - from) / (to - from))) : 0
     return (
-      <Label className="dd-control dd-slider" title={tip} style={{ '--part': part } as CSSProperties}>
+      <Label className="dd-control dd-slider" title={tip}>
         <span className="dd-word"><span>{put(r.text)}</span><span>{Number(value)}</span></span>
         {r.description && <span className="dd-more">{put(r.description)}</span>}
-        <span className="dd-track"><i />{!still && <input type="range" min={from} max={to} step={r.step ?? 1} value={Number(value)} disabled={off} aria-label={put(r.text)} onChange={(e) => set(e.target.value)} />}</span>
+        <Track r={r} value={Number(value)} name={put(r.text)} set={set} off={off} />
       </Label>
     )
   }
@@ -116,6 +151,61 @@ function Row({ r, put, state, onState, onPress, off }: { r: FormRow; put: (t: st
     case 'buttons': return <div className="dd-many">{(r.buttons ?? []).map((b, i) => <Pressable key={i} b={b} put={put} onPress={onPress} />)}</div>
     default: return <Picture r={r} tip={tip} onPress={onPress} />
   }
+}
+
+/** The knob goes with the pointer, and the value is the nearest step. Letting go puts the knob on it. */
+function Track({ r, value, name, set, off }: { r: FormRow; value: number; name: string; set: (v: string) => void; off: boolean }) {
+  const still = useContext(Still), ref = useRef<HTMLSpanElement>(null), grip = useRef(0), [held, setHeld] = useState<number | null>(null)
+  const from = r.min ?? 0, to = r.max ?? 100, step = r.step && r.step > 0 ? r.step : 1, within = (n: number): number => Math.max(0, Math.min(1, n)), part = to > from ? within((value - from) / (to - from)) : 0
+  // the knob is 16 wide on a track of 152, and its middle goes from 7 to 143
+  const at = (e: Press): number => { const b = ref.current!.getBoundingClientRect(); return ((e.clientX - b.x) / b.width * 152 - 7) / 136 }
+  const go = (p: number): void => {
+    setHeld(within(p))
+    const n = from + Math.min(Math.floor((to - from) / step + 1e-9), Math.round((within(p) * (to - from)) / step)) * step
+    set(String(Number(n.toFixed(6))))
+  }
+  if (still || off) return <span className="dd-track" style={{ '--part': part } as CSSProperties}><i />{!still && <input type="range" min={from} max={to} step={step} value={value} disabled aria-label={name} readOnly />}</span>
+  return (
+    <span ref={ref} className="dd-track" data-held={held !== null || undefined} style={{ '--part': held ?? part } as CSSProperties}
+      onPointerDown={(e) => {
+        if (e.button || to <= from) return
+        e.currentTarget.setPointerCapture(e.pointerId)
+        const p = at(e)
+        // taken at its edge, the knob does not jump to the pointer
+        grip.current = Math.abs(p - part) * 136 <= 8 ? p - part : 0
+        go(p - grip.current)
+      }}
+      onPointerMove={(e) => held !== null && go(at(e) - grip.current)} onPointerUp={() => setHeld(null)} onPointerCancel={() => setHeld(null)}>
+      <i /><input type="range" min={from} max={to} step={step} value={value} aria-label={name} onChange={(e) => set(e.target.value)} />
+    </span>
+  )
+}
+
+/** The bar of the game: it floats over the rows, which keep their width. */
+function ScrollBar({ of, play }: { of: RefObject<HTMLDivElement | null>; play: boolean }) {
+  const rail = useRef<HTMLDivElement>(null), knob = useRef<HTMLDivElement>(null), from = useRef<number | null>(null)
+  const place = (): void => {
+    const box = of.current, r = rail.current, k = knob.current
+    if (!box || !r || !k) return
+    const more = box.scrollHeight - box.clientHeight, h = Math.max(24, (r.clientHeight * box.clientHeight) / box.scrollHeight)
+    r.style.visibility = more > 1 ? '' : 'hidden'
+    k.style.height = `${h}px`
+    k.style.translate = `0 ${more > 1 ? ((r.clientHeight - h) * box.scrollTop) / more : 0}px`
+  }
+  useLayoutEffect(place)
+  useEffect(() => {
+    const box = of.current!, watch = new ResizeObserver(place)
+    watch.observe(box)
+    box.addEventListener('scroll', place, { passive: true })
+    return () => (watch.disconnect(), box.removeEventListener('scroll', place))
+  }, [])
+  const move = (e: Press): void => {
+    if (from.current === null) return
+    const box = of.current!, free = rail.current!.clientHeight - knob.current!.offsetHeight
+    if (free > 0) box.scrollTop += ((e.clientY - from.current) * (box.scrollHeight - box.clientHeight)) / free
+    from.current = e.clientY
+  }
+  return <div className="dd-bar" ref={rail} data-play={play || undefined} aria-hidden><div ref={knob} onPointerDown={(e) => { e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId); from.current = e.clientY }} onPointerMove={move} onPointerUp={() => (from.current = null)} onPointerCancel={() => (from.current = null)} /></div>
 }
 
 function Pressable({ b, put, onPress, off = false }: { b: Partial<FormButton>; put: (t: string | undefined) => string; onPress: (b: Partial<FormButton>) => void; off?: boolean }) {

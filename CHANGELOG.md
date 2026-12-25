@@ -5,6 +5,7 @@ The number has three parts. The last one goes up when mistakes are fixed, the mi
 ## 1.5.0 (2026-12-25)
 
 - Data-driven forms: an editor for the newer forms of the game (`CustomForm` and `MessageBox`). They stay open, their texts follow what the player enters, and rows can depend on a toggle. The preview has the fixed look of the game and can be used like in the game. With code for the Script API, Nukkit-MOT and PowerNukkitX, and the closest classic form for all others
+- In data-driven forms a dragged row goes with the pointer and the others make room, the knob of a slider moves without jumps, and the scroll bar floats over the rows: a faint strip while editing, the one of the game in Try it
 - Groups: `Ctrl G` makes one of several elements and `Ctrl Shift G` takes it apart. A click picks the whole group, a double click goes into it, and `Ctrl` with a click picks exactly what is under the pointer. Buttons, and everything from the Add library, are groups from the start
 - Auto layout works on any selection: one element, a whole box, or elements from different boxes. It moves as one, and its elements can be dragged out of it, into it and into another one
 - The preview was compared with screenshots of the game, pixel by pixel, and corrected: where texts stand, sliders, switches, windows, and lists that the game fills. Four whole menus now have no wrong pixel. Tablets have the layout of a computer, as an iPad does

@@ -479,12 +479,25 @@ button, a, label, select, summary { touch-action: manipulation; }
 /* a margin would reach into the next row */
 .dd-row > div { display: flow-root; }
 .dd-x { position: absolute; top: calc(3 * var(--u)); right: calc(0.33 * var(--u)); width: calc(12 * var(--u)); height: calc(12 * var(--u)); margin: 0; padding: 0; border: 0; background: none; color: #fff; font: inherit; line-height: 1; }
-.dd-rows { flex: 1; min-height: 0; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #e6e8eb #58585a; }
+.dd-scroll { position: relative; flex: 1; min-height: 0; display: flex; }
+.dd-rows { flex: 1; min-width: 0; overflow: hidden auto; scrollbar-width: none; }
+.dd-rows::-webkit-scrollbar, .dd-list > [role='listbox']::-webkit-scrollbar { display: none; }
+/* a strip, as the game has it on touch screens. While a row is dragged it is gone */
+.dd-bar { position: absolute; inset-block: calc(4 * var(--u)); right: calc(4 * var(--u)); z-index: 3; width: calc(2 * var(--u)); pointer-events: none; transition: opacity var(--fast); }
+.dd-bar > div { box-sizing: border-box; width: calc(2 * var(--u)); background: #ffffff66; }
+.dd-rows[data-sorting] + .dd-bar { opacity: 0; }
+/* with a mouse, measured in the game: a rail of 2 that is 4 away from the edge, and a knob of 6 on it */
+@media (pointer: fine) {
+  .dd-bar[data-play] { background: #58585a; pointer-events: auto; }
+  .dd-bar[data-play] > div { width: calc(6 * var(--u)); margin-inline: calc(-2 * var(--u)); border: var(--u) solid #000; background: linear-gradient(#58585a, #58585a) bottom / 100% calc(2 * var(--u)) no-repeat, #e6e8eb; touch-action: none; }
+}
 .dd-row { position: relative; }
+/* on touch screens a tap chooses a row, and the chosen one can be dragged. Anywhere else a finger scrolls */
+.dd-row[aria-selected='true'] { touch-action: none; }
+.dd-rows[data-sorting] .dd-row { transition: translate var(--normal) var(--ease-out); }
+.dd-rows .dd-row[data-lifted] { z-index: 5; background: #48494a; box-shadow: 0 1px 2px #0004, 0 4px 8px #0004, 0 10px 20px #0004; cursor: grabbing; transition: none; }
 .dd-row[aria-selected='true']::after { content: ''; position: absolute; inset: 1px 2px; z-index: 2; border: 2px solid var(--accent); pointer-events: none; }
 .dd-row[data-faint] > div { opacity: 0.35; }
-.dd-row[data-line]::before { content: ''; position: absolute; inset: -2px 0 auto; z-index: 3; height: 3px; background: var(--accent); }
-.dd-row[data-line='after']::before { inset: auto 0 -2px; }
 .dd-spacer { height: calc(6 * var(--u)); }
 .dd-divider { height: calc(2 * var(--u)); background: linear-gradient(#333334 50%, #5a5b5c 50%); }
 .dd-control { display: block; letter-spacing: inherit; box-sizing: border-box; width: 100%; padding: calc(6 * var(--u)) calc(12 * var(--u)); border: 0; background: linear-gradient(#5a5b5c, #5a5b5c) top / 100% var(--u) no-repeat, linear-gradient(#333334, #333334) bottom / 100% var(--u) no-repeat, #48494a; color: #fff; font: 400 calc(7.2 * var(--u)) / calc(10 * var(--u)) var(--game); text-align: start; }
@@ -512,16 +525,18 @@ button, a, label, select, summary { touch-action: manipulation; }
 .dd-toggle > i::after { left: calc(-1 * var(--u)); top: calc(-3 * var(--u)); translate: 0; transition: translate 250ms steps(4); }
 .dd-toggle[aria-checked='true'] > i::after { translate: calc(14 * var(--u)); }
 .dd-control:disabled, .dd-control:has(:disabled) { opacity: 0.6; }
-.dd-track { position: relative; display: block; height: calc(16 * var(--u)); margin-top: calc(4 * var(--u)); }
+@property --part { syntax: '<number>'; inherits: true; initial-value: 0; }
+.dd-track { position: relative; display: block; touch-action: pan-y; transition: --part var(--fast) var(--ease-out); height: calc(16 * var(--u)); margin-top: calc(4 * var(--u)); }
 .dd-track > i { position: absolute; inset: calc(5 * var(--u)) 0; box-sizing: border-box; border: var(--u) solid #1e1e1f; background: linear-gradient(90deg, #639d52, #639d52) 0 0 / var(--u) 100% no-repeat, linear-gradient(90deg, #97989b, #97989b) 100% 0 / var(--u) 100% no-repeat, linear-gradient(90deg, #639d52 calc(var(--part) * 100%), #a3a4a6 0) 0 0 / 100% var(--u) no-repeat, linear-gradient(90deg, #4f913c calc(var(--part) * 100%), #97989b 0) 0 100% / 100% var(--u) no-repeat, linear-gradient(90deg, #3c8527 calc(var(--part) * 100%), #8c8d90 0); }
 .dd-track > i::after { top: calc(-6 * var(--u)); left: calc(var(--part) * 136 * var(--u) - var(--u)); }
-.dd-track > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
+.dd-track[data-held] { transition: none; }
+.dd-track > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
 .dd-track:focus-within, .dd-toggle:focus-visible > i { outline: 2px solid var(--accent); }
 .dd-field { box-sizing: border-box; width: 100%; height: calc(24 * var(--u)); margin: calc(2 * var(--u)) 0; padding: calc(2 * var(--u)) calc(6 * var(--u)) 0; border: var(--u) solid #1e1e1f; border-radius: 0; background: linear-gradient(#242425, #242425) top / 100% calc(2 * var(--u)) no-repeat, #313233; color: #fff; caret-color: #6cc349; font: inherit; }
 .dd-list { position: relative; margin-top: calc(2 * var(--u)); }
 .dd-list > .dd-button { justify-content: space-between; width: 100%; height: calc(25 * var(--u)); margin: 0; padding-inline: calc(8 * var(--u)); }
 .dd-list > .dd-button::after { content: ''; width: calc(5 * var(--u)); height: calc(5 * var(--u)); margin-top: calc(-3 * var(--u)); border: solid #1e1e1f; border-width: 0 var(--u) var(--u) 0; rotate: 45deg; }
-.dd-list > [role='listbox'] { position: absolute; inset: 0 0 auto; z-index: 4; max-height: calc(150 * var(--u)); overflow-y: auto; border: var(--u) solid #1e1e1f; }
+.dd-list > [role='listbox'] { position: absolute; inset: 0 0 auto; z-index: 4; max-height: calc(150 * var(--u)); overflow-y: auto; scrollbar-width: none; border: var(--u) solid #1e1e1f; }
 .dd-list [role='option'] { display: flex; align-items: center; justify-content: space-between; width: 100%; height: calc(24 * var(--u)); padding-inline: calc(8 * var(--u)); border: 0; background: #58585a; color: #fff; font: inherit; }
 .dd-list [role='option'][aria-selected='true']::after { content: '✔'; }
 @media (hover: hover) and (pointer: fine) { .dd-list [role='option']:hover { background: #48494a; } }
