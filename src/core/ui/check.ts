@@ -397,7 +397,8 @@ class Checker {
       if (m.array_name === undefined && m.control_name === undefined) return this.say('error', tr('The entry needs "array_name" or "control_name"'), here, drops)
       if (/insert|replace/.test(m.operation) && m.value === undefined) return this.say('error', tr('"{0}" needs "value"', m.operation), here, drops)
       if (!vanilla.length) {
-        if (this.vanillaLoaded) this.say('error', tr('The game has no element "{0}.{1}" to change', this.namespace, name), here, drops)
+        // for "window/body", inside() has looked already
+        if (this.vanillaLoaded && !name.includes('/')) this.say('error', tr('The game has no element "{0}.{1}" to change', this.namespace, name), here, drops)
       } else if (vanilla.some((p) => p.origin === ('vanilla' satisfies Origin))) {
         const copy: JsonObject = Object.assign(Object.create(null) as JsonObject, ...vanilla.map((p) => p.body))
         if (!modify(copy, m)) this.say('error', tr('"{0}" is not in the game’s list', String(m.control_name ?? JSON.stringify(m.where ?? ''))), here, drops)

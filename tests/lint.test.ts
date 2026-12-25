@@ -95,4 +95,14 @@ describe('other files', () => {
     addHud(p)
     expect(all(p).filter((f) => f.level !== 'info')).toEqual([])
   })
+  it('lists of a child inside an element of the game can be changed', () => {
+    const game = new Library([{ path: 'ui/hud_screen.json', text: JSON.stringify({ namespace: 'hud', window: { type: 'panel', controls: [{ body: { type: 'panel', controls: [] } }] } }), origin: 'vanilla' }])
+    const said = (name: string) => {
+      const p = pack({ 'ui/hud_screen.json': { namespace: 'hud', [name]: { modifications: [{ array_name: 'controls', operation: 'insert_back', value: [{ more: { type: 'panel' } }] }] } } })
+      return checkPack(p, new Library(packSources(p), game), isVanillaFile, true).filter((f) => f.level === 'error').map((f) => f.message)
+    }
+    expect(said('window/body')).toEqual([])
+    expect(said('window/bod')).toEqual(['"window" has no child "bod"'])
+    expect(said('windo')).toEqual(['The game has no element "hud.windo" to change'])
+  })
 })
