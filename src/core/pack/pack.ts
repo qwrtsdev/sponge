@@ -301,13 +301,14 @@ export function checkPath(path: string): string {
 
 const isText = (path: string): boolean => !['texture', 'glyphs', 'sound', 'other'].includes(kindOf(path))
 
-export type Kind = 'ui' | 'texture' | 'nineslice' | 'glyphs' | 'manifest' | 'lang' | 'json' | 'text' | 'sound' | 'other'
+export type Kind = 'ui' | 'form' | 'texture' | 'nineslice' | 'glyphs' | 'manifest' | 'lang' | 'json' | 'text' | 'sound' | 'other'
 
 export function kindOf(path: string, has?: (path: string) => boolean): Kind {
   if (path === 'manifest.json') return 'manifest'
   if (/^font\/glyph_[0-9A-F]{2}\.(png|tga)$/i.test(path)) return 'glyphs'
   if (/\.(png|tga)$/i.test(path)) return 'texture'
   if (/^ui\/.*\.json$/i.test(path)) return 'ui'
+  if (/^forms\/[^/]+\.json$/.test(path)) return 'form'
   if (/^textures\/.*\.json$/i.test(path) && has && (has(path.replace(/json$/i, 'png')) || has(path.replace(/json$/i, 'tga')))) return 'nineslice'
   if (/\.(json|material|geo)$/i.test(path)) return 'json'
   if (/\.lang$/i.test(path)) return 'lang'

@@ -6,6 +6,9 @@ import { canOpenFolders, pickFolder, readChosen, readDropped } from '../storage/
 import { forgetProject, listProjects, type Project } from '../storage/projects.ts'
 import { gameFilesAllowed } from '../storage/vanilla.ts'
 import { Button, Dialog, Icon, Switcher, Tool, useVoice, mix } from './kit.tsx'
+import { startOf } from '../core/forms/form.ts'
+import { SAMPLES } from '../core/forms/samples.ts'
+import { FormView } from './forms/FormView.tsx'
 import { dressed, EMPTY, FREE, fillKit, KITS, type Kit } from './kits.ts'
 import { LookSwitch } from './LookSwitch.tsx'
 import { general } from './prefs.ts'
@@ -64,7 +67,7 @@ export function Start({ settings }: { settings: () => void }) {
             if (f) await ws.openFolder(f)
           })}>{tr('Open pack folder')}</Button>}
           <Button icon="upload" onClick={() => zip.current!.click()}>{tr('Open .mcpack or .zip')}</Button>
-          {!canOpenFolders() && <Button icon="folder" onClick={() => folder.current!.click()}>{tr('Copy a pack folder')}</Button>}
+          {!canOpenFolders() && <Button icon="folder" onClick={() => folder.current!.click()}>{tr('Import a pack folder')}</Button>}
           <Button plain icon="book-open" onClick={() => void window.open(learnUrl(), '_blank', 'noopener')}>{tr('Learn')}</Button>
           <Button plain icon="gear" onClick={settings}>{tr('Settings')}</Button>
           <input ref={zip} hidden type="file" accept=".mcpack,.zip,.mcaddon" onChange={(e) => {
@@ -106,7 +109,7 @@ export function Start({ settings }: { settings: () => void }) {
             </div>
           </>
         )}
-        <h2>{tr('Start from something')}</h2>
+        <h2>{tr('Templates')}</h2>
         <div className="kits">
           {KITS.map((k) => (
             <button key={k.id} type="button" className="card" onClick={() => setKit(k)}>
@@ -160,6 +163,7 @@ export async function newPack(kit: Kit, name: string, about: string, style: Skin
 }
 
 /** The card of a kit shows the real thing: the same engine draws the kit's own files. */
+const noop = (): void => {}
 function KitPicture({ kit, style = 'sponge' }: { kit: Kit; style?: SkinId }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
@@ -177,5 +181,6 @@ function KitPicture({ kit, style = 'sponge' }: { kit: Kit; style?: SkinId }) {
     })()
     return () => void (gone = true)
   }, [kit])
+  if (kit.forms) return <span className="kit-picture kit-form" aria-hidden inert><FormView form={SAMPLES.settings!} state={startOf(SAMPLES.settings!)} onState={noop} play chosen={-1} onChoose={noop} onOrder={noop} onPress={noop} onClose={noop} scale={1} still /></span>
   return <canvas ref={ref} className="kit-picture" width={800} height={450} aria-hidden />
 }

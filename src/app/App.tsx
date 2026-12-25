@@ -15,7 +15,7 @@ import { UiEditor } from './ui/UiEditor.tsx'
 import { Wiki } from './Wiki.tsx'
 import { useWorkspace, ws } from './workspace.ts'
 
-const Code = lazy(() => import('./Code.tsx')), PixelEditor = lazy(() => import('./pixel/PixelEditor.tsx'))
+const Code = lazy(() => import('./Code.tsx')), PixelEditor = lazy(() => import('./pixel/PixelEditor.tsx')), FormEditor = lazy(() => import('./forms/FormEditor.tsx'))
 
 export function download(name: string, bytes: Uint8Array<ArrayBuffer> | Blob): void {
   const a = document.createElement('a')
@@ -149,6 +149,8 @@ export function App({ settings }: { settings: () => void }) {
           <div className="empty"><p>{tr('Open a file on the left or press Ctrl K.')}</p></div>
         ) : kind === 'ui' && !/_(ui_defs|global_variables)\.json$/.test(active) ? (
           <UiEditor key="ui" path={active} onExport={() => void exportPack(false)} />
+        ) : kind === 'form' ? (
+          <Suspense fallback={<div />}><FormEditor path={active} /></Suspense>
         ) : kind === 'texture' || kind === 'glyphs' ? (
           <Suspense fallback={<div />}><PixelEditor key={`${active} ${w.redrawn.get(active) ?? 0}`} path={active} /></Suspense>
         ) : kind === 'lang' ? (

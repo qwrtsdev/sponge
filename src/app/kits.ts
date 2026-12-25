@@ -3,6 +3,7 @@ import type { Pack } from '../core/pack/pack.ts'
 import { addMenu, markOf, PLACES, withProgress, type LayoutId } from '../core/templates/menus.ts'
 import { addHud } from '../core/templates/parts.ts'
 import type { SkinId } from '../core/templates/skins.ts'
+import { addSamples } from '../core/forms/samples.ts'
 import { DEFAULT_SCENES, newScene, type Scene } from './scenes.ts'
 import { SITE } from './site.ts'
 
@@ -13,6 +14,8 @@ export interface Kit {
   layouts: LayoutId[]
   hud: boolean
   scenes: Scene[]
+  /** The newer forms of the game, which are no menus of the pack. */
+  forms?: true
   open?: string
 }
 
@@ -85,14 +88,16 @@ export const KITS: Kit[] = [
     return { id: `group${i}`, name, about: names(ids), layouts: ids, hud: false, scenes: ids.map((id) => SCENES[id]), open: 'ui/menus.json' }
   }),
   { id: 'hud', name: tr('Screen texts'), about: tr('Scoreboard, boss bar, chat and toasts'), layouts: [], hud: true, scenes: [HUD, TOAST], open: 'ui/hud_screen.json' },
+  { id: 'forms', name: tr('Data-driven forms'), about: tr('The new forms of the game, with values that change live'), layouts: [], hud: false, scenes: [], forms: true, open: 'forms/settings.json' },
 ]
 export const EMPTY: Kit = { id: 'empty', name: '', about: '', layouts: [], hud: false, scenes: [] }
 export const FREE: Kit = { id: 'free', name: '', about: '', layouts: ['free'], hud: false, scenes: [SCENES.free], open: 'ui/menus.json' }
 
 /** Puts everything of a kit into a pack. The icons come with the editor. */
-export async function fillKit(pack: Pack, kit: Pick<Kit, 'layouts' | 'hud'>, style: SkinId = 'sponge'): Promise<void> {
+export async function fillKit(pack: Pack, kit: Pick<Kit, 'layouts' | 'hud' | 'forms'>, style: SkinId = 'sponge'): Promise<void> {
   for (const id of kit.layouts) addMenu(pack, id, style)
   if (kit.hud) addHud(pack, style)
+  if (kit.forms) addSamples(pack)
   // the pictures of their examples
   const pictures = new Set(kit.layouts.flatMap((id) => SCENES[id].buttons.map((x) => x.picture)).filter((x) => /^textures\/ui\/(icons|art)\//.test(x)))
   await Promise.all([...pictures].map(async (name) => {

@@ -1,0 +1,145 @@
+import { tr } from '../i18n.ts'
+import { parse, stringify, type Json } from '../json.ts'
+import type { Pack } from '../pack/pack.ts'
+import { valuesIn } from '../templates/flow.ts'
+import { isObject } from '../ui/library.ts'
+
+/**
+ * Data-driven forms: the newer forms of the game (CustomForm and MessageBox of the Script API). The game draws them itself, so a pack
+ * cannot change their look. What Sponge keeps in "forms/<name>.json" is only the plan for the preview and for the code.
+ */
+export type RowKind = 'header' | 'label' | 'spacer' | 'divider' | 'button' | 'buttons' | 'image' | 'toggle' | 'slider' | 'dropdown' | 'textField'
+export interface FormButton {
+  text: string
+  tooltip?: string
+  /** Path of a picture in the pack. */
+  picture?: string
+  /** "" stays open, "close" closes, everything else is the name of another form. */
+  to?: string
+}
+export interface FormRow extends Partial<FormButton> {
+  kind: RowKind
+  /** How the code calls the value of an input. Texts show it live as {name}. */
+  name?: string
+  description?: string
+  /** What an input has at first: "true", a number, the place in the list, or a text. */
+  value?: string
+  min?: number
+  max?: number
+  step?: number
+  items?: string[]
+  /** One to three beside each other. */
+  buttons?: FormButton[]
+  /** Part of the width, up to 1. */
+  width?: number
+  /** Only there while this toggle is on, or with "!" while it is off. */
+  shown?: string
+  /** Cannot be used while this toggle is on, or with "!" while it is off. "always" never. */
+  locked?: string
+}
+export interface DataForm {
+  kind: 'custom' | 'message'
+  title: string
+  rows: FormRow[]
+  /** The big close button at the bottom. */
+  close: boolean
+  /** Of a message: its text, two or three answers, and whether they stand side by side. */
+  text: string
+  answers: FormButton[]
+  side: boolean
+  /** Examples for what the server puts into texts, such as {coins}. */
+  values: Record<string, string>
+}
+
+export const FORMS = 'forms/'
+export const isFormFile = (path: string): boolean => /^forms\/[^/]+\.json$/.test(path)
+export const formName = (path: string): string => path.slice(FORMS.length, -5)
+export const INPUTS: readonly RowKind[] = ['toggle', 'slider', 'dropdown', 'textField']
+export const isInput = (r: FormRow): boolean => INPUTS.includes(r.kind)
+/** Whether a kind of row can be switched off. */
+export const canLock = (r: FormRow): boolean => r.kind === 'button' || isInput(r)
+
+export const EMPTY_FORM: DataForm = { kind: 'custom', title: '', rows: [], close: true, text: '', answers: [{ text: tr('Yes'), to: 'close' }, { text: tr('No'), to: 'close' }], side: false, values: {} }
+
+/** A new row of a kind, with a name that no other input has. */
+export function newRow(kind: RowKind, form: Pick<DataForm, 'rows'>): FormRow {
+  const used = new Set(form.rows.map((r) => r.name)), named = (stem: string): string => { for (let i = 1; ; i++) if (!used.has(stem + i)) return stem + i }
+  switch (kind) {
+    case 'header': return { kind, text: tr('Header') }
+    case 'label': return { kind, text: tr('Some text') }
+    case 'button': return { kind, text: tr('Button'), to: '' }
+    case 'buttons': return { kind, buttons: [{ text: '1', to: '' }, { text: '2', to: '' }, { text: '3', to: '' }] }
+    case 'image': return { kind, picture: '', width: 0.5 }
+    case 'toggle': return { kind, name: named('toggle'), text: tr('Toggle'), value: 'false' }
+    case 'slider': return { kind, name: named('slider'), text: tr('Slider'), value: '50', min: 0, max: 100, step: 1 }
+    case 'dropdown': return { kind, name: named('choice'), text: tr('Dropdown'), value: '0', items: [tr('First'), tr('Second')] }
+    case 'textField': return { kind, name: named('field'), text: tr('Text field'), value: '' }
+    default: return { kind }
+  }
+}
+
+/** Reads a form, whatever somebody wrote into the file by hand. */
+export function readForm(text: string | undefined): DataForm {
+  const v = text === undefined ? undefined : parse(text).value
+  if (!isObject(v)) return structuredClone(EMPTY_FORM)
+  const str = (x: Json | undefined, d = ''): string => (typeof x === 'string' ? x : d), objects = (x: Json | undefined) => (Array.isArray(x) ? x.filter(isObject) : [])
+  const answers = objects(v.answers).slice(0, 3) as unknown as FormButton[]
+  return {
+    kind: v.kind === 'message' ? 'message' : 'custom', title: str(v.title), text: str(v.text), close: v.close !== false, side: v.side === true,
+    rows: (objects(v.rows) as unknown as FormRow[]).filter((r) => typeof r.kind === 'string'),
+    answers: answers.length >= 2 ? answers : structuredClone(EMPTY_FORM.answers),
+    values: isObject(v.values) ? Object.fromEntries(Object.entries(v.values).map(([k, x]) => [k, String(x)])) : {},
+  }
+}
+export const writeForm = (f: DataForm): string => `${stringify((f.kind === 'custom' ? { kind: f.kind, title: f.title, rows: f.rows, close: f.close, values: f.values } : { kind: f.kind, title: f.title, text: f.text, answers: f.answers, side: f.side, values: f.values }) as unknown as Json)}\n`
+export const formsOf = (pack: Pack): { name: string; form: DataForm }[] => pack.paths().filter(isFormFile).map((p) => ({ name: formName(p), form: readForm(pack.text(p)) }))
+
+/** Every text of a form that may have placeholders. */
+export const textsOf = (f: DataForm): string[] => [f.title, ...(f.kind === 'message' ? [f.text, ...f.answers.flatMap((a) => [a.text, a.tooltip ?? ''])] : f.rows.flatMap((r) => [r.text ?? '', r.description ?? '', r.tooltip ?? '', ...(r.buttons ?? []).flatMap((b) => [b.text, b.tooltip ?? ''])]))]
+/** Placeholders that the server fills. All others are the names of inputs and change by themselves. */
+export const fromServer = (f: DataForm): string[] => { const own = new Set(f.rows.filter(isInput).map((r) => r.name)); return valuesIn(...textsOf(f)).filter((v) => !own.has(v)) }
+
+/** What the inputs hold at the moment, by their names. */
+export type State = Record<string, string>
+export const startOf = (f: DataForm): State => Object.fromEntries(f.rows.filter((r) => isInput(r) && r.name).map((r) => [r.name!, r.value ?? '']))
+/** A dropdown is known by the text of its entry. */
+export function said(f: DataForm, state: State): Record<string, string> {
+  const out: Record<string, string> = { ...f.values }
+  for (const r of f.rows) if (r.name && isInput(r)) out[r.name] = r.kind === 'dropdown' ? (r.items?.[Number(state[r.name])] ?? '') : (state[r.name] ?? '')
+  return out
+}
+export const holds = (condition: string | undefined, state: State, otherwise: boolean): boolean => (!condition ? otherwise : condition === 'always' ? true : (state[condition.replace(/^!/, '')] === 'true') !== condition.startsWith('!'))
+
+export interface Trouble { row: number; text: string }
+/** What the game would refuse, or show in another way than expected. */
+export function troubleOf(f: DataForm, pack: Pick<Pack, 'texturePath'>, others: readonly string[]): Trouble[] {
+  const out: Trouble[] = [], say = (row: number, text: string): void => void out.push({ row, text }), names = new Map<string, number>()
+  const texts = (row: number, ...all: (string | undefined)[]): void => { for (const t of all) {
+    if ((t?.length ?? 0) > 5000) say(row, tr('The game takes at most 5000 letters'))
+    if (/[\uE000-\uF8FF]/.test(t ?? '')) say(row, tr('Glyphs show as empty boxes in these forms'))
+  } }
+  const button = (row: number, b: Partial<FormButton>): void => {
+    if (/§/.test(b.text ?? '')) say(row, tr('Color codes do not work on buttons and inputs'))
+    if (b.picture && !pack.texturePath(b.picture)) say(row, tr('The picture must be in your pack. Those of the game do not show here'))
+    if (b.to && b.to !== 'close' && !others.includes(b.to)) say(row, tr('There is no form "{0}"', b.to))
+  }
+  texts(-1, f.title, f.text)
+  if (f.kind === 'message') return f.answers.forEach((a, i) => (texts(i, a.text, a.tooltip), button(i, a))), out
+  f.rows.forEach((r, i) => {
+    texts(i, r.text, r.description, r.tooltip)
+    if (r.kind === 'button' || isInput(r) || r.kind === 'image') button(i, r.kind === 'image' ? { ...r, text: '' } : r)
+    for (const b of r.buttons ?? []) texts(i, b.text, b.tooltip), button(i, b)
+    if (r.kind === 'buttons' && !(r.buttons!.length >= 1 && r.buttons!.length <= 3)) say(i, tr('One to three buttons fit into a row'))
+    if (r.kind === 'image' && !r.picture) say(i, tr('Choose a picture'))
+    if (r.kind === 'slider' && !((r.min ?? 0) < (r.max ?? 0))) say(i, tr('The end of the slider must be bigger than its start'))
+    if (r.kind === 'dropdown' && !r.items?.length) say(i, tr('The list has no entries'))
+    if (isInput(r)) {
+      if (!/^[a-z]\w*$/i.test(r.name ?? '')) say(i, tr('An input needs a name with letters and numbers'))
+      else if (names.has(r.name!)) say(i, tr('Two inputs are called "{0}"', r.name!))
+      names.set(r.name!, i)
+    }
+    if ((r.kind === 'header' || r.kind === 'label') && r.tooltip) say(i, tr('The game shows no tooltip on texts'))
+  })
+  f.rows.forEach((r, i) => { for (const c of [r.shown, r.locked]) if (c && c !== 'always' && f.rows[names.get(c.replace(/^!/, '')) ?? -1]?.kind !== 'toggle') say(i, tr('There is no toggle "{0}"', c.replace(/^!/, ''))) })
+  return out
+}

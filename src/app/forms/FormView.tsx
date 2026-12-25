@@ -1,0 +1,176 @@
+import { createContext, useContext, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as Press, type ReactNode } from 'react'
+import { tr } from '../../core/i18n.ts'
+import { holds, isInput, said, type DataForm, type FormButton, type FormRow, type State } from '../../core/forms/form.ts'
+import { fillIn } from '../../core/templates/flow.ts'
+import { CODES } from '../../core/ui/text.ts'
+import { Thumb } from '../ui/TexturePicker.tsx'
+import { ws } from '../workspace.ts'
+
+/**
+ * A data-driven form as the game draws it. The game has its own fixed look for them, which no pack can change. Sizes and colors were
+ * measured in pictures of game 26.10 to 26.71; one --u is one pixel of the game's menus.
+ */
+/** Only a picture of a form: nothing in it can be pressed, and it may stand inside of a button. */
+const Still = createContext(false)
+const useTag = (tag: 'button' | 'label'): 'button' => (useContext(Still) ? 'span' : tag) as 'button'
+
+export function FormView({ form, state, onState, play, chosen, onChoose, onOrder, onPress, onClose, scale, still = false }: {
+  still?: boolean
+  form: DataForm
+  state: State
+  onState: (s: State) => void
+  play: boolean
+  /** A row, -1 for the form itself. */
+  chosen: number
+  onChoose: (row: number) => void
+  onOrder: (from: number, to: number) => void
+  onPress: (b: Partial<FormButton>) => void
+  onClose: () => void
+  scale: number
+}) {
+  const rows = useRef<HTMLDivElement>(null), drag = useRef<{ row: number; y: number; moved: boolean } | null>(null), [line, setLine] = useState<number | null>(null)
+  const known = said(form, state), put = (t: string | undefined): string => fillIn(t ?? '', known)
+  // while editing everything is there. What a player would not see is faint
+  const shown = (r: FormRow): boolean => holds(r.shown, state, true), message = form.kind === 'message'
+
+  const over = (y: number): number => {
+    const all = [...rows.current!.children].filter((c): c is HTMLElement => c instanceof HTMLElement && c.dataset.row !== undefined)
+    const at = all.findIndex((c) => { const b = c.getBoundingClientRect(); return y < b.y + b.height / 2 })
+    return at < 0 ? all.length : Number(all[at]!.dataset.row)
+  }
+  const take = (e: Press, row: number): void => {
+    if (play || e.button) return
+    onChoose(row)
+    if (row < 0) return
+    e.stopPropagation()
+    drag.current = { row, y: e.clientY, moved: false }
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+  const move = (e: Press): void => {
+    const d = drag.current
+    if (!d || (!d.moved && Math.abs(e.clientY - d.y) < 5)) return
+    d.moved = true
+    setLine(over(e.clientY))
+  }
+  const drop = (e: Press): void => {
+    const d = drag.current
+    drag.current = null
+    setLine(null)
+    if (d?.moved) onOrder(d.row, over(e.clientY))
+  }
+
+  const row = (r: FormRow, i: number): ReactNode => {
+    if (play && !shown(r)) return null
+    return (
+      <div key={i} data-row={i} className="dd-row" aria-selected={!play && chosen === i} data-faint={(!play && !shown(r)) || undefined} data-line={line === i || (line === form.rows.length && i === line - 1 ? 'after' : undefined)} onPointerDown={(e) => take(e, i)} onPointerMove={move} onPointerUp={drop} onPointerCancel={() => ((drag.current = null), setLine(null))}>
+        <div inert={!play}><Row r={r} put={put} state={state} onState={onState} onPress={onPress} off={r.locked !== undefined && r.locked !== '' && holds(r.locked, state, false)} /></div>
+      </div>
+    )
+  }
+  const X = still ? 'span' : 'button'
+  return (
+    <Still value={still}><div className="dd-form" style={{ '--u': `${scale}px`, borderImageSource: `url(${panel()})` } as CSSProperties} role="group" aria-label={put(form.title).replace(/§./g, '') || tr('Data-driven form')} onPointerDown={(e) => take(e, -1)} aria-selected={!play && chosen === -1}>
+      <div className="dd-title"><Colored text={put(form.title)} /></div>
+      {!message && <X className="dd-x" {...(still ? {} : { type: 'button', 'aria-label': tr('Close'), tabIndex: play ? 0 : -1 })} onClick={() => play && onClose()}>x</X>}
+      <div className="dd-rows" ref={rows}>
+        {message ? <div className="dd-label"><Colored text={put(form.text)} /></div> : form.rows.map(row)}
+        {!message && !form.rows.length && <p className="dd-none">{tr('Add the first row above')}</p>}
+      </div>
+      {message ? (
+        <div className={form.side ? 'dd-answers dd-flat' : 'dd-answers'}>
+          {!form.side && <div className="dd-divider" />}
+          {form.answers.map((a, i) => (
+            <div key={i} style={{ display: 'contents' }}>
+              {i > 0 && !form.side && <div className="dd-divider" />}
+              <div className="dd-row" aria-selected={!play && chosen === i} onPointerDown={(e) => { if (!play) e.stopPropagation(), onChoose(i) }}><div inert={!play}><Pressable b={a} put={put} onPress={onPress} /></div></div>
+            </div>
+          ))}
+        </div>
+      ) : form.close && <div className="dd-bottom"><div inert={!play}><Pressable b={{ text: tr('Close'), to: 'close' }} put={put} onPress={onPress} /></div></div>}
+    </div></Still>
+  )
+}
+
+function Row({ r, put, state, onState, onPress, off }: { r: FormRow; put: (t: string | undefined) => string; state: State; onState: (s: State) => void; onPress: (b: Partial<FormButton>) => void; off: boolean }) {
+  const Press = useTag('button'), Label = useTag('label'), still = useContext(Still), value = r.name ? (state[r.name] ?? '') : '', set = (v: string): void => { if (r.name) onState({ ...state, [r.name]: v }) }, tip = put(r.tooltip) || undefined
+  const words = <><span className="dd-word">{put(r.text)}</span>{r.description && <span className="dd-more">{put(r.description)}</span>}</>
+  if (isInput(r)) {
+    if (r.kind === 'toggle') return <Press type="button" role="switch" aria-checked={value === 'true'} disabled={off} title={tip} className="dd-control dd-toggle" onClick={() => set(String(value !== 'true'))}><span>{words}</span><i /></Press>
+    if (r.kind === 'textField') return <label className="dd-control" title={tip}><span className="dd-word">{put(r.text)}</span><input className="dd-field" value={value} disabled={off} spellCheck={false} onChange={(e) => set(e.target.value)} />{r.description && <span className="dd-more">{put(r.description)}</span>}</label>
+    if (r.kind === 'dropdown') return <Dropdown r={r} words={words} value={value} set={set} off={off} tip={tip} />
+    const from = r.min ?? 0, to = r.max ?? 100, part = to > from ? Math.max(0, Math.min(1, (Number(value) - from) / (to - from))) : 0
+    return (
+      <Label className="dd-control dd-slider" title={tip} style={{ '--part': part } as CSSProperties}>
+        <span className="dd-word"><span>{put(r.text)}</span><span>{Number(value)}</span></span>
+        {r.description && <span className="dd-more">{put(r.description)}</span>}
+        <span className="dd-track"><i />{!still && <input type="range" min={from} max={to} step={r.step ?? 1} value={Number(value)} disabled={off} aria-label={put(r.text)} onChange={(e) => set(e.target.value)} />}</span>
+      </Label>
+    )
+  }
+  switch (r.kind) {
+    case 'header': return <div className="dd-header"><Colored text={put(r.text)} /></div>
+    case 'label': return <div className="dd-label"><Colored text={put(r.text)} /></div>
+    case 'spacer': return <div className="dd-spacer" />
+    case 'divider': return <div className="dd-divider" />
+    case 'button': return <Pressable b={r} put={put} onPress={onPress} off={off} />
+    case 'buttons': return <div className="dd-many">{(r.buttons ?? []).map((b, i) => <Pressable key={i} b={b} put={put} onPress={onPress} />)}</div>
+    default: return <Picture r={r} tip={tip} onPress={onPress} />
+  }
+}
+
+function Pressable({ b, put, onPress, off = false }: { b: Partial<FormButton>; put: (t: string | undefined) => string; onPress: (b: Partial<FormButton>) => void; off?: boolean }) {
+  const Press = useTag('button')
+  // the game shows color codes on buttons as they are written
+  return <Press type="button" className="dd-button" disabled={off} title={put(b.tooltip) || undefined} onClick={() => onPress(b)}>{b.picture && <span className="dd-icon"><Thumb name={b.picture} size={24} /></span>}<span>{put(b.text)}</span></Press>
+}
+
+function Dropdown({ r, words, value, set, off, tip }: { r: FormRow; words: ReactNode; value: string; set: (v: string) => void; off: boolean; tip: string | undefined }) {
+  const Press = useTag('button'), [open, setOpen] = useState(false), items = r.items ?? []
+  return (
+    <div className="dd-control" title={tip}>
+      {words}
+      <div className="dd-list">
+        <Press type="button" className="dd-button" disabled={off} aria-expanded={open} aria-haspopup="listbox" onClick={() => setOpen(!open)} onBlur={(e) => !e.currentTarget.parentElement!.contains(e.relatedTarget) && setOpen(false)}><span>{items[Number(value)] ?? ''}</span></Press>
+        {open && <div role="listbox">{items.map((t, i) => <button key={i} type="button" role="option" aria-selected={i === Number(value)} onPointerDown={(e) => (e.preventDefault(), set(String(i)), setOpen(false))} onClick={() => (set(String(i)), setOpen(false))}>{t}</button>)}</div>}
+      </div>
+    </div>
+  )
+}
+
+/** As wide as it says, and as high as the picture makes it. */
+function Picture({ r, tip, onPress }: { r: FormRow; tip: string | undefined; onPress: (b: Partial<FormButton>) => void }) {
+  const ref = useRef<HTMLCanvasElement>(null), t = r.picture ? ws.pictures.texture(r.picture) : null
+  useLayoutEffect(() => {
+    const c = ref.current
+    if (!c || !t) return
+    c.width = t.width
+    c.height = t.height
+    c.getContext('2d')!.drawImage(t.image, 0, 0)
+  })
+  if (!t) return <div className="dd-none">{tr('Choose a picture')}</div>
+  const canvas = <canvas ref={ref} className="pixels" style={{ width: `calc(176 * var(--u) * ${r.width && r.width > 0 && r.width <= 1 ? r.width : 1})` }} />
+  return <div className="dd-image" title={tip}>{r.to !== undefined ? <button type="button" aria-label={r.picture} onClick={() => onPress(r)}>{canvas}</button> : canvas}</div>
+}
+
+/** § codes only give colors here. Bold and slanted letters do not exist in these forms. */
+function Colored({ text }: { text: string }) {
+  let color: string | undefined
+  return text.split(/(§.)/).map((part, i) => {
+    const code = /^§(.)$/.exec(part)?.[1]
+    if (code) return void (color = code === 'r' ? undefined : (CODES[code] ?? color))
+    return part && <span key={i} style={{ color }}>{part}</span>
+  })
+}
+
+/** The frame with its corners, as one small picture that is stretched between them. */
+let drawn = ''
+function panel(): string {
+  if (drawn) return drawn
+  const colors: Record<string, string> = { o: '#1e1e1f', i: '#5a5b5c', f: '#48494a', d: '#313233' }
+  // the left half, the right one is its mirror image
+  const c = document.createElement('canvas'), pen = c.getContext('2d')!, half = ['...oo', '..oii', '.oiff', 'oifff', 'oifff', 'oifff', 'odiff', 'oddii', '.oddd', '..odd', '...oo']
+  c.width = 9
+  c.height = half.length
+  half.forEach((line, y) => [...line].forEach((ch, x) => { if (ch === '.') return; pen.fillStyle = colors[ch]!; pen.fillRect(x, y, 1, 1); pen.fillRect(8 - x, y, 1, 1) }))
+  return (drawn = c.toDataURL())
+}
