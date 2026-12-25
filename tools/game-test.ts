@@ -73,7 +73,7 @@ PIECES.forEach((p, i) => {
   const lib = library(), root = openScreen(lib, `test.p_${p.id}`, { width: 480, height: 270, sample: { values: {}, collections: {} } }).root!
   putComponent(pack, lib, root, p.make(i + 1, SKINS.sponge))
   menus(window(`t_${p.id}`, `test.p_${p.id}`))
-  tests.push({ name: `Piece: ${p.name}`, look: LOOKS[p.id] ?? p.help, kind: 'ui', title: `ui:t_${p.id}:${p.name}`, text: '', buttons: [{ text: 'one', picture: '' }] })
+  tests.push({ name: `Piece: ${p.name}`, look: p.id === 'popup' ? 'A button Open. Press it: a small window lies over it. Its X closes only the small window, and Open works again. The big window stays.' : LOOKS[p.id] ?? p.help, kind: 'ui', title: `ui:t_${p.id}:${p.name}`, text: '', buttons: [{ text: 'one', picture: '' }], ...(p.id === 'popup' ? { fresh: true } : {}) })
 })
 
 // ---- the look of the game: the four menus and the pieces again ----
