@@ -73,6 +73,7 @@ function Editors() {
       <Setting name={tr('Screen size')}><Choice label={tr('Screen size')} value={v.device} options={DEVICES.map((x) => [x[0], x[1]] as const)} onChange={(device) => viewing.set({ device })} /></Setting>
       <Setting name={tr('Behind the menu')}><Choice label={tr('Behind the menu')} value={v.backdrop} options={BACKDROPS} onChange={(backdrop) => viewing.set({ backdrop })} /></Setting>
       <Check name={tr('Outlines')} on={v.outlines} set={(outlines) => viewing.set({ outlines })} />
+      <Check name={tr('Safe areas')} note={tr('What the edges and the buttons of the game cover')} on={v.safe} set={(safe) => viewing.set({ safe })} />
       <h3>{tr('Drawing')}</h3>
       <Check name={tr('Pixel grid')} on={d.grid} set={(grid) => drawing.set({ grid })} />
       <Check name={tr('Show the frame before')} note={tr('Faint, for drawing animations')} on={d.onion} set={(onion) => drawing.set({ onion })} />

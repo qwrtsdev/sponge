@@ -17,9 +17,13 @@ Menus with fixed places need all their buttons, empty ones too. A game selector 
 
 The game did not find it. Write the path from the folder of the pack, without `.png`: `textures/ui/icons/crown`. On some devices capital letters make a difference.
 
+## A bar stays empty or jumps
+
+The game cuts a picture only between its whole pixels, and `textures/ui/White` has just two. Write `"clip_pixelperfect": false` beside `clip_direction`. Sponge finds such bars and fixes them with a click. Bars from Sponge before 1.3.0 have this mistake.
+
 ## It looks different on a phone
 
-The screen is smaller there. **View**, **Screen size**, **All screen sizes** shows them side by side. The inventory and chests have other files for phones, so a change made for computers does not count there.
+The screen is smaller there. **View**, **Screen size**, **All screen sizes** shows them side by side, and **Safe areas** shows what the game's own buttons cover. The inventory and chests have other files for phones, so a change made for computers does not count there.
 
 ## Nothing helps
 

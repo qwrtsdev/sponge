@@ -2,6 +2,13 @@
 
 The number has three parts. The last one goes up when mistakes are fixed, the middle one when something new is added, and the first one when old packs or habits stop working. It is set in `package.json`, and Sponge shows it in the settings under **Help**.
 
+## 1.3.0 (2026-12-25)
+
+- Safe areas: the preview shows the edges and the buttons that the game keeps for itself on phones, tablets and TVs. A button that covers something of the pack turns red
+- The tablet in the preview has the size and the margins of an iPad, measured in the game
+- Bars fill up in the game. They stayed almost empty, because the game cuts pictures only between whole pixels. The preview now does the same, and the checks find bars from older versions and fix them with a click
+- The message that slides in stays below the buttons at the top of phones, and the logo below the hunger bar
+
 ## 1.2.0 (2026-12-25)
 
 - Learn: a wiki with 27 pages in English and Thai, from the first pack to every property, with tables that say which server software can do what. The book in the editor opens it in a window beside the work, and it can be read without a network

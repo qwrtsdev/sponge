@@ -375,7 +375,7 @@ export const TH: Record<string, string> = {
   'TV, 3840 x 2160': 'ทีวี 3840 x 2160',
   'Smallest computer window': 'หน้าต่างคอมเล็กที่สุด',
   'Phone, 2400 x 1080': 'มือถือ 2400 x 1080',
-  'Tablet, 2048 x 1536': 'แท็บเล็ต 2048 x 1536',
+  'Tablet, 2360 x 1640': 'แท็บเล็ต 2360 x 1640',
   'Smallest phone': 'มือถือเล็กที่สุด',
   'Landscape': 'ทิวทัศน์',
   'Checkered': 'ลายตาราง',
@@ -1482,4 +1482,7 @@ export const TH: Record<string, string> = {
   'How many of button {0}': 'จำนวนของปุ่ม {0}',
   'This bar moves in big steps or stays empty': 'แถบนี้ขยับเป็นช่วงใหญ่หรือว่างอยู่ตลอด',
   'The game cuts only between whole pixels of the picture, and it has few': 'เกมตัดได้เฉพาะระหว่างพิกเซลเต็มของรูป และรูปนี้มีไม่กี่พิกเซล',
+  'Safe areas': 'พื้นที่ปลอดภัย',
+  'What the edges and the buttons of the game cover': 'ส่วนที่ขอบจอและปุ่มของเกมบัง',
+  'Something lies under the game’s buttons': 'มีบางอย่างอยู่ใต้ปุ่มของเกม',
 }

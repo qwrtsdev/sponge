@@ -3,11 +3,13 @@ import { tr } from '../../core/i18n.ts'
 import type { Json } from '../../core/json.ts'
 import type { El } from '../../core/ui/build.ts'
 import { lengthOf, valueAt } from '../../core/ui/animate.ts'
-import { addPixels, listTarget, moveEl, ownValue, setProps, targetOf } from '../../core/ui/edit.ts'
+import { addPixels, listTarget, moveEl, ownValue, placeOfEl, setProps, targetOf } from '../../core/ui/edit.ts'
 import { inBox } from '../../core/ui/inbox.ts'
 import { Layout, stackAxis, type Box } from '../../core/ui/layout.ts'
 import { drawList, newSurface, Painter, type Item, type Surface } from '../../core/ui/paint.ts'
+import { covered, drawSafe, type Safe } from '../../core/ui/safe.ts'
 import { openScreen, type Screen } from '../../core/ui/screen.ts'
+import type { Pack } from '../../core/pack/pack.ts'
 import type { Sample } from '../../core/ui/build.ts'
 import { onPinch } from '../pinch.ts'
 import { ws } from '../workspace.ts'
@@ -22,6 +24,8 @@ export interface View {
   /** Behaves like in the game instead of editing. */
   play: boolean
   outlines: boolean
+  /** What the game keeps for itself, if it is to be seen. */
+  safe: Safe | null
   backdrop: 'world' | 'dark' | 'light' | 'none'
   state: 'default' | 'hover' | 'pressed'
 }
@@ -51,6 +55,9 @@ export function pictureOf(el: El): string | undefined {
   const v = el.bag.get('#texture') ?? el.props.texture
   return typeof v === 'string' && /^[\w./ -]+$/.test(v) ? v : undefined
 }
+
+/** Where the pack itself shows something, without what comes from the game. */
+export const mine = (pack: Pack, items: readonly Item[]): Box[] => items.filter((i) => { const at = placeOfEl(i.el); return !!at && pack.has(at.file) && targetOf(pack, i.el)?.borrowed === false }).map((i) => i.box)
 
 const SNAP = 5
 
@@ -208,7 +215,7 @@ export class Stage {
 
   private options() {
     const pack = ws.pack!, lang = pack.text('texts/en_US.lang')
-    return { width: this.view.width, height: this.view.height, sample: this.view.sample, scroll: this.scroll, chosen: this.toggles, translate: (key: string) => (lang && key ? langLine(lang, key) : undefined) }
+    return { width: this.view.width, height: this.view.height, inset: this.view.safe?.inset, sample: this.view.sample, scroll: this.scroll, chosen: this.toggles, translate: (key: string) => (lang && key ? langLine(lang, key) : undefined) }
   }
 
   private build(): void {
@@ -374,7 +381,16 @@ export class Stage {
 
   private paintOver(): void {
     const pen = this.pen(this.over), s = this.screen
-    if (!s?.root || this.view.play) return
+    if (!s?.root) return
+    const { safe, width, height } = this.view
+    if (safe) {
+      pen.save()
+      pen.translate(Math.round(this.pan.x), Math.round(this.pan.y))
+      pen.scale(this.zoom, this.zoom)
+      drawSafe(pen, safe, width, height, covered(safe, mine(ws.pack!, this.items)), 1 / this.zoom)
+      pen.restore()
+    }
+    if (this.view.play) return
     const accent = getComputedStyle(this.host).color
     pen.lineWidth = 1
     if (this.view.outlines) {

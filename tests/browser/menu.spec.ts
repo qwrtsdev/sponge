@@ -553,6 +553,34 @@ test('all screen sizes can be seen at once, and tell where something is cut off'
   await expect.poll(() => page.evaluate(() => [window.stage.view.width, window.stage.view.height])).toEqual([320, 210])
 })
 
+test('safe areas show what the game keeps for itself, and what lies under its buttons', async ({ page }) => {
+  const view = async (...names: string[]) => {
+    await page.locator('.bar').getByRole('button', { name: 'View', exact: true }).click()
+    for (const name of names) await page.getByRole('menuitem', { name, exact: true }).click()
+  }
+  const at = (name: string) => page.evaluate((n) => { const { stage } = window, b = stage.boxOf(stage.screen.all.find((e: Any) => e.name === n)); return [Math.round(b.x), Math.round(b.y)] }, name)
+  await page.locator('.bar').getByRole('button', { name: 'Add', exact: true }).click()
+  await page.locator('.library').getByRole('button', { name: 'Add quest', exact: true }).last().click()
+  await view('Screen size', 'Tablet, 2360 x 1640')
+  await expect.poll(() => at('quest1')).toEqual([6, 165])
+  await view('Safe areas')
+  // the game moves everything in on such a device
+  await expect.poll(() => at('quest1')).toEqual([21, 165])
+  await view('Screen size', 'All screen sizes')
+  await expect(page.locator('.device').getByText('Something lies under')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await page.evaluate(() => { const { ws } = window; ws.pack.editText('ui/pieces.json', 'Typing', ws.pack.text('ui/pieces.json').replace(/-20\s*\]/, '60]')) })
+  await expect.poll(() => at('quest1')).toEqual([21, 245])
+  await view('Screen size', 'All screen sizes')
+  await expect(page.getByRole('button', { name: /^Tablet/ })).toContainText('Something lies under the game’s buttons')
+  await expect(page.getByRole('button', { name: /^Computer/ })).not.toContainText('Something lies under')
+  await page.keyboard.press('Escape')
+  await view()
+  await expect(page.getByRole('menuitem', { name: 'Safe areas' })).toHaveAttribute('aria-checked', 'true')
+  // kept for the next visit
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('sponge:view')!).safe)).toBe(true)
+})
+
 test('in Try it, a button can open another menu and lead back', async ({ page }) => {
   await page.evaluate(() => window.ws.setScenes(window.ws.scenes, 0))
   const scene = () => page.evaluate(() => window.ws.currentScene.name as string)

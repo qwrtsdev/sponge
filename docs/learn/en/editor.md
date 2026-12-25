@@ -24,6 +24,7 @@ A menu often shows one element many times, such as the button of a list. Change 
 | Where | What it does |
 |---|---|
 | **View**, **Screen size** | Phones, tablets and computers. **All screen sizes** shows them together |
+| **View**, **Safe areas** | The edges and buttons that the game keeps for itself |
 | **Try it** | Hover, press, scroll. A button can lead to another example |
 | **More**, **Reference picture** | A screenshot below or above your menu, to rebuild it |
 | Clock | Every step you made. A click goes back to it |

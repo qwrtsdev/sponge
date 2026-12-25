@@ -38,7 +38,7 @@ The chest looks like one of the game, but the server sends an ordinary form with
 
 How many there are stands in front of the text, in the same way as the bar of a quest: `§0§6§4§rWool` shows 64.
 
-Nothing can be taken out or put in, because there are no real items. On phones there is no pointer, so the notes do not show there. What counts must be clear from the picture.
+Nothing can be taken out or put in, because there are no real items. Touch screens have no pointer. The notes did show on an iPad, but do not rely on them: what counts must be clear from the picture.
 
 ## Two looks
 

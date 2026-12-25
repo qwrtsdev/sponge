@@ -34,10 +34,10 @@ export function openScreen(library: Library, reference: string, o: ScreenOptions
   return { ...built, builder, layout }
 }
 
-/** The biggest whole number the game would enlarge its pixels by, and the size of the screen in those pixels. */
-export function guiSize(width: number, height: number, desktop: boolean): { scale: number; w: number; h: number } {
+/** What the game enlarges its pixels by, and the size of the screen in those pixels. Without {@link at} it is the biggest it would take. */
+export function guiSize(width: number, height: number, desktop: boolean, at = 0): { scale: number; w: number; h: number } {
   const [bw, bh] = desktop ? [376, 250] : [320, 210]
-  const scale = Math.max(1, Math.min(8, Math.floor(width / bw), Math.floor(height / bh)))
+  const scale = at || Math.max(1, Math.min(8, Math.floor(width / bw), Math.floor(height / bh)))
   return { scale, w: Math.ceil(width / scale), h: Math.ceil(height / scale) }
 }
 

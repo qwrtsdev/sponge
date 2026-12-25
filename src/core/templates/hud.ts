@@ -25,6 +25,7 @@ export interface HudPiece {
 
 const NS = 'pieces', FILE = 'ui/hud_screen.json'
 const label = (text: string, more: JsonObject = {}): JsonObject => ({ type: 'label', text, color: [1, 1, 1], shadow: true, layer: 1, ...more })
+/** At the right edge. The first ten pixels are left to the hunger bar, which is there on phones. */
 const top = (y: number): JsonObject => ({ anchor_from: 'top_right', anchor_to: 'top_right', offset: [-6, y] })
 
 /**
@@ -54,12 +55,12 @@ export const HUD_PIECES: HudPiece[] = [
   {
     id: 'value', name: 'Value that stays', help: 'Coins, points or a level. Changes when the server sends a new one', words: 'coins score level counter', mark: 'coins:', value: '§e120 coins',
     shot: (skin) => skin.box({ size: [70, 16], controls: [{ text: label('§e120 coins') }] }),
-    make: (name, mark, skin) => ({ parts: { latch: LATCH, [name]: skin.box({ size: ['100%c + 12px', 16], ...top(40), bindings: [filled(name, mark)], controls: [{ text: label('#t', said(name, mark)) }] }) }, screen: [latch(name, mark), { [`${name}@${NS}.${name}`]: {} }] }),
+    make: (name, mark, skin) => ({ parts: { latch: LATCH, [name]: skin.box({ size: ['100%c + 12px', 16], ...top(48), bindings: [filled(name, mark)], controls: [{ text: label('#t', said(name, mark)) }] }) }, screen: [latch(name, mark), { [`${name}@${NS}.${name}`]: {} }] }),
   },
   {
     id: 'coins', name: 'Coins with a picture', help: 'A value that stays, with a small picture beside it', words: 'money gold icon counter', mark: 'gold:', value: '§e340',
     shot: (skin) => skin.box({ size: [60, 18], controls: [pair(skin, label('§e340'))] }),
-    make: (name, mark, skin) => ({ parts: { latch: LATCH, [name]: skin.box({ size: ['100%c + 12px', 18], ...top(80), bindings: [filled(name, mark)], controls: [pair(skin, label('#t', said(name, mark)))] }) }, screen: [latch(name, mark), { [`${name}@${NS}.${name}`]: {} }] }),
+    make: (name, mark, skin) => ({ parts: { latch: LATCH, [name]: skin.box({ size: ['100%c + 12px', 18], ...top(88), bindings: [filled(name, mark)], controls: [pair(skin, label('#t', said(name, mark)))] }) }, screen: [latch(name, mark), { [`${name}@${NS}.${name}`]: {} }] }),
   },
   {
     id: 'quest', name: 'Quest', help: 'Several lines on the left that stay until the server sends others', words: 'task mission goal tracker objective', mark: 'quest:', value: QUEST,
@@ -69,7 +70,7 @@ export const HUD_PIECES: HudPiece[] = [
   {
     id: 'bar', name: 'Bar with a value', help: 'Fills up from 0 to 100, as the server says', words: 'health progress energy level', mark: 'bar:', value: '65',
     shot: (skin) => ({ ...skin.bar.empty, size: [skin.bar.size[0], skin.bar.size[1]], controls: [{ fill: fill(skin, { clip_ratio: 0.35 }) }] }),
-    make: (name, mark, skin) => ({ parts: { latch: LATCH, [name]: { ...skin.bar.empty, size: skin.bar.size, ...top(60), bindings: [filled(name, mark)], controls: [{ fill: fill(skin, { bindings: [from(name, `((#saved - '${mark}') - 0)`, '#n'), { binding_type: 'view', source_property_name: '((100 - #n) * .01)', target_property_name: '#clip_ratio' }] }) }] } }, screen: [latch(name, mark), { [`${name}@${NS}.${name}`]: {} }] }),
+    make: (name, mark, skin) => ({ parts: { latch: LATCH, [name]: { ...skin.bar.empty, size: skin.bar.size, ...top(68), bindings: [filled(name, mark)], controls: [{ fill: fill(skin, { bindings: [from(name, `((#saved - '${mark}') - 0)`, '#n'), { binding_type: 'view', source_property_name: '((100 - #n) * .01)', target_property_name: '#clip_ratio' }] }) }] } }, screen: [latch(name, mark), { [`${name}@${NS}.${name}`]: {} }] }),
   },
   {
     id: 'message', name: 'Message that slides in', help: 'Comes from the top, stays three seconds and leaves', words: 'notification toast popup news', mark: 'note:', value: '§aQuest done',
@@ -77,9 +78,10 @@ export const HUD_PIECES: HudPiece[] = [
     make: (name, mark, skin) => ({
       parts: {
         [name]: skin.box({ size: ['100%c + 24px', 26], anchor_from: 'top_middle', anchor_to: 'top_middle', layer: 60, visible: `(not (($title_text - '${mark}') = $title_text))`, anims: [`@${NS}.${name}_in`], controls: [{ text: label(`($title_text - '${mark}')`) }] }),
-        [`${name}_in`]: { anim_type: 'offset', easing: 'out_cubic', from: [0, -40], to: [0, 6], duration: 0.25, next: `@${NS}.${name}_wait` },
+        // below the three buttons at the top of a phone
+        [`${name}_in`]: { anim_type: 'offset', easing: 'out_cubic', from: [0, -40], to: [0, 22], duration: 0.25, next: `@${NS}.${name}_wait` },
         [`${name}_wait`]: { anim_type: 'wait', duration: 3, next: `@${NS}.${name}_out` },
-        [`${name}_out`]: { anim_type: 'offset', easing: 'in_cubic', from: [0, 6], to: [0, -40], duration: 0.25, destroy_at_end: 'hud_title_text' },
+        [`${name}_out`]: { anim_type: 'offset', easing: 'in_cubic', from: [0, 22], to: [0, -40], duration: 0.25, destroy_at_end: 'hud_title_text' },
       },
       screen: anew(name),
     }),
@@ -98,7 +100,7 @@ export const HUD_PIECES: HudPiece[] = [
   {
     id: 'logo', name: 'Logo', help: 'A picture in the corner that is always there. The server sends nothing', words: 'picture brand corner watermark', mark: '', value: '',
     shot: (skin) => skin.star,
-    make: (name, _, skin) => ({ parts: { [name]: { ...skin.star, size: skin.id === 'sponge' ? [36, 36] : [32, 32], ...top(4) } }, screen: [{ [`${name}@${NS}.${name}`]: {} }] }),
+    make: (name, _, skin) => ({ parts: { [name]: { ...skin.star, size: skin.id === 'sponge' ? [36, 36] : [32, 32], ...top(12) } }, screen: [{ [`${name}@${NS}.${name}`]: {} }] }),
   },
 ]
 

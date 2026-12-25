@@ -24,6 +24,8 @@ export interface Box {
 export interface LayoutOptions {
   width: number
   height: number
+  /** How far the game moves everything in, from the sides and from top and bottom. */
+  inset?: readonly [number, number]
   sample: Sample
   /** How far each scroll view is scrolled, by element id, in pixels. */
   scroll?: ReadonlyMap<string, number>
@@ -61,14 +63,14 @@ export class Layout {
   }
 
   run(root: El): Map<El, Box> {
-    const screen: Pair = [this.o.width, this.o.height]
-    this.place(root, 0, 0, screen, screen, 0, null, null)
+    const [x, y] = this.o.inset ?? [0, 0], screen: Pair = [this.o.width - 2 * x, this.o.height - 2 * y]
+    this.place(root, x, y, screen, screen, 0, null, null)
     // a scroll bar that is not needed disappears, and the window next to it grows
     if (this.gone.size) {
       this.sizes.clear()
       this.boxes.clear()
       this.settled = true
-      this.place(root, 0, 0, screen, screen, 0, null, null)
+      this.place(root, x, y, screen, screen, 0, null, null)
     }
     return this.boxes
   }

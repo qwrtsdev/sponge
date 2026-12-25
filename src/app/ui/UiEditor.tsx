@@ -8,6 +8,7 @@ import { addChild, addPixels, duplicateEl, freeName, listTarget, nodeValue, ownV
 import { putComponent, takeComponent, type Component } from '../../core/ui/components.ts'
 import { stackAxis } from '../../core/ui/layout.ts'
 import { keepComponent } from '../../storage/components.ts'
+import { safeOf, type Safe } from '../../core/ui/safe.ts'
 import { guiSize, type Screen } from '../../core/ui/screen.ts'
 import { Choice, Edge, Floating, Button, MenuList, Pop, Tool, useNarrow, useVoice, type MenuItem } from '../kit.tsx'
 import { HUD, TOAST } from '../kits.ts'
@@ -31,20 +32,23 @@ import { Tree } from './Tree.tsx'
 
 const Code = lazy(() => import('../Code.tsx'))
 
+/** Name, size of the display, whether it is a computer, and by how much the game enlarges there if that is not the most it could. */
 export const DEVICES = [
-  ['pc', tr('Computer, 1920 x 1080'), 1920, 1080, true], ['laptop', tr('Laptop, 1366 x 768'), 1366, 768, true], ['tv', tr('TV, 3840 x 2160'), 3840, 2160, true], ['small', tr('Smallest computer window'), 376, 250, true],
-  ['phone', tr('Phone, 2400 x 1080'), 2400, 1080, false], ['tablet', tr('Tablet, 2048 x 1536'), 2048, 1536, false], ['tiny', tr('Smallest phone'), 320, 210, false],
+  ['pc', tr('Computer, 1920 x 1080'), 1920, 1080, true, 0], ['laptop', tr('Laptop, 1366 x 768'), 1366, 768, true, 0], ['tv', tr('TV, 3840 x 2160'), 3840, 2160, true, 0], ['small', tr('Smallest computer window'), 376, 250, true, 0],
+  ['phone', tr('Phone, 2400 x 1080'), 2400, 1080, false, 0], ['tablet', tr('Tablet, 2360 x 1640'), 2360, 1640, false, 4], ['tiny', tr('Smallest phone'), 320, 210, false, 0],
 ] as const
 
 export const BACKDROPS = [['world', tr('Landscape')], ['dark', tr('Dark')], ['light', tr('Light')], ['none', tr('Checkered')]] as const
 
 type Device = (typeof DEVICES)[number]
 /** What the game would show on a device. */
-export function screenFor(device: Device, scene: Scene, path: string): Pick<View, 'width' | 'height' | 'sample' | 'root'> {
-  const { w: width, h: height } = guiSize(device[2], device[3], device[4]), { sample, root } = sampleOf(scene, device[4] ? {} : { $touch: true, $desktop_screen: false, $pocket_screen: true }, ws.scenes)
+export function screenFor(device: Device, scene: Scene, path: string): Pick<View, 'width' | 'height' | 'sample' | 'root'> & { safe: Safe | null } {
+  const { w: width, h: height } = guiSize(device[2], device[3], device[4], device[5]), { sample, root } = sampleOf(scene, device[4] ? {} : { $touch: true, $desktop_screen: false, $pocket_screen: true }, ws.scenes)
   // one element alone: the chosen one, or the first of this file
   const own = root || [...ws.library.defs.values()].find((d) => d.parts.at(-1)?.file === path && d.parts.at(-1)?.body.anim_type === undefined)?.id || ''
-  return { width, height, sample, root: own }
+  // a computer covers nothing while playing, and an element alone is no screen
+  const playing = scene.kind === 'hud' || scene.kind === 'toast', safe = scene.kind === 'element' || (playing && device[4] && device[0] !== 'tv') ? null : safeOf(device[0] === 'tv' ? 'tv' : device[4] ? 'computer' : 'touch', width, height, playing)
+  return { width, height, sample, root: own, safe }
 }
 
 const NEW: Record<string, { icon: string; label: string; body: JsonObject }> = {
@@ -80,8 +84,9 @@ export function UiEditor({ path }: { path: string }) {
 
   const scene = w.currentScene, device = DEVICES.find((d) => d[0] === o.device) ?? DEVICES[0]
   const view = useMemo((): View => {
-    return { ...screenFor(device, scene, path), play, state, outlines: o.outlines, backdrop: o.backdrop }
-  }, [scene, device, play, state, o.outlines, o.backdrop, path])
+    const all = screenFor(device, scene, path)
+    return { ...all, safe: o.safe ? all.safe : null, play, state, outlines: o.outlines, backdrop: o.backdrop }
+  }, [scene, device, play, state, o.outlines, o.safe, o.backdrop, path])
 
   useEffect(() => {
     if (o.mode === 'code' || !host.current) return
@@ -212,7 +217,7 @@ export function UiEditor({ path }: { path: string }) {
 
   // as big as on the chosen device
   const shot = (only: boolean, copy = false) => attempt(async () => {
-    const picture = stage.current!.picture(guiSize(device[2], device[3], device[4]).scale, only)
+    const picture = stage.current!.picture(guiSize(device[2], device[3], device[4], device[5]).scale, only)
     if (copy) await navigator.clipboard.write([new ClipboardItem({ 'image/png': picture })])
     else download(`${scene.name.replace(/§./g, '').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'menu'}.png`, await picture)
     tell(copy ? tr('Picture copied') : tr('Saved to your downloads'))
@@ -264,13 +269,14 @@ export function UiEditor({ path }: { path: string }) {
           </Pop>
           {o.mode !== 'code' && (
             <>
-              <Pop menu button={(b) => <Tool icon="eye" label={tr('View')} on={state !== 'default' || o.outlines} {...b} />}>
+              <Pop menu button={(b) => <Tool icon="eye" label={tr('View')} on={state !== 'default' || o.outlines || o.safe} {...b} />}>
                 {(close) => <MenuList close={close} items={[
                   ...(narrow ? [{ label: tr('Show'), icon: 'columns', items: MODES.map(([m, icon, label]) => ({ label, icon, on: o.mode === m, run: () => show(m) })) }] : []),
                   { label: tr('Screen size'), icon: 'computer', items: [...DEVICES.map((d) => ({ label: d[1], on: o.device === d[0], run: () => option({ device: d[0] }) })), null, { label: tr('All screen sizes'), run: () => setScreens(true) }] },
                   { label: tr('Button state'), icon: 'button', items: ([['default', tr('Normal')], ['hover', tr('Hovered')], ['pressed', tr('Pressed')]] as const).map(([id, label]) => ({ label, on: state === id, run: () => setState(id) })) },
                   { label: tr('Background'), icon: 'sun', items: BACKDROPS.map(([id, label]) => ({ label, on: o.backdrop === id, run: () => option({ backdrop: id }) })) },
                   { label: tr('Outlines'), icon: 'grid-3x3', on: o.outlines, run: () => option({ outlines: !o.outlines }) },
+                  { label: tr('Safe areas'), icon: 'crop', on: o.safe, run: () => option({ safe: !o.safe }) },
                 ]} />}
               </Pop>
               {screen?.all.some((e) => e.motions.length > 0) && <Tool icon="sparkles" label={tr('Play animations')} disabled={play} onClick={() => stage.current?.playAnimations()} />}
