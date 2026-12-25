@@ -67,7 +67,7 @@ export function checkPack(pack: Pack, library: Library, isVanilla: IsVanilla, va
       else if (!isVanilla(d)) say('warning', tr('The file "{0}" does not exist', d), dropping(DEFS, ['ui_defs', i]))
     })
   }
-  const owners = new Map<string, string>()
+  const owners = new Map<string, string>(), copied = copiedIn(library)
   for (const file of ui) {
     const text = pack.text(file)!, parsed = parse(text)
     for (const p of parsed.problems) out.push({ level: 'error', message: p.message, hint: tr('The game ignores this file until it is fixed'), file, path: [], at: { from: p.from, to: p.to } })
@@ -86,9 +86,24 @@ export function checkPack(pack: Pack, library: Library, isVanilla: IsVanilla, va
       const id = `${checker.namespace}.${splitKey(key).name}`, owner = owners.get(id)
       if (owner && owner !== file) checker.say('error', tr('"{0}" also exists in {1}', id, owner), [key], tr('One of them is ignored. Use different namespaces'))
       owners.set(id, file)
+      checker.copied = copied.has(id)
       if (isObject(body)) checker.element(key, body, [key], null, true)
     }
   }
+  return out
+}
+
+/** Names of the elements that a grid or list makes again for every entry. */
+function copiedIn(library: Library): Set<string> {
+  const out = new Set<string>(), add = (v: Json | undefined, ns: string): void => { const def = typeof v === 'string' && !v.includes('$') ? library.find(v.replace(/^@/, ''), ns) : undefined; if (def) out.add(def.id) }
+  const walk = (v: Json, ns: string): void => {
+    if (Array.isArray(v)) return v.forEach((x) => walk(x, ns))
+    if (!isObject(v)) return
+    add(v.grid_item_template, ns)
+    if (v.collection_name !== undefined && isObject(v.factory)) for (const f of [v.factory.control_name, ...Object.values(isObject(v.factory.control_ids) ? v.factory.control_ids : {})]) add(f, ns)
+    for (const k in v) walk(v[k]!, ns)
+  }
+  for (const def of library.defs.values()) for (const p of def.parts) if (p.origin === 'pack') walk(p.body, def.namespace)
   return out
 }
 
@@ -107,6 +122,8 @@ class Checker {
   private readonly pack: Pack
   private readonly vanillaFile: boolean
   private readonly vanillaLoaded: boolean
+  /** Whether the element is copied for every entry of a list. */
+  copied = false
 
   constructor(out: Finding[], file: string, namespace: string, library: Library, pack: Pack, vanillaFile: boolean, vanillaLoaded: boolean) {
     this.out = out
@@ -176,6 +193,7 @@ class Checker {
         continue
       }
       if (!isKnown(k)) this.mean('warning', tr('The game does not know the property "{0}"', k), at, OLD_NAMES[k] ?? closest(k, PROPERTY_NAMES), (n) => (body[n] === undefined ? naming(this.file, at, n) : dropping(this.file, at)))
+      if (typeof v === 'string' && v.startsWith('@')) this.moves(v, at, type)
       this.property(k, v, at, props, type, parentType)
     }
     if (top) this.origin(base, name, path)
@@ -327,7 +345,7 @@ class Checker {
         if (isObject(v)) for (const bad of ['size', 'offset', 'alpha']) if (v[bad] !== undefined) this.say('warning', tr('"{0}" has no effect in "property_bag"', bad), [...at, bad], tr('Write it directly into the element'))
         return
       case 'anims':
-        if (Array.isArray(v)) v.forEach((a, i) => typeof a === 'string' && this.reference(a, [...at, i]))
+        if (Array.isArray(v)) v.forEach((a, i) => typeof a === 'string' && (this.reference(a, [...at, i]), this.moves(a, [...at, i], type)))
         return
       default:
         if (k.endsWith('_control') && typeof v === 'string' && v && (type === 'button' || type === 'toggle')) this.stateChild(k, v, at, props)
@@ -365,6 +383,14 @@ class Checker {
     if (this.vanillaLoaded || this.ownsNamespace(name.split('.')[0]!)) this.mean('error', tr('There is no animation "{0}"', name), at, closest(name, [...this.library.defs.values()].filter((d) => d.parts.at(-1)?.body.anim_type !== undefined).map((d) => d.id)), (n) => this.set(at, `@${n}`))
   }
 
+  /** What an animation cannot do where it is used. */
+  private moves(v: string, at: Path, type: string): void {
+    const def = v.includes('$') ? undefined : this.library.find(v.replace(/^@/, ''), this.namespace), body = def?.parts.at(-1)?.body
+    if (!body) return
+    if (type && !type.startsWith('$') && type !== 'image' && ['color', 'uv', 'clip', 'flip_book', 'aseprite_flip_book'].includes(String(body.anim_type))) this.say('warning', tr('This animation only works on pictures'), at, tr('Put a picture behind it and move that one'))
+    if (this.copied && typeof body.next === 'string') this.say('warning', tr('Runs too fast in the game: every copy in the list pushes the same animation on'), at, tr('Use an animation with one step'))
+  }
+
   private expressions(v: Json, at: Path): void {
     if (typeof v !== 'string' || !v.trimStart().startsWith('(')) return
     try {
@@ -395,6 +421,15 @@ class Checker {
   }
 
   private animation(a: JsonObject, path: Path): void {
+    const event = /^screen\.(entrance|exit)_(push|pop)$/.exec(String(a.play_event))?.[1]
+    if (event) {
+      let at: JsonObject | undefined = a
+      for (const seen = new Set<JsonObject>(); at && !seen.has(at) && at.end_event !== `screen.${event}_end`; ) {
+        seen.add(at)
+        at = typeof at.next === 'string' ? this.library.find(at.next.replace(/^@/, ''), this.namespace)?.parts.at(-1)?.body : undefined
+      }
+      if (at?.end_event !== `screen.${event}_end`) this.say('error', tr('Never plays: the last step needs "end_event"'), [...path, 'play_event'], undefined, this.add([...path, 'end_event'], `screen.${event}_end`))
+    }
     if (['alpha', 'offset', 'size', 'color', 'clip'].includes(String(a.anim_type)) && (a.from === undefined || a.to === undefined)) this.say('warning', tr('The animation needs "from" and "to"'), path)
     if (typeof a.anim_type === 'string' && !a.anim_type.startsWith('$') && !ANIMATIONS[a.anim_type]) this.mean('error', tr('The game does not know the animation "{0}"', a.anim_type), [...path, 'anim_type'], closest(a.anim_type, Object.keys(ANIMATIONS)), (t) => this.set([...path, 'anim_type'], t))
     if (typeof a.easing === 'string' && !a.easing.startsWith('$') && !EASINGS.includes(a.easing)) this.mean('warning', tr('"{0}" is no easing, the game takes "linear"', a.easing), [...path, 'easing'], closest(a.easing, EASINGS), (e) => this.set([...path, 'easing'], e))

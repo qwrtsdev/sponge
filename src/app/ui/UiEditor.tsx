@@ -31,6 +31,7 @@ import { general, viewing, type Mode } from '../prefs.ts'
 import { playSound } from '../Sounds.tsx'
 import { Screens } from './Screens.tsx'
 import { putHudPiece, type HudPiece } from '../../core/templates/hud.ts'
+import { openingOf, setOpening } from '../../core/templates/opening.ts'
 import { putPart, type GamePart } from '../../core/templates/parts.ts'
 import { SKINS } from '../../core/templates/skins.ts'
 import { AddLibrary, needOf } from './AddLibrary.tsx'
@@ -269,6 +270,10 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
   const more: (MenuItem | null)[] = [
     ...(narrow && scene.kind !== 'element' ? [{ label: tr('Code for the server'), icon: 'server', run: () => setCoding(true) }] : []),
     ...(narrow ? [{ label: tr('Flow'), icon: 'git-branch', run: () => setFlow(true) }, null] : []),
+    { label: tr('How menus open'), icon: 'sparkles', items: ([['game', tr('Slide in, as in the game')], ['fade', tr('Only fade')], ['none', tr('At once')]] as const).map(([how, label]) => ({ label, on: openingOf(ws.pack!) === how, run: () => {
+      setOpening(ws.pack!, how)
+      tell(tr('Counts for all forms. See it in the game'))
+    } })) },
     { label: tr('Reference picture…'), icon: 'layers', run: () => {
       const i = document.createElement('input')
       i.type = 'file'

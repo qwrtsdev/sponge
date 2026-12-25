@@ -184,6 +184,15 @@ describe('animations', () => {
     expect([0, 0.5, 1, 1.5].map((t) => at(el, 'uv', t))).toEqual([[0, 0], [0, 16], [0, 32], [0, 0]])
   })
   it('repeats when the last one leads to the first', () => expect([0.5, 1.5, 2.5].map((t) => at(findEl(s.root, 'b')!, 'alpha', t))).toEqual([0.5, 0.5, 0.5]))
+  it('a hold before coming in is not how it looks at rest, and one that goes round begins with it', () => {
+    const more = { hold: { anim_type: 'alpha', from: 0, to: 0, duration: 0.2, next: '@t.come' }, come: { anim_type: 'alpha', from: 0, to: 1 }, stay0: { anim_type: 'offset', from: [0, 0], to: [0, 0], duration: 2, next: '@t.go' }, go: { anim_type: 'offset', from: [0, 0], to: [0, -10], duration: 1, next: '@t.stay0' }, late: { anim_type: 'wait', duration: 1, next: '@t.come' } }
+    const t = screen([{ a: { type: 'image', alpha: '@t.hold', offset: '@t.stay0' } }, { b: { type: 'image', alpha: 0.7, anims: ['@t.late'] } }], {}, more), a = findEl(t.root, 'a')!, b = findEl(t.root, 'b')!
+    expect(a.props).toMatchObject({ alpha: 1, offset: [0, 0] })
+    // no duration means one second
+    expect([0.1, 0.7, 1.2].map((x) => Math.round(Number(at(a, 'alpha', x)) * 100))).toEqual([0, 50, 100])
+    // while it waits, the game shows what is written
+    expect([0.5, 1.5].map((x) => at(b, 'alpha', x))).toEqual([0.7, 0.5])
+  })
   it('has easings that begin at 0 and end at 1', () => {
     for (const e of EASINGS) expect([Math.abs(ease(e, 0)) < 0.002, Math.abs(ease(e, 1) - 1) < 0.002]).toEqual([true, true])
   })

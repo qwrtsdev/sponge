@@ -19,7 +19,7 @@ export interface Piece {
   /** {@link n} makes the names of its own definitions new, so that two of a kind do not share their content. */
   make: (n: number, skin: Skin) => Component
 }
-export const GROUPS = { box: 'Boxes and lists', button: 'Buttons', choice: 'Switches and tabs', look: 'Pictures and colors', game: 'Drawn by the game' } as const
+export const GROUPS = { box: 'Boxes and lists', button: 'Buttons', choice: 'Switches and tabs', look: 'Pictures and colors', move: 'Things that move', game: 'Drawn by the game' } as const
 
 const NS = 'pieces'
 
@@ -31,7 +31,14 @@ const TICK = ['........', '.......y', '......yy', 'y....yy.', 'yy..yy..', '.yyyy
 const STAR = '....y.... ....y.... ...yyy... yyyyyyyyy .yyyyyyy. ..yyyyy.. ..yyzyy.. .yyz.zyy. .yz...zy.'
 const box = (on: boolean): string => [line('k', 10), ...TICK.map((r) => `k${on ? r.replaceAll('.', 'l') : line('l', 8)}k`), line('k', 10)].join(' ')
 const COIN = '..kkkkkk.. .kyyyyyyk. kyyyyyyyYk kyyYYYyyYk kyyYyyyyYk kyyYyyyyYk kyyYYYyyYk kyyyyyyyYk .kYYYYYYk. ..kkkkkk..'
-const PICTURES: Record<string, [string, number]> = { ...MENU_ART, ...SWITCH_ART, check_on: [box(true), 0], check_off: [box(false), 0], star: [STAR, 0], coin: [COIN, 0] }
+/** Eight pictures beside each other: dots in a circle, and the bright one goes round. */
+const RING = ((dots, tones) => Array.from({ length: 14 }, (_, y) => Array.from({ length: 8 * 14 }, (_, x) => {
+  const at = dots.findIndex(([dx, dy]) => [0, 1].includes((x % 14) - dx!) && [0, 1].includes(y - dy!))
+  return at < 0 ? '.' : tones[(Math.floor(x / 14) - at + 8) % 8]
+}).join('')).join(' '))([[6, 0], [10, 2], [12, 6], [10, 10], [6, 12], [2, 10], [0, 6], [2, 2]], 'yyYYzzzz')
+/** Diagonal stripes that fit to themselves on all sides. */
+const STRIPES = Array.from({ length: 16 }, (_, y) => Array.from({ length: 16 }, (_, x) => ((x + y) % 16 < 8 ? 'w' : '.')).join('')).join(' ')
+const PICTURES: Record<string, [string, number]> = { ...MENU_ART, ...SWITCH_ART, check_on: [box(true), 0], check_off: [box(false), 0], star: [STAR, 0], coin: [COIN, 0], ring: [RING, 0], stripes: [STRIPES, 0] }
 
 /** The pictures of ours that something uses, with the files beside them. */
 export function filesFor(v: Json): [string, Uint8Array][] {
@@ -120,6 +127,45 @@ export const PIECES: Piece[] = [
   // pictures and colors
   { id: 'progress', group: 'look', name: 'Progress bar', help: 'clip ratio is the part that is still empty', words: 'loading level health', make: (n, { bar }) => make(`progress${n}`, '', { ...bar.empty, size: bar.size, controls: [{ fill: { ...bar.full, layer: 1, clip_direction: 'left', clip_ratio: 0.3 } }] }) },
   { id: 'gradient', group: 'look', name: 'Gradient', help: 'From one color to another, also see-through', words: 'fade shade', make: (n) => make(`gradient${n}`, '', { type: 'custom', renderer: 'gradient_renderer', size: [120, 50], color1: [0, 0, 0, 0], color2: [0, 0, 0, 0.85], gradient_direction: 'vertical' }) },
+  // things that move. The chains are written so that they are right in the game, which holds the last value while it waits
+  { id: 'ring', group: 'move', name: 'Loading ring', help: 'Turns until the menu is closed', words: 'wait spinner busy', make: (n, { id }) => make(`ring${n}`, '', { type: 'image', ...(id === 'sponge' ? { texture: 'textures/ui/menus/ring', uv_size: [14, 14] } : { texture: 'textures/ui/loading_spin', uv_size: [7, 7] }), size: [14, 14], uv: `@${NS}.ring${n}_turn` }, {
+    [`ring${n}_turn`]: { anim_type: 'flip_book', initial_uv: [0, 0], ...(id === 'sponge' ? { frame_count: 8, frame_step: 14 } : { frame_count: 10, frame_step: 7 }), fps: 10, orientation: 'horizontal' },
+  }) },
+  { id: 'shine', group: 'move', name: 'Light that runs over it', help: 'Every three seconds. Lay it over a button or a picture', words: 'shine gloss glint flash', make: (n) => {
+    const half = (at: string, one: number, two: number): JsonObject => ({ type: 'custom', renderer: 'gradient_renderer', size: ['50%', '100%'], ...place(at), color1: [1, 1, 1, one], color2: [1, 1, 1, two], gradient_direction: 'horizontal' })
+    return make(`shine${n}`, '', { type: 'panel', size: [90, 40], clips_children: true, layer: 10, controls: [{ light: { type: 'panel', size: [28, '100%'], ...place('left_middle'), offset: `@${NS}.shine${n}_run`, controls: [{ in: half('left_middle', 0, 0.55) }, { out: half('right_middle', 0.55, 0) }] } }] }, {
+      [`shine${n}_run`]: { anim_type: 'offset', from: [-28, 0], to: ['100%', 0], duration: 0.8, easing: 'in_out_sine', next: `@${NS}.shine${n}_wait` },
+      [`shine${n}_wait`]: { anim_type: 'wait', duration: 3, next: `@${NS}.shine${n}_run` },
+    })
+  } },
+  { id: 'stripes', group: 'move', name: 'Moving background', help: 'Stripes that go on and on, behind other things', words: 'pattern tiles', make: (n) => make(`stripes${n}`, '', { type: 'panel', size: [120, 60], clips_children: true, controls: [
+    // one tile bigger than its box, so there is never an empty edge
+    { tiles: { type: 'image', texture: 'textures/ui/menus/stripes', tiled: true, uv_size: [16, 16], size: ['100% + 16px', '100% + 16px'], ...place('top_left'), color: [0.88, 0.75, 0.3], alpha: 0.18, offset: `@${NS}.stripes${n}_move` } },
+  ] }, { [`stripes${n}_move`]: { anim_type: 'offset', from: [-16, 0], to: [0, 0], duration: 1.5, easing: 'linear', next: `@${NS}.stripes${n}_move` } }) },
+  { id: 'news', group: 'move', name: 'Lines that take turns', help: 'One line at a time, such as tips or news', words: 'ticker text tips', make: (n) => {
+    const lines = ['First line', 'Second line', 'Third line'], steps = lines.flatMap((_, i): [string, JsonObject][] => [
+      [`news${n}_hold${i}`, { anim_type: 'offset', from: [0, -10 * i], to: [0, -10 * i], duration: 2.5, easing: 'linear', next: `@${NS}.news${n}_move${i}` }],
+      [`news${n}_move${i}`, { anim_type: 'offset', from: [0, -10 * i], to: [0, -10 * (i + 1)], duration: 0.3, easing: 'out_cubic', next: `@${NS}.news${n}_hold${(i + 1) % lines.length}` }],
+    ])
+    // the first line stands at the end once more, so that the beginning follows without a jump
+    return make(`news${n}`, '', { type: 'panel', size: [130, 10], clips_children: true, controls: [{ lines: { type: 'stack_panel', size: ['100%', '100%c'], ...place('top_left'), offset: `@${NS}.news${n}_hold0`, controls: [...lines, lines[0]!].map((t, i) => ({ [`line${i}`]: { type: 'panel', size: ['100%', 10], controls: [{ text: label(t, place('left_middle')) }] } })) } }] }, Object.fromEntries(steps))
+  } },
+  { id: 'glow', group: 'move', name: 'Pulsing border', help: 'Shows what is important. Lay it around something', words: 'glow frame highlight', make: (n) => make(`glow${n}`, '', { type: 'image', texture: 'textures/ui/focus_border_white', size: [94, 30], color: [0.96, 0.82, 0.35], layer: 10, alpha: `@${NS}.glow${n}_in` }, {
+    [`glow${n}_in`]: { anim_type: 'alpha', from: 0.3, to: 1, duration: 0.6, easing: 'in_out_sine', next: `@${NS}.glow${n}_out` },
+    [`glow${n}_out`]: { anim_type: 'alpha', from: 1, to: 0.3, duration: 0.6, easing: 'in_out_sine', next: `@${NS}.glow${n}_in` },
+  }) },
+  { id: 'sparkle', group: 'move', name: 'Sparkles', help: 'Small stars that come and go. Lay them over something precious', words: 'stars shine rare', make: (n, skin) => {
+    const star = (i: number, x: number, y: number): JsonObject => ({ [`star${i}`]: { type: 'panel', size: [9, 9], ...place('top_left', x, y), controls: [{ star: { ...skin.star, size: `@${NS}.sparkle${n}_hold${i}` } }] } })
+    return make(`sparkle${n}`, '', { type: 'panel', size: [44, 34], layer: 10, controls: [star(0, 3, 2), star(1, 31, 9), star(2, 13, 22)] }, Object.fromEntries([0, 1, 2].flatMap((i): [string, JsonObject][] => [
+      [`sparkle${n}_hold${i}`, { anim_type: 'size', from: [0, 0], to: [0, 0], duration: 0.1 + i * 0.45, easing: 'linear', next: `@${NS}.sparkle${n}_grow${i}` }],
+      [`sparkle${n}_grow${i}`, { anim_type: 'size', from: [0, 0], to: [9, 9], duration: 0.3, easing: 'out_sine', next: `@${NS}.sparkle${n}_fade${i}` }],
+      [`sparkle${n}_fade${i}`, { anim_type: 'size', from: [9, 9], to: [0, 0], duration: 0.4, easing: 'in_sine', next: `@${NS}.sparkle${n}_rest${i}` }],
+      [`sparkle${n}_rest${i}`, { anim_type: 'size', from: [0, 0], to: [0, 0], duration: 0.9, easing: 'linear', next: `@${NS}.sparkle${n}_grow${i}` }],
+    ])))
+  } },
+  { id: 'typing', group: 'move', name: 'Text that is typed', help: 'Appears letter by letter when the menu opens', words: 'typewriter terminal', make: (n) => make(`typing${n}`, '', { type: 'panel', size: [120, 10], controls: [
+    { window: { type: 'panel', clips_children: true, ...place('left_middle'), size: `@${NS}.typing${n}_write`, controls: [{ text: label('Welcome back!', place('left_middle')) }] } },
+  ] }, { [`typing${n}_write`]: { anim_type: 'size', from: [0, '100%'], to: ['100%', '100%'], duration: 1.6, easing: 'linear' } }) },
   // drawn by the game
   { id: 'item', group: 'game', name: 'Item', help: 'An item or block as in the inventory', words: 'icon sword block', make: (n) => make(`item${n}`, '', { type: 'custom', renderer: 'inventory_item_renderer', size: [16, 16], layer: 5, property_bag: { '#item_name': 'minecraft:diamond_sword', '#item_id_aux': 0 } }) },
   { id: 'player', group: 'game', name: 'Player', help: 'The model of whoever looks at the menu', words: 'skin model', make: (n) => make(`player${n}`, '', { type: 'custom', renderer: 'live_player_renderer', size: [40, 70], layer: 5, property_bag: { '#look_at_cursor': true } }) },
@@ -127,7 +173,7 @@ export const PIECES: Piece[] = [
 
 /** The first number that no piece of the pack uses yet. */
 export function freeNumber(pack: Pack): number {
-  const all = pack.paths().filter((p) => /^ui\/.*\.json$/.test(p)).map((p) => pack.text(p)!).join('\n'), used = new Set([...all.matchAll(/"(?:window|scroll|grid|frame|line|button|switch|check|tabs|progress|gradient|item|player|hint|popup|value|coins|quest|bar|message|timer|logo)(\d+)/g)].map((m) => Number(m[1])))
+  const all = pack.paths().filter((p) => /^ui\/.*\.json$/.test(p)).map((p) => pack.text(p)!).join('\n'), used = new Set([...all.matchAll(/"(?:window|scroll|grid|frame|line|button|switch|check|tabs|progress|gradient|item|player|hint|popup|value|coins|quest|bar|message|timer|logo|ring|shine|stripes|news|glow|sparkle|typing)(\d+)/g)].map((m) => Number(m[1])))
   let n = 1
   while (used.has(n)) n++
   return n

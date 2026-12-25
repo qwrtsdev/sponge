@@ -274,7 +274,7 @@ export const MENU_ART: Record<string, [string, number]> = {
   button_pressed: ['yyyyyyyyyy yiiiiiiiiy yiiiiiiiiy yjjjjjjjjy yjjjjjjjjy yjjjjjjjjy yjjjjjjjjy yjjjjjjjjy yjjjjjjjjy yyyyyyyyyy', 4],
   slot: ['kkkkkkkk kllllllk kllllllk kllllllk kllllllk kllllllk kllllllk mmmmmmmm', 2],
 }
-const INKS: Record<string, string> = { k: '17150f', a: '4a463a', b: '2f2c24', c: '211f19', y: 'e0c04c', Y: '8a7226', z: '5e4d18', d: '6a6453', e: '524d3f', f: '37342a', g: '8d8569', h: '6e674f', i: '4b4636', j: '3d3a2f', l: '211f19', m: '4a463a' }
+const INKS: Record<string, string> = { k: '17150f', a: '4a463a', b: '2f2c24', c: '211f19', y: 'e0c04c', Y: '8a7226', z: '5e4d18', d: '6a6453', e: '524d3f', f: '37342a', g: '8d8569', h: '6e674f', i: '4b4636', j: '3d3a2f', l: '211f19', m: '4a463a', w: 'ffffff' }
 
 export function pictureOf([rows, slices]: readonly [string, number]): { bitmap: Bitmap; slices: number } {
   const lines = rows.split(' ')

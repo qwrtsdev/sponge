@@ -164,14 +164,20 @@ export class Painter {
       if (all.size > 64) all.clear()
       out = newSurface(image.width, image.height)
       const pen = penOf(out)
-      if (gray) pen.filter = 'grayscale(1)'
       pen.drawImage(image, 0, 0)
-      pen.filter = 'none'
       pen.globalCompositeOperation = 'multiply'
       pen.fillStyle = css(color)
       pen.fillRect(0, 0, out.width, out.height)
       pen.globalCompositeOperation = 'destination-in'
       pen.drawImage(image, 0, 0)
+      if (gray) {
+        // the game takes the colors out after coloring, so a gray picture stays gray
+        const colored = out
+        out = newSurface(image.width, image.height)
+        const plain = penOf(out)
+        plain.filter = 'grayscale(1)'
+        plain.drawImage(colored, 0, 0)
+      }
       all.set(key, out)
     }
     return out

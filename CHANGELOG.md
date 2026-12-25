@@ -4,6 +4,11 @@ The number has three parts. The last one goes up when mistakes are fixed, the mi
 
 ## 1.5.0 (2026-12-25)
 
+- Things that move, in the Add library: loading ring, a light that runs over a button, moving stripes, lines that take turns, a pulsing border, sparkles, and text that is typed
+- More effects for any element: shake, change colors, fill up, open to the right, and one after the other for everything in a box
+- **How menus open**, under the three dots: slide in as in the game, only fade, or at once
+- The checks find movements that look right here and wrong in the game, such as chains in a grid that run too fast
+- The preview has the timing of the game: a movement without a duration takes one second, and an element that waits first shows as it is written
 - Choose from more than 500 pictures of the game: frames, buttons, bars, icons, items and blocks, by group or by word. A pack only needs their names, so they cost no space
 - The small characters of the game, such as the heart and the buttons of controllers, can be put into every text and show in the preview
 - Sounds of the game in groups, such as click, it worked, open and close, and countdown

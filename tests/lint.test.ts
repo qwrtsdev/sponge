@@ -4,6 +4,7 @@ import { createPack } from '../src/core/pack/create.ts'
 import type { Pack } from '../src/core/pack/pack.ts'
 import { createBitmap } from '../src/core/pixel/image.ts'
 import { addMenu } from '../src/core/templates/menus.ts'
+import { openingOf, setOpening } from '../src/core/templates/opening.ts'
 import { addHud } from '../src/core/templates/parts.ts'
 import { checkPack, type Finding } from '../src/core/ui/check.ts'
 import { isVanillaFile } from '../src/core/ui/data/vanilla.ts'
@@ -106,5 +107,36 @@ describe('other files', () => {
     expect(said('window/body')).toEqual([])
     expect(said('window/bod')).toEqual(['"window" has no child "bod"'])
     expect(said('windo')).toEqual(['The game has no element "hud.windo" to change'])
+  })
+})
+
+describe('movements', () => {
+  const step = (more: object = {}) => ({ anim_type: 'alpha', from: 0, to: 1, duration: 1, ...more }), said = (p: Pack) => all(p).filter((f) => f.level !== 'info').map((f) => f.message)
+  it('that the game would not show as they look here', () => {
+    // every cell of a grid pushes the same chain on
+    const cells = (next: object) => ui({ x: { type: 'grid', size: [20, 20], grid_dimensions: [2, 2], grid_item_template: 'a.cell' }, cell: { type: 'image', texture: 'textures/ui/White', size: [10, 10], alpha: '@a.in' }, in: step(next), out: step() })
+    expect(said(cells({ next: '@a.out' }))).toEqual([expect.stringMatching(/too fast/)])
+    expect(said(cells({}))).toEqual([])
+    const color = { anim_type: 'color', from: [1, 0, 0], to: [0, 0, 1], duration: 1 }
+    expect(said(ui({ x: { type: 'label', text: 'A', color: '@a.c' }, c: color }))).toEqual([expect.stringMatching(/only works on pictures/)])
+    expect(said(ui({ x: { type: 'image', texture: 'textures/ui/White', color: '@a.c' }, c: color }))).toEqual([])
+  })
+  it('of screens need the event at their end', () => {
+    const p = solve(ui({ go: step({ play_event: 'screen.entrance_push' }) }), /Never plays/)
+    expect((p.json('ui/a.json') as { go: object }).go).toMatchObject({ end_event: 'screen.entrance_end' })
+    expect(said(ui({ go: step({ play_event: 'screen.exit_pop', next: '@a.end' }), end: step({ end_event: 'screen.exit_end' }) }))).toEqual([])
+  })
+  it('of forms can be chosen, and choosing the ones of the game leaves nothing behind', () => {
+    const p = createPack('T', ''), names = () => Object.keys((p.json('ui/server_form.json') ?? {}) as object)
+    addMenu(p, 'grid')
+    const before = names()
+    expect(openingOf(p)).toBe('game')
+    for (const how of ['fade', 'none', 'fade'] as const) {
+      setOpening(p, how)
+      expect(openingOf(p)).toBe(how)
+      expect(said(p)).toEqual([])
+    }
+    setOpening(p, 'game')
+    expect([openingOf(p), names()]).toEqual(['game', before])
   })
 })

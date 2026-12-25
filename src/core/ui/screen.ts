@@ -1,4 +1,5 @@
 import type { Pack } from '../pack/pack.ts'
+import { valueAt } from './animate.ts'
 import { Builder, type Built, type El, type Sample } from './build.ts'
 import { BUILTIN } from './data/builtin.ts'
 import { Layout, type LayoutOptions } from './layout.ts'
@@ -26,10 +27,16 @@ export interface ScreenOptions extends Omit<LayoutOptions, 'sample'> {
   hover?: string | null
   pressed?: string | null
   chosen?: ReadonlyMap<string, number>
+  /** Seconds after it was opened, for what moves. Without it everything is at rest. */
+  time?: number
 }
 
 export function openScreen(library: Library, reference: string, o: ScreenOptions): Screen {
   const builder = new Builder(library, o), built = builder.build(reference), layout = new Layout(builder, o)
+  if (o.time !== undefined) for (const el of built.all) for (const m of el.motions) {
+    const v = valueAt(m, o.time)
+    if (v !== undefined) el.props[m.prop] = v
+  }
   if (built.root) layout.run(built.root)
   return { ...built, builder, layout }
 }

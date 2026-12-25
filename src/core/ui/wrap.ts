@@ -7,7 +7,8 @@ import { entryOf, freeName, namesIn, targetOf, type Edits } from './edit.ts'
 import { isObject, splitKey, type Library } from './library.ts'
 import type { Box } from './layout.ts'
 
-export type Around = 'panel' | 'scroll' | 'button'
+/** "reveal" is a window that opens to the right when the menu does, so that what is in it appears from the left. */
+export type Around = 'panel' | 'scroll' | 'button' | 'reveal'
 type BoxOf = (el: El) => Box | undefined
 
 /** Puts something around elements that stand beside each other. They stay where they are seen. */
@@ -18,14 +19,14 @@ export function wrapThem(pack: Pack, library: Library, els: readonly El[], boxOf
   const x = Math.min(...all.map(({ box }) => box.x)), y = Math.min(...all.map(({ box }) => box.y)), w = Math.round(Math.max(...all.map(({ box }) => box.x + box.w)) - x), h = Math.round(Math.max(...all.map(({ box }) => box.y + box.h)) - y)
   const one = all.length === 1 ? all[0]! : null, place: JsonObject = {}
   let size: Json = [w, h], inside: Json[]
-  if (one) {
+  if (one && around !== 'reveal') {
     // what is around it takes over its place and its size, also a size in percent
     const body = { ...one.body }
     for (const k of ['anchor_from', 'anchor_to', 'offset', 'layer']) if (body[k] !== undefined) (place[k] = body[k]!), delete body[k]
     if (Array.isArray(body.size ?? one.el.props.size) && !/%[cxys]|default/.test(JSON.stringify(body.size ?? one.el.props.size))) (size = (body.size ?? one.el.props.size)!), (body.size = ['100%', '100%'])
     inside = [{ [one.key]: body }]
   } else {
-    inside = all.map((a) => ({ [a.key]: loose(a.body, a.el, a.box, { x, y }) }))
+    inside = all.map((a) => ({ [a.key]: { ...loose(a.body, a.el, a.box, { x, y }), ...(around === 'reveal' ? { size: [Math.round(a.box.w), Math.round(a.box.h)] } : {}) } }))
     if (!stacked) Object.assign(place, { anchor_from: 'top_left', anchor_to: 'top_left', offset: [Math.round(x - outer.x), Math.round(y - outer.y)] })
   }
   let text = pack.text(file)!, key: string = name, body: JsonObject
@@ -44,6 +45,10 @@ export function wrapThem(pack: Pack, library: Library, els: readonly El[], boxOf
     const grows = one?.el.type === 'stack_panel'
     if (grows) ((inside[0] as JsonObject)[one!.key] as JsonObject).size = ['100%', '100%c']
     text = set(text, [content], { type: 'panel', size: ['100%', grows ? '100%c' : h], anchor_from: 'top_left', anchor_to: 'top_left', controls: inside })
+  } else if (around === 'reveal') {
+    const ns = library.namespaces.get(file), anim = freeName(new Set(Object.keys(parse(text).value as JsonObject).map((k) => splitKey(k).name)), `${name}_open`)
+    body = { type: 'panel', size, ...place, controls: [{ window: { type: 'panel', clips_children: true, anchor_from: 'left_middle', anchor_to: 'left_middle', size: `@${ns}.${anim}`, controls: inside } }] }
+    text = set(text, [anim], { anim_type: 'size', from: [0, '100%'], to: ['100%', '100%'], duration: 0.8, easing: 'out_cubic' })
   } else body = { type: 'panel', size, ...place, controls: inside }
   const gone = new Set(all.map((a) => a.index)), last = Math.max(...gone)
   text = set(text, list, array.flatMap((c, i) => [...(gone.has(i) ? [] : [c]), ...(i === last ? [{ [key]: body }] : [])]))

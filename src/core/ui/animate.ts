@@ -23,6 +23,8 @@ export interface Motion {
   steps: Step[]
   /** After the last step it goes on here; -1: it stops. */
   loop: number
+  /** What the element says itself, seen while a wait comes first. */
+  written?: Json | undefined
 }
 
 const DRIVES: Record<string, string> = { alpha: 'alpha', offset: 'offset', size: 'size', color: 'color', uv: 'uv', flip_book: 'uv', aseprite_flip_book: 'uv', clip: 'clip_ratio' }
@@ -42,7 +44,7 @@ export function motionOf(library: Library, reference: string, namespace: string,
     const part = def.parts.at(-1)!, body: JsonObject = Object.assign({}, ...def.parts.map((p) => p.body)) as JsonObject, get = (k: string) => (body[k] === undefined ? undefined : fill(body[k]))
     const type = String(get('anim_type') ?? '')
     prop ||= DRIVES[type] ?? ''
-    steps.push({ id: def.id, file: part.file, path: part.path, type, duration: Math.max(0.01, Number(get('duration') ?? 0) || 0.01), easing: String(get('easing') ?? 'linear'), from: get('from'), to: get('to'), waits: body.play_event !== undefined, body })
+    steps.push({ id: def.id, file: part.file, path: part.path, type, duration: Math.max(0.01, Number(get('duration') ?? 1) || 0.01), easing: String(get('easing') ?? 'linear'), from: get('from'), to: get('to'), waits: body.play_event !== undefined, body })
     // an animation that removes its element at the end does not go on
     const next: Json | undefined = body.destroy_at_end === undefined ? get('next') : undefined
     namespace = def.namespace
@@ -54,9 +56,13 @@ export function motionOf(library: Library, reference: string, namespace: string,
 
 /** What the element looks like when nothing moves: after coming in, before going out. */
 export function atRest(m: Motion): Json | undefined {
-  const first = m.steps.find((s) => s.type !== 'wait')
+  const holds = (s: Step): boolean => s.type !== 'wait' && JSON.stringify(s.from) === JSON.stringify(s.to) && !s.type.endsWith('flip_book')
+  // one that goes round begins with what it holds. Otherwise holding is only the wait before it comes in
+  const first = m.steps.find((s) => s.type !== 'wait' && (m.loop === 0 || !holds(s))) ?? m.steps.find((s) => s.type !== 'wait')
   if (!first) return undefined
   if (first.type.endsWith('flip_book')) return frame(first, 0)
+  // what goes round and round is at its place when it begins
+  if (m.loop === 0) return first.from
   // what waits first or goes away at the end has nothing to come in with
   return first.waits || m.steps[0]!.type === 'wait' || first.body.destroy_at_end !== undefined ? first.from : first.to
 }
@@ -67,7 +73,7 @@ export function valueAt(m: Motion, seconds: number): Json | undefined {
   for (let guard = 0; guard < 10_000; guard++) {
     const s = m.steps[i]!
     if (s.type.endsWith('flip_book')) return frame(s, t)
-    if (t < s.duration) return s.type === 'wait' ? (last ?? upcoming(m, i)) : mix(s.from, s.to, ease(s.easing, t / s.duration))
+    if (t < s.duration) return s.type === 'wait' ? (last ?? m.written ?? upcoming(m, i)) : mix(s.from, s.to, ease(s.easing, t / s.duration))
     t -= s.duration
     if (s.type !== 'wait') last = s.to
     i++
@@ -160,7 +166,7 @@ export function motionsIn(library: Library, props: JsonObject, namespace: string
   }
   if (Array.isArray(props.anims)) for (const a of props.anims) {
     const m = typeof a === 'string' ? motionOf(library, a, namespace, fill) : null
-    if (m) out.push(m)
+    if (m) out.push({ ...m, written: props[m.prop] })
   }
   return out
 }

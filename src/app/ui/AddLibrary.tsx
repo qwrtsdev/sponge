@@ -44,7 +44,7 @@ export const needOf = (c: Component): Need => {
 }
 
 /** Draws a component by itself, as it will look in the menu. Without "done" some pictures of the game are still on their way. */
-function pictureOf(c: Component): { src: string; done: boolean } {
+function pictureOf(c: Component, time?: number): { src: string; done: boolean } {
   const pack = createPack('x', '', () => '')
   const need = needOf(c), w = Math.max(48, need.w + 8), h = Math.max(30, need.h + 8)
   pack.editTexts('x', [['ui/own.json', `{ "namespace": "own", "root": { "type": "panel", "size": [${w}, ${h}], "controls": [] } }`], ['ui/_ui_defs.json', '{ "ui_defs": ["ui/own.json"] }']])
@@ -60,7 +60,7 @@ function pictureOf(c: Component): { src: string; done: boolean } {
     const t = ws.pictures.texture(name)
     if (t === undefined) done = false
     return t
-  })(pen, newScene({ kind: 'element', element: 'own.root' }), w, h)
+  })(pen, newScene({ kind: 'element', element: 'own.root' }), w, h, time === undefined ? {} : { time })
   return { src: canvas.toDataURL(), done }
 }
 const drawn = new Map<string, string>()
@@ -164,7 +164,7 @@ function Shot({ entry, id }: { entry: Entry; id: string }) {
     if (drawn.has(key) || (shot?.key === key && shot.done)) return
     const wait = setTimeout(() => {
       try {
-        const now = pictureOf(entry.make!())
+        const now = pictureOf(entry.make!(), entry.group === tr(GROUPS.move) ? 0.6 : undefined)
         if (!own && now.done) drawn.set(key, now.src)
         setShot({ key, ...now })
       } catch {

@@ -104,3 +104,10 @@ it('a single element gives its place to the box, and a stack loses its gaps when
   expect([t.at('b'), t.at('c')]).toEqual(before)
   expect(t.body().map((c) => Object.keys(c)[0])).toEqual(['panel', 'b', 'c'])
 })
+
+it('something is uncovered from the left when the menu opens, and stands where it was', () => {
+  const t = three(), s = t.open(), before = t.at('a')
+  t.put(wrapThem(t.pack, new Library(packSources(t.pack), builtinLibrary()), [findEl(s.root, 'a')!], (e) => s.layout.boxes.get(e), 'reveal').edits)
+  expect([t.at('a'), t.at('window')]).toEqual([before, before])
+  expect(t.el('window').motions[0]).toMatchObject({ prop: 'size', steps: [{ from: [0, '100%'], to: ['100%', '100%'] }] })
+})

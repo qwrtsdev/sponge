@@ -1298,3 +1298,17 @@ test('pictures and characters of the game can be chosen, and nothing of Mojang l
   await page.getByRole('button', { name: 'diamond_sword', exact: true }).click()
   await expect.poll(async () => (await bar(page)).texture).toBe('textures/items/diamond_sword')
 })
+
+test('everything in a box comes in one after the other, and menus can open at once', async ({ page }) => {
+  await page.evaluate((id) => window.ws.select([id]), GRID)
+  await page.locator('.right summary', { hasText: 'Animation' }).click()
+  await page.getByRole('button', { name: 'Add animation' }).click()
+  await page.getByRole('menuitem', { name: /One after the other/ }).click()
+  await expect.poll(async () => String((await bar(page)).alpha)).toMatch(/^@menus\.bar_/)
+  // it stands there while it is edited
+  await expect.poll(() => page.evaluate(() => window.ws.findings.filter((f: { level: string }) => f.level === 'error').length)).toBe(0)
+  await page.locator('.bar').getByRole('button', { name: 'More' }).click()
+  await page.getByRole('menuitem', { name: 'How menus open' }).click()
+  await page.getByRole('menuitem', { name: 'At once' }).click()
+  await expect.poll(() => page.evaluate(() => window.ws.pack.json('ui/server_form.json').third_party_server_screen)).toEqual({ $screen_animations: [], $background_animations: [] })
+})

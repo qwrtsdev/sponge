@@ -4,7 +4,9 @@ import { nodeAt, parse, set, type Json, type JsonObject } from '../../core/json.
 import type { El } from '../../core/ui/build.ts'
 import type { Step } from '../../core/ui/animate.ts'
 import { ANIMATIONS, EASINGS } from '../../core/ui/data/schema.ts'
-import { addPixels, freeName, ownValue, setProps, targetOf } from '../../core/ui/edit.ts'
+import { SPACE } from '../../core/ui/auto.ts'
+import { addPixels, freeName, ownValue, setProps, targetOf, type Edits } from '../../core/ui/edit.ts'
+import { wrapThem } from '../../core/ui/wrap.ts'
 import { Button, Choice, MenuList, Pop, Text, Tool, useVoice } from '../kit.tsx'
 import { ws } from '../workspace.ts'
 import type { Stage } from './stage.ts'
@@ -12,9 +14,15 @@ import type { Stage } from './stage.ts'
 interface Recipe {
   name: string
   note: string
-  prop: 'alpha' | 'offset' | 'size'
-  /** The animations, one after the other. {@link now} is the value of the element at rest. */
-  make: (now: Json) => { body: JsonObject; again?: boolean }[]
+  prop: 'alpha' | 'offset' | 'size' | 'color' | 'clip_ratio'
+  /** The animations, one after the other. {@link now} is the value of the element at rest, {@link nth} its place among several. */
+  make: (now: Json, nth: number) => { body: JsonObject; again?: boolean }[]
+  /** Colors and bars only change on pictures, the game ignores them elsewhere. */
+  picture?: true
+  /** What the element needs besides. */
+  more?: JsonObject
+  /** For everything in the element, one after the other. */
+  each?: true
 }
 const pair = (v: Json): [Json, Json] => (Array.isArray(v) ? [v[0] ?? 0, v[1] ?? 0] : [0, 0])
 const slide = (dx: number, dy: number) => (now: Json) => {
@@ -31,26 +39,48 @@ const RECIPES: Recipe[] = [
     const [x, y] = pair(now), up = addPixels(y, -3)
     return [{ body: { anim_type: 'offset', from: [x, y], to: [x, up], duration: 1, easing: 'in_out_sine' } }, { body: { anim_type: 'offset', from: [x, up], to: [x, y], duration: 1, easing: 'in_out_sine' }, again: true }]
   } },
+  // swings by itself, so it needs only one step
+  { name: tr('Shake'), note: tr('Once, when the menu opens'), prop: 'offset', make: (now) => [{ body: { anim_type: 'offset', from: [addPixels(pair(now)[0], -4), pair(now)[1]], to: pair(now), duration: 0.7, easing: 'out_elastic' } }] },
+  { name: tr('Change colors'), note: tr('Goes through four colors, never ends'), prop: 'color', picture: true, make: () => {
+    const all = [[1, 0.35, 0.35], [1, 0.85, 0.3], [0.35, 0.9, 0.5], [0.4, 0.7, 1]]
+    return all.map((from, i): { body: JsonObject; again?: boolean } => ({ body: { anim_type: 'color', from, to: all[(i + 1) % all.length]!, duration: 1.2, easing: 'linear' }, ...(i === all.length - 1 ? { again: true } : {}) }))
+  } },
+  { name: tr('Fill up'), note: tr('Like a bar, from the left'), prop: 'clip_ratio', picture: true, more: { clip_direction: 'left', clip_pixelperfect: false, keep_ratio: false }, make: (now) => [{ body: { anim_type: 'clip', from: 1, to: now, duration: 1, easing: 'out_cubic' } }] },
+  // it holds each one with an animation, not with "wait": the game would show it at once and then take it away again
+  { name: tr('One after the other'), note: tr('Everything in it fades in, from the first to the last'), prop: 'alpha', each: true, make: (now, nth) => [...(nth ? [{ body: { anim_type: 'alpha', from: 0, to: 0, duration: Math.round(nth * 8) / 100 } }] : []) as { body: JsonObject }[], { body: { anim_type: 'alpha', from: 0, to: now, duration: 0.25, easing: 'out_quad' } }] },
 ]
+const REST: Record<Recipe['prop'], Json> = { alpha: 1, offset: [0, 0], size: ['100%', '100%'], color: [1, 1, 1], clip_ratio: 0 }
 
 export function Animations({ el, stage }: { el: El; stage: Stage }) {
   const { attempt } = useVoice(), target = targetOf(ws.pack!, el)
 
   const add = (r: Recipe) => attempt(() => {
     if (!target || target.borrowed) throw new Error(tr('Only for elements of your pack'))
-    const ns = ws.library.namespaces.get(target.file)!, used = new Set(Object.keys((ws.pack!.json(target.file) ?? {}) as JsonObject).map((k) => k.split('@')[0]!))
-    const now = (r.prop === 'alpha' ? (typeof el.props.alpha === 'number' ? el.props.alpha : 1) : (el.props[r.prop] ?? (r.prop === 'size' ? ['100%', '100%'] : [0, 0]))) as Json
-    const steps = r.make(now), names = steps.map((_, i) => {
-      const n = freeName(used, `${el.name}_${r.name.split(' ')[0]!.toLowerCase()}${i ? '_back' : ''}`)
-      used.add(n)
-      return n
+    const all = r.each ? el.children.filter((c) => { const t = targetOf(ws.pack!, c); return t && !t.borrowed && t.file === target.file && !SPACE.test(c.name) }) : [el]
+    if (!all.length) throw new Error(tr('There is nothing of your pack in it'))
+    const ns = ws.library.namespaces.get(target.file)!, used = new Set(Object.keys((ws.pack!.json(target.file) ?? {}) as JsonObject).map((k) => k.split('@')[0]!)), edits: Edits = new Map(), bodies: [string, JsonObject][] = []
+    all.forEach((e, nth) => {
+      const own = e.props[r.prop], now = (r.prop === 'alpha' || r.prop === 'clip_ratio' ? (typeof own === 'number' ? own : REST[r.prop]) : (own ?? REST[r.prop])) as Json
+      const steps = r.make(now, nth), names = steps.map((_, i) => {
+        const n = freeName(used, `${e.name}_${r.name.split(' ')[0]!.toLowerCase()}${i ? '_next' : ''}`)
+        used.add(n)
+        return n
+      })
+      setProps(ws.pack!, ws.library, e, { [r.prop]: `@${ns}.${names[0]!}`, ...(r.prop === 'alpha' && e.children.length ? { propagate_alpha: true } : {}), ...r.more }, edits)
+      steps.forEach((s, i) => {
+        const next = names[i + 1] ?? (s.again ? names[0] : undefined)
+        bodies.push([names[i]!, next ? { ...s.body, next: `@${ns}.${next}` } : s.body])
+      })
     })
-    let text = setProps(ws.pack!, ws.library, el, { [r.prop]: `@${ns}.${names[0]!}`, ...(r.prop === 'alpha' && el.children.length ? { propagate_alpha: true } : {}) }).get(target.file)!
-    steps.forEach((s, i) => {
-      const next = names[i + 1] ?? (s.again ? names[0] : undefined)
-      text = set(text, [names[i]!], next ? { ...s.body, next: `@${ns}.${next}` } : s.body)
-    })
-    ws.apply('Add animation', new Map([[target.file, text]]))
+    let text = edits.get(target.file)!
+    for (const [name, body] of bodies) text = set(text, [name], body)
+    ws.apply('Add animation', edits.set(target.file, text))
+    setTimeout(() => stage.playAnimations(), 120)
+  })
+  const reveal = () => attempt(() => {
+    const r = wrapThem(ws.pack!, ws.library, [el], stage.boxOf, 'reveal')
+    ws.apply('Add animation', r.edits)
+    ws.select([r.id])
     setTimeout(() => stage.playAnimations(), 120)
   })
 
@@ -75,7 +105,7 @@ export function Animations({ el, stage }: { el: El; stage: Stage }) {
           </div>
         ))}
         <Pop menu button={(b) => <Button icon="plus" {...b} disabled={!target || target.borrowed}>{tr('Add animation')}</Button>}>
-          {(close) => <MenuList close={close} items={RECIPES.filter((r) => !el.motions.some((m) => m.prop === r.prop)).map((r) => ({ label: `${r.name}: ${r.note.toLowerCase()}`, icon: 'sparkles', run: () => void add(r) }))} />}
+          {(close) => <MenuList close={close} items={[...RECIPES.filter((r) => (r.each ? el.children.length > 1 : !el.motions.some((m) => m.prop === r.prop)) && (!r.picture || el.type === 'image')).map((r) => ({ label: `${r.name}: ${r.note.toLowerCase()}`, icon: 'sparkles', run: () => void add(r) })), { label: `${tr('Open to the right')}: ${tr('Uncovers it from the left').toLowerCase()}`, icon: 'sparkles', run: () => void reveal() }]} />}
         </Pop>
       </div>
     </details>

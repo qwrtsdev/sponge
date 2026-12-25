@@ -23,7 +23,7 @@ describe('pieces', () => {
   it.each(PIECES.flatMap((p) => [[p.id, 'sponge'], [p.id, 'minecraft']] as [string, SkinId][]))('%s works twice in one pack, without a mistake, as %s', (id, style) => {
     const pack = start(), names = [add(pack, id, style), add(pack, id, style)], s = open(pack)
     // the look of the game needs none of our pictures
-    if (style === 'minecraft') expect(pack.paths().filter((p) => p.endsWith('.png') && p !== 'pack_icon.png')).toEqual([])
+    if (style === 'minecraft') expect(pack.paths().filter((p) => p.endsWith('.png') && p !== 'pack_icon.png')).toEqual(id === 'stripes' ? ['textures/ui/menus/stripes.png'] : [])
     expect(new Set(names).size).toBe(2)
     expect(s.notes).toEqual([])
     expect(checkPack(pack, library(pack), isVanillaFile, false).filter((f) => f.level !== 'info').map((f) => f.message)).toEqual([])

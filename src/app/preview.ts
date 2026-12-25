@@ -11,7 +11,7 @@ export interface Drawn {
 }
 
 /** Draws the menus of a pack without the editor around them, on a screen of the given size in the game's pixels. */
-export function menuPainter(pack: Pack, outside: (name: string) => Texture | null | undefined = () => null): (pen: CanvasRenderingContext2D, scene: Scene, width: number, height: number, state?: { hover?: string | null; pressed?: string | null }) => Drawn {
+export function menuPainter(pack: Pack, outside: (name: string) => Texture | null | undefined = () => null): (pen: CanvasRenderingContext2D, scene: Scene, width: number, height: number, state?: { hover?: string | null; pressed?: string | null; time?: number }) => Drawn {
   const library = new Library(packSources(pack), builtinLibrary()), known = new Map<string, Texture | null>()
   const painter = new Painter({ texture: (name) => {
     if (known.has(name)) return known.get(name)!
