@@ -195,3 +195,8 @@ describe('templates', () => {
     }
   })
 })
+
+it('a plain form of the game shows two lines on a button, and not three', () => {
+  const lines = (text: string): number => { const { sample, root } = sampleOf(newScene({ title: 'Plain', buttons: [{ text, picture: '' }] }), {}), s = openScreen(builtinLibrary(), root, { width: 480, height: 270, sample }); return s.all.filter((e) => e.type === 'label' && s.layout.shown(e) && s.layout.boxes.get(e)?.text?.startsWith('One')).map((e) => s.layout.boxes.get(e)!.lines!.length)[0]! }
+  expect([lines('One'), lines('One\nTwo'), lines('One\nTwo\nThree')]).toEqual([1, 2, 2])
+})

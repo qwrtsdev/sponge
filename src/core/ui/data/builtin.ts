@@ -137,12 +137,13 @@ const common = {
   },
 }
 
-const buttonFace = (texture: string, color: number[], edge = [0.075, 0.075, 0.075]) => ({ type: 'panel', size: ['100%', '100%'], controls: [{ border: { type: 'image', texture: 'textures/ui/focus_border_white', color: edge } }, { face: { type: 'image', texture, size: ['100% - 2px', '100% - 2px'], layer: 1 } }, { text: { type: 'label', text: '$button_text', color, layer: 2, shadow: false, text_alignment: 'center', size: ['default', 'default'], max_size: ['100% - 6px', 10] } }] })
+const buttonFace = (texture: string, color: number[], edge = [0.075, 0.075, 0.075]) => ({ type: 'panel', size: ['100%', '100%'], controls: [{ border: { type: 'image', texture: 'textures/ui/focus_border_white', color: edge } }, { face: { type: 'image', texture, size: ['100% - 2px', '100% - 2px'], layer: 1 } }, { text: { type: 'label', text: '$button_text', color, layer: 2, shadow: false, text_alignment: 'center', size: ['default', 'default'], max_size: '$button_text_max_size' } }] })
 const commonButtons = {
   namespace: 'common_buttons',
   'light_text_button@common.button': {
     '$button_text|default': '',
     '$button_text_binding_type|default': 'global',
+    '$button_text_max_size|default': ['100% - 6px', 10],
     '$button_text_grid_collection_name|default': '',
     bindings: [{ binding_type: 'collection_details', binding_collection_name: '$button_text_grid_collection_name' }],
     controls: [
@@ -246,6 +247,7 @@ const serverForm = {
           $pressed_button_name: 'button.form_button_click',
           $button_text: '#form_button_text',
           $button_text_grid_collection_name: 'form_buttons',
+          $button_text_max_size: ['100% - 6px', 20], // two lines, only here
           bindings: [
             { binding_type: 'collection_details', binding_collection_name: 'form_buttons' },
             { binding_name: '#form_button_text', binding_type: 'collection', binding_collection_name: 'form_buttons' },
