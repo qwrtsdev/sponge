@@ -142,3 +142,35 @@ test('a link to the page has a title, a text and a picture', async ({ page }) =>
     await expect(page.locator('.beta').first()).toHaveText('Beta')
   }
 })
+
+test('the wiki shows one page at a time, finds words and keeps the page in the other language', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('navigation').getByRole('link', { name: 'Learn' }).click()
+  await expect(page.locator('h1:visible')).toHaveText('Your first pack')
+  await page.getByLabel('Find in all pages').fill('toast boss')
+  await expect(page.getByRole('link', { name: 'On the screen while playing' }).first()).toBeVisible()
+  await expect(page.locator('#topics a', { hasText: 'Sounds' })).toBeHidden()
+  await page.getByLabel('Find in all pages').fill('xyzzy')
+  await expect(page.getByText('No page has this word.')).toBeVisible()
+  await page.getByLabel('Find in all pages').fill('')
+  await page.locator('#topics').getByRole('link', { name: 'Colors' }).click()
+  await expect(page.locator('h1:visible')).toHaveText('Colors')
+  await expect(page).toHaveTitle('Colors - Sponge')
+  await page.getByRole('link', { name: 'ไทย' }).click()
+  await expect(page.locator('h1:visible')).toHaveText('สี')
+  // every page fits on a phone
+  await page.setViewportSize({ width: 360, height: 740 })
+  for (const l of ['/learn/', '/th/learn/']) {
+    await page.goto(l)
+    const wide = await page.evaluate(async () => {
+      const out: string[] = []
+      for (const a of document.querySelectorAll('article')) { location.hash = a.id; await new Promise((ok) => setTimeout(ok, 30)); if (document.documentElement.scrollWidth > innerWidth) out.push(a.id) }
+      return out
+    })
+    expect(wide).toEqual([])
+  }
+  await page.getByRole('button', { name: 'หัวข้อ' }).click()
+  await page.locator('#topics').getByRole('link', { name: 'การคำนวณ' }).click()
+  await expect(page.locator('#topics')).toBeHidden()
+  await expect(page.locator('h1:visible')).toHaveText('การคำนวณ')
+})

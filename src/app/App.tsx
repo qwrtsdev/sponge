@@ -6,11 +6,13 @@ import { fileIcon, Files } from './Files.tsx'
 import { History } from './History.tsx'
 import { Languages } from './Languages.tsx'
 import { Button, Dialog, Edge, Icon, MenuList, middle, Picker, Pop, Tool, useVoice, type MenuItem } from './kit.tsx'
+import { learnItems } from './learn.ts'
 import { general, viewing } from './prefs.ts'
 import { Search } from './Search.tsx'
 import { SITE } from './site.ts'
 import { SoundFile } from './Sounds.tsx'
 import { UiEditor } from './ui/UiEditor.tsx'
+import { Wiki } from './Wiki.tsx'
 import { useWorkspace, ws } from './workspace.ts'
 
 const Code = lazy(() => import('./Code.tsx')), PixelEditor = lazy(() => import('./pixel/PixelEditor.tsx'))
@@ -28,7 +30,7 @@ const HOME = document.title
 
 export function App({ settings }: { settings: () => void }) {
   const w = useWorkspace(), { attempt, tell, ask } = useVoice(), pack = w.pack!
-  const { side } = viewing.use(), setSide = (on: boolean) => viewing.set({ side: on }), [problems, setProblems] = useState(false), [commands, setCommands] = useState(false), [deploying, setDeploying] = useState(false), [comparing, setComparing] = useState(false), [searching, setSearching] = useState(false)
+  const { side } = viewing.use(), setSide = (on: boolean) => viewing.set({ side: on }), [problems, setProblems] = useState(false), [commands, setCommands] = useState(false), [deploying, setDeploying] = useState(false), [comparing, setComparing] = useState(false), [searching, setSearching] = useState(false), [page, setPage] = useState<string | null>(null)
   const active = w.active && pack.has(w.active) ? w.active : null, kind = active ? kindOf(active, pack.has) : null, title = manifestOf(pack)?.name || w.project!.name
   const errors = w.findings.filter((f) => f.level === 'error').length, warnings = w.findings.filter((f) => f.level === 'warning').length, unsaved = pack.unsaved.size
 
@@ -108,6 +110,7 @@ export function App({ settings }: { settings: () => void }) {
     { label: tr('Export .mcpack'), icon: 'download', run: () => void exportPack(false) },
     { label: tr('Export new version'), icon: 'upload', run: () => void exportPack(true) },
     null,
+    { label: tr('Learn'), icon: 'book-open', items: learnItems(setPage) },
     { label: tr('Settings'), icon: 'gear', keys: 'Ctrl ,', run: settings },
   ]
 
@@ -129,6 +132,7 @@ export function App({ settings }: { settings: () => void }) {
           ))}
         </div>
         <Tool icon="search" label={tr('Find anything')} keys="Ctrl K" onClick={() => setCommands(true)} />
+        <Pop menu button={(b) => <Tool icon="book-open" className="hide-small" label={tr('Learn')} {...b} />}>{(close) => <MenuList items={learnItems(setPage)} close={close} />}</Pop>
         <Tool icon="gear" className="hide-small" label={tr('Settings')} keys="Ctrl ," onClick={settings} />
         <Tool icon="undo" label={tr('Undo')} keys="Ctrl Z" onClick={undo} />
         <Tool icon="redo" label={tr('Redo')} keys="Ctrl Shift Z" onClick={redo} />
@@ -171,7 +175,8 @@ export function App({ settings }: { settings: () => void }) {
       </footer>
 
       {problems && <Problems onClose={() => setProblems(false)} />}
-      {commands && <Commands items={main} close={() => setCommands(false)} />}
+      {page !== null && <Wiki slug={page} onClose={() => setPage(null)} />}
+      {commands && <Commands items={[...main, ...learnItems(setPage).flatMap((g) => g.items!).map((i) => i && { ...i, icon: 'book-open' })]} close={() => setCommands(false)} />}
       {searching && <Search onClose={() => setSearching(false)} />}
       {comparing && <Compare onClose={() => setComparing(false)} />}
       {deploying && <Deploy onClose={() => setDeploying(false)} />}

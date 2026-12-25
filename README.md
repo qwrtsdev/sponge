@@ -17,7 +17,8 @@
   <a href="#start">Start</a> &nbsp;&nbsp;
   <a href="#features">Features</a> &nbsp;&nbsp;
   <a href="#use-it-with-your-server">With your server</a> &nbsp;&nbsp;
-  <a href="docs/guide.md">Guide</a>
+  <a href="docs/guide.md">Guide</a> &nbsp;&nbsp;
+  <a href="docs/learn/en/first-pack.md">Learn</a>
 </p>
 
 A Bedrock server can only send plain forms. A resource pack can turn them into real menus, but that means writing JSON UI by hand and rejoining the server to see every change.

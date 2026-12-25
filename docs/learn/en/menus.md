@@ -1,0 +1,42 @@
+Each menu has a mark for the title. Some have a fixed number of places, and the server has to send that many buttons. Empty ones stay invisible.
+
+| Title begins with | Menu | Buttons |
+|---|---|---|
+| `ui:grid:` | Nine tiles with pictures | 9 |
+| `ui:games:` | Game selector with big pictures | 12 |
+| `ui:maps:` | Map vote | 4 |
+| `ui:overview:` | One big, one wide and two small pictures | 4 |
+| `ui:shop:` | Five categories, a line of text, twelve wares | 17 |
+| `ui:rewards:` | Seven days | 7 |
+| `ui:list:` | List with a text beside it | Any number |
+| `ui:wide:` | Friends, party and other wide rows | Any number |
+| `ui:quests:` | Rows with a bar | Any number |
+| `ui:profile:` | The player, a text and buttons | Any number |
+| `ui:question:` | A text and up to three answers | 3 |
+| `ui:confirm:` | Yes or no | Form with two buttons |
+| `ui:input:` | Text fields, switches, sliders, lists | Form with fields |
+
+## Headings between the buttons
+
+Menus with any number of buttons can also have headings, texts and lines between them. They are not counted, so the first button stays number 0. Geyser cannot send them.
+
+## The bar of a quest
+
+A quest carries its progress in front of the text, hidden in color codes:
+
+```
+§0§6§5§rWin 3 matches
+```
+
+The three digits are the percentage: `065` is 65 percent, `100` is all of it. `§r` takes the colors away again, so players without the pack notice nothing. In Sponge you set it with a slider in the example.
+
+## Two looks
+
+**Sponge** brings its own pictures into your pack. **Minecraft** looks like the menus of the game and uses the pictures that every player already has. You choose when you create a pack, and above the library of pieces.
+
+{{support buttons headings question fields}}
+
+## References
+
+- [How a server menu works](#forms)
+- [What your server can send](#servers)

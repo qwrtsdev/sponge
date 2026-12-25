@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="th" data-lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>เรียนรู้เมนู Minecraft Bedrock - Sponge</title>
+    <meta name="description" content="วิกิเล็ก ๆ เกี่ยวกับรีซอร์สแพ็กของ Minecraft Bedrock: เมนูเซิร์ฟเวอร์ JSON UI รูป ไอคอนในข้อความ เสียง และสิ่งที่แต่ละเซิร์ฟเวอร์ส่งได้ อธิบายทีละขั้น" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/icon.png" />
+    <!-- here and not in a file, because browsers decide about it before files arrive -->
+    <style>@view-transition { navigation: auto; } @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }</style>
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2" />
+    <link rel="stylesheet" href="/src/learn/learn.css" />
+  </head>
+  <body>
+    <header>
+      <a class="home" href="../"><img class="logo" src="/icon.png" width="32" height="32" alt="" /><span>Sponge</span><span class="beta">Beta</span></a>
+      <button type="button" class="btn topics" popovertarget="topics">หัวข้อ</button>
+      <div class="tools">
+        <a class="square" id="other" href="../../learn/" hreflang="en" lang="en" aria-label="English" title="English"><img src="/landing/en.svg" width="36" height="24" alt="" /></a>
+        <a class="btn" href="../../app/">เปิดตัวแก้ไข</a>
+      </div>
+    </header>
+    <div class="sheet">
+      <nav id="topics" popover aria-label="หัวข้อ">
+        <input class="field" type="search" id="find" placeholder="ค้นหาในทุกหน้า" aria-label="ค้นหาในทุกหน้า" />
+        <p class="muted small" id="nothing" hidden>ไม่มีหน้าที่มีคำนี้</p>
+        <!--nav-->
+      </nav>
+      <main>
+        <!--articles-->
+      </main>
+    </div>
+    <script type="module" src="/src/learn/main.ts"></script>
+  </body>
+</html>

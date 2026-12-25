@@ -902,6 +902,40 @@ test('the progress of a quest is set in the example and hidden in its text', asy
   expect(await page.evaluate(() => window.ws.pack.paths().filter((p: string) => /ui\/(icons|art)\//.test(p)).sort())).toEqual(['archer', 'bedwars', 'profile', 'sumo'].map((n) => `textures/ui/icons/${n}.png`))
 })
 
+test('the wiki opens in a window beside the work, moves and closes', async ({ page, context }) => {
+  await page.goto('/app/')
+  await page.getByText('Quests', { exact: true }).first().click()
+  await page.getByRole('button', { name: 'Create pack', exact: true }).click()
+  await expect(page.locator('.tabs')).toContainText('menus.json')
+  await page.getByRole('button', { name: 'Learn', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Server menus' }).click()
+  await page.getByRole('menuitem', { name: 'What your server can send' }).click()
+  const box = page.getByRole('dialog', { name: 'Learn' }), inside = page.frameLocator('.wiki iframe')
+  await expect(inside.getByRole('heading', { level: 1, name: 'What your server can send' })).toBeVisible()
+  // only the page: the editor around it is there already
+  await expect(inside.getByText('Open the editor')).toBeHidden()
+  // the work goes on: something can be selected and changed while it is open
+  await page.evaluate(() => window.ws.select([window.stage.screen.all.find((e: Any) => e.name === 'quests').id]))
+  await expect(page.locator('.right')).toContainText('menus.window')
+  const from = (await box.boundingBox())!
+  await page.mouse.move(from.x + 60, from.y + 14)
+  await page.mouse.down()
+  await page.mouse.move(from.x - 240, from.y + 74, { steps: 6 })
+  await page.mouse.up()
+  const to = (await box.boundingBox())!
+  expect([Math.round(to.x - from.x), Math.round(to.y - from.y)]).toEqual([-300, 60])
+  // another page in the same window, chosen in it
+  await inside.getByRole('button', { name: 'Topics' }).click()
+  await inside.getByRole('link', { name: 'Calculating' }).first().click()
+  await expect(inside.getByRole('heading', { level: 1, name: 'Calculating' })).toBeVisible()
+  const [tab] = await Promise.all([context.waitForEvent('page'), box.getByRole('button', { name: 'Open in a new tab' }).click()])
+  expect(tab.url()).toContain('/learn/#calculating')
+  await tab.close()
+  await box.getByRole('button', { name: 'Close Learn' }).click()
+  await expect(box).toHaveCount(0)
+  expect(await page.evaluate(() => window.ws.active)).toBe('ui/menus.json')
+})
+
 test('packs stand in rows of three, and the whole card lights up', async ({ page }) => {
   await page.setViewportSize({ width: 1700, height: 900 })
   for (let i = 0; i < 4; i++) {

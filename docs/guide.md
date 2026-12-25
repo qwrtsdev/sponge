@@ -2,6 +2,8 @@
 
 Sponge edits Minecraft Bedrock resource packs in the browser: menus (JSON UI), textures, icons and glyphs. There is no server and no account. Packs stay on your device.
 
+This page describes the editor. To learn how menus work, what every property does and what your server can send, open **Learn**: the book at the top right of the editor, or `/learn/` on the site.
+
 ## Start
 
     npm install

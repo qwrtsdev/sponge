@@ -13,6 +13,7 @@ React and Vite for the page, plain TypeScript for everything else, no state libr
       world.ts        the landscape (three.js), cave.ts the rock below it, blocks.ts the textures of both
     app/index.html  the editor
     src/app/        the editor's code
+    learn/, th/learn/  the wiki, with src/learn/. Its texts are docs/learn/<language>/<page>.md, put in while the page is built
       workspace.ts    the open pack and everything derived from it, one object
       prefs.ts        choices of the person, shared by toolbar and settings
       ui/             menu editor: stage (canvas), tree, inspector, scenes
@@ -42,6 +43,10 @@ Dragging only repeats what changed. Measured on a laptop with the game's files l
 ## Languages
 
 `tr('Save')` in `src/core/i18n.ts` gives the text in the language of the person. The English text is the key, `src/core/th.ts` holds the Thai. `mix()` does the same for sentences with links in them. A test fails when a text has no Thai or a translation is no longer used. The landing page exists as a file per language, `index.html` and `th/index.html`.
+
+## The wiki
+
+`src/learn/topics.ts` is the list of pages. Each has a text in `docs/learn/en` and `docs/learn/th`, and a test compares both: headings, tables, links. `{{properties}}` and other names in double braces become tables from the data that the editor itself uses, so they cannot differ. `{{support title boss}}` becomes the table of servers, from `src/learn/support.ts`; `{{support pack}}` says that every server will do.
 
 ## Checks
 

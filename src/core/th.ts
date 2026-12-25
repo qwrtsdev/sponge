@@ -1471,4 +1471,6 @@ export const TH: Record<string, string> = {
   'Questions and forms': 'คำถามและฟอร์ม',
   'Progress of button {0}': 'ความคืบหน้าของปุ่ม {0}',
   'Bar': 'แถบ',
+  'Learn': 'เรียนรู้',
+  'Open in a new tab': 'เปิดในแท็บใหม่',
 }

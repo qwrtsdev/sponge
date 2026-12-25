@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import react from '@vitejs/plugin-react'
 import type { Connect, Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
+import { learnPage } from './src/learn/render.ts'
 
 /** What the finished page may do. A pack from a stranger must never be able to load a script or send something away. */
 const POLICY = [
@@ -63,20 +64,36 @@ function preview(): Plugin {
   }
 }
 
+/** Puts the texts of the wiki into its two pages. */
+function learn(): Plugin {
+  return {
+    name: 'sponge-learn',
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html) {
+        if (!html.includes('<!--articles-->')) return
+        const language = html.includes('lang="th" data-lang') ? 'th' : 'en', { nav, articles } = learnPage(language, (slug) => readFileSync(`docs/learn/${language}/${slug}.md`, 'utf8'))
+        return html.replace('<!--nav-->', () => nav).replace('<!--articles-->', () => articles)
+      },
+    },
+    configureServer: (server) => void server.watcher.add('docs/learn').on('change', (f) => f.includes('docs/learn') && server.ws.send({ type: 'full-reload' })),
+  }
+}
+
 /** Web servers answer "/app" with "/app/", and "/th" too. Vite's own ones need to be told. */
 function folders(): Plugin {
-  const slash = (server: { middlewares: Connect.Server }) => void server.middlewares.use((request, response, next) => (/^\/(app|th)(\?|$)/.test(request.url ?? '') ? void response.writeHead(302, { location: request.url!.replace(/^\/\w+/, '$&/') }).end() : next()))
+  const slash = (server: { middlewares: Connect.Server }) => void server.middlewares.use((request, response, next) => (/^\/(app|th|learn|th\/learn)(\?|$)/.test(request.url ?? '') ? void response.writeHead(302, { location: request.url!.replace(/^\/[\w/]+/, '$&/') }).end() : next()))
   return { name: 'sponge-folders', configureServer: slash, configurePreviewServer: slash }
 }
 
 export default defineConfig({
   // the one place for the number is package.json
   define: { 'import.meta.env.SPONGE_VERSION': JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version) },
-  plugins: [react(), folders(), preview(), finish()],
+  plugins: [react(), folders(), learn(), preview(), finish()],
   appType: 'mpa',
   base: './',
   build: {
-    rolldownOptions: { input: ['index.html', 'th/index.html', 'app/index.html'] },
+    rolldownOptions: { input: ['index.html', 'th/index.html', 'app/index.html', 'learn/index.html', 'th/learn/index.html'] },
     target: 'es2024',
     license: { fileName: 'licenses.md' },
     chunkSizeWarningLimit: 700,

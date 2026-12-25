@@ -10,6 +10,7 @@ import { dressed, fillKit, KITS, type Kit } from './kits.ts'
 import { LookSwitch } from './LookSwitch.tsx'
 import { general } from './prefs.ts'
 import { menuPainter } from './preview.ts'
+import { learnUrl } from './learn.ts'
 import { SITE } from './site.ts'
 import { drawWorld } from './ui/world.ts'
 import { ws } from './workspace.ts'
@@ -64,6 +65,7 @@ export function Start({ settings }: { settings: () => void }) {
           })}>{tr('Open pack folder')}</Button>}
           <Button icon="upload" onClick={() => zip.current!.click()}>{tr('Open .mcpack or .zip')}</Button>
           {!canOpenFolders() && <Button icon="folder" onClick={() => folder.current!.click()}>{tr('Copy a pack folder')}</Button>}
+          <Button plain icon="book-open" onClick={() => void window.open(learnUrl(), '_blank', 'noopener')}>{tr('Learn')}</Button>
           <Button plain icon="gear" onClick={settings}>{tr('Settings')}</Button>
           <input ref={zip} hidden type="file" accept=".mcpack,.zip,.mcaddon" onChange={(e) => {
             const f = e.target.files?.[0]

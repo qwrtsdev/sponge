@@ -68,6 +68,14 @@ dialog form, .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap:
 .toast.bad { background: var(--bad); color: light-dark(oklch(0.98 0.02 28), oklch(0.2 0.06 28)); }
 @keyframes toast { from { opacity: 0; transform: translateY(8px) scale(0.97); } }
 
+/* ---- the wiki beside the work ---- */
+.wiki { position: fixed; z-index: 20; right: 16px; top: 60px; display: flex; flex-direction: column; width: min(460px, 100vw - 32px); height: min(640px, 100dvh - 100px); min-width: 300px; min-height: 220px; max-width: 100vw; max-height: 100dvh; resize: both; overflow: hidden; border-radius: 6px; background: var(--page); box-shadow: 0 0 0 1px var(--line), var(--shadow); transition: opacity var(--fast) var(--ease-out), scale var(--fast) var(--ease-out); transform-origin: top right; }
+@starting-style { .wiki { opacity: 0; scale: 0.95; } }
+.wiki .head { cursor: grab; touch-action: none; user-select: none; background: var(--raised); }
+.wiki .head:active { cursor: grabbing; }
+.wiki iframe { flex: 1; min-height: 0; border: 0; }
+@media (max-width: 640px) { .wiki { inset: auto 0 0 !important; width: 100%; height: 72dvh; max-width: none; resize: none; border-radius: 8px 8px 0 0; } }
+
 /* ---- start ---- */
 .start { min-height: 100dvh; display: grid; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); }
 .start > section { padding: clamp(24px, 5vw, 64px); }
