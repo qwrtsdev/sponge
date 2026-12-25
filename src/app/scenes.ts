@@ -1,7 +1,7 @@
 import { tr } from '../core/i18n.ts'
 import type { Pack } from '../core/pack/pack.ts'
 import { markOf } from '../core/templates/menus.ts'
-import type { Input } from '../core/templates/servers.ts'
+import type { Between, Input } from '../core/templates/servers.ts'
 import type { Sample } from '../core/ui/build.ts'
 import type { Library } from '../core/ui/library.ts'
 
@@ -14,7 +14,7 @@ export interface Scene {
   title: string
   text: string
   /** {@link to} is the name of the example that a press opens in "Try it", or "<" for the one before. */
-  buttons: { text: string; picture: string; to?: string }[]
+  buttons: { text: string; picture: string; kind?: Between; to?: string }[]
   /** The rows of a form with fields. They stay when another kind is looked at, like the buttons. */
   inputs?: Input[]
   subtitle: string
@@ -77,7 +77,7 @@ export function sampleOf(s: Scene, vars: Sample['vars'], others: readonly Scene[
   const sample: Sample = {
     values: { ...texts, '#submit_text': tr('Send'), '#submit_button_visible': true, '#custom_form_length': s.inputs?.length ?? 0, ...Object.fromEntries(Object.entries(s.extra).map(([k, v]) => [k, v === 'true' ? true : v === 'false' ? false : /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v])) },
     collections: {
-      form_buttons: s.buttons.map((b) => ({ '#form_button_text': b.text, '#form_button_texture': b.picture, '#form_button_texture_file_system': 'InUserPackage', '#control': 'button' })),
+      form_buttons: s.buttons.map((b) => ({ '#form_button_text': b.text, '#form_button_texture': b.picture, '#form_button_texture_file_system': 'InUserPackage', '#control': b.kind ?? 'button' })),
       custom_form: (s.inputs ?? []).map(rowOf),
       scoreboard_players: lines,
       scoreboard_scores: lines,

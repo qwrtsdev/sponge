@@ -15,6 +15,9 @@ export const markOf = (id: LayoutId): string => `${MARK}${id}:`
 /** How many buttons each layout always needs; the server fills up with empty ones. 0: any number. */
 export const PLACES: Record<LayoutId, number> = { grid: 9, list: 0, shop: 17, question: 3, input: 0 }
 
+/** The layout that a title asks for. */
+export const layoutOf = (title: string): LayoutId | undefined => (Object.keys(PLACES) as LayoutId[]).find((id) => title.startsWith(markOf(id)))
+
 const NS = 'menus', FILE = 'ui/menus.json'
 
 const own = { binding_type: 'collection', binding_collection_name: 'form_buttons' }
@@ -86,7 +89,7 @@ const partsOf = (skin: Skin): Record<Exclude<LayoutId, 'input'>, { window: JsonO
           { side: skin.box({ size: ['38%', '100%'], ...place('right_middle'), controls: [{ [`text@${NS}.form_text`]: { size: ['100% - 12px', 'default'], max_size: ['100% - 12px', '100% - 10px'], layer: 1, ...place('top_middle', 0, 6) } }] }) },
         ],
       },
-      list_content: { type: 'stack_panel', size: ['100%', '100%c'], ...place('top_left'), factory: { name: 'buttons', control_ids: { button: `@${NS}.list_line` } }, collection_name: 'form_buttons', bindings: [{ binding_name: '#form_button_contents', binding_name_override: '#collection_length' }] },
+      list_content: { type: 'stack_panel', size: ['100%', '100%c'], ...place('top_left'), factory: { name: 'buttons', control_ids: { button: `@${NS}.list_line`, label: '@server_form.dynamic_label', header: '@server_form.dynamic_header', divider: `@${ROWS.divider}` } }, collection_name: 'form_buttons', bindings: [{ binding_name: '#form_button_contents', binding_name_override: '#collection_length' }] },
       list_line: { type: 'panel', size: ['100%', 31], controls: [{ [`press@${NS}.button`]: { size: ['100%', 29], $face: `${NS}.line_face` } }] },
     },
   },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ENGINES, serverCode } from '../src/core/templates/servers.ts'
+import { ENGINES, formCode, serverCode } from '../src/core/templates/servers.ts'
 import { readForms } from '../src/core/templates/read.ts'
 
 describe('forms in server code', () => {
@@ -33,6 +33,21 @@ describe('forms in server code', () => {
   it.each(ENGINES)('are read back from our code for %s', (engine) => {
     const g = { title: 'ui:list:Item "shop" for $5', text: "It's\nopen", buttons: [{ text: '§lWool\n§r§e4', picture: 'textures/blocks/wool' }, { text: '', picture: '' }, { text: 'Back', picture: '' }] }
     expect(readForms(serverCode(g, engine))).toEqual([g])
+  })
+  it.each(ENGINES)('keep what stands between the buttons: %s', (engine) => {
+    const g = { title: 'ui:list:Settings', text: 'a', buttons: [{ text: 'Your "match"', picture: '', kind: 'header' as const }, { text: 'Solo', picture: 'textures/a' }, { text: '', picture: '', kind: 'divider' as const }, { text: "It's\nnew", picture: '', kind: 'label' as const }, { text: 'Back', picture: '' }] }
+    // Geyser cannot send them
+    expect(readForms(serverCode(g, engine))).toEqual([engine === 'geyser' ? { ...g, buttons: g.buttons.filter((b) => !b.kind) } : g])
+    // the answer counts only the buttons, and layouts with fixed places have no room for anything else
+    if (engine === 'java') expect(serverCode(g, engine)).toContain('p -> chosen(p, 1)')
+    if (engine === 'js') expect(serverCode(g, engine)).toContain("selection === 1) player.sendMessage('You chose Back')")
+    expect(serverCode({ ...g, title: 'ui:question:Sure?' }, engine)).not.toMatch(/Your|new"/)
+  })
+  it.each(ENGINES)('forms with fields are left alone: %s', (engine) => {
+    const a = { title: 'ui:list:A', text: 'a', buttons: [{ text: 'A1', picture: '' }] }
+    const other = formCode('Fields', [{ kind: 'label', text: 'No' }, { kind: 'header', text: 'No' }, { kind: 'divider', text: '' }, { kind: 'dropdown', text: 'No', options: ['x'] }], engine)
+    expect(readForms(serverCode(a, engine) + other)).toEqual([a])
+    expect(readForms(other + serverCode(a, engine))).toEqual([a])
   })
   it('are read from the libraries that people use', () => {
     const want = [{ title: 'ui:grid:Games', text: 'Hi …!', buttons: [{ text: 'Bed', picture: 'textures/ui/bed' }, { text: 'Back', picture: '' }] }]

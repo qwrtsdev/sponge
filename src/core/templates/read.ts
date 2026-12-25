@@ -1,4 +1,4 @@
-import type { FormSample } from './servers.ts'
+import type { Between, FormSample } from './servers.ts'
 
 /** A piece of code: words, texts in quotes, and signs. Comments are gone. */
 type Token = { kind: 'word' | 'text' | 'sign'; value: string }
@@ -70,6 +70,21 @@ export function readForms(code: string): FormSample[] {
   let early: FormSample['buttons'] = []
   /** Up to here, buttons belong to the form that was found last, because they stand in its brackets. */
   let inside = -1
+  /** In lists: the last "type" was not the one of a form with buttons. */
+  let custom = false
+  /** A question or a form with fields was found last. They are not read: calls are for it, and so is everything up to {@link skip}. */
+  let other = false, skip = -1
+  const leave = (end: number): void => {
+    other = true
+    skip = end
+    early = []
+  }
+  /** Where the list ends that this stands in. */
+  const restOf = (i: number): number => {
+    let end = i
+    for (let depth = 0; end < all.length && depth >= 0; end++) if (all[end]!.kind === 'sign') depth += '([{'.includes(all[end]!.value) ? 1 : ')]}'.includes(all[end]!.value) ? -1 : 0
+    return end
+  }
   /** Texts that are added to each other. Undefined if there is no text in it at all. */
   const textOf = (arg: Token[] | undefined): string | undefined => {
     if (!arg?.length) return undefined
@@ -96,11 +111,17 @@ export function readForms(code: string): FormSample[] {
   }
   const pathIn = (arg: Token[] | undefined): string => arg?.findLast((t) => t.kind === 'text' && /^(textures\/|https?:)/.test(t.value))?.value.replace(/\.(png|tga)$/, '') ?? ''
   const button = (args: Arg[]): FormSample['buttons'][number] => ({ text: textOf((args.find((a) => a.name === 'text') ?? args.find((a) => !a.name))?.tokens) ?? (args[0]?.tokens[0]?.kind === 'text' ? '' : '…'), picture: args.slice(1).map((a) => pictureOf(a.tokens)).find(Boolean) ?? '' })
+  /** What stands between the buttons. */
+  const row = (kind: Between, args: Arg[]): FormSample['buttons'][number] => ({ text: textOf(args[0]?.tokens) ?? '', picture: '', kind })
+  /** Where a button in a list belongs. */
+  const listAt = (i: number): FormSample['buttons'] => (forms.length && i < inside ? forms.at(-1)!.buttons : early)
   const begin = (title: Token[] | undefined, text: Token[] | undefined): void => {
+    other = false
     forms.push({ title: textOf(title) ?? '', text: textOf(text) ?? '', buttons: early })
     early = []
   }
   for (let i = 0; i < all.length; i++) {
+    if (i < skip) continue
     const t = all[i]!, next = all[i + 1], before = all[i - 1]
     // lists of PHP and JSON: "title" => "…"
     const pair = t.kind === 'text' && ((next?.value === '=' && all[i + 2]?.value === '>') || (next?.value === ':' && all[i - 1]?.kind === 'sign'))
@@ -112,15 +133,18 @@ export function readForms(code: string): FormSample[] {
         if (s.kind === 'sign' && ((depth === 0 && ',)]}'.includes(s.value)) || (')]}'.includes(s.value) && --depth < 0))) break
         value.push(s)
       }
-      if (t.value === 'title' && value.length) {
+      const first = ['[', '{'].includes(before?.value ?? ''), said = value[0]?.value ?? '', list = listAt(i)
+      if (t.value === 'type' && /^(custom_form|modal|form)$/.test(said)) custom = said !== 'form'
+      else if (t.value === 'title' && value.length && custom) leave(restOf(i))
+      else if (t.value === 'title' && value.length) {
         begin(value, undefined)
-        // the rest of the list that the title stands in
-        inside = i
-        for (let depth = 0; inside < all.length && depth >= 0; inside++) if (all[inside]!.kind === 'sign') depth += '([{'.includes(all[inside]!.value) ? 1 : ')]}'.includes(all[inside]!.value) ? -1 : 0
+        inside = restOf(i)
       }
+      else if (t.value === 'type' && /^(button|header|label|divider)$/.test(said)) list.push({ text: '', picture: '', ...(said === 'button' ? {} : { kind: said as Between }) })
+      else if (t.value === 'text' && before?.value === ',' && list.length && /^(button|header|label|divider)$/.test(all[i - 2]?.value ?? '')) list.at(-1)!.text = textOf(value) ?? '…'
       else if (t.value === 'content' && forms.length && value[0]?.value !== '[') forms.at(-1)!.text = textOf(value) ?? ''
-      else if (t.value === 'text' && ['[', '{'].includes(before?.value ?? '')) {
-        ;(forms.length && i < inside ? forms.at(-1)!.buttons : early).push({ text: textOf(value) ?? '…', picture: '' })
+      else if (t.value === 'text' && first) {
+        list.push({ text: textOf(value) ?? '…', picture: '' })
       } else if (t.value === 'data') {
         const made = i < inside ? forms.at(-1)?.buttons.at(-1) : early.at(-1)
         if (made) made.picture = pathIn(value)
@@ -130,10 +154,17 @@ export function readForms(code: string): FormSample[] {
     if (t.kind !== 'word') continue
     // String title = "…"; const title = '…'
     if (next?.value === '=' && all[i + 2]?.kind === 'text' && /^[;,)]?$|^[a-z]/i.test(all[i + 3]?.value ?? '')) known.set(t.value, all[i + 2]!.value)
+    // Go has no call for a line
+    if (t.value === 'Divider' && before?.value === '.' && next?.value === '{') listAt(i).push(row('divider', []))
     if (next?.value !== '(') continue
     const args = argumentsAt(all, i + 1), form = forms.at(-1), named = (name: string, at: number) => (args.find((a) => a.name === name) ?? args.filter((a) => !a.name)[at])?.tokens
     const isNew = before?.value === 'new'
-    if (/^(ActionForm|MenuForm|WithButtons)$/.test(t.value)) inside = endOf(all, i + 1)
+    if (/^(ActionForm|MenuForm|WithButtons|WithElements)$/.test(t.value)) inside = endOf(all, i + 1)
+    if (/^(CustomForm|FormWindowCustom|FormWindowModal|ModalForm|ModalFormData|MessageForm|MessageFormData|newCustomForm)$/.test(t.value) || (t.value === 'builder' && /^(Custom|Modal)Form$/.test(all[i - 2]?.value ?? '')) || (t.value === 'New' && all[i - 2]?.value === 'form')) {
+      // FormAPI takes a function, which may open further forms
+      leave(args[0]?.tokens.some((x) => x.value === 'function' || x.value === 'fn') ? i : endOf(all, i + 1))
+      continue
+    }
     if (isNew && /^(SimpleForm|FormWindowSimple|ActionFormData|MenuForm)$/.test(t.value)) {
       // a function as the first argument is FormAPI, which gets its texts later
       begin(args[0]?.tokens.some((x) => x.value === 'function' || x.value === 'fn') ? undefined : args[0]?.tokens, args[1]?.tokens)
@@ -141,8 +172,13 @@ export function readForms(code: string): FormSample[] {
     else if (t.value === 'newSimpleForm' || (t.value === 'builder' && all[i - 2]?.value === 'SimpleForm')) begin(undefined, undefined)
     else if (t.value === 'NewMenu') begin(args[1]?.tokens, undefined)
     else if (/^(MenuOption|NewButton)$/.test(t.value) || (t.value === 'Button' && all[i - 3]?.value !== 'addButton' && all[i - 2]?.value !== 'addButton')) {
-      ;(form && i < inside ? form.buttons : early).push(button(args))
-    } else if (!form) continue
+      listAt(i).push(button(args))
+    }
+    // Header("…") in a list, as in Python and Go
+    else if (/^(New)?(Header|Label|Divider)$/.test(t.value)) listAt(i).push(row(t.value.replace('New', '').toLowerCase() as Between, args))
+    else if (!form || other) continue
+    // form.header("…"), form.addHeader("…"), form.addElement(new ElementHeader("…"))
+    else if (/^(add(Header|Label|Divider)|Element(Header|Label|Divider)|header|label|divider)$/.test(t.value)) form.buttons.push(row(t.value.replace(/^(add|Element)/, '').toLowerCase() as Between, args))
     else if (/^(title|setTitle)$/.test(t.value)) form.title = textOf(args[0]?.tokens) ?? form.title
     else if (/^(body|setContent|content|WithBody)$/.test(t.value)) form.text = textOf(args[0]?.tokens) ?? form.text
     else if (/^(button|addButton)$/.test(t.value)) {

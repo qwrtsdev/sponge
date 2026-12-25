@@ -1,11 +1,13 @@
-import { markOf, PLACES, type LayoutId } from './menus.ts'
+import { layoutOf, PLACES } from './menus.ts'
 
 /** The code that opens a menu, for every server software. Written so that it can be pasted and then filled with life. */
 export interface FormSample {
   title: string
   text: string
-  buttons: { text: string; picture: string }[]
+  /** With a {@link Between} it is not a button, but something that stands between them. */
+  buttons: { text: string; picture: string; kind?: Between }[]
 }
+export type Between = 'header' | 'label' | 'divider'
 
 /** A row of a form with fields. The value is the state of a switch ("true"), a number, the option that is chosen or the example text of a field. A slider has its two ends as options. */
 export interface Input {
@@ -19,7 +21,7 @@ interface Menu {
   title: string
   text: string
   /** Up to the last one that is used. One without a text and picture keeps its place. */
-  buttons: FormSample['buttons']
+  buttons: (FormSample['buttons'][number] & { nth: number })[]
   /** How many places the layout always has. 0: any number. */
   places: number
 }
@@ -32,7 +34,10 @@ const js = (s: string): string => `'${escaped(s).replaceAll("'", "\\'")}'`
 const php = (s: string): string => `"${escaped(s).replaceAll('"', '\\"').replaceAll('$', '\\$')}"`
 
 const fill = (m: Menu, line: (from: number, to: number) => string): string[] => (m.places > m.buttons.length ? [line(m.buttons.length, m.places)] : [])
-const says = (b: FormSample['buttons'][number], i: number): string => `You chose ${b.text.replace(/§./g, '').split('\n')[0] || `button ${i}`}`
+const says = (b: Menu['buttons'][number]): string => `You chose ${b.text.replace(/§./g, '').split('\n')[0] || `button ${b.nth}`}`
+/** Headings, texts and lines: a call for each kind, "Header(…)". */
+const between = (b: Menu['buttons'][number], [header, label, divider]: [string, string, string], text: (s: string) => string): string => (b.kind === 'divider' ? divider : `${b.kind === 'header' ? header : label}(${text(b.text)})`)
+const mixed = (m: Menu, kind?: Between): boolean => m.buttons.some((b) => (kind ? b.kind === kind : b.kind))
 const pictured = (m: Menu): boolean => m.buttons.some((b) => b.picture)
 
 const WRITERS = {
@@ -46,7 +51,8 @@ const WRITERS = {
     'void openMenu(UUID player) {',
     '    if (!FloodgateApi.getInstance().isFloodgatePlayer(player)) return;',
     `    SimpleForm.Builder form = SimpleForm.builder().title(${q(m.title)}).content(${q(m.text)});`,
-    ...m.buttons.map((b) => `    form.button(${q(b.text)}${b.picture ? `, FormImage.Type.PATH, ${q(b.picture)}` : ''});`),
+    ...(mixed(m) ? ['    // Geyser cannot send headings, texts and lines between the buttons, so they are left out'] : []),
+    ...m.buttons.filter((b) => !b.kind).map((b) => `    form.button(${q(b.text)}${b.picture ? `, FormImage.Type.PATH, ${q(b.picture)}` : ''});`),
     ...fill(m, (from, to) => `    for (int i = ${from}; i < ${to}; i++) form.button(""); // the layout has ${to} places`),
     '    form.validResultHandler(answer -> chosen(player, answer.clickedButtonId()));',
     '    FloodgateApi.getInstance().sendForm(player, form.build());',
@@ -62,11 +68,12 @@ const WRITERS = {
     '',
     'export async function openMenu(player) {',
     `  const form = new ActionFormData().title(${js(m.title)}).body(${js(m.text)})`,
-    ...m.buttons.map((b) => `  form.button(${js(b.text)}${b.picture ? `, ${js(b.picture)}` : ''})`),
+    ...m.buttons.map((b) => (b.kind ? `  form.${between(b, ['header', 'label', 'divider()'], js)}` : `  form.button(${js(b.text)}${b.picture ? `, ${js(b.picture)}` : ''})`)),
     ...fill(m, (from, to) => `  for (let i = ${from}; i < ${to}; i++) form.button('') // the layout has ${to} places`),
     '  const answer = await form.show(player)',
     '  if (answer.canceled) return',
-    ...m.buttons.flatMap((b, i) => (b.text || b.picture ? [`  if (answer.selection === ${i}) player.sendMessage(${js(says(b, i))})`] : [])),
+    ...(mixed(m) ? ['  // only the buttons are counted, from 0'] : []),
+    ...m.buttons.flatMap((b) => (!b.kind && (b.text || b.picture) ? [`  if (answer.selection === ${b.nth}) player.sendMessage(${js(says(b))})`] : [])),
     '}',
   ],
   php: (m: Menu) => [
@@ -77,14 +84,14 @@ const WRITERS = {
     '',
     'function openMenu(Player $player) : void{',
     '\t$buttons = [',
-    ...m.buttons.map((b) => `\t\t["text" => ${php(b.text)}${b.picture ? `, "image" => ["type" => "path", "data" => ${php(b.picture)}]` : ''}],`),
+    ...m.buttons.map((b) => `\t\t[${mixed(m) ? `"type" => "${b.kind ?? 'button'}", ` : ''}"text" => ${php(b.text)}${b.picture ? `, "image" => ["type" => "path", "data" => ${php(b.picture)}]` : ''}],`),
     '\t];',
     ...fill(m, (_, to) => `\twhile(count($buttons) < ${to}) $buttons[] = ["text" => ""]; // the layout has ${to} places`),
     '\t$player->sendForm(new class($buttons) implements Form{',
     '\t\tpublic function __construct(private array $buttons){}',
     '',
     '\t\tpublic function jsonSerialize() : array{',
-    `\t\t\treturn ["type" => "form", "title" => ${php(m.title)}, "content" => ${php(m.text)}, "buttons" => $this->buttons];`,
+    `\t\t\treturn ["type" => "form", "title" => ${php(m.title)}, "content" => ${php(m.text)}, "${mixed(m) ? 'elements' : 'buttons'}" => $this->buttons];`,
     '\t\t}',
     '',
     '\t\tpublic function handleResponse(Player $player, $data) : void{',
@@ -102,12 +109,13 @@ const WRITERS = {
     return [
       '// PowerNukkitX',
       'import org.powernukkitx.Player;',
+      ...(['Divider', 'Header', 'Label'] as const).filter((k) => mixed(m, k.toLowerCase() as Between)).map((k) => `import org.powernukkitx.form.element.Element${k};`),
       ...(pictures.length ? ['import org.powernukkitx.form.element.simple.ButtonImage;'] : []),
       'import org.powernukkitx.form.window.SimpleForm;',
       '',
       'void openMenu(Player player) {',
       `    SimpleForm form = new SimpleForm(${q(m.title)}, ${q(m.text)});`,
-      ...m.buttons.map((b, i) => (b.text || b.picture ? `    form.addButton(${q(b.text)}, ${b.picture ? `picture(${q(b.picture.slice(folder.length))}), ` : ''}p -> chosen(p, ${i}));` : '    form.addButton(""); // stays empty')),
+      ...m.buttons.map((b) => (b.kind ? `    form.addElement(new ${between(b, ['ElementHeader', 'ElementLabel', 'ElementDivider()'], q)});` : b.text || b.picture ? `    form.addButton(${q(b.text)}, ${b.picture ? `picture(${q(b.picture.slice(folder.length))}), ` : ''}p -> chosen(p, ${b.nth}));` : '    form.addButton(""); // stays empty')),
       ...fill(m, (from, to) => `    for (int i = ${from}; i < ${to}; i++) form.addButton(""); // the layout has ${to} places`),
       '    form.send(player);',
       '}',
@@ -121,12 +129,12 @@ const WRITERS = {
   python: (m: Menu) => [
     '# Endstone',
     'from endstone import Player',
-    'from endstone.form import ActionForm, Button',
+    `from endstone.form import ActionForm, Button${(['Divider', 'Header', 'Label'] as const).filter((k) => mixed(m, k.toLowerCase() as Between)).map((k) => `, ${k}`).join('')}`,
     '',
     '',
     'def open_menu(player: Player) -> None:',
     '    buttons = [',
-    ...m.buttons.map((b) => `        Button(${q(b.text)}${b.picture ? `, icon=${q(b.picture)}` : ''}),`),
+    ...m.buttons.map((b) => (b.kind ? `        ${between(b, ['Header', 'Label', 'Divider()'], q)},` : `        Button(${q(b.text)}${b.picture ? `, icon=${q(b.picture)}` : ''}),`)),
     '    ]',
     ...fill(m, (_, to) => `    buttons += [Button("")] * (${to} - len(buttons))  # the layout has ${to} places`),
     `    player.send_form(ActionForm(title=${q(m.title)}, content=${q(m.text)}, buttons=buttons, on_submit=chosen))`,
@@ -140,11 +148,12 @@ const WRITERS = {
     'import cn.nukkit.Player;',
     'import cn.nukkit.form.element.ElementButton;',
     ...(pictured(m) ? ['import cn.nukkit.form.element.ElementButtonImageData;'] : []),
+    ...(['Divider', 'Header', 'Label'] as const).filter((k) => mixed(m, k.toLowerCase() as Between)).map((k) => `import cn.nukkit.form.element.Element${k};`),
     'import cn.nukkit.form.window.FormWindowSimple;',
     '',
     'void openMenu(Player player) {',
     `    FormWindowSimple form = new FormWindowSimple(${q(m.title)}, ${q(m.text)});`,
-    ...m.buttons.map((b) => `    form.addButton(new ElementButton(${q(b.text)}${b.picture ? `, new ElementButtonImageData("path", ${q(b.picture)})` : ''}));`),
+    ...m.buttons.map((b) => (b.kind ? `    form.addElement(new ${between(b, ['ElementHeader', 'ElementLabel', 'ElementDivider()'], q)});` : `    form.addButton(new ElementButton(${q(b.text)}${b.picture ? `, new ElementButtonImageData("path", ${q(b.picture)})` : ''}));`)),
     ...fill(m, (from, to) => `    for (int i = ${from}; i < ${to}; i++) form.addButton(new ElementButton("")); // the layout has ${to} places`),
     '    form.addHandler((p, id) -> {',
     '        if (!form.wasClosed()) p.sendMessage("Button " + form.getResponse().getClickedButtonId());',
@@ -156,7 +165,7 @@ const WRITERS = {
     '// LeviLamina with LegacyScriptEngine',
     'function openMenu(player) {',
     `  const form = mc.newSimpleForm().setTitle(${js(m.title)}).setContent(${js(m.text)})`,
-    ...m.buttons.map((b) => `  form.addButton(${js(b.text)}${b.picture ? `, ${js(b.picture)}` : ''})`),
+    ...m.buttons.map((b) => (b.kind ? `  form.${between(b, ['addHeader', 'addLabel', 'addDivider()'], js)}` : `  form.addButton(${js(b.text)}${b.picture ? `, ${js(b.picture)}` : ''})`)),
     ...fill(m, (from, to) => `  for (let i = ${from}; i < ${to}; i++) form.addButton('') // the layout has ${to} places`),
     '  player.sendForm(form, (player, button) => {',
     '    if (button == null) return // closed',
@@ -181,11 +190,11 @@ const WRITERS = {
     '}',
     '',
     'func OpenMenu(p *player.Player) {',
-    '\tbuttons := []form.Button{',
-    ...m.buttons.map((b) => `\t\tform.NewButton(${q(b.text)}, ${q(b.picture)}),`),
+    `\tbuttons := []form.${mixed(m) ? 'MenuElement' : 'Button'}{`,
+    ...m.buttons.map((b) => `\t\tform.${b.kind ? between(b, ['NewHeader', 'NewLabel', 'Divider{}'], q) : `NewButton(${q(b.text)}, ${q(b.picture)})`},`),
     '\t}',
     ...fill(m, (_, to) => `\tfor len(buttons) < ${to} { // the layout has ${to} places\n\t\tbuttons = append(buttons, form.NewButton("", ""))\n\t}`),
-    `\tp.SendForm(form.NewMenu(menu{}, ${q(m.title)}).WithBody(${q(m.text)}).WithButtons(buttons...))`,
+    `\tp.SendForm(form.NewMenu(menu{}, ${q(m.title)}).WithBody(${q(m.text)}).With${mixed(m) ? 'Elements' : 'Buttons'}(buttons...))`,
     '}',
   ],
 } satisfies Record<string, (m: Menu) => string[]>
@@ -433,8 +442,12 @@ export const ENGINES: readonly (readonly [Engine, string])[] = [['geyser', 'Geys
 export const formCode = (title: string, inputs: Input[], engine: Engine): string => `${FORMS[engine](title, rowsOf(inputs)).join('\n')}\n`
 
 export function serverCode(f: FormSample, engine: Engine): string {
-  const layout = (Object.keys(PLACES) as LayoutId[]).find((id) => f.title.startsWith(markOf(id)))
+  const layout = layoutOf(f.title)
+  const places = layout ? PLACES[layout] : 0
+  // a layout with fixed places counts everything, so there must be only buttons in it
+  const all = places ? f.buttons.filter((b) => !b.kind) : f.buttons
+  let nth = 0
   // empty ones at the end are filled up by a loop
-  const buttons = f.buttons.slice(0, f.buttons.findLastIndex((b) => b.text || b.picture) + 1)
-  return `${WRITERS[engine]({ title: f.title, text: f.text, buttons, places: layout ? PLACES[layout] : 0 }).join('\n')}\n`
+  const buttons = all.slice(0, all.findLastIndex((b) => b.text || b.picture || b.kind) + 1).map((b) => ({ ...b, nth: b.kind ? -1 : nth++ }))
+  return `${WRITERS[engine]({ title: f.title, text: f.text, buttons, places }).join('\n')}\n`
 }

@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { tr } from '../../core/i18n.ts'
 import { readForms } from '../../core/templates/read.ts'
-import type { Input } from '../../core/templates/servers.ts'
+import { layoutOf, PLACES } from '../../core/templates/menus.ts'
+import type { Between, Input } from '../../core/templates/servers.ts'
 import { Button, Choice, Dialog, Icon, MenuList, Picker, Pop, Text, Tool } from '../kit.tsx'
 import { newScene, titleMarks, type Scene } from '../scenes.ts'
 import { ws } from '../workspace.ts'
@@ -14,6 +15,9 @@ const KINDS = [['form', tr('Server menu')], ['input', tr('Form with fields')], [
 export function ScenePanel({ scene }: { scene: Scene }) {
   const put = (more: Partial<Scene>) => ws.setScenes(ws.scenes.map((s, i) => (i === ws.scene ? { ...s, ...more } : s)))
   const marks = titleMarks(ws.pack!), [reading, setReading] = useState(false)
+  const layout = layoutOf(scene.title), add = (b: Scene['buttons'][number]) => put({ buttons: [...scene.buttons, b] }), addButton = () => add({ text: tr('Button {0}', scene.buttons.filter((b) => !b.kind).length + 1), picture: '' })
+  // servers count only the buttons
+  let count = 0
   return (
     <div className="stack scroll" style={{ gap: 12, padding: '4px 8px 8px', maxHeight: '62dvh' }}>
       <div className="row">
@@ -65,21 +69,31 @@ export function ScenePanel({ scene }: { scene: Scene }) {
         <div>
           <div className="row" style={{ marginBottom: 4 }}>
             <h3 className="grow">{tr('Buttons')}</h3>
-            <span className="muted small num">{scene.buttons.length}</span>
-            <Tool tiny icon="plus" label={tr('Add button')} onClick={() => put({ buttons: [...scene.buttons, { text: tr('Button {0}', scene.buttons.length + 1), picture: '' }] })} />
+            <span className="muted small num">{scene.buttons.filter((b) => !b.kind).length}</span>
+            {scene.kind === 'element' || (layout && PLACES[layout]) ? <Tool tiny icon="plus" label={tr('Add button')} onClick={addButton} /> : (
+              <Pop menu button={(b) => <Tool tiny icon="plus" label={tr('Add button or heading')} {...b} />}>{(close) => <MenuList close={close} items={[{ label: tr('Button'), run: addButton }, ...BETWEEN.map((kind) => ({ label: ROW_KINDS[kind], run: () => add({ text: kind === 'divider' ? '' : ROW_KINDS[kind], picture: '', kind }) }))]} />}</Pop>
+            )}
           </div>
           <div style={{ display: 'grid', gap: 6 }}>
-            {scene.buttons.map((b, i) => {
-              const set = (more: Partial<typeof b>) => put({ buttons: scene.buttons.map((x, n) => (n === i ? { ...x, ...more } : x)) })
+            {scene.buttons.map((b, at) => {
+              const set = (more: Partial<typeof b>) => put({ buttons: scene.buttons.map((x, n) => (n === at ? { ...x, ...more } : x)) }), i = b.kind ? -1 : count++
+              const remove = () => put({ buttons: scene.buttons.filter((_, n) => n !== at) }), up = <Tool tiny icon="arrow-up" label={tr('Move row {0} up', at)} disabled={at === 0} onClick={() => put({ buttons: scene.buttons.map((x, n) => (n === at - 1 ? b : n === at ? scene.buttons[at - 1]! : x)) })} />
+              if (b.kind) return (
+                <div key={at} className="row" style={{ gap: 5, alignItems: 'start' }}>
+                  <span style={{ width: 14 }} />
+                  <div className="grow">{b.kind === 'divider' ? <div className="muted small" style={{ paddingTop: 5 }}>{ROW_KINDS.divider}</div> : <RichText label={`${ROW_KINDS[b.kind]} ${at}`} value={b.text} placeholder={ROW_KINDS[b.kind]} onChange={(text) => set({ text })} />}</div>
+                  <div className="nowrap"><Tool tiny icon="close" label={tr('Remove row {0}', at)} onClick={remove} />{up}</div>
+                </div>
+              )
               return (
-                <div key={i} className="row" style={{ gap: 5, alignItems: 'start' }}>
+                <div key={at} className="row" style={{ gap: 5, alignItems: 'start' }}>
                   <span className="muted small num" style={{ width: 14, paddingTop: 5 }}>{i}</span>
                   <div className="grow" style={{ display: 'grid', gap: 4 }}>
                     <RichText label={tr('Text of button {0}', i)} value={b.text} placeholder={tr('no text')} onChange={(text) => set({ text })} />
                     <TexturePicker value={b.picture} onChange={(picture) => set({ picture })} />
                     {ws.scenes.length > 1 && <Choice label={tr('Button {0} opens in Try it', i)} value={b.to ?? ''} options={[['', tr('opens nothing')], ['<', tr('goes back')], ...ws.scenes.filter((s) => s !== scene).map((s) => [s.name, tr('opens {0}', s.name)] as const)]} onChange={(to) => set({ to })} />}
                   </div>
-                  <Tool tiny icon="close" label={tr('Remove button {0}', i)} onClick={() => put({ buttons: scene.buttons.filter((_, n) => n !== i) })} />
+                  <div className="nowrap"><Tool tiny icon="close" label={tr('Remove button {0}', i)} onClick={remove} />{up}</div>
                 </div>
               )
             })}
@@ -99,6 +113,7 @@ export function ScenePanel({ scene }: { scene: Scene }) {
 }
 
 const ROW_KINDS: Record<Input['kind'], string> = { label: tr('Text'), header: tr('Heading'), divider: tr('Line'), input: tr('Text field'), toggle: tr('Switch'), slider: tr('Slider'), step_slider: tr('Slider with steps'), dropdown: tr('List') }
+const BETWEEN: Between[] = ['header', 'label', 'divider']
 const isList = (kind: Input['kind']): boolean => kind === 'dropdown' || kind === 'step_slider'
 /** A new row, or one that becomes another kind and keeps what fits. */
 function rowOf(kind: Input['kind'], was?: Input): Input {

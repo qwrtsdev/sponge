@@ -1415,4 +1415,5 @@ export const TH: Record<string, string> = {
   'Chosen at the start in row {0}': 'ตัวที่เลือกไว้ตอนเริ่มในแถว {0}',
   'Remove row {0}': 'ลบแถว {0}',
   'Move row {0} up': 'เลื่อนแถว {0} ขึ้น',
+  'Add button or heading': 'เพิ่มปุ่มหรือหัวข้อ',
 }

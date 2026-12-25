@@ -169,7 +169,7 @@ const serverForm = {
         list: {
           type: 'stack_panel',
           size: ['100%', '100%c'],
-          factory: { name: 'buttons', control_ids: { button: 'server_form.dynamic_button' } },
+          factory: { name: 'buttons', control_ids: { button: 'server_form.dynamic_button', label: '@server_form.dynamic_label', header: '@server_form.dynamic_header', divider: '@settings_common.option_group_section_divider' } },
           collection_name: 'form_buttons',
           bindings: [{ binding_name: '#form_button_contents', binding_name_override: '#collection_length' }],
         },
@@ -207,6 +207,8 @@ const serverForm = {
     ],
   },
   custom_form: { type: 'panel', size: [225, 200], controls: [{ back: { type: 'image', texture: 'textures/ui/dialog_background_hollow_3', size: ['100%', '100%'] } }] },
+  dynamic_label: textRow({ text: '#form_button_text', bindings: [{ binding_name: '#form_button_text', binding_type: 'collection', binding_collection_name: 'form_buttons' }] }),
+  dynamic_header: textRow({ text: '#form_button_text', font_size: 'large', bindings: [{ binding_name: '#form_button_text', binding_type: 'collection', binding_collection_name: 'form_buttons' }] }),
   custom_label: textRow(),
   custom_header: textRow({ font_size: 'large' }),
   custom_toggle: { type: 'panel', size: ['100%', 24], '$control_name|default': 'settings_common.option_toggle_control', controls: [{ 'control@$control_name': left }, { text: { ...rowText('#custom_text'), ...left, size: ['100% - 40px', 'default'], offset: [38, 0] } }] },
@@ -220,7 +222,7 @@ const serverForm = {
 const switchSide = (name: string) => ({ type: 'image', texture: `textures/ui/${name}`, size: [30, 15], ...left })
 const settingsCommon = {
   namespace: 'settings_common',
-  option_group_section_divider: { type: 'panel', size: ['100%', 10], controls: [{ line: { type: 'image', texture: 'textures/ui/White', alpha: 0.4, size: ['100%', 1] } }] },
+  option_group_section_divider: { type: 'panel', size: ['100%', 10], controls: [{ line: { type: 'image', texture: 'textures/ui/White', keep_ratio: false, alpha: 0.4, size: ['100%', 1] } }] },
   toggle_on: switchSide('toggle_on'),
   toggle_off: switchSide('toggle_off'),
   toggle_on_hover: switchSide('toggle_on_hover'),

@@ -46,6 +46,8 @@ Bedrock servers can only send plain forms. A pack can draw a form differently wh
 
 Layouts with a fixed number of places need that many buttons. Fill up with empty ones, which stay invisible. **Code for the server** writes this for Geyser (Java servers), the Script API, PocketMine, PowerNukkitX, Endstone, Nukkit, LeviLamina or Dragonfly, with the title and buttons of the preview. Players without the pack see an ordinary form that still works.
 
+In `ui:list:`, and in forms without a mark, headings, texts and lines can stand between the buttons. Servers do not count them, so the first button is always number 0. Geyser cannot send them. A list menu made with an older version of Sponge does not know them yet: delete `list_content` in `ui/menus.json` and add the menu again.
+
 For `ui:input:` the server sends a form with fields (custom form, or modal form in the Script API). The rows are the game's own, because only they can send answers back; the window around them and, in the Sponge look, the switches are drawn by the pack. Choose, order and fill the rows in the examples above the preview; **Code for the server** then writes the form and reads every answer.
 
 Menus and pieces come in two looks. **Sponge** has pictures of its own, which go into your pack. **Minecraft** looks like the normal menus of the game, to the pixel: it uses the game's pictures by their name, so nothing is copied. For the real pictures in the preview, load the game's files in **Settings**, **Storage**. Double click such a picture to make your own version of it, for your menus only or for the whole game.

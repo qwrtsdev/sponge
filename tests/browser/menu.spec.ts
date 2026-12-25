@@ -883,3 +883,25 @@ test('the rows of a form with fields can be changed, and the code follows them',
   await page.getByLabel('Kind of server').selectOption('php')
   await expect(page.locator('.log')).toContainText('["type" => "dropdown", "text" => "Arena", "options" => ["Desert", "Forest"], "default" => 1]')
 })
+
+test('headings, texts and lines can stand between the buttons of a list', async ({ page }) => {
+  await page.goto('/app/')
+  await page.getByText('List with a text').first().click()
+  await page.getByRole('button', { name: 'Create pack', exact: true }).click()
+  await page.locator('.example').click()
+  for (const kind of ['Heading', 'Line']) {
+    await page.getByRole('button', { name: 'Add button or heading' }).click()
+    await page.getByRole('menuitem', { name: kind, exact: true }).click()
+  }
+  await page.getByLabel('Heading 5', { exact: true }).fill('Your matches')
+  await page.getByLabel('Heading 5', { exact: true }).press('Enter')
+  for (const at of [5, 4, 3, 2, 1]) await page.getByRole('button', { name: `Move row ${at} up` }).click()
+  expect(await page.evaluate(() => window.ws.currentScene.buttons.map((b: Any) => b.kind ?? b.text.split('\n')[0]))).toEqual(['header', 'Solo', 'Duo', 'Team', 'My numbers', 'Back', 'divider'])
+  // the first button keeps the number 0, because servers do not count the heading
+  await expect(page.getByLabel('Text of button 0', { exact: true })).toHaveValue(/^Solo/)
+  await expect.poll(() => page.evaluate(() => window.stage.screen.all.filter((e: Any) => e.type === 'label').flatMap((e: Any) => window.stage.boxOf(e)?.lines?.map((l: Any) => l.glyphs.map((g: Any) => g.char).join('')) ?? []))).toContain('matches')
+  // a layout with fixed places has no room for them
+  await page.getByLabel('Title', { exact: true }).fill('ui:question:Sure?')
+  await page.getByLabel('Title', { exact: true }).press('Enter')
+  await expect(page.getByRole('button', { name: 'Add button', exact: true })).toBeVisible()
+})
