@@ -197,3 +197,16 @@ describe('animations', () => {
     for (const e of EASINGS) expect([Math.abs(ease(e, 0)) < 0.002, Math.abs(ease(e, 1) - 1) < 0.002]).toEqual([true, true])
   })
 })
+
+describe('as measured in the game', () => {
+  it('a slider has its knob at the value, in its normal look, and entries of a list know nothing of the variables around them', () => {
+    const image = { type: 'image', texture: 'textures/ui/White', size: ['100%', '100%'] }
+    const s = screen([{ list: { type: 'stack_panel', $size: [99, 99], $told: 7, size: [100, '100%c'], factory: { name: 'rows', control_ids: { row: '@t.row' }, factory_variables: ['$told'] } } }, { slide: { type: 'slider', size: [100, 10], slider_box_control: 'knob', progress_control: 'done', property_bag: { '#slider_value': 0.4 }, controls: [
+      { knob: { type: 'slider_box', size: [10, 16], default_control: 'default', indent_control: 'indent', controls: [{ default: image }, { indent: image }] } }, { bar: { type: 'panel', controls: [{ done: image }] } },
+    ] } }], {}, { row: { type: 'panel', '$size|default': ['100%', 9], '$told|default': 1, size: '$size', layer: '$told' } }, { ...nothing, factories: { rows: [{ control: 'row' }] } })
+    const box = (n: string) => s.layout.boxes.get(findEl(s.root, n)!)!, slide = box('slide')
+    expect([box('knob').x + 5 - slide.x, box('done').x - slide.x, box('done').w]).toEqual([40, 0, 40])
+    expect(findEl(s.root, 'knob')!.children.map((c) => c.offState)).toEqual([false, true])
+    expect([box('row').w, box('row').h, findEl(s.root, 'row')!.props.layer]).toEqual([100, 9, 7])
+  })
+})

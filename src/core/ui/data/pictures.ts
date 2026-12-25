@@ -7,7 +7,7 @@ import { createBitmap, parseHex, type Bitmap } from '../../pixel/image.ts'
 const COLORS: Record<string, string> = { b: '5f3f22', B: '9a6b3c', o: 'f2c53d', O: 'b5832a', t: '1f7a70', T: '58cfbd', k: '1e1e1f', K: '313233', g: '8c8d90', G: '58585a', l: 'd0d1d4', L: 'e6e8eb', w: 'ffffff', n: '5aa02c', d: '48494a', y: 'c6c6c6', r: 'c33636', '.': '00000000' }
 const CLOSE = (ink: string, back: string) => ['...............', '...............', `..${'I'.repeat(2)}.......${'I'.repeat(2)}..`, '..III.....III..', '...III...III...', '....III.III....', '.....IIIII.....', '......III......', '.....IIIII.....', '....III.III....', '...III...III...', '..III.....III..', '..II.......II..', '...............', '...............'].map((r) => r.replaceAll('I', ink).replaceAll('.', back))
 /** Small, as the one of the game. */
-const SMALL_CLOSE = (ink: string, back = '.') => Array.from({ length: 15 }, (_, y) => Array.from({ length: 15 }, (_, x) => (x > 3 && x < 11 && (x === y || x === 14 - y) ? ink : back)).join(''))
+const SMALL_CLOSE = (ink: string, back = '.') => Array.from({ length: 15 }, (_, y) => Array.from({ length: 15 }, (_, x) => (x > 4 && x < 10 && (x === y || x === 14 - y) ? ink : back)).join(''))
 const box = (n: number, edge: string, top: string, fill: string, bottom: string) => Array.from({ length: n }, (_, y) => Array.from({ length: n }, (_, x) => (x === 0 || y === 0 || x === n - 1 || y === n - 1 ? edge : y === 1 ? top : y === n - 2 ? bottom : fill)).join(''))
 
 const SWITCH = (track: string, on: boolean): string[] => Array.from({ length: 16 }, (_, y) => (y === 0 || y === 15 ? 'k'.repeat(30) : on ? `k${track.repeat(13)}k${(y === 1 ? 'w' : y > 12 ? 'g' : 'l').repeat(14)}k` : `k${(y === 1 ? 'w' : y > 12 ? 'g' : 'l').repeat(14)}k${track.repeat(13)}k`))

@@ -212,7 +212,7 @@ export class Layout {
   // ---- places ----
 
   private place(el: El, px: number, py: number, parent: Pair, sizes: Pair, layer: number, clip: Box['clip'], stack: { axis: Axis; rest: number; at: number } | null): void {
-    const w = this.measure(el, X, sizes, stack), h = this.measure(el, Y, sizes, stack)
+    let w = this.measure(el, X, sizes, stack), h = this.measure(el, Y, sizes, stack)
     const from = ANCHOR[String(el.props.anchor_from ?? 'center')] ?? ANCHOR.center!, to = ANCHOR[String(el.props.anchor_to ?? 'center')] ?? ANCHOR.center!
     const own = [w, h], pos = [px, py]
     for (const axis of [X, Y] as const) {
@@ -221,6 +221,13 @@ export class Layout {
       // across a stack, children stand at its left or top
       else if (!stack || el.parent?.props.use_child_anchors === true) pos[axis]! += from[axis] * room - to[axis] * own[axis]!
       if (!stack || el.parent?.props.use_child_anchors === true) pos[axis]! += this.offset(el, axis, parent, own)
+    }
+    const slide = this.slides(el)
+    if (slide?.box) pos[slide.axis] = (slide.axis ? py : px) + slide.part * (parent[slide.axis] ?? 0) - own[slide.axis]! / 2
+    else if (slide) {
+      pos[slide.axis] = slide.axis ? py : px
+      if (slide.axis) h = (parent[Y] ?? 0) * slide.part
+      else w = (parent[X] ?? 0) * slide.part
     }
     const [x, y] = pos as [number, number]
     const box: Box = { x, y, w, h, layer: layer + (Number.isInteger(asValue(el.props.layer)) ? Number(el.props.layer) : 0), clip }
@@ -235,6 +242,15 @@ export class Layout {
     if (!this.shown(el)) return
     const inner = el.props.clips_children === true ? cutOff(clip, box) : clip
     this.placeChildren(el, box, inner)
+  }
+
+  /** The knob of a slider stands with its middle at the value, and the filled part ends there. The game does both by itself. */
+  private slides(el: El): { box: boolean; part: number; axis: Axis } | null {
+    let slider = el.parent
+    if (el.type !== 'slider_box') while (slider && slider.type !== 'slider') slider = slider.parent
+    if (slider?.type !== 'slider' || (el.type !== 'slider_box' && el.name !== slider.props.progress_control && el.name !== slider.props.progress_hover_control)) return null
+    const v = Number(this.builder.value(slider, '#slider_value'))
+    return Number.isFinite(v) ? { box: el.type === 'slider_box', part: Math.max(0, Math.min(1, v)), axis: slider.props.slider_direction === 'vertical' ? Y : X } : null
   }
 
   private offset(el: El, axis: Axis, parent: Pair, own: number[]): number {

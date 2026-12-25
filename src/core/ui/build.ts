@@ -401,11 +401,11 @@ export class Builder {
   }
 
   private repeat(el: El, scope: Scope, indices: Indices, namespace: string): void {
-    const p = el.props, add = (reference: string, i: number, list: string | null, values?: Record<string, Value>, vars?: JsonObject) => {
+    const p = el.props, add = (reference: string, i: number, list: string | null, values?: Record<string, Value>, vars?: JsonObject, within = scope) => {
       const next: Indices = list === null ? indices : { ...indices, '': i, [list]: i }
       // the game names such children after their definition; bindings look for that name
       const base = reference.slice(reference.lastIndexOf('@') + 1), name = base.slice(base.lastIndexOf('.') + 1)
-      const child = this.element(`${name}@${base}`, null, null, namespace, scope, el, next, `[${i}]`, vars)
+      const child = this.element(`${name}@${base}`, null, null, namespace, within, el, next, `[${i}]`, vars)
       if (child && values) this.local.set(child, values)
       this.adopt(el, child)
     }
@@ -416,15 +416,22 @@ export class Builder {
         const id = (which !== undefined ? ids[which] : undefined) ?? (which === undefined ? Object.values(ids)[0] : undefined)
         return typeof id === 'string' ? id : typeof factory.control_name === 'string' ? factory.control_name : null
       }
+      // what the game creates knows nothing of the variables around it, only those that are named for it. Seen in the game
+      let top = scope
+      while (top.parent) top = top.parent
+      const own = new Scope(top)
+      // their names as they are written: in the finished properties the values stand there already
+      const told = el.chain.findLast((c) => isObject(c.body.factory) && c.body.factory.factory_variables !== undefined)?.body.factory as JsonObject | undefined
+      if (Array.isArray(told?.factory_variables)) for (const n of told.factory_variables) { const v = typeof n === 'string' ? scope.get(n) : undefined; if (v !== undefined) own.set(String(n), v) }
       if (made) made.forEach((m, i) => {
         const id = pick(m.control)
-        if (id) add(id, i, null, m.values, m.vars)
+        if (id) add(id, i, null, m.values, m.vars, own)
       })
       else if (typeof p.collection_name === 'string') {
         const items = this.o.sample.collections[p.collection_name] ?? []
         items.forEach((item, i) => {
           const id = pick(typeof item['#control'] === 'string' ? item['#control'] : undefined) ?? pick(undefined)
-          if (id) add(id, i, String(p.collection_name))
+          if (id) add(id, i, String(p.collection_name), undefined, undefined, own)
         })
       }
     }
@@ -604,9 +611,9 @@ const STATES: Record<string, (on: boolean, now: string) => string[]> = {
   dropdown: (on, now) => STATES.toggle!(on, now),
   edit_box: (_, now) => (now === 'default' ? ['default_control'] : [`${now}_control`, 'default_control']),
   slider: (_, now) => (now === 'default' ? ['slider_track_control', 'default_control'] : [`slider_track_${now}_control`, 'default_control']),
-  slider_box: (_, now) => (now === 'default' ? ['default_control'] : [`${now}_control`, 'default_control']),
+  slider_box: (_, now) => (now === 'default' ? ['default_control'] : [now === 'pressed' ? 'indent_control' : `${now}_control`, 'default_control']),
 }
-const ALL_STATES = ['default_control', 'hover_control', 'pressed_control', 'locked_control', 'checked_control', 'unchecked_control', 'checked_hover_control', 'unchecked_hover_control', 'checked_locked_control', 'unchecked_locked_control', 'checked_locked_hover_control', 'unchecked_locked_hover_control']
+const ALL_STATES = ['default_control', 'hover_control', 'pressed_control', 'indent_control', 'locked_control', 'checked_control', 'unchecked_control', 'checked_hover_control', 'unchecked_hover_control', 'checked_locked_control', 'unchecked_locked_control', 'checked_locked_hover_control', 'unchecked_locked_hover_control']
 
 /** Variables the game sets by itself, here for a computer with mouse and keyboard. */
 const DEVICE: JsonObject = { $desktop_screen: true, $pocket_screen: false, $touch: false, $win10_edition: true, $is_low_memory_device: false, $console_edition: false, $ignore_3rd_party_servers: false, $fire_tv: false, $is_ps4: false, $education_edition: false, $trial: false, $pre_release: false }
