@@ -298,6 +298,8 @@ const hud = {
           anchor_to: 'bottom_middle',
           collection_name: 'hotbar_items',
           grid_item_template: 'hud.hotbar_slot',
+          // on phones the game places it by itself, see safeOf
+          bindings: [{ binding_name: '#hud_visible_centered', binding_name_override: '#visible' }],
         },
       },
     ],
@@ -318,7 +320,7 @@ const hud = {
     anchor_to: 'top_middle',
     controls: [
       { boss_name: label('#bossName', { anchor_from: 'top_middle', anchor_to: 'top_middle', bindings: [ofBoss('#bossName')] }) },
-      { bar: { type: 'image', texture: 'textures/ui/White', color: [0.2, 0.2, 0.2], keep_ratio: false, size: [182, 5], offset: [0, 10], anchor_from: 'top_middle', anchor_to: 'top_middle', controls: [{ fill: { type: 'image', texture: 'textures/ui/White', layer: 1, keep_ratio: false, size: ['100%', '100%'], clip_direction: 'left', bindings: [ofBoss('#progress_percentage', '#clip_ratio'), ofBoss('#bar_color', '#color')] } }] } },
+      { bar: { type: 'image', texture: 'textures/ui/White', color: [0.2, 0.2, 0.2], keep_ratio: false, size: [182, 5], offset: [0, 10], anchor_from: 'top_middle', anchor_to: 'top_middle', controls: [{ fill: { type: 'image', texture: 'textures/ui/White', layer: 1, keep_ratio: false, size: ['100%', '100%'], clip_direction: 'left', clip_pixelperfect: false, bindings: [ofBoss('#progress_percentage', '#clip_ratio'), ofBoss('#bar_color', '#color')] } }] } },
     ],
     bindings: [ofBoss('#bar_visible', '#visible')],
   },

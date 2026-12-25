@@ -1480,4 +1480,6 @@ export const TH: Record<string, string> = {
   'Shops and chests': 'ร้านและหีบ',
   'How many': 'จำนวน',
   'How many of button {0}': 'จำนวนของปุ่ม {0}',
+  'This bar moves in big steps or stays empty': 'แถบนี้ขยับเป็นช่วงใหญ่หรือว่างอยู่ตลอด',
+  'The game cuts only between whole pixels of the picture, and it has few': 'เกมตัดได้เฉพาะระหว่างพิกเซลเต็มของรูป และรูปนี้มีไม่กี่พิกเซล',
 }

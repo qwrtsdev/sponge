@@ -28,7 +28,7 @@ const boxed = (skin: Skin): JsonObject => { const { type: _, ...look } = skin.bo
 const boss = (skin: Skin, name: JsonObject, live: JsonObject): JsonObject[] => [
   { back: skin.box({ size: ['100%', 25], ...place('top_middle'), layer: 1 }) },
   { boss_name: label('#bossName', { ...place('top_middle', 0, 4), max_size: ['100% - 12px', 10], ...name }) },
-  { bar: { ...skin.bar.empty, size: [170, 8], ...place('top_middle', 0, 14), layer: 2, controls: [{ fill: { type: 'image', texture: 'textures/ui/White', size: ['100% - 2px', '100% - 2px'], keep_ratio: false, clip_direction: 'left', layer: 1, ...live } }] } },
+  { bar: { ...skin.bar.empty, size: [170, 8], ...place('top_middle', 0, 14), layer: 2, controls: [{ fill: { type: 'image', texture: 'textures/ui/White', size: ['100% - 2px', '100% - 2px'], keep_ratio: false, clip_direction: 'left', clip_pixelperfect: false, layer: 1, ...live } }] } },
 ]
 
 export const GAME_PARTS: GamePart[] = [

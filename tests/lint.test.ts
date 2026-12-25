@@ -44,6 +44,7 @@ describe('fixes in menus', () => {
     ['a color in hex', ui({ x: { type: 'label', text: '', color: '#ff8000' } }), /Unknown color/, /1,\s+0\.502,\s+0/],
     ['a color up to 255', ui({ x: { type: 'label', text: '', color: [255, 0, 0] } }), /Unknown color/, /1,\s+0,\s+0/],
     ['a picture with its ending', ui({ x: { type: 'image', texture: 'textures/ui/White.png' } }), /without its ending/, /"textures\/ui\/White"/],
+    ['a bar of a tiny picture', ui({ x: { type: 'image', texture: 'textures/ui/White', clip_direction: 'left', clip_ratio: 0.3 } }), /big steps/, /"clip_pixelperfect": false/],
     ['a variable inside a text', ui({ x: { type: 'image', $n: 'a', texture: 'textures/ui/$n' } }), /only work alone/, /\('textures\/ui\/' \+ \$n\)/],
     ['hidden instead of ignored', el({ visible: false }), /cost time/, /"ignored": true/],
     ['an animation without a known kind', ui({ x: { anim_type: 'alfa', from: 0, to: 1 } }), /know the animation/, /"alpha"/],

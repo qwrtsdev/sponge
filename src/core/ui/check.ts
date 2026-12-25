@@ -7,6 +7,7 @@ import { isObject, mergeParts, modify, splitKey, type Def, type Library, type Or
 import { ANCHORS, ANIMATIONS, BINDING_CONDITIONS, BINDING_TYPES, COLORS, EASINGS, isKnown, OPERATIONS, PROPERTIES, TYPES, WRONG_TYPES } from './data/schema.ts'
 import { parseLength } from './size.ts'
 import { bodyOf } from './build.ts'
+import { pngSize } from '../pixel/png.ts'
 
 /** A change that solves a finding, on one click. */
 export interface Fix {
@@ -180,9 +181,20 @@ class Checker {
     }
     if ((body.anchor_from === undefined) !== (body.anchor_to === undefined) && !base) this.say('info', tr('Only one anchor is set, the other is the center'), path, undefined, body.anchor_from === undefined ? this.add([...path, 'anchor_from'], body.anchor_to!) : this.add([...path, 'anchor_to'], body.anchor_from))
     if (type === 'image' && props.clip_ratio !== undefined && props.clip_direction === undefined) this.say('warning', tr('"clip_ratio" does nothing without "clip_direction"'), path, undefined, this.add([...path, 'clip_direction'], 'left'))
+    if (type === 'image' && !this.vanillaFile && typeof props.clip_direction === 'string' && props.clip_pixelperfect === undefined && this.tiny(props.texture, props.clip_direction)) {
+      this.say('warning', tr('This bar moves in big steps or stays empty'), path, tr('The game cuts only between whole pixels of the picture, and it has few'), this.add([...path, 'clip_pixelperfect'], false))
+    }
     if (type === 'edit_box' && props.max_length === undefined && whole) this.say('warning', tr('Nothing can be typed without "max_length"'), path, undefined, this.add([...path, 'max_length'], 100))
     if (Array.isArray(body.controls)) this.children(body.controls, [...path, 'controls'], type)
     if (body.modifications !== undefined) this.modifications(name, body.modifications, [...path, 'modifications'])
+  }
+
+  /** A picture with so few pixels that a bar made of it would be seen to jump. */
+  private tiny(texture: Json | undefined, side: string): boolean {
+    if (typeof texture !== 'string') return false
+    if (/^textures\/ui\/(White|experiencebarfull)$/i.test(texture)) return true
+    const own = this.pack.texturePath(texture), size = own?.endsWith('.png') ? pngSize(this.pack.bytes(own)!) : null
+    return !!size && (side === 'up' || side === 'down' ? size.height : size.width) < 32
   }
 
   /** An element that ends up at itself again is dropped without a word. */

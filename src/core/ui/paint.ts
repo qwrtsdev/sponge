@@ -43,6 +43,20 @@ export function drawList(root: El, layout: Layout): Item[] {
   return out.sort((a, b) => a.box.layer - b.box.layer)
 }
 
+/**
+ * What is left of a bar. {@link pixels} is the size of the picture if it is only cut between whole ones, {@link borders} those of a
+ * picture that loses its middle.
+ */
+export function left({ x, y, w, h }: Pick<Box, 'x' | 'y' | 'w' | 'h'>, side: string, cut: number, borders: readonly [number, number, number, number] | null, pixels: readonly [number, number] | null): [number, number, number, number] {
+  const rest = (axis: 0 | 1): number => 1 - (pixels ? Math.floor(cut * pixels[axis]) / pixels[axis] : cut), [bl, bt, br, bb] = borders ?? [0, 0, 0, 0]
+  const kw = borders ? 0 : w * rest(0), kh = borders ? 0 : h * rest(1)
+  if (side === 'right') return [x + w - kw - br, y, kw + br, h]
+  if (side === 'up') return [x, y, w, kh + bt]
+  if (side === 'down') return [x, y + h - kh - bb, w, kh + bb]
+  if (side === 'center') return [x + (w - kw) / 2, y + (h - kh) / 2, kw, kh]
+  return [x, y, kw + bl, h]
+}
+
 export function newSurface(width: number, height: number): Surface {
   if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(width, height)
   const c = document.createElement('canvas')
@@ -182,21 +196,21 @@ export class Painter {
     if (Array.isArray(p.uv_size)) [sw, sh] = [Number(p.uv_size[0]) * kx || sw, Number(p.uv_size[1]) * ky || sh]
     let { x, y, w, h } = box
 
-    const ratio = builder.value(el, '#clip_ratio') ?? (typeof p.clip_ratio === 'number' ? p.clip_ratio : undefined)
+    const ratio = builder.value(el, '#clip_ratio') ?? p.clip_ratio, from = typeof ratio === 'number' && typeof p.clip_direction === 'string' ? p.clip_direction : '', cut = from ? Math.max(0, Math.min(1, ratio as number)) : 0
+    if (cut === 1) return
+    const slices = sliceOf(p.nineslice_size) ?? (p.uv_size ? null : t.slices), whole = p.clip_pixelperfect !== false
+    // The game cuts between whole pixels of the picture. One of nothing but borders, such as "White", loses its middle that way
+    const hollow = from !== '' && whole && slices !== null && slices[0] + slices[2] >= t.base[0]
     pen.save()
-    if (typeof ratio === 'number' && ratio > 0 && typeof p.clip_direction === 'string') {
-      const cut = Math.min(1, ratio), from = p.clip_direction
+    if (cut) {
       pen.beginPath()
-      if (from === 'right') pen.rect(x + w * cut, y, w * (1 - cut), h)
-      else if (from === 'up') pen.rect(x, y, w, h * (1 - cut))
-      else if (from === 'down') pen.rect(x, y + h * cut, w, h * (1 - cut))
-      else if (from === 'center') pen.rect(x + (w * cut) / 2, y + (h * cut) / 2, w * (1 - cut), h * (1 - cut))
-      else pen.rect(x, y, w * (1 - cut), h)
+      pen.rect(...left(box, from, cut, hollow ? slices : null, whole && !slices ? [sw, sh] : null))
       pen.clip()
     }
     pen.imageSmoothingEnabled = p.bilinear === true
-    const slices = sliceOf(p.nineslice_size) ?? (p.uv_size ? null : t.slices)
-    if (slices) this.nineslice(pen, image, [sx, sy, sw, sh], box, slices, kx, ky)
+    if (slices) this.nineslice(pen, image, [sx, sy, sw, sh], box, slices, kx, ky, hollow)
+    // a picture that is cut fills its box, whatever else is said
+    else if (cut) put(pen, image, sx, sy, sw, sh, x, y, w, h)
     else if (p.tiled === true || p.tiled === 'x' || p.tiled === 'y') {
       const scale = Array.isArray(p.tiled_scale) ? p.tiled_scale.map(Number) : [1, 1]
       const tw = p.tiled === 'y' ? w : (sw / kx) * (scale[0] || 1), th = p.tiled === 'x' ? h : (sh / ky) * (scale[1] || 1)
@@ -218,7 +232,7 @@ export class Painter {
     pen.restore()
   }
 
-  private nineslice(pen: Pen, image: Surface, [sx, sy, sw, sh]: readonly number[], b: Box, [l, t, r, bottom]: readonly [number, number, number, number], kx: number, ky: number): void {
+  private nineslice(pen: Pen, image: Surface, [sx, sy, sw, sh]: readonly number[], b: Box, [l, t, r, bottom]: readonly [number, number, number, number], kx: number, ky: number, hollow: boolean): void {
     const xs = [0, l * kx, sw! - r * kx, sw!], ys = [0, t * ky, sh! - bottom * ky, sh!]
     // a box smaller than its borders squeezes them
     const fx = Math.min(1, b.w / Math.max(1e-3, l + r)), fy = Math.min(1, b.h / Math.max(1e-3, t + bottom))
@@ -226,7 +240,7 @@ export class Painter {
     for (let row = 0; row < 3; row++) {
       for (let col = 0; col < 3; col++) {
         const [px, pw] = stretch(xs[col]!, xs[col + 1]!, sw!), [py, ph] = stretch(ys[row]!, ys[row + 1]!, sh!), w = dx[col + 1]! - dx[col]!, h = dy[row + 1]! - dy[row]!
-        if (w > 0 && h > 0) put(pen, image, sx! + px, sy! + py, pw, ph, b.x + dx[col]!, b.y + dy[row]!, w, h)
+        if (w > 0 && h > 0 && !(hollow && row === 1 && col === 1)) put(pen, image, sx! + px, sy! + py, pw, ph, b.x + dx[col]!, b.y + dy[row]!, w, h)
       }
     }
   }

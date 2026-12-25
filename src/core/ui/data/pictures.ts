@@ -21,7 +21,8 @@ const frame = (height: number): string[] => Array.from({ length: height }, (_, y
 }).join(''))
 
 const ART: Record<string, { rows: string[]; slices?: number | number[] }> = {
-  'textures/ui/White': { rows: ['w'] },
+  // nothing but borders, as in the game: that is why bars made of it need "clip_pixelperfect": false
+  'textures/ui/White': { rows: ['ww', 'ww'], slices: 1 },
   'textures/ui/Black': { rows: ['k'] },
   'textures/ui/close_button_default': { rows: SMALL_CLOSE('d') },
   'textures/ui/close_button_default_light': { rows: SMALL_CLOSE('w') },

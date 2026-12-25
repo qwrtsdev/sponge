@@ -25,6 +25,7 @@ export interface Skin {
   onWindow: JsonObject
   toggle: { size: [number, number]; on: JsonObject; off: JsonObject; onHover: JsonObject; offHover: JsonObject }
   tick: { size: [number, number]; on: JsonObject; off: JsonObject; onHover: JsonObject; offHover: JsonObject; ink: Json; quiet: Json }
+  /** {@link full} says how it is cut: without that, the game cuts only between whole pixels of the picture, and these are tiny. */
   bar: { size: [number, number]; empty: JsonObject; full: JsonObject }
   line: JsonObject
   star: JsonObject
@@ -55,7 +56,7 @@ const sponge: Skin = {
   onWindow: { color: [0.86, 0.85, 0.8] },
   toggle: { size: [20, 10], on: own('switch_on'), off: own('switch_off'), onHover: own('switch_on'), offHover: own('switch_off') },
   tick: { size: [10, 10], on: own('check_on'), off: own('check_off'), onHover: own('check_on'), offHover: own('check_off'), ink: WHITE, quiet: LIGHT },
-  bar: { size: [120, 10], empty: own('slot'), full: { type: 'image', texture: 'textures/ui/White', color: [0.88, 0.75, 0.3], size: ['100% - 4px', '100% - 4px'], keep_ratio: false } },
+  bar: { size: [120, 10], empty: own('slot'), full: { type: 'image', texture: 'textures/ui/White', color: [0.88, 0.75, 0.3], size: ['100% - 4px', '100% - 4px'], keep_ratio: false, clip_pixelperfect: false } },
   line: { type: 'image', texture: 'textures/ui/White', color: [0.55, 0.52, 0.42], size: ['100% - 8px', 1], keep_ratio: false },
   star: own('star', { size: [18, 18] }),
   coin: own('coin', { size: [10, 10] }),
@@ -90,7 +91,7 @@ const minecraft: Skin = {
   onWindow: { color: WHITE },
   toggle: { size: [30, 16], on: game('toggle_on'), off: game('toggle_off'), onHover: game('toggle_on_hover'), offHover: game('toggle_off_hover') },
   tick: { size: [10, 10], on: game('checkbox_check'), off: game('checkbox_space'), onHover: game('checkbox_checkHover'), offHover: game('checkbox_spaceHover'), ink: WHITE, quiet: WHITE },
-  bar: { size: [120, 5], empty: game('experiencebarempty'), full: game('experiencebarfull', { size: ['100%', '100%'] }) },
+  bar: { size: [120, 5], empty: game('experiencebarempty'), full: game('experiencebarfull', { size: ['100%', '100%'], clip_pixelperfect: false }) },
   line: game('divider', { size: ['100% - 8px', 1] }),
   star: game('filledStar', { size: [16, 16] }),
   coin: { type: 'image', texture: 'textures/items/gold_nugget', size: [16, 16] },
