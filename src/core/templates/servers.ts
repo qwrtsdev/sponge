@@ -2,6 +2,8 @@ import { layoutOf, PLACES } from './menus.ts'
 
 /** The code that opens a menu, for every server software. Written so that it can be pasted and then filled with life. */
 export interface FormSample {
+  /** A question with exactly two buttons, which is another kind of form. */
+  kind?: 'confirm'
   title: string
   text: string
   /** With a {@link Between} it is not a button, but something that stands between them. */
@@ -562,7 +564,7 @@ export const formCode = (title: string, inputs: Input[], engine: Engine): string
 
 export const askCode = (title: string, text: string, [yes, no]: readonly [string, string], engine: Engine): string => `${ASKS[engine](title, text, yes, no).join('\n')}\n`
 
-export function serverCode(f: FormSample, engine: Engine): string {
+export function serverCode(f: Omit<FormSample, 'kind'>, engine: Engine): string {
   const layout = layoutOf(f.title)
   const places = layout ? PLACES[layout] : 0
   // a layout with fixed places counts everything, so there must be only buttons in it

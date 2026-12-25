@@ -27,6 +27,8 @@ function tokens(code: string, { hash }: Style): Token[] {
 }
 const unescape = (s: string): string => s.replace(/\\(u([0-9a-fA-F]{4})|.)/g, (_, c: string, hex?: string) => (hex ? String.fromCharCode(parseInt(hex, 16)) : ({ n: '\n', t: ' ', r: '' }[c] ?? c)))
 
+const isFunction = (arg: Token[] | undefined): boolean => arg?.some((t) => t.value === 'function' || t.value === 'fn') ?? false
+
 interface Arg {
   /** Python and PHP can say which one it is: title="…". */
   name: string
@@ -70,9 +72,9 @@ export function readForms(code: string): FormSample[] {
   let early: FormSample['buttons'] = []
   /** Up to here, buttons belong to the form that was found last, because they stand in its brackets. */
   let inside = -1
-  /** In lists: the last "type" was not the one of a form with buttons. */
-  let custom = false
-  /** A question or a form with fields was found last. They are not read: calls are for it, and so is everything up to {@link skip}. */
+  /** In lists: what the last "type" said. */
+  let custom = false, asking = false
+  /** A form with fields was found last. They are not read: calls are for it, and so is everything up to {@link skip}. */
   let other = false, skip = -1
   const leave = (end: number): void => {
     other = true
@@ -120,6 +122,18 @@ export function readForms(code: string): FormSample[] {
     forms.push({ title: textOf(title) ?? '', text: textOf(text) ?? '', buttons: early })
     early = []
   }
+  const answer = (form: FormSample, at: number, text: string | undefined): void => {
+    if (text === undefined) return
+    while (form.buttons.length <= at) form.buttons.push({ text: '', picture: '' })
+    form.buttons[at]!.text = text
+  }
+  /** A question with two buttons. Some libraries want a function between the texts, or as the only argument. */
+  const ask = (args: (Token[] | undefined)[]): void => {
+    const [title, text, ...answers] = args.filter((a) => !isFunction(a))
+    begin(title, text)
+    forms.at(-1)!.kind = 'confirm'
+    answers.slice(0, 2).forEach((a, n) => answer(forms.at(-1)!, n, textOf(a)))
+  }
   for (let i = 0; i < all.length; i++) {
     if (i < skip) continue
     const t = all[i]!, next = all[i + 1], before = all[i - 1]
@@ -134,12 +148,15 @@ export function readForms(code: string): FormSample[] {
         value.push(s)
       }
       const first = ['[', '{'].includes(before?.value ?? ''), said = value[0]?.value ?? '', list = listAt(i)
-      if (t.value === 'type' && /^(custom_form|modal|form)$/.test(said)) custom = said !== 'form'
+      if (t.value === 'type' && /^(custom_form|modal|form)$/.test(said)) [custom, asking] = [said === 'custom_form', said === 'modal']
       else if (t.value === 'title' && value.length && custom) leave(restOf(i))
       else if (t.value === 'title' && value.length) {
         begin(value, undefined)
         inside = restOf(i)
+        if (asking) forms.at(-1)!.kind = 'confirm'
+        asking = false
       }
+      else if (/^button[12]$/.test(t.value) && forms.at(-1)?.kind) answer(forms.at(-1)!, Number(t.value[6]) - 1, textOf(value))
       else if (t.value === 'type' && /^(button|header|label|divider)$/.test(said)) list.push({ text: '', picture: '', ...(said === 'button' ? {} : { kind: said as Between }) })
       else if (t.value === 'text' && before?.value === ',' && list.length && /^(button|header|label|divider)$/.test(all[i - 2]?.value ?? '')) list.at(-1)!.text = textOf(value) ?? '…'
       else if (t.value === 'content' && forms.length && value[0]?.value !== '[') forms.at(-1)!.text = textOf(value) ?? ''
@@ -160,14 +177,27 @@ export function readForms(code: string): FormSample[] {
     const args = argumentsAt(all, i + 1), form = forms.at(-1), named = (name: string, at: number) => (args.find((a) => a.name === name) ?? args.filter((a) => !a.name)[at])?.tokens
     const isNew = before?.value === 'new'
     if (/^(ActionForm|MenuForm|WithButtons|WithElements)$/.test(t.value)) inside = endOf(all, i + 1)
-    if (/^(CustomForm|FormWindowCustom|FormWindowModal|ModalForm|ModalFormData|MessageForm|MessageFormData|newCustomForm)$/.test(t.value) || (t.value === 'builder' && /^(Custom|Modal)Form$/.test(all[i - 2]?.value ?? '')) || (t.value === 'New' && all[i - 2]?.value === 'form')) {
+    // a ModalForm has two buttons in Java and PHP, but fields in Python
+    if ((isNew && /^(ModalForm|FormWindowModal|MessageFormData)$/.test(t.value)) || (t.value === 'builder' && all[i - 2]?.value === 'ModalForm') || t.value === 'sendModalForm') {
+      ask(args.map((a) => a.tokens))
+      continue
+    }
+    if (t.value === 'MessageForm') {
+      ask([named('title', 0), named('content', 1), named('button1', 2), named('button2', 3)])
+      continue
+    }
+    if (t.value === 'NewModal') {
+      ask([args[1]?.tokens])
+      continue
+    }
+    if (/^(CustomForm|FormWindowCustom|ModalForm|ModalFormData|newCustomForm)$/.test(t.value) || (t.value === 'builder' && all[i - 2]?.value === 'CustomForm') || (t.value === 'New' && all[i - 2]?.value === 'form')) {
       // FormAPI takes a function, which may open further forms
-      leave(args[0]?.tokens.some((x) => x.value === 'function' || x.value === 'fn') ? i : endOf(all, i + 1))
+      leave(isFunction(args[0]?.tokens) ? i : endOf(all, i + 1))
       continue
     }
     if (isNew && /^(SimpleForm|FormWindowSimple|ActionFormData|MenuForm)$/.test(t.value)) {
       // a function as the first argument is FormAPI, which gets its texts later
-      begin(args[0]?.tokens.some((x) => x.value === 'function' || x.value === 'fn') ? undefined : args[0]?.tokens, args[1]?.tokens)
+      begin(isFunction(args[0]?.tokens) ? undefined : args[0]?.tokens, args[1]?.tokens)
     } else if (t.value === 'ActionForm' && !isNew) begin(named('title', 0), named('content', 1))
     else if (t.value === 'newSimpleForm' || (t.value === 'builder' && all[i - 2]?.value === 'SimpleForm')) begin(undefined, undefined)
     else if (t.value === 'NewMenu') begin(args[1]?.tokens, undefined)
@@ -179,6 +209,8 @@ export function readForms(code: string): FormSample[] {
     else if (!form || other) continue
     // form.header("…"), form.addHeader("…"), form.addElement(new ElementHeader("…"))
     else if (/^(add(Header|Label|Divider)|Element(Header|Label|Divider)|header|label|divider)$/.test(t.value)) form.buttons.push(row(t.value.replace(/^(add|Element)/, '').toLowerCase() as Between, args))
+    else if (form.kind && args.length && /^((set)?button[12]|(yes|no)(Text)?)$/i.test(t.value)) answer(form, /2$|^no/.test(t.value) ? 1 : 0, textOf(args[0]!.tokens))
+    else if (form.kind && t.value === 'text' && args.length === 2) args.forEach((a, n) => answer(form, n, textOf(a.tokens)))
     else if (/^(title|setTitle)$/.test(t.value)) form.title = textOf(args[0]?.tokens) ?? form.title
     else if (/^(body|setContent|content|WithBody)$/.test(t.value)) form.text = textOf(args[0]?.tokens) ?? form.text
     else if (/^(button|addButton)$/.test(t.value)) {
@@ -187,5 +219,5 @@ export function readForms(code: string): FormSample[] {
       form.buttons.push(button(first?.[0]?.value === 'new' ? argumentsAt(first, 2) : args))
     }
   }
-  return forms
+  return forms.map((f) => (f.kind ? { ...f, buttons: ['Yes', 'No'].map((text, n) => f.buttons[n] ?? { text, picture: '' }) } : f))
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ENGINES, formCode, serverCode } from '../src/core/templates/servers.ts'
+import { askCode, ENGINES, formCode, serverCode } from '../src/core/templates/servers.ts'
 import { readForms } from '../src/core/templates/read.ts'
 
 describe('forms in server code', () => {
@@ -12,6 +12,21 @@ describe('forms in server code', () => {
     const java = readForms(serverCode(f, 'java'))[0]!
     expect([java.title, java.text]).toEqual([f.title, f.text])
     expect(java.buttons.slice(0, 2)).toEqual(f.buttons)
+  })
+  it('questions with two buttons are read back, from every server', () => {
+    const wanted = { kind: 'confirm', title: 'ui:confirm:"Sure"?', text: "It's\ngone", buttons: [{ text: '§cDelete', picture: '' }, { text: 'Keep', picture: '' }] }
+    for (const [e] of ENGINES) expect(readForms(askCode(wanted.title, wanted.text, ['§cDelete', 'Keep'], e)), e).toEqual([wanted])
+    // beside other forms, which stay what they are
+    const all = ENGINES.map(([e]) => [serverCode(f, e), askCode('Q', 'T', ['A', 'B'], e), formCode('Fields', [{ kind: 'toggle', text: 'Sound' }], e), serverCode(f, e)].join('\n').replaceAll('<?php', ''))
+    ENGINES.forEach(([e], i) => expect(readForms((e === 'php' ? '<?php' : '') + all[i]).map((x) => [x.kind, x.title]), e).toEqual([[undefined, f.title], ['confirm', 'Q'], [undefined, f.title]]))
+  })
+  it('questions of the usual libraries are read', () => {
+    const two = (code: string) => readForms(code).map((x) => [x.kind, x.title, x.text, ...x.buttons.map((b) => b.text)])
+    expect(two('<?php $p->sendForm(new ModalForm("Leave?", "Really", function(Player $p, bool $yes) : void{ $p->sendMessage("a"); }, "Go", "Stay"));')).toEqual([['confirm', 'Leave?', 'Really', 'Go', 'Stay']])
+    expect(two('<?php $form = new ModalForm(function(Player $p, $data){ if($data === null) return; }); $form->setTitle("Leave?"); $form->setContent("Really"); $form->setButton1("Go"); $form->setButton2("Stay"); $p->sendForm($form);')).toEqual([['confirm', 'Leave?', 'Really', 'Go', 'Stay']])
+    expect(two('new ModalForm("Leave?", "Really").text("Go", "Stay").onYes(p -> p.kill()).send(player);')).toEqual([['confirm', 'Leave?', 'Really', 'Go', 'Stay']])
+    // the game has its own words when a server gives none
+    expect(two('new ModalForm("Leave?").send(player);')).toEqual([['confirm', 'Leave?', '', 'Yes', 'No']])
   })
   it('are read from other styles', () => {
     const code = `
