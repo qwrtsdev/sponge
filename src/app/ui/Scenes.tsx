@@ -18,7 +18,7 @@ const KINDS = [['form', tr('Server menu')], ['confirm', tr('Yes or no')], ['inpu
 export function ScenePanel({ scene }: { scene: Scene }) {
   const put = (more: Partial<Scene>, join: boolean | 'soon' = false) => ws.changeScene((s) => ({ ...s, ...more }), join)
   const marks = titleMarks(ws.pack!), [reading, setReading] = useState(false)
-  const layout = layoutOf(scene.title), add = (b: Scene['buttons'][number]) => put({ buttons: [...scene.buttons, b] }), addButton = () => add({ text: tr('Button {0}', scene.buttons.filter((b) => !b.kind).length + 1), picture: '' })
+  const layout = layoutOf(scene.title), add = (b: Scene['buttons'][number]) => put({ buttons: [...scene.buttons, b] }), addButton = () => add({ text: `Button ${scene.buttons.filter((b) => !b.kind).length + 1}`, picture: '' })
   const asks = scene.kind === 'confirm', places = placesOf(scene.title, scene.buttons.length), free = layout === 'free', last = scene.buttons.findLastIndex((b) => b.text || b.picture), used = places ? Math.max(scene.buttons.filter((b) => b.text || b.picture).length, last >= places ? last + 1 : 0) : scene.buttons.filter((b) => !b.kind).length
   // servers count only the buttons
   let count = 0
@@ -26,12 +26,12 @@ export function ScenePanel({ scene }: { scene: Scene }) {
     <div className="stack scroll" style={{ gap: 12, padding: '4px 8px 8px', maxHeight: '62dvh' }}>
       <div className="row">
         <Text label={tr('Name of this example')} value={scene.name} onChange={(name) => ws.changeScenes(ws.scenes.map((s, i) => ({ ...s, ...(i === ws.scene ? { name } : {}), buttons: s.buttons.map((b) => (b.to === scene.name ? { ...b, to: name } : b)) })))} />
-        <Tool icon="copy" label={tr('Copy this example')} onClick={() => ws.changeScenes([...ws.scenes, { ...structuredClone(scene), name: tr('{0} copy', scene.name) }], { at: ws.scenes.length })} />
+        <Tool icon="copy" label={tr('Copy this example')} onClick={() => ws.changeScenes([...ws.scenes, { ...structuredClone(scene), name: `${scene.name} copy` }], { at: ws.scenes.length })} />
         <Tool icon="trash" label={tr('Delete this example')} disabled={ws.scenes.length < 2} onClick={() => ws.changeScenes(ws.scenes.filter((_, i) => i !== ws.scene), { at: 0, label: tr('Delete this example') })} />
       </div>
       <label className="label">
         <span>{tr('Example type')}</span>
-        <Choice label={tr('Example type')} value={scene.kind} options={KINDS} onChange={(kind) => put({ kind, ...(kind === 'confirm' ? { buttons: [...scene.buttons, ...[tr('Yes'), tr('No')].slice(scene.buttons.filter((b) => !b.kind).length).map((text) => ({ text, picture: '' }))] } : {}), ...(kind === 'input' && !scene.inputs ? { inputs: [rowOf('input'), rowOf('toggle')] } : {}) })} />
+        <Choice label={tr('Example type')} value={scene.kind} options={KINDS} onChange={(kind) => put({ kind, ...(kind === 'confirm' ? { buttons: [...scene.buttons, ...['Yes', 'No'].slice(scene.buttons.filter((b) => !b.kind).length).map((text) => ({ text, picture: '' }))] } : {}), ...(kind === 'input' && !scene.inputs ? { inputs: [rowOf('input'), rowOf('toggle')] } : {}) })} />
       </label>
       {scene.kind === 'element' && (
         <div className="label">
@@ -140,7 +140,7 @@ export function ScenePanel({ scene }: { scene: Scene }) {
       <hr />
       <Button plain onClick={() => setReading(true)}><Icon name="code" size={12} />{tr('From server code…')}</Button>
       {reading && <ReadCode onClose={() => setReading(false)} />}
-      <Button plain onClick={() => ws.changeScenes([...ws.scenes, newScene({ name: tr('Example {0}', ws.scenes.length + 1) })], { at: ws.scenes.length })}><Icon name="plus" size={12} />{tr('New example')}</Button>
+      <Button plain onClick={() => ws.changeScenes([...ws.scenes, newScene({ name: `Example ${ws.scenes.length + 1}` })], { at: ws.scenes.length })}><Icon name="plus" size={12} />{tr('New example')}</Button>
     </div>
   )
 }
@@ -149,8 +149,10 @@ const ROW_KINDS: Record<Input['kind'], string> = { label: tr('Text'), header: tr
 const BETWEEN: Between[] = ['header', 'label', 'divider']
 const isList = (kind: Input['kind']): boolean => kind === 'dropdown' || kind === 'step_slider'
 /** A new row, or one that becomes another kind and keeps what fits. */
+/** What a new row says. Players read it, so it is English whatever language the editor has. */
+const ROW_WORDS: Record<Input['kind'], string> = { label: 'Text', header: 'Heading', divider: '', input: 'Text field', toggle: 'Switch', slider: 'Slider', step_slider: 'Steps', dropdown: 'List' }
 function rowOf(kind: Input['kind'], was?: Input): Input {
-  const text = was?.text || ROW_KINDS[kind]
+  const text = was?.text || ROW_WORDS[kind]
   if (isList(kind)) return was && isList(was.kind) ? { ...was, kind } : { kind, text, value: 'A', options: ['A', 'B', 'C'] }
   return kind === 'slider' ? { kind, text, value: '5', options: ['1', '10'] } : { kind, text: kind === 'divider' ? '' : text, value: '' }
 }
@@ -209,7 +211,7 @@ function Rows({ rows, set }: { rows: Input[]; set: (rows: Input[], more?: boolea
 function ReadCode({ onClose }: { onClose: () => void }) {
   const [code, setCode] = useState(''), forms = useMemo(() => readForms(code), [code]), used = new Set(ws.scenes.map((s) => s.name))
   const nameOf = (title: string, i: number): string => {
-    const plain = title.replace(/^ui:\w+:|§./g, '').trim() || tr('Form {0}', i + 1)
+    const plain = title.replace(/^ui:\w+:|§./g, '').trim() || `Form ${i + 1}`
     let name = plain
     for (let n = 2; used.has(name); n++) name = `${plain} ${n}`
     used.add(name)

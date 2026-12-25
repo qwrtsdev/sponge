@@ -32,15 +32,15 @@ export interface Scene extends Known {
   extra: Record<string, string>
 }
 
-const EMPTY: Scene = { name: tr('Menu'), kind: 'form', title: tr('Menu'), text: '', buttons: [], subtitle: '', actionbar: '', sidebar: { title: '', lines: [] }, chat: [], boss: { text: '', fill: 60, color: '#ec3500' }, extra: {} }
+const EMPTY: Scene = { name: 'Menu', kind: 'form', title: 'Menu', text: '', buttons: [], subtitle: '', actionbar: '', sidebar: { title: '', lines: [] }, chat: [], boss: { text: '', fill: 60, color: '#ec3500' }, extra: {} }
 /** The colors that a boss bar can have. */
 export const BOSS_COLORS: readonly (readonly [string, string])[] = [['#ec00b8', tr('Pink')], ['#00b7ec', tr('Blue')], ['#ec3500', tr('Red')], ['#1dec00', tr('Green')], ['#e9ec00', tr('Yellow')], ['#7b00ec', tr('Purple')], ['#ececec', tr('White')]]
 export const newScene = (more: Partial<Scene>): Scene => ({ ...EMPTY, ...more })
 
 export const DEFAULT_SCENES: Scene[] = [
-  newScene({ name: tr('Menu'), text: 'Pick a game.', buttons: ['§lBed Wars\n§r§712 playing', '§lDuels\n§r§74 playing', '§lLobby\n§r§72 online', '', '', '', '', '', ''].map((text) => ({ text, picture: '' })) }),
-  newScene({ name: tr('Screen texts'), kind: 'hud', title: '§aVICTORY', subtitle: '§7You were the last one standing', actionbar: '§ePress jump twice to fly', sidebar: { title: '§l§eSPONGE', lines: ['§7Lobby 1', '', 'Players: §a12', 'Coins: §6340'] }, chat: ['<Alex> Well played', '§7Sam joined the game'], boss: { text: 'Round 2 of 3', fill: 60, color: '#ec3500' } }),
-  newScene({ name: tr('One element'), kind: 'element', title: tr('Title'), text: 'Some text', buttons: [{ text: tr('Button'), picture: '' }] }),
+  newScene({ name: 'Menu', text: 'Pick a game.', buttons: ['§lBed Wars\n§r§712 playing', '§lDuels\n§r§74 playing', '§lLobby\n§r§72 online', '', '', '', '', '', ''].map((text) => ({ text, picture: '' })) }),
+  newScene({ name: 'Screen texts', kind: 'hud', title: '§aVICTORY', subtitle: '§7You were the last one standing', actionbar: '§ePress jump twice to fly', sidebar: { title: '§l§eSPONGE', lines: ['§7Lobby 1', '', 'Players: §a12', 'Coins: §6340'] }, chat: ['<Alex> Well played', '§7Sam joined the game'], boss: { text: 'Round 2 of 3', fill: 60, color: '#ec3500' } }),
+  newScene({ name: 'One element', kind: 'element', title: 'Title', text: 'Some text', buttons: [{ text: 'Button', picture: '' }] }),
 ]
 
 /** Which example a press on a button leads to. Null: none. */

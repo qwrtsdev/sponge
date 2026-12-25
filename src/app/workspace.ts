@@ -542,7 +542,7 @@ class Workspace {
       pack.editTexts(label, files, { selected: this.selected })
       this.changeScenes(this.scenes.map((s) => {
         const m = moves.find((x) => s.title.startsWith(x.mark))
-        return m ? { ...s, buttons: m.from.map((from, n) => (from === null ? undefined : s.buttons[from]) ?? { text: tr('Button {0}', n + 1), picture: '' }) } : s
+        return m ? { ...s, buttons: m.from.map((from, n) => (from === null ? undefined : s.buttons[from]) ?? { text: `Button ${n + 1}`, picture: '' }) } : s
       }))
     })
   }

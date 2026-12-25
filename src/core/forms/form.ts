@@ -59,7 +59,7 @@ export const isInput = (r: FormRow): boolean => INPUTS.includes(r.kind)
 /** Whether a kind of row can be switched off. */
 export const canLock = (r: FormRow): boolean => r.kind === 'button' || isInput(r)
 
-export const EMPTY_FORM: DataForm = { kind: 'custom', title: '', rows: [], close: true, text: '', answers: [{ text: tr('Yes'), to: 'close' }, { text: tr('No'), to: 'close' }], side: false, values: {} }
+export const EMPTY_FORM: DataForm = { kind: 'custom', title: '', rows: [], close: true, text: '', answers: [{ text: 'Yes', to: 'close' }, { text: 'No', to: 'close' }], side: false, values: {} }
 
 /** Another name for an input, also in the texts and conditions that use it. */
 export function renameInput(f: DataForm, row: number, name: string): DataForm {
@@ -68,19 +68,19 @@ export function renameInput(f: DataForm, row: number, name: string): DataForm {
   return { ...f, title: put(f.title)!, rows: f.rows.map((r, i) => ({ ...words(r), ...(i === row ? { name } : {}), ...(r.description === undefined ? {} : { description: put(r.description)! }), ...(r.shown ? { shown: on(r.shown)! } : {}), ...(r.locked ? { locked: on(r.locked)! } : {}), ...(r.buttons ? { buttons: r.buttons.map(words) } : {}) })) }
 }
 
-/** A new row of a kind, with a name that no other input has. */
+/** A new row of a kind, with a name that no other input has. Its words are for players, so they are English whatever language the editor has. */
 export function newRow(kind: RowKind, form: Pick<DataForm, 'rows'>): FormRow {
   const used = new Set(form.rows.map((r) => r.name)), named = (stem: string): string => { for (let i = 1; ; i++) if (!used.has(stem + i)) return stem + i }
   switch (kind) {
-    case 'header': return { kind, text: tr('Header') }
-    case 'label': return { kind, text: tr('Some text') }
-    case 'button': return { kind, text: tr('Button'), to: '' }
+    case 'header': return { kind, text: 'Header' }
+    case 'label': return { kind, text: 'Some text' }
+    case 'button': return { kind, text: 'Button', to: '' }
     case 'buttons': return { kind, buttons: [{ text: '1', to: '' }, { text: '2', to: '' }, { text: '3', to: '' }] }
     case 'image': return { kind, picture: '', width: 0.5 }
-    case 'toggle': return { kind, name: named('toggle'), text: tr('Toggle'), value: 'false' }
-    case 'slider': return { kind, name: named('slider'), text: tr('Slider'), value: '50', min: 0, max: 100, step: 1 }
-    case 'dropdown': return { kind, name: named('choice'), text: tr('Dropdown'), value: '0', items: [tr('First'), tr('Second')] }
-    case 'textField': return { kind, name: named('field'), text: tr('Text field'), value: '' }
+    case 'toggle': return { kind, name: named('toggle'), text: 'Toggle', value: 'false' }
+    case 'slider': return { kind, name: named('slider'), text: 'Slider', value: '50', min: 0, max: 100, step: 1 }
+    case 'dropdown': return { kind, name: named('choice'), text: 'Dropdown', value: '0', items: ['First', 'Second'] }
+    case 'textField': return { kind, name: named('field'), text: 'Text field', value: '' }
     default: return { kind }
   }
 }

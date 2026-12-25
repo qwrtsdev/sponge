@@ -64,7 +64,7 @@ export function screenFor(device: Device, scene: Scene, path: string): Pick<View
 
 const NEW: Record<string, { icon: string; label: string; body: JsonObject }> = {
   panel: { icon: 'panel', label: tr('Panel'), body: { type: 'panel' } },
-  label: { icon: 'label', label: tr('Text'), body: { type: 'label', text: tr('Text'), layer: 1 } },
+  label: { icon: 'label', label: tr('Text'), body: { type: 'label', text: 'Text', layer: 1 } },
   image: { icon: 'image', label: tr('Picture'), body: { type: 'image', texture: '', layer: 1 } },
   stack: { icon: 'rows', label: tr('Stack'), body: { type: 'stack_panel', orientation: 'vertical' } },
   button: { icon: 'button', label: tr('Button'), body: {} },
@@ -444,7 +444,7 @@ function create(s: Stage, kind: string, parent: El, box: { x: number; y: number;
     if (!body.anchor_from) Object.assign(body, { anchor_from: 'top_left', anchor_to: 'top_left', offset: [Math.max(0, Math.round((pb.w - 84) / 2)), Math.max(0, Math.round((pb.h - 48) / 2))] })
   } else if (kind === 'button') {
     key += '@common.button'
-    const face = (color: number[]) => ({ type: 'panel', controls: [{ back: { type: 'image', texture: 'textures/ui/White', color, keep_ratio: false } }, { text: { type: 'label', text: tr('Button'), layer: 1 } }] })
+    const face = (color: number[]) => ({ type: 'panel', controls: [{ back: { type: 'image', texture: 'textures/ui/White', color, keep_ratio: false } }, { text: { type: 'label', text: 'Button', layer: 1 } }] })
     Object.assign(body, { $pressed_button_name: 'button.form_button_click', controls: [{ default: face([0.25, 0.25, 0.3]) }, { hover: face([0.4, 0.4, 0.48]) }, { pressed: face([0.18, 0.18, 0.22]) }] })
   }
   const r = addChild(ws.pack!, ws.library, parent, key, body)

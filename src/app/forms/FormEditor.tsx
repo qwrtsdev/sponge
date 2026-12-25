@@ -96,7 +96,7 @@ export default function FormEditor({ path }: { path: string }) {
     <div className="work" data-dock={o.dock}>
       <div className="center">
         <div className="bar roomy">
-          {message ? <Button icon="plus" disabled={form.answers.length > 2 || play} onClick={() => put({ answers: [...form.answers, { text: tr('Later') }] }, tr('Add button'))}>{tr('Add button')}</Button>
+          {message ? <Button icon="plus" disabled={form.answers.length > 2 || play} onClick={() => put({ answers: [...form.answers, { text: 'Later' }] }, tr('Add button'))}>{tr('Add button')}</Button>
             : <Pop menu button={(b) => <Button icon="plus" disabled={play} {...b}>{tr('Add')}</Button>}>{(close) => <MenuList close={close} items={adding} />}</Pop>}
           <Tool icon="copy" label={tr('Duplicate')} keys="Ctrl D" disabled={!row || play} onClick={copy} />
           <Tool icon="trash" label={tr('Delete')} keys="Del" disabled={!row || play} onClick={drop} />
@@ -184,7 +184,7 @@ function RowFields({ row, form, others, onChange }: { row: FormRow; form: DataFo
         <ButtonFields b={b} others={others} onChange={(m, join) => onChange({ buttons: row.buttons!.map((x, n) => (n === i ? { ...x, ...m } : x)) }, join)} />
         {row.buttons!.length > 1 && <Button icon="trash" onClick={() => onChange({ buttons: row.buttons!.filter((_, n) => n !== i) })}>{tr('Delete')}</Button>}
       </Section>)}
-      {row.kind === 'buttons' && row.buttons!.length < 3 && <Section title={tr('Button row')}><Button icon="plus" onClick={() => onChange({ buttons: [...row.buttons!, { text: tr('Button'), to: '' }] })}>{tr('Add button')}</Button></Section>}
+      {row.kind === 'buttons' && row.buttons!.length < 3 && <Section title={tr('Button row')}><Button icon="plus" onClick={() => onChange({ buttons: [...row.buttons!, { text: 'Button', to: '' }] })}>{tr('Add button')}</Button></Section>}
       {input && <Section title={tr('Value')}>
         {row.kind === 'toggle' && <Check label={tr('On at the start')} on={row.value === 'true'} set={(on) => onChange({ value: String(on) })} />}
         {row.kind === 'textField' && <Field label={tr('At the start')}><Text live label={tr('At the start')} value={row.value ?? ''} onChange={(value, join) => onChange({ value }, join)} /></Field>}

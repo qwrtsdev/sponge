@@ -122,7 +122,7 @@ export function FormView({ form, state, onState, play, chosen, onChoose, onOrder
             </div>
           ))}
         </div>
-      ) : form.close && <div className="dd-bottom"><div inert={!play}><Pressable b={{ text: tr('Close'), to: 'close' }} put={put} onPress={onPress} /></div></div>}
+      ) : form.close && <div className="dd-bottom"><div inert={!play}><Pressable b={{ text: 'Close', to: 'close' }} put={put} onPress={onPress} /></div></div>}
     </div></Still>
   )
 }

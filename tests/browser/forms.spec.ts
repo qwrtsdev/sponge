@@ -134,3 +134,36 @@ test('a button gets a name for the code', async ({ page }) => {
   await page.getByLabel('Server software').selectOption('js')
   await expect(page.locator('.log')).toContainText('function onOpenShop(player, values)')
 })
+
+test('with the editor in Thai, what goes into a pack is English', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('sponge:general', JSON.stringify({ welcome: false, lang: 'th' })))
+  await page.goto('/app/')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'th')
+  const THAI = /[\u0E00-\u0E7F]/
+  // everything that is ready to be added
+  const ready = await page.evaluate(async () => {
+    const load = (path: string): Promise<Any> => import(/* @vite-ignore */ path)
+    const [pieces, hud, skins, kits, parts, form] = (await Promise.all(['templates/pieces', 'templates/hud', 'templates/skins', '../app/kits', 'templates/parts', 'forms/form'].map((n) => load(new URL(`/src/core/${n}.ts`, location.href).pathname)))) as [Any, Any, Any, Any, Any, Any]
+    const skin = skins.SKINS.sponge
+    return { pieces: pieces.PIECES.map((p: Any) => JSON.stringify(p.make(1, skin))), hud: hud.HUD_PIECES.map((p: Any) => String(p.value)), kits: kits.KITS.flatMap((k: Any) => k.scenes.map((s: Any) => JSON.stringify(s))), alone: [kits.HUD, kits.TOAST, kits.NPC, kits.LOADING].map((s: Any) => JSON.stringify(s)), parts: parts.GAME_PARTS.map((p: Any) => JSON.stringify([p.changes(skin), p.own?.(skin)])), rows: ['header', 'label', 'button', 'buttons', 'toggle', 'slider', 'dropdown', 'textField'].map((k) => JSON.stringify(form.newRow(k, { rows: [] }))), empty: [JSON.stringify(form.EMPTY_FORM)] }
+  })
+  for (const [kind, all] of Object.entries(ready)) for (const text of all as string[]) expect(text, kind).not.toMatch(THAI)
+  // and what is drawn by hand
+  await page.locator('.kits button, .kits a').first().click()
+  await page.locator('dialog button[type=submit], dialog .main').last().click()
+  await expect(page.locator('.stage')).toBeVisible()
+  await page.waitForTimeout(600)
+  const b = (await page.locator('.stage').boundingBox())!
+  for (const key of ['t', 'b']) {
+    await page.keyboard.press(key)
+    await page.mouse.move(b.x + b.width / 2 - 60, b.y + b.height / 2 - 30)
+    await page.mouse.down()
+    await page.mouse.move(b.x + b.width / 2 + 40, b.y + b.height / 2 + 20, { steps: 4 })
+    await page.mouse.up()
+    await page.waitForTimeout(200)
+  }
+  const made = await page.evaluate(() => ({ files: window.ws.pack.paths().filter((p: string) => /^(ui|forms)\//.test(p)).map((p: string) => window.ws.pack.text(p)).join('\n'), scenes: JSON.stringify(window.ws.scenes), steps: window.ws.pack.history.done }))
+  expect(made.steps).toBeGreaterThan(0)
+  expect(made.files).not.toMatch(THAI)
+  expect(made.scenes).not.toMatch(THAI)
+})
