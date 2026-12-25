@@ -492,7 +492,7 @@ function actions(get: () => Stage | null, attempt: Attempt, say: (text: string) 
     part: (part: GamePart) => void attempt(() => {
       putPart(ws.pack!, part, general.get().style)
       ws.open(part.file)
-      const shows = (s: Scene): boolean => (part.id === 'toast' ? s.kind === 'toast' : s.kind === 'hud' && Boolean({ sidebar: s.sidebar.title, actionbar: s.actionbar, boss: s.boss.text, chat: s.chat.length }[part.id]))
+      const shows = (s: Scene): boolean => (part.id === 'toast' ? s.kind === 'toast' : s.kind === 'hud' && Boolean({ sidebar: s.sidebar.title, sidebar_logo: s.sidebar.title, actionbar: s.actionbar, boss: s.boss.text, chat: s.chat.length }[part.id]))
       if (!ws.scenes.some(shows)) ws.setScenes([...ws.scenes, structuredClone(part.id === 'toast' ? TOAST : HUD)], ws.scenes.length)
       else if (!shows(ws.currentScene)) ws.setScenes(ws.scenes, ws.scenes.findIndex(shows))
       say(tr('{0} looks like this everywhere now', tr(part.name)))

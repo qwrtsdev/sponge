@@ -1730,4 +1730,6 @@ export const TH: Record<string, string> = {
   'Why?': 'ทำไม?',
   'The codes are part of the text, and the game knows them by itself. So players without your pack see the colors, too.': 'โค้ดเป็นส่วนหนึ่งของข้อความ และเกมรู้จักอยู่แล้ว ผู้เล่นที่ไม่มีแพ็กของคุณจึงเห็นสีด้วย',
   'Save here and export.': 'บันทึกไว้ที่นี่แล้วส่งออก',
+  'Scoreboard with a logo': 'กระดานคะแนนพร้อมโลโก้',
+  'Your picture above the title, instead of the plain one': 'รูปของคุณอยู่เหนือชื่อ ใช้แทนแบบธรรมดา',
 }

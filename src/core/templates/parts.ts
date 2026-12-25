@@ -8,7 +8,7 @@ import { SKINS, type Skin, type SkinId } from './skins.ts'
  * look for each, and it counts everywhere. Only what is different is written, so the rest follows the next versions of the game.
  */
 export interface GamePart {
-  id: 'sidebar' | 'actionbar' | 'boss' | 'chat' | 'toast'
+  id: 'sidebar' | 'sidebar_logo' | 'actionbar' | 'boss' | 'chat' | 'toast'
   name: string
   help: string
   words: string
@@ -31,19 +31,37 @@ const boss = (skin: Skin, name: JsonObject, live: JsonObject): JsonObject[] => [
   { bar: { ...skin.bar.empty, size: [170, 8], ...place('top_middle', 0, 14), layer: 2, controls: [{ fill: { type: 'image', texture: 'textures/ui/White', size: ['100% - 2px', '100% - 2px'], keep_ratio: false, clip_direction: 'left', clip_pixelperfect: false, layer: 1, ...live } }] } },
 ]
 
+/** The frame of the scoreboard. {@link down} makes room at its top. */
+const sidebar = (skin: Skin, down = 0): Record<string, JsonObject> => ({
+  // without its bindings, or the frame would be as faint as the player sets the background of texts
+  'scoreboard_sidebar/main': { texture: skin.box().texture!, alpha: 0.9, bindings: [], size: ['100%cm + 14px', `100%c + ${10 + down}px`] },
+  'scoreboard_sidebar/main/displayed_objective': { offset: [0, 4 + down] },
+  'scoreboard_sidebar/main/lists': { offset: [0, 15 + down] },
+  'scoreboard_sidebar/main/lists/horizontal_padding': { size: [0, 0] },
+  'scoreboard_sidebar/main/lists/scores': { ignored: true },
+  'scoreboard_sidebar/displayed_objective_background': { ignored: true },
+})
+const big = (skin: Skin): JsonObject => ({ ...skin.star, size: skin.id === 'sponge' ? [36, 36] : [32, 32] })
+
 export const GAME_PARTS: GamePart[] = [
   {
     id: 'sidebar', name: 'Scoreboard', help: 'In a frame, without the red numbers', words: 'sidebar lines score', file: 'ui/scoreboards.json',
     shot: (skin) => skin.box({ size: [84, 40], controls: [{ title: label('§eSPONGE', place('top_middle', 0, 4)) }, { lines: label('Players: §a12\nCoins: §6340', place('top_left', 6, 15)) }] }),
-    changes: (skin) => ({
-      // without its bindings, or the frame would be as faint as the player sets the background of texts
-      'scoreboard_sidebar/main': { texture: skin.box().texture!, alpha: 0.9, bindings: [], size: ['100%cm + 14px', '100%c + 10px'] },
-      'scoreboard_sidebar/main/displayed_objective': { offset: [0, 4] },
-      'scoreboard_sidebar/main/lists': { offset: [0, 15] },
-      'scoreboard_sidebar/main/lists/horizontal_padding': { size: [0, 0] },
-      'scoreboard_sidebar/main/lists/scores': { ignored: true },
-      'scoreboard_sidebar/displayed_objective_background': { ignored: true },
-    }),
+    changes: (skin) => sidebar(skin),
+  },
+  {
+    id: 'sidebar_logo', name: 'Scoreboard with a logo', help: 'Your picture above the title, instead of the plain one', words: 'sidebar lines score picture brand', file: 'ui/scoreboards.json',
+    shot: (skin) => skin.box({ size: [84, 78], controls: [{ logo: { ...big(skin), ...place('top_middle', 0, 5), layer: 2 } }, { title: label('§eSPONGE', place('top_middle', 0, 42)) }, { lines: label('Players: §a12\nCoins: §6340', place('top_left', 6, 53)) }] }),
+    changes: (skin) => {
+      const { type: _, ...picture } = big(skin)
+      return {
+        ...sidebar(skin, 38),
+        // its height was the sum of all parts, and the logo lies on the frame
+        scoreboard_sidebar: { size: ['100%cm', '100%cm'] },
+        // a picture of the game that nobody misses becomes the logo, so it comes and goes with the scoreboard
+        'scoreboard_sidebar/displayed_objective_background': { ignored: false, ...picture, alpha: 1, bindings: [], offset: [0, 5], layer: 3 },
+      }
+    },
   },
   {
     id: 'actionbar', name: 'Line above the hotbar', help: 'In a frame', words: 'actionbar text', file: 'ui/hud_screen.json',
@@ -86,4 +104,4 @@ export const putPart = (pack: Pack, part: GamePart, style: SkinId): void => pack
 })
 
 /** All of them at once, for a new pack. */
-export const addHud = (pack: Pack, style: SkinId = 'sponge'): void => pack.together('Add screen texts', () => { for (const p of GAME_PARTS) putPart(pack, p, style) })
+export const addHud = (pack: Pack, style: SkinId = 'sponge'): void => pack.together('Add screen texts', () => { for (const p of GAME_PARTS) if (p.id !== 'sidebar_logo') putPart(pack, p, style) })

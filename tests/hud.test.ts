@@ -83,9 +83,10 @@ describe('parts of the game', () => {
     const pack = createPack('A', '')
     pack.editText('ui/scoreboards.json', 'x', '{ "namespace": "scoreboard", "scoreboard_sidebar/main": { "layer": 7 }, "mine": { "type": "panel" } }')
     const before = pack.history.done
-    for (const p of [...GAME_PARTS, ...GAME_PARTS]) putPart(pack, p, skin.id)
+    const parts = GAME_PARTS.filter((p) => p.id !== 'sidebar_logo')
+    for (const p of [...parts, ...parts]) putPart(pack, p, skin.id)
     // the second time changes nothing
-    expect(pack.history.done).toBe(before + GAME_PARTS.length)
+    expect(pack.history.done).toBe(before + parts.length)
     expect(pack.json('ui/scoreboards.json')).toMatchObject({ mine: { type: 'panel' }, 'scoreboard_sidebar/main': { layer: 7, alpha: 0.9 } })
     expect(checkPack(pack, library(pack), isVanillaFile, false).filter((f) => f.level !== 'info').map((f) => f.message)).toEqual([])
     const s = draw(pack)
@@ -95,6 +96,18 @@ describe('parts of the game', () => {
     const box = (...at: string[]) => s.layout.boxes.get(findEl(s.root, ...at)!)!, inside = (a: typeof outer, b: typeof outer) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h, outer = box('scoreboard_sidebar_player') && box('main')
     for (const e of s.all.filter((e) => e.name === 'scoreboard_sidebar_player' || e.name === 'displayed_objective')) expect(inside(s.layout.boxes.get(e)!, outer)).toBe(true)
     expect([inside(box('boss_name'), box('boss_health_panel', 'back')), inside(box('bar', 'fill'), box('boss_health_panel', 'back')), inside(box('chat_text'), box('chat_background'))]).toEqual([true, true, true])
+  })
+  it.each(Object.values(SKINS))('a logo lies on the scoreboard, and the plain one takes it away again: $id', (skin) => {
+    const pack = createPack('A', ''), part = (id: string) => putPart(pack, GAME_PARTS.find((p) => p.id === id)!, skin.id)
+    part('sidebar_logo')
+    const s = draw(pack), box = (...at: string[]) => s.layout.boxes.get(findEl(s.root, ...at)!)!, frame = box('main'), logo = box('displayed_objective_background'), title = box('displayed_objective')
+    expect(checkPack(pack, library(pack), isVanillaFile, false).filter((f) => f.level !== 'info').map((f) => f.message)).toEqual([])
+    expect([logo.w, logo.y - frame.y, title.y >= logo.y + logo.h, frame.y + frame.h >= title.y + 10 + 20]).toEqual([skin.id === 'sponge' ? 36 : 32, 5, true, true])
+    expect(Math.abs(logo.x + logo.w / 2 - frame.x - frame.w / 2)).toBeLessThanOrEqual(1)
+    part('sidebar')
+    const t = draw(pack)
+    expect(findEl(t.root, 'displayed_objective_background')?.props.ignored ?? true).toBe(true)
+    expect(t.layout.boxes.get(findEl(t.root, 'main')!)!.h).toBe(frame.h - 38)
   })
   it('hearts of phones are in the corner, others above the hotbar', () => {
     const { sample } = sampleOf(example, { $pocket_screen: true }), { sample: desktop } = sampleOf(example, {})
