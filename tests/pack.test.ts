@@ -139,3 +139,26 @@ describe('what players read about a pack', () => {
 it('the logo of the page is the one that new packs get', () => {
   for (const [file, scale] of [['icon', 4], ['icon-512', 32]] as const) expect(Buffer.from(spongeIcon(scale)).equals(readFileSync(`public/${file}.png`))).toBe(true)
 })
+
+it('a change beside the files is a step like any other', () => {
+  const p = createPack('T', ''), order: string[] = []
+  let now = 'a'
+  const to = (next: string, join = false) => { const was = now; now = next; p.note('Example', { undo: () => void (now = was), redo: () => void (now = next) }, null, join) }
+  p.forgetSteps()
+  to('b')
+  to('c', true) // still the same change, so it goes back to the start at once
+  p.editText('ui/x.json', 'File', '{}')
+  to('d')
+  expect(p.history.steps.map((s) => s.label)).toEqual(['Example', 'File', 'Example'])
+  p.undo()
+  expect([now, p.has('ui/x.json')]).toEqual(['c', true])
+  p.undo()
+  p.undo()
+  expect([now, p.has('ui/x.json'), p.canUndo]).toEqual(['a', false, false])
+  while (p.redo()) order.push(now)
+  expect(order).toEqual(['c', 'c', 'd'])
+  // together with a file it is one
+  p.together('Both', () => { p.editText('ui/y.json', 'File', '{}'); to('e') })
+  p.undo()
+  expect([now, p.has('ui/y.json')]).toEqual(['d', false])
+})

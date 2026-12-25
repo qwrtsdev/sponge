@@ -358,6 +358,19 @@ class Workspace {
     return this.scenes[this.scene] ?? this.scenes[0]!
   }
 
+  /** The same as a step that can be undone, for everything a person changes in the examples. */
+  changeScenes(scenes: Scene[], { at = this.scene, label = tr('Change the example'), join = false }: { at?: number; label?: string; join?: boolean } = {}): void {
+    const was = this.scenes, from = this.scene
+    if (scenes === was) return
+    this.pack?.note(label, { undo: () => this.setScenes(was, from), redo: () => this.setScenes(scenes, at) }, { selected: this.selected }, join)
+    this.setScenes(scenes, at)
+  }
+  /** Another state of the example that is open. "soon" is for a slider: what follows within a second is the same change. */
+  changeScene(change: (s: Scene) => Scene, how: boolean | 'soon' = false): void {
+    const h = this.pack!.history, join = how === 'soon' ? Date.now() - (h.steps[h.done - 1]?.at ?? 0) < 1000 : how
+    this.changeScenes(this.scenes.map((s, i) => (i === this.scene ? change(s) : s)), { join })
+  }
+
   setScenes(scenes: Scene[], at = this.scene): void {
     this.scenes = scenes
     this.scene = Math.max(0, Math.min(scenes.length - 1, at))

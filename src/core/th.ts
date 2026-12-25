@@ -1500,4 +1500,5 @@ export const TH: Record<string, string> = {
   'As many as you like. The list scrolls.': 'มีกี่ปุ่มก็ได้ รายการเลื่อนได้',
   'Only the first {0} are shown. This menu has no room for more.': 'แสดงแค่ {0} ปุ่มแรก เมนูนี้ไม่มีที่เหลือแล้ว',
   'This menu has {0} fixed places. Leave out what you do not need, and nothing is shown there.': 'เมนูนี้มี {0} ช่องตายตัว ช่องไหนไม่ใช้ก็เว้นว่างไว้ จะไม่มีอะไรขึ้นตรงนั้น',
+  'Change the example': 'แก้ไขตัวอย่าง',
 }

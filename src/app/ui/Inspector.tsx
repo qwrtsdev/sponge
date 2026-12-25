@@ -260,14 +260,14 @@ function FromServer({ el, stage }: { el: El; stage: Stage }) {
   // the element stays the same while its text is typed, and so do the fields
   const found = useMemo(() => sentTo(el, scenes[scene]!, scenes, ws.pack!, ws.library, { root, width, height, vars: sample.vars }).slice(0, 12), [ws.version, el, scenes, scene])
   if (!found.length) return null
-  const put = (f: Sent, v: string) => ws.setScenes(ws.scenes.map((s, i) => (i === ws.scene ? f.put(s, v) : s)))
+  const put = (f: Sent, v: string, more = false) => ws.changeScene((s) => f.put(s, v), more)
   return (
     <div className="section sent">
       <div className="title">{tr('Your example')}</div>
       {found.map((f) => (
         <div key={f.id} className="label">
           <span>{f.label}</span>
-          {f.kind === 'text' ? <RichText area label={tr('Example: {0}', f.label)} value={f.value} onChange={(v) => put(f, v)} /> : <TexturePicker value={f.value} onChange={(v) => put(f, v)} />}
+          {f.kind === 'text' ? <RichText area label={tr('Example: {0}', f.label)} value={f.value} onChange={(v, more) => put(f, v, more)} /> : <TexturePicker value={f.value} onChange={(v) => put(f, v)} />}
         </div>
       ))}
       <p className="muted small">{tr('In the game your server sends this. The code for it has your words in it.')}</p>

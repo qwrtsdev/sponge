@@ -578,6 +578,11 @@ test('what the server sends is written where it is seen, and rows are sorted by 
   await page.keyboard.type('Leave?')
   await expect.poll(seen).toContain('Leave?')
   expect(await page.evaluate(() => window.ws.currentScene.title)).toBe('ui:confirm:Leave?')
+  // all letters are one step back
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect.poll(seen).toContain('Delete this home?')
+  await page.getByRole('button', { name: 'Redo' }).click()
+  await expect.poll(seen).toContain('Leave?')
   await page.evaluate(() => { const { ws } = window; ws.setScenes(ws.scenes.map((s: Any, i: number) => (i === ws.scene ? { ...s, kind: 'form', title: 'Menu', text: '', buttons: [{ text: 'Head', picture: '', kind: 'header' }, { text: 'One', picture: '' }, { text: 'Two', picture: '' }] } : s))); ws.select([]) })
   await expect.poll(seen).toContain('Head')
   const [x, y] = await at('Head'), [, below] = await at('Two')

@@ -508,7 +508,7 @@ function actions(get: () => Stage | null, attempt: Attempt, say: (text: string) 
       if (!a || !b || s.chosen.length !== 2) throw new Error(tr('Select two elements'))
       if (s.inStack(a) && a.parent === b.parent) {
         const [i, j] = [a, b].map((e) => rowOf(s.screen!.builder, e))
-        if (i && j) return ws.setScenes(ws.scenes.map((x, n) => (n === ws.scene ? swapRows(x, i, j) : x)))
+        if (i && j) return ws.changeScene((x) => swapRows(x, i, j))
         return ws.apply(tr('Swap places'), swapEntries(ws.pack!, a, b))
       }
       const [p, q] = [s.boxOf(a), s.boxOf(b)]

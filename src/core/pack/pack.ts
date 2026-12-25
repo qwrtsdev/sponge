@@ -17,6 +17,12 @@ interface TextStep {
   files: Map<string, { before: Content; after: Content }>
   /** What was selected, so that undo can show it again. */
   mark: unknown
+  /** For changes of something that is no file, such as the examples: how to go back and forward. */
+  beside?: Beside
+}
+export interface Beside {
+  undo: () => void
+  redo: () => void
 }
 /** One line of the history. */
 export interface PastStep {
@@ -210,13 +216,26 @@ export class Pack {
     this.putTexts(files, 'after')
   }
 
+  /** One step for a change that is not in the files. It is done already. With {@link join} it goes on with the last one of the same name. */
+  note(label: string, beside: Beside, mark: unknown = null, join = false): void {
+    const last = this.steps[this.done - 1]
+    this.steps.length = this.done
+    if (join && last?.label === label && last.beside && !last.files.size) last.beside = { undo: last.beside.undo, redo: beside.redo }
+    else {
+      this.steps.push({ label, at: Date.now(), files: new Map(), mark, beside })
+      if (this.steps.length > MOST_STEPS && this.steps.shift() === this.savedAt) this.savedAt = null
+      this.done = this.steps.length
+    }
+  }
+
   /** Makes one step of everything that {@link work} does. */
   together(label: string, work: () => void): void {
     const from = this.done
     work()
     const made = this.steps.splice(Math.min(from, this.steps.length)), files: TextStep['files'] = new Map()
     for (const s of made) for (const [path, f] of s.files) files.set(path, { before: files.has(path) ? files.get(path)!.before : f.before, after: f.after })
-    if (files.size) this.steps.push({ label, at: Date.now(), files, mark: made[0]!.mark })
+    const side = made.flatMap((s) => s.beside ?? []), beside: Beside = { undo: () => side.toReversed().forEach((b) => b.undo()), redo: () => side.forEach((b) => b.redo()) }
+    if (files.size || side.length) this.steps.push({ label, at: Date.now(), files, mark: made[0]!.mark, ...(side.length ? { beside } : {}) })
     this.done = this.steps.length
   }
 
@@ -252,7 +271,8 @@ export class Pack {
     const s = this.steps[this.done - 1]
     if (!s) return null
     this.done--
-    this.putTexts(s.files, 'before')
+    if (s.files.size) this.putTexts(s.files, 'before')
+    s.beside?.undo()
     return { ...s, paths: [...s.files.keys()] }
   }
 
@@ -260,7 +280,8 @@ export class Pack {
     const s = this.steps[this.done]
     if (!s) return null
     this.done++
-    this.putTexts(s.files, 'after')
+    if (s.files.size) this.putTexts(s.files, 'after')
+    s.beside?.redo()
     return { ...s, paths: [...s.files.keys()] }
   }
 

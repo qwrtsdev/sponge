@@ -6,6 +6,7 @@ The number has three parts. The last one goes up when mistakes are fixed, the mi
 
 - Click a text or picture of a menu and write another one in the panel on the right, also when the server sends it. The preview follows every letter. A double click on a text begins to write
 - Rows that the server sends are sorted by dragging
+- Undo and redo count for the examples too
 - With nothing selected, the panel shows the steps to a menu that works in the game
 - Auto layout: elements in a row or column with gap, padding and alignment. They are sorted by dragging, and the others make room. Two elements can swap places
 - The toolbar shows the tools for drawing elements, and **Arrange** has everything for placing them

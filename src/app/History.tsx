@@ -23,7 +23,7 @@ function Steps() {
     <button key={count} type="button" className={`item step ${count > done ? 'undone' : ''}`} aria-current={count === done ? 'step' : undefined} onClick={() => (ws.stepTo(count), again())}>
       <span className="grow" style={{ minWidth: 0 }}>
         <span className="cut" style={{ display: 'block' }}>{s ? tr(s.label) : tr('How it was opened')}</span>
-        {s?.paths && <span className="cut muted small" style={{ display: 'block' }}>{middle(s.paths[0]!, 30)}{s.paths.length > 1 && ` +${s.paths.length - 1}`}</span>}
+        {!!s?.paths?.length && <span className="cut muted small" style={{ display: 'block' }}>{middle(s.paths[0]!, 30)}{s.paths.length > 1 && ` +${s.paths.length - 1}`}</span>}
       </span>
       {(s ? s.saved : savedAtStart) && <span className="muted" title={tr('Saved')}><Icon name="save" size={12} /></span>}
       {s?.at && <span className="muted small num">{clock(s.at)}</span>}

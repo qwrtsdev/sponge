@@ -658,7 +658,7 @@ export class Stage {
     const row = rowOf(this.screen!.builder, el), next = parent.children[index], last = parent.children.at(-1)
     const to = next ? rowOf(this.screen!.builder, next)?.index : last && rowOf(this.screen!.builder, last)
     if (!row || el.parent !== parent || to === undefined || to === null) return ws.apply('Sort', moveEl(ws.pack!, el, parent, index))
-    ws.setScenes(ws.scenes.map((s, i) => (i === ws.scene ? sortRow(s, row, typeof to === 'number' ? to : to.index + 1) : s)))
+    ws.changeScene((s) => sortRow(s, row, typeof to === 'number' ? to : to.index + 1))
   }
 
   /** The row of the example around something that the game made. It has no place of its own, so the whole row is dragged. */
