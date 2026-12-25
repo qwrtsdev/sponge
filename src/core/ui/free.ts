@@ -8,9 +8,9 @@ import { isObject, splitKey } from './library.ts'
  */
 export const isFree = (body: Json | undefined): body is JsonObject => isObject(body) && typeof body.$free === 'string'
 const written = (el: El | null): boolean => !!el && el.chain.some((p) => isFree(p.body))
-/** The whole button around something in it. */
+/** The whole button around something in it. It may stand in a stack or panel of the menu. */
 export function freeButton(el: El | null): El | null {
-  for (let at = el; at; at = at.parent) if (written(at.parent)) return typeof at.props.collection_index === 'number' ? at : null
+  for (let at = el; at; at = at.parent) if (typeof at.props.collection_index === 'number' && BASE.test(splitKey(String(at.where?.path.at(-1) ?? '')).base ?? '')) return at
   return null
 }
 export const isFreeBody = written
@@ -32,7 +32,12 @@ export function renumber(text: string, before = ''): { text: string; moves: Renu
     for (const b of kept.filter((x) => x.n !== null).sort((x, y) => x.n! - y.n!)) order.push({ at: b.at, from: b.n })
     // a copy begins with the text of the one it was made from
     for (const b of kept.filter((x) => x.n === null)) order.push({ at: b.at, from: typeof b.body.collection_index === 'number' && b.body.collection_index >= 0 ? b.body.collection_index : null })
-    order.forEach((o, n) => { const b = buttons.find((x) => x.at === o.at)!; if (b.body.collection_index !== n) text = set(text, [...path, 'controls', b.at, b.key, 'collection_index'], n) })
+    order.forEach((o, n) => { const b = buttons.find((x) => x.at === o.at)!; if (b.body.collection_index !== n) text = set(text, [...path, ...b.path, 'collection_index'], n) })
+    // only what is directly in a container with this name is one of the server's buttons
+    for (const c of holders(body)) {
+      if (c.body.collection_name === undefined) text = set(text, [...path, ...c.path, 'collection_name'], 'form_buttons')
+      if (c.body.type === 'panel') text = set(text, [...path, ...c.path, 'type'], 'collection_panel')
+    }
     const from = order.map((o) => o.from)
     if (from.some((f, n) => f !== n) || (old.get(body.$free as string) ?? from.length) !== from.length) moves.push({ mark: body.$free as string, from })
   }
@@ -40,10 +45,18 @@ export function renumber(text: string, before = ''): { text: string; moves: Renu
 }
 
 const BASE = /(^|\.)(mc_)?free_button$/
-const buttonsOf = (body: JsonObject): { at: number; key: string; body: JsonObject }[] => (Array.isArray(body.controls) ? body.controls : []).flatMap((c, at) => {
+interface Found { at: number; path: Path; body: JsonObject }
+/** Every element that is in the menu, without looking into its buttons. */
+const inside = (body: JsonObject, path: Path = []): { path: Path; key: string; body: JsonObject }[] => (Array.isArray(body.controls) ? body.controls : []).flatMap((c, i) => {
   const [key, b] = isObject(c) ? (Object.entries(c)[0] ?? []) : []
-  return key && isObject(b) && BASE.test(splitKey(key).base ?? '') ? [{ at, key, body: b }] : []
+  if (!key || !isObject(b)) return []
+  const here = { path: [...path, 'controls', i, key], key, body: b }
+  return isButton(key) ? [here] : [here, ...inside(b, here.path)]
 })
+const isButton = (key: string): boolean => BASE.test(splitKey(key).base ?? '')
+const buttonsOf = (body: JsonObject): Found[] => inside(body).filter((x) => isButton(x.key)).map((x, at) => ({ at, path: x.path, body: x.body }))
+/** The containers in the menu that hold buttons themselves. */
+const holders = (body: JsonObject) => inside(body).filter((x) => !isButton(x.key) && Array.isArray(x.body.controls) && x.body.controls.some((c) => isObject(c) && isButton(Object.keys(c)[0] ?? '')))
 function all(v: Json | undefined, path: Path = []): { path: Path; body: JsonObject }[] {
   if (Array.isArray(v)) return v.flatMap((x, i) => all(x, [...path, i]))
   if (!isObject(v)) return []

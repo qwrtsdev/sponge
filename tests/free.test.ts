@@ -6,6 +6,7 @@ import { createPack } from '../src/core/pack/create.ts'
 import { flowCode } from '../src/core/templates/flow.ts'
 import { addMenu, layoutOf, placesOf } from '../src/core/templates/menus.ts'
 import { serverCode } from '../src/core/templates/servers.ts'
+import { stackThem, tidyStacks } from '../src/core/ui/auto.ts'
 import { checkPack } from '../src/core/ui/check.ts'
 import { isVanillaFile } from '../src/core/ui/data/vanilla.ts'
 import { duplicateEl, removeEl } from '../src/core/ui/edit.ts'
@@ -55,4 +56,17 @@ it('a hidden button keeps its number, in the preview and in the code', () => {
   expect(played(some).buttons.map((b) => b.text.split('\n')[0])).toEqual(['§lPlay', '', 'Friends', 'Rewards', 'Settings'])
   expect(flowCode([some], some, 'js')).toContain("new Menu('ui:free:My menu', '', 5)")
   expect(serverCode(scene, 'js')).not.toContain('places')
+})
+
+it('its buttons can stand in a stack or a panel, and the server still knows them', () => {
+  const t = start(), s = t.open(), r = stackThem(t.pack, ['button4', 'button5'].map((n) => findEl(s.root, n)!), (e) => s.layout.boxes.get(e), 'stack')!
+  for (const [k, v] of r.edits) t.pack.editText(k, 'x', renumber(tidyStacks(v), t.pack.text(k)).text)
+  const o = t.open(), stack = o.all.find((e) => e.name === 'stack')!
+  expect(stack.props.collection_name).toBe('form_buttons')
+  expect(o.builder.indexOf(findEl(o.root, 'button5')!, 'form_buttons')).toBe(4)
+  expect(t.seen()).toEqual(expect.arrayContaining(['Shop', 'Rewards', 'Settings']))
+  expect(freeButton(findEl(o.root, 'button5')!)?.name).toBe('button5')
+  // a copy in the stack is counted, too
+  const more = renumber(tidyStacks(duplicateEl(t.pack, findEl(o.root, 'button5')!).edits.get(FILE)!), t.pack.text(FILE))
+  expect(more.moves).toEqual([{ mark: 'ui:free:', from: [0, 1, 2, 3, 4, 4] }])
 })
