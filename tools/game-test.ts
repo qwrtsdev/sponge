@@ -12,7 +12,9 @@ import { createPack, spongeIcon } from '../src/core/pack/create.ts'
 import { addMenu, listFile, PLACES, type LayoutId } from '../src/core/templates/menus.ts'
 import { newSheet, sheetPath } from '../src/core/pixel/glyphs.ts'
 import { encodePng } from '../src/core/pixel/png.ts'
+import { HUD_PIECES, putHudPiece } from '../src/core/templates/hud.ts'
 import { PIECES } from '../src/core/templates/pieces.ts'
+import type { Between } from '../src/core/templates/servers.ts'
 import { SKINS } from '../src/core/templates/skins.ts'
 import { checkPack } from '../src/core/ui/check.ts'
 import { putComponent } from '../src/core/ui/components.ts'
@@ -27,14 +29,16 @@ interface Test {
   kind: 'ui' | 'input' | 'title' | 'game'
   title: string
   text?: string
-  buttons?: { text: string; picture: string }[]
+  buttons?: { text: string; picture: string; kind?: Between }[]
+  /** Not seen in the game yet. These come first. */
+  fresh?: boolean
 }
 const tests: Test[] = [], pack = createPack('Sponge test', 'Every menu and piece of Sponge')
 for (const f of readdirSync('public/kits')) pack.editTexts('x', [[`textures/ui/icons/${f}`, new Uint8Array(readFileSync(`public/kits/${f}`))]])
 
-// ---- the four menus ----
+// ---- the menus ----
 
-/** The form with fields has a test of its own below. */
+/** The form with fields is sent in another way, see below. */
 const SIMPLE = (Object.keys(PLACES) as LayoutId[]).filter((id) => id !== 'input')
 const LOOK: Partial<Record<LayoutId, string>> = { grid: 'Nine tiles with pictures. A tile gets a yellow edge under the finger or mouse.', list: 'Lines on the left that scroll, a text on the right.', shop: 'Five categories, the money, twelve wares.', question: 'A text and two answers.' }
 for (const id of SIMPLE) {
@@ -111,62 +115,41 @@ add('ui/test.json', {
   inner_tab: { type: 'toggle', size: [70, 22], toggle_name: 'inner', radio_toggle_group: true, toggle_group_forced_index: '$index', toggle_group_default_selected: 0, ...states('on', 'off'), button_mappings: press, controls: [
     { on: { type: 'panel', controls: [{ face: { type: 'image', texture: 'textures/ui/menus/bar', controls: [{ text: label('$text') }] } }, { page: label('$page', { offset: ['$move', 50] }) }] } }, { off: { type: 'image', texture: 'textures/ui/menus/button', controls: [{ text: label('$text') }] } } ] },
   inner_tabs: { type: 'panel', controls: [{ bar: { type: 'stack_panel', orientation: 'horizontal', size: [140, 22], controls: [{ 'a@test.inner_tab': { $index: 0, $text: 'First', $page: 'Page one', $move: 35 } }, { 'b@test.inner_tab': { $index: 1, $text: 'Second', $page: 'Page two', $move: -35 } }] } }] },
-  hint_body: { type: 'panel', controls: [{ 'button@common.button': { size: [110, 26], $pressed_button_name: 'button.form_button_click', bindings: [{ binding_type: 'collection_details', binding_collection_name: 'form_buttons' }], controls: [
-    { default: { type: 'image', texture: 'textures/ui/menus/button', controls: [{ text: label('Point at me') }] } },
-    { hover: { type: 'image', texture: 'textures/ui/menus/button_hover', controls: [{ text: label('Point at me') }, { hint: { type: 'custom', renderer: 'hover_text_renderer', layer: 5, allow_clipping: false, property_bag: { '#hover_text': '§eCosts 10 coins\n§7A second line' } } }] } },
-    { pressed: { type: 'image', texture: 'textures/ui/menus/button_pressed', controls: [{ text: label('Point at me') }] } } ] } }] },
-  // the rows of the input form are the game's own, only the switch is ours
-  input_body: { type: 'panel', controls: [
-    { 'rows@common.scrolling_panel': { size: ['100%', '100% - 32px'], anchor_from: 'top_middle', anchor_to: 'top_middle', $show_background: false, $scrolling_content: 'test.input_rows', $scroll_size: [5, '100% - 2px'], $scrolling_pane_size: ['100% - 8px', '100%'] } },
-    { 'send@common_buttons.light_text_button': { size: [120, 26], anchor_from: 'bottom_middle', anchor_to: 'bottom_middle', $pressed_button_name: 'button.submit_custom_form', $button_text: '#submit_text', $button_text_binding_type: 'global', $button_binding_condition: 'once' } },
-  ] },
-  input_rows: { type: 'stack_panel', size: ['100% - 6px', '100%c'], anchor_from: 'top_left', anchor_to: 'top_left', collection_name: 'custom_form', factory: { name: 'buttons', control_ids: {
-    label: '@server_form.custom_label', header: '@server_form.custom_header', divider: '@settings_common.option_group_section_divider', toggle: '@test.row_toggle', slider: '@server_form.custom_slider', step_slider: '@server_form.custom_step_slider', dropdown: '@server_form.custom_dropdown', input: '@server_form.custom_input', multiselect: '@server_form.custom_multiselect' } },
-    bindings: [{ binding_name: '#custom_form_length', binding_name_override: '#collection_length' }] },
-  'row_toggle@server_form.custom_toggle': { $control_name: 'test.toggle_control' },
-  'toggle_control@settings_common.option_toggle_control': Object.fromEntries(['', 'hover_', 'locked_', 'locked_hover_'].flatMap((s) => [[`$checked_${s}control`, 'test.switch_on'], [`$unchecked_${s}control`, 'test.switch_off']])),
-  switch_on: { type: 'image', texture: 'textures/ui/menus/switch_on', size: [30, 15], anchor_from: 'left_middle', anchor_to: 'left_middle' },
-  switch_off: { type: 'image', texture: 'textures/ui/menus/switch_off', size: [30, 15], anchor_from: 'left_middle', anchor_to: 'left_middle' },
-  input_root: { type: 'panel', controls: [{ menus_root: { type: 'panel', bindings: [{ binding_name: '#title_text' }], controls: [window('input', 'test.input_body', [260, 200])] } }] },
-  // ---- on the screen ----
-  latch: { type: 'panel', size: [0, 0], property_bag: { '#saved': '' }, bindings: [{ binding_name: '#hud_title_text_string' }, { binding_name: '#hud_title_text_string', binding_name_override: '#saved', binding_condition: 'visibility_changed' },
-    { binding_type: 'view', source_property_name: '((($cut * #hud_title_text_string) = $key) and (not (#hud_title_text_string = #saved)))', target_property_name: '#visible' }] },
-  coins: { type: 'image', texture: 'textures/ui/menus/slot', size: ['100%c + 12px', 16], anchor_from: 'top_right', anchor_to: 'top_right', offset: [-6, 40], controls: [{ text: label('#t', { localize: false, bindings: [{ binding_type: 'view', source_control_name: 'coins_latch', source_property_name: "('§r' + (#saved - 'coins:'))", target_property_name: '#t' }] }) }] },
-  health: { type: 'image', texture: 'textures/ui/menus/slot', size: [104, 8], anchor_from: 'top_right', anchor_to: 'top_right', offset: [-6, 60], controls: [{ fill: { type: 'image', texture: 'textures/ui/White', color: [0.88, 0.75, 0.3], size: [100, 4], keep_ratio: false, layer: 1, clip_direction: 'left', bindings: [
-    { binding_type: 'view', source_control_name: 'hp_latch', source_property_name: "((#saved - 'hp:') - 0)", target_property_name: '#n' }, { binding_type: 'view', source_property_name: '((100 - #n) * .01)', target_property_name: '#clip_ratio' }] } }] },
-  note: { type: 'image', texture: 'textures/ui/menus/window', size: [150, 34], anchor_from: 'top_middle', anchor_to: 'top_middle', layer: 60, visible: "(not (($title_text - 'note:') = $title_text))", anims: ['@test.note_in'], controls: [{ text: label("($title_text - 'note:')") }] },
-  note_in: { anim_type: 'offset', easing: 'out_cubic', from: [0, -40], to: [0, 6], duration: 0.25, next: '@test.note_wait' },
-  note_wait: { anim_type: 'wait', duration: 3, next: '@test.note_out' },
-  note_out: { anim_type: 'offset', easing: 'in_cubic', from: [0, 6], to: [0, -40], duration: 0.25, destroy_at_end: 'hud_title_text' },
 })
 menus(window('t_inner', 'test.inner_tabs'))
-menus(window('t_hint', 'test.hint_body'))
+// ---- what the app writes since version 1.1: forms with fields, rows between buttons, pieces for the screen ----
+
+addMenu(pack, 'input')
 {
-  const all = pack.json('ui/server_form.json') as { main_screen_content: { modifications: { value: { menus_factory: { factory: { control_ids: JsonObject } } }[] }[] } }
-  all.main_screen_content.modifications[0]!.value[0]!.menus_factory.factory.control_ids.custom_form = '@test.input_root'
-  pack.editTexts('x', [['ui/server_form.json', `${stringify({ ...(all as unknown as JsonObject), custom_form: { modifications: [{ array_name: 'bindings', operation: 'insert_back', value: [{ binding_name: '#title_text' }, { binding_type: 'view', source_property_name: "((#title_text - 'ui:') = #title_text)", target_property_name: '#visible' }] }] } })}\n`]])
+  const other = createPack('x', '')
+  addMenu(other, 'input', 'minecraft')
+  const all = other.json('ui/menus.json') as JsonObject, mine = pack.json('ui/menus.json') as JsonObject
+  type Root = { controls: { menus_root: { controls: JsonObject[] } }[] }
+  const [key, body] = Object.entries((all.input_root as unknown as Root).controls[0]!.menus_root.controls[0]!)[0]!
+  ;(mine.input_root as unknown as Root).controls[0]!.menus_root.controls.push({ [`mc${key}`]: { ...(body as JsonObject), $mark: 'ui:mcinput:' } })
+  pack.editTexts('x', [['ui/menus.json', `${stringify({ ...mine, ...Object.fromEntries(Object.entries(all).filter(([k]) => k.startsWith('mc_'))) })}\n`]])
 }
-const MARKS = ['coins:', 'hp:', 'note:']
-pack.editTexts('x', [['ui/hud_screen.json', `${stringify({
-  namespace: 'hud',
-  hud_title_text: { modifications: [{ array_name: 'bindings', operation: 'insert_back', value: [{ binding_name: '#hud_title_text_string' }, { binding_type: 'view', source_property_name: `(${MARKS.reduce((t, m) => `(${t} - '${m}')`, '#hud_title_text_string')} = #hud_title_text_string)`, target_property_name: '#visible' }] }] },
-  root_panel: { modifications: [{ array_name: 'controls', operation: 'insert_back', value: [
-    { 'coins_latch@test.latch': { $key: 'coins:', $cut: '%.6s' } }, { 'hp_latch@test.latch': { $key: 'hp:', $cut: '%.3s' } }, { 'coins@test.coins': {} }, { 'health@test.health': {} },
-    { note_host: { type: 'panel', size: ['100%', '100%'], factory: { name: 'hud_title_text_factory', control_ids: { hud_title_text: 'note@test.note' } } } },
-  ] }] },
-})}\n`]])
+const FIELDS = 'Change everything and send it: the chat shows what arrived.'
+const between: Test['buttons'] = [{ text: 'Play', picture: '', kind: 'header' }, { text: 'Solo', picture: 'textures/ui/icons/bedwars' }, { text: 'Duo', picture: 'textures/ui/icons/bedwars' }, { text: '', picture: '', kind: 'divider' }, { text: 'Only for members', picture: '', kind: 'label' }, { text: 'My numbers', picture: 'textures/ui/icons/stats' }]
+const ROWS = 'A big heading above the buttons, then a line and a small text before the last button. Press Solo: the chat must say button 0.'
+tests.push(
+  { name: 'Form with fields', look: `Our window with yellow switches and a white X. ${FIELDS}`, kind: 'input', title: 'ui:input:Form with fields', fresh: true },
+  { name: 'Form with fields, Minecraft look', look: `Gray like the game. ${FIELDS}`, kind: 'input', title: 'ui:mcinput:Form with fields', fresh: true },
+  { name: 'Heading, text and line', look: ROWS, kind: 'ui', title: 'ui:list:Bed Wars', text: 'Some text', buttons: between, fresh: true },
+  { name: 'Heading, text and line, Minecraft look', look: ROWS, kind: 'ui', title: 'ui:mclist:Bed Wars', text: 'Some text', buttons: between, fresh: true },
+)
+const SEEN: Record<string, string> = { value: 'Top right: 120 coins. It stays, and no big title is shown.', bar: 'Below the coins: a bar that is about two thirds yellow. The coins are still there.', message: 'Comes from the top, stays a moment, leaves again. Coins and bar stay.' }
+for (const p of HUD_PIECES) tests.push({ name: p.name, look: SEEN[p.id] ?? p.help, kind: 'title', title: putHudPiece(pack, p, SKINS.sponge).mark + p.value, fresh: true })
 
 tests.push(
   { name: 'Tabs, second way', look: 'Page one is shown. A click on Second shows Page two.', kind: 'ui', title: 'ui:t_inner:Tabs, second way', text: '', buttons: [{ text: 'one', picture: '' }] },
-  { name: 'Note at the pointer', look: 'Point at the button, or hold it on a phone: a yellow and a gray line appear.', kind: 'ui', title: 'ui:t_hint:Note at the pointer', text: '', buttons: [{ text: 'one', picture: '' }] },
-  { name: 'Input form', look: 'In our window. Change everything and send it: the chat shows what arrived.', kind: 'input', title: 'ui:input:Input form' },
   { name: 'Input form of the game', look: 'The same, but gray and plain, as without the pack.', kind: 'input', title: 'Input form of the game' },
   { name: 'Button form of the game', look: 'Gray and plain, as without the pack.', kind: 'game', title: 'Plain form', text: 'Some text', buttons: [{ text: 'One', picture: '' }, { text: 'Two', picture: 'textures/ui/icons/crown' }] },
-  { name: 'Value that stays', look: 'Top right: 120 coins. It stays, and no big title is shown.', kind: 'title', title: 'coins:§e120 coins' },
-  { name: 'Bar with a value', look: 'Below the coins: a bar, 30 percent yellow. The coins are still there.', kind: 'title', title: 'hp:30' },
-  { name: 'Message that slides in', look: 'Comes from the top, stays three seconds, leaves again. Coins and bar stay.', kind: 'title', title: 'note:§aQuest done' },
   { name: 'Normal title', look: 'A big title as always.', kind: 'title', title: '§bNormal title' },
 )
+
+tests.sort((a, b) => Number(!!b.fresh) - Number(!!a.fresh))
+for (const t of tests) if (t.fresh) t.name = `New: ${t.name}`
 
 // ---- the pack with the script ----
 
@@ -203,7 +186,7 @@ async function run(player, i) {
       player.sendMessage(r.canceled ? '§7closed' : \`§7arrived: \${JSON.stringify(r.formValues)}\`)
     } else {
       const f = new ActionFormData().title(t.title).body(t.text ?? '')
-      for (const b of t.buttons) b.picture ? f.button(b.text, b.picture) : f.button(b.text)
+      for (const b of t.buttons) b.kind === 'divider' ? f.divider() : b.kind ? f[b.kind](b.text) : b.picture ? f.button(b.text, b.picture) : f.button(b.text)
       const r = await f.show(player)
       player.sendMessage(r.canceled ? '§7closed' : \`§7pressed button \${r.selection}\`)
     }
