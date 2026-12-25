@@ -6,6 +6,7 @@ The number has three parts. The last one goes up when mistakes are fixed, the mi
 
 - Form with fields: a fifth menu with text fields, switches, sliders and lists, in both looks. Its rows can be changed in the example, and the code for the server is written for all eight kinds
 - Yes or no: a sixth menu for questions with two buttons, in both looks, with the code for all eight kinds of servers. Such questions are also read from code
+- Popup: a button that opens a small window over the menu, without the server
 - Headings, texts and lines between the buttons of a list, in the preview, in the code for the server and when code is read
 - Panels that can be put away, code beside or below the preview, and gestures for iPad and phone
 

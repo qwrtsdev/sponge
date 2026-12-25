@@ -1420,4 +1420,6 @@ export const TH: Record<string, string> = {
   'A question with two buttons': 'คำถามที่มีสองปุ่ม',
   'Yes': 'ใช่',
   'No': 'ไม่',
+  'Popup': 'ป๊อปอัป',
+  'A button that opens a small window over the menu, without the server': 'ปุ่มที่เปิดหน้าต่างเล็กทับเมนู โดยไม่ใช้เซิร์ฟเวอร์',
 }

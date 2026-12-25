@@ -47,6 +47,15 @@ describe('pieces', () => {
     const after = open(pack, new Map([['tabs1', 1]]))
     expect([pages(after), shown(after)]).toEqual([[false, true], [['off'], ['on']]])
   })
+  it('a popup is closed, opens with its button and closes with its cross', () => {
+    const pack = start()
+    add(pack, 'popup')
+    const seen = (at?: number) => { const s = open(pack, at === undefined ? undefined : new Map([['popup1', at]])); expect(s.notes).toEqual([]); return findEl(s.root, 'popup1_window')!.visible }
+    expect([seen(), seen(1), seen(0)]).toEqual([false, true, false])
+    // it is no row of tabs, so no page can be added
+    expect(tabsOf(pack, findEl(open(pack).root, 'popup1_open')!)).toBeFalsy()
+    expect(insideOf(pack, findEl(open(pack).root, 'popup1')!).filter((g) => g.kind === 'text').map((g) => g.value)).toEqual(['Open', 'Title', 'Text'])
+  })
   it('a switch is off at first', () => {
     const pack = start()
     add(pack, 'switch')

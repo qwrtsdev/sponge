@@ -66,6 +66,26 @@ export const PIECES: Piece[] = [
   { id: 'window', group: 'box', name: 'Window', help: 'Frame with a title, a close button and room for more', words: 'dialog frame title', make: (n, skin) => make(`window${n}`, '', {
     type: 'panel', size: [200, 130], controls: [...skin.window({ text: 'Title' }), skin.close, { content: { type: 'panel', size: ['100% - 16px', '100% - 34px'], ...place('bottom_middle', 0, -8), layer: 3 } }],
   }) },
+  // two switches of which one is always on: "open" shows the window, and "close" in the window takes its place
+  { id: 'popup', group: 'box', name: 'Popup', help: 'A button that opens a small window over the menu, without the server', words: 'dialog modal window open more', make: (n, skin) => {
+    const [plain, over] = skin.press((ink) => ({ face: words('Open', ink, skin) })) as [JsonObject, JsonObject], cross = (name: string): JsonObject => ({ type: 'panel', controls: [{ cross: { type: 'image', texture: `textures/ui/close_button_${name}${skin.id === 'sponge' ? '_light' : ''}`, size: [15, 15] } }] })
+    const choice = (index: number, more: JsonObject): JsonObject => toggle(`popup${n}`, { radio_toggle_group: true, toggle_group_forced_index: index, toggle_group_default_selected: 0, ...more })
+    return make(`popup${n}`, '', { type: 'panel', size: [90, 26], controls: [
+      { [`popup${n}_open`]: choice(1, { controls: [{ on: plain.default! }, { off: plain.default! }, { on_over: over.hover! }, { off_over: over.hover! }] }) },
+      { [`popup${n}_window`]: {
+        type: 'input_panel', modal: true, size: [170, 100], layer: 20,
+        // nothing behind it can be clicked. The back key closes the whole menu, as without it
+        button_mappings: [{ from_button_id: 'button.menu_cancel', to_button_id: 'button.menu_exit', mapping_type: 'global' }],
+        bindings: [{ binding_type: 'view', source_control_name: `popup${n}_open`, source_property_name: '#toggle_state', target_property_name: '#visible' }],
+        controls: [
+          // solid, or the menu would shine through
+          ...skin.window({ text: 'Title' }).map((p): JsonObject => (p.inside ? { inside: { ...(p.inside as JsonObject), alpha: 1 } } : p)),
+          { [`popup${n}_close`]: choice(0, { size: [21, 21], ...place('top_right', -3, 3), layer: 6, controls: [{ on: cross('default') }, { off: cross('default') }, { on_over: cross('hover') }, { off_over: cross('hover') }] }) },
+          { content: { type: 'panel', size: ['100% - 16px', '100% - 34px'], ...place('bottom_middle', 0, -8), layer: 3, controls: [{ text: label('Text', { ...skin.onWindow, ...place('top_left', 2, 2) }) }] } },
+        ],
+      } },
+    ] })
+  } },
   { id: 'scroll', group: 'box', name: 'Scroll area', help: 'What does not fit can be scrolled', words: 'list', make: (n) => make(`scroll${n}`, 'common.scrolling_panel', {
     size: [120, 70], $show_background: false, $scrolling_content: `${NS}.scroll${n}_content`, $scroll_size: [5, '100% - 2px'], $scrolling_pane_size: ['100% - 8px', '100%'],
   }, { [`scroll${n}_content`]: { type: 'stack_panel', size: ['100%', '100%c'], ...place('top_left'), controls: [1, 2, 3, 4, 5, 6].map((i) => ({ [`entry${i}`]: { type: 'panel', size: ['100%', 16], controls: [{ text: label(`Line ${i}`, place('left_middle', 4)) }] } })) } }) },
@@ -106,7 +126,7 @@ export const PIECES: Piece[] = [
 
 /** The first number that no piece of the pack uses yet. */
 export function freeNumber(pack: Pack): number {
-  const all = pack.paths().filter((p) => /^ui\/.*\.json$/.test(p)).map((p) => pack.text(p)!).join('\n'), used = new Set([...all.matchAll(/"(?:window|scroll|grid|frame|line|button|switch|check|tabs|progress|gradient|item|player|hint|value|bar|message)(\d+)/g)].map((m) => Number(m[1])))
+  const all = pack.paths().filter((p) => /^ui\/.*\.json$/.test(p)).map((p) => pack.text(p)!).join('\n'), used = new Set([...all.matchAll(/"(?:window|scroll|grid|frame|line|button|switch|check|tabs|progress|gradient|item|player|hint|popup|value|bar|message)(\d+)/g)].map((m) => Number(m[1])))
   let n = 1
   while (used.has(n)) n++
   return n
