@@ -5,14 +5,14 @@ import { checkPath, kindOf, type Kind } from '../core/pack/pack.ts'
 import { createBitmap } from '../core/pixel/image.ts'
 import { encodePng } from '../core/pixel/png.ts'
 import { Floating, Icon, MenuList, Pop, Tool, useVoice, type MenuItem } from './kit.tsx'
-import { fillKit, LAYOUT_GROUPS, LAYOUT_NAMES, sceneFor } from './kits.ts'
+import { addMenuTo } from './addMenu.ts'
+import { LAYOUT_GROUPS, LAYOUT_NAMES } from './kits.ts'
 import { type LayoutId } from '../core/templates/menus.ts'
 import { NewGlyphs } from './Glyphs.tsx'
 import { newSound } from './Sounds.tsx'
 import { Recolor } from './Recolor.tsx'
 import { Thumb } from './ui/TexturePicker.tsx'
 import { useWorkspace, ws } from './workspace.ts'
-import { general } from './prefs.ts'
 
 const KIND_ICONS: Record<Kind, string> = { ui: 'layout', texture: 'image', nineslice: 'slices', glyphs: 'grid-3x3', manifest: 'info-box', lang: 'text-align-left', json: 'brackets', text: 'file-text', sound: 'zap', other: 'file' }
 export const fileIcon = (path: string): string => KIND_ICONS[kindOf(path, ws.pack?.has)]
@@ -54,10 +54,8 @@ export function Files() {
       ws.open(path)
     })
   }
-  /** A ready-made menu for the pack that is open. */
   const addLayout = (id: LayoutId) => attempt(async () => {
-    await fillKit(pack, { layouts: [id], hud: false }, general.get().style)
-    ws.setScenes([...ws.scenes, sceneFor(id, general.get().style)], ws.scenes.length)
+    await addMenuTo(id)
     ws.open('ui/menus.json')
     tell(tr('Added. Click a text in it to write your own'))
   })

@@ -594,6 +594,51 @@ test('what the server sends is written where it is seen, and rows are sorted by 
   await expect.poll(() => page.evaluate(() => window.ws.currentScene.buttons.map((b: Any) => b.text).join())).toBe('One,Two,Head')
 })
 
+test('menus are connected on a table, and the code follows the arrows', async ({ page }) => {
+  await page.goto('/app/')
+  await page.locator('.kits').getByText('Lists', { exact: true }).click()
+  await page.getByRole('button', { name: 'Create pack', exact: true }).click()
+  await page.getByRole('button', { name: 'Flow', exact: true }).click()
+  const card = (name: string) => page.getByRole('article', { name, exact: true }), to = () => page.evaluate(() => window.ws.scenes.map((s: Any) => s.buttons.map((b: Any) => b.to ?? '').join()).join('|'))
+  await expect(page.getByRole('article')).toHaveCount(4)
+  const port = (await card('List with a text').getByRole('button', { name: 'Duo opens' }).boundingBox())!, target = (await card('Quests').locator('header').boundingBox())!, before = (await card('Profile').boundingBox())!
+  await page.mouse.move(port.x + port.width / 2, port.y + port.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(port.x + 60, port.y + 30, { steps: 4 })
+  await page.mouse.move(target.x + 50, target.y + 40, { steps: 6 })
+  await page.mouse.up()
+  await expect.poll(to).toContain(',Quests,,,<')
+  await expect(page.locator('.sheet-of > svg > path')).toHaveCount(1)
+  // nothing jumps
+  expect((await card('Profile').boundingBox())!.x).toBeCloseTo(before.x, 0)
+  // the same from a list, and undone
+  await card('Quests').getByRole('button', { name: 'Win 3 matches opens' }).click()
+  await page.getByRole('menuitem', { name: 'Profile' }).click()
+  await expect(page.locator('.sheet-of > svg > path')).toHaveCount(2)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.locator('.sheet-of > svg > path')).toHaveCount(1)
+  // a value, a condition and a list, right at the button
+  await card('Quests').getByRole('button', { name: 'Edit Quests' }).click()
+  await page.evaluate(() => window.ws.select([window.stage.items.find((i: Any) => i.kind === 'label' && window.stage.boxOf(i.el).text?.includes('Break 10')).el.id]))
+  await page.getByLabel('Example: Button', { exact: true }).fill('{done} of 10')
+  await page.getByLabel('Example for done').fill('7')
+  const seen = () => page.evaluate(() => window.stage.items.filter((i: Any) => i.kind === 'label').map((i: Any) => window.stage.boxOf(i.el).text.replace(/§./g, '')).join('|'))
+  await expect.poll(seen).toContain('7 of 10')
+  await page.getByLabel('Show only if').check()
+  await page.getByLabel('is_member').uncheck()
+  await expect.poll(seen).not.toContain('7 of 10')
+  // the switch is still there, although the button is not
+  await page.getByLabel('is_member').check()
+  await expect.poll(seen).toContain('7 of 10')
+  await page.getByLabel('is_member').uncheck()
+  await page.evaluate(() => { const { ws } = window; ws.setScenes(ws.scenes, 0) })
+  await page.locator('.bar').getByRole('button', { name: 'Code for the server' }).click()
+  const code = page.getByRole('dialog').locator('pre')
+  await expect(code).toContainText('openQuests')
+  await expect(code).toContainText('is_member = false')
+  await expect(page.getByRole('dialog')).toContainText('lead to 1 more')
+})
+
 test('auto layout keeps elements apart, and dragging changes their order', async ({ page }) => {
   await page.evaluate((id) => {
     const { ws } = window, box = (x: number, y: number) => ({ type: 'image', texture: 'textures/ui/menus/bar', size: [40, 20], anchor_from: 'top_left', anchor_to: 'top_left', offset: [x, y], layer: 30 })

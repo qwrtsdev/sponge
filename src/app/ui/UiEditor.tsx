@@ -8,12 +8,16 @@ import { addChild, addPixels, duplicateEl, freeName, listTarget, nodeValue, ownV
 import { putComponent, takeComponent, type Component } from '../../core/ui/components.ts'
 import { stackThem, swapEntries } from '../../core/ui/auto.ts'
 import { rowOf, swapRows } from '../sent.ts'
+import { expand } from '../../core/templates/flow.ts'
 import { stackAxis } from '../../core/ui/layout.ts'
 import { keepComponent } from '../../storage/components.ts'
 import { safeOf, type Safe } from '../../core/ui/safe.ts'
 import { guiSize, type Screen } from '../../core/ui/screen.ts'
 import { Choice, Edge, Floating, Button, MenuList, Pop, Tool, useNarrow, useVoice, type MenuItem } from '../kit.tsx'
+import { addMenuTo } from '../addMenu.ts'
 import { HUD, TOAST } from '../kits.ts'
+import { Flow } from './Flow.tsx'
+import { Conditions } from './Rules.tsx'
 import { newScene, nextScene, sampleOf, type Scene } from '../scenes.ts'
 import { useWorkspace, ws } from '../workspace.ts'
 import { ARRANGE, Inspector } from './Inspector.tsx'
@@ -70,7 +74,7 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
   const w = useWorkspace(), { attempt, tell, ask } = useVoice()
   const o = viewing.use(), option = viewing.set, narrow = useNarrow()
   const [play, setPlay] = useState(false), [hand, setHand] = useState(false), [state, setState] = useState<View['state']>('default'), [tick, setTick] = useState(0)
-  const [menu, setMenu] = useState<{ el: El; x: number; y: number } | null>(null), [drawing, setDrawing] = useState<string | null>(null), [coding, setCoding] = useState(false), [screens, setScreens] = useState(false)
+  const [menu, setMenu] = useState<{ el: El; x: number; y: number } | null>(null), [drawing, setDrawing] = useState<string | null>(null), [coding, setCoding] = useState(false), [screens, setScreens] = useState(false), [flow, setFlow] = useState(false)
   const host = useRef<HTMLDivElement>(null), stage = useRef<Stage | null>(null), [slot, setSlot] = useState<HTMLElement | null>(null)
   // the panel on the left can be closed and opened at any time
   useLayoutEffect(() => setSlot(document.getElementById('side-slot')))
@@ -98,8 +102,9 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
     s.onChange = () => setTick((t) => t + 1)
     s.onPlay = (text) => tell(text)
     s.onSound = playSound
-    s.onPress = (button) => {
-      const next = nextScene(ws.scenes, ws.scene, way.current, button)
+    s.onPress = (nth) => {
+      // some may be hidden, and others are there more than once
+      const button = expand(ws.currentScene)[nth]?.from ?? nth, next = nextScene(ws.scenes, ws.scene, way.current, button)
       if (next === null) return false
       way.current = ws.scenes[ws.scene]!.buttons[button]!.to === '<' ? way.current.slice(0, -1) : [...way.current, ws.scene]
       ws.setScenes(ws.scenes, next)
@@ -288,7 +293,7 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
                 {BASICS.map((k) => <Tool key={k.kind} icon={k.icon} label={k.label} keys={k.key} on={drawing === k.kind} disabled={play} onClick={() => (drawing === k.kind ? (stage.current?.cancel(), setDrawing(null)) : draw(k.kind))} />)}
               </div>
               <span className="sep hide-phone" />
-              <Pop menu button={(b) => <Button plain className="word" icon="layout" {...b} disabled={play}>{tr('Arrange')}</Button>}>{(close) => <MenuList close={close} items={arranging} />}</Pop>
+              <Pop menu button={(b) => <Button plain className="word less" icon="layout" {...b} disabled={play}>{tr('Arrange')}</Button>}>{(close) => <MenuList close={close} items={arranging} />}</Pop>
               <Tool icon="hand" label={tr('Hand: move the view')} keys="H" on={hand} onClick={() => setHand(!hand)} />
               <span className="sep hide-phone" />
             </>
@@ -305,7 +310,7 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
           </Pop>
           {o.mode !== 'code' && (
             <>
-              <Pop menu button={(b) => <Button plain className="word" icon="eye" {...b}>{tr('View')}</Button>}>
+              <Pop menu button={(b) => <Button plain className="word less" icon="eye" {...b}>{tr('View')}</Button>}>
                 {(close) => <MenuList close={close} items={[
                   ...(narrow ? [{ label: tr('Show'), icon: 'columns', items: MODES.map(([m, icon, label]) => ({ label, icon, on: o.mode === m, run: () => show(m) })) }] : []),
                   { label: tr('Screen size'), icon: 'computer', items: [...DEVICES.map((d) => ({ label: d[1], on: o.device === d[0], run: () => option({ device: d[0] }) })), null, { label: tr('All screen sizes'), run: () => setScreens(true) }] },
@@ -316,7 +321,8 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
                 ]} />}
               </Pop>
               {screen?.all.some((e) => e.motions.length > 0) && <Tool icon="sparkles" label={tr('Play animations')} disabled={play} onClick={() => stage.current?.playAnimations()} />}
-              <Pop menu button={(b) => <Button plain className="word" icon="more-vertical" {...b}>{tr('More')}</Button>}>{(close) => <MenuList close={close} items={more} />}</Pop>
+              <Pop menu button={(b) => <Button plain className="word less" icon="more-vertical" {...b}>{tr('More')}</Button>}>{(close) => <MenuList close={close} items={more} />}</Pop>
+              <Button plain className="word" icon="git-branch" disabled={play} onClick={() => setFlow(true)}>{tr('Flow')}</Button>
               <Button data-tour="try" className="word" icon={play ? 'pause' : 'play'} title={`${play ? tr('Back to editing') : tr('Try it')} (P)`} aria-pressed={play} onClick={() => setPlay(!play)}>{play ? tr('Back to editing') : tr('Try it')}</Button>
             </>
           )}
@@ -340,7 +346,8 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
         </div>
       </div>
       {o.mode !== 'code' && <Edge of="dock" open={o.dock} onOpen={(dock) => option({ dock })} />}
-      {o.mode !== 'code' && <div className="right"><Inspector stage={stage.current} screen={screen} version={tick + w.version} onArrange={act.arrange} steps={<Steps hud={scene.kind === 'hud' || scene.kind === 'toast'} onTry={() => setPlay(true)} onExport={onExport} onCode={scene.kind === 'element' ? null : () => setCoding(true)} />} /></div>}
+      {o.mode !== 'code' && <div className="right"><Inspector stage={stage.current} screen={screen} version={tick + w.version} onArrange={act.arrange} steps={<div className="scroll" style={{ height: '100%' }}><Conditions scene={scene} /><Steps hud={scene.kind === 'hud' || scene.kind === 'toast'} onTry={() => setPlay(true)} onExport={onExport} onCode={scene.kind === 'element' ? null : () => setCoding(true)} /></div>} /></div>}
+      {flow && <Flow onClose={() => setFlow(false)} onOpen={(i) => (ws.setScenes(ws.scenes, i), setFlow(false))} onTry={(i) => (ws.setScenes(ws.scenes, i), setFlow(false), setPlay(true))} onAdd={(id) => void attempt(() => addMenuTo(id))} />}
       {screens && <Screens path={path} scene={scene} onClose={() => setScreens(false)} />}
       {missing && <OwnPicture name={missing} onClose={() => setMissing(null)} />}
       {coding && <ServerCode scene={scene} onClose={() => setCoding(false)} />}
@@ -353,7 +360,7 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
 function Steps({ hud, onTry, onExport, onCode }: { hud: boolean; onTry: () => void; onExport: () => void; onCode: (() => void) | null }) {
   const touch = matchMedia('(pointer: coarse)').matches
   return (
-    <ol className="way scroll">
+    <ol className="way">
       <li><strong>{tr('Change it')}</strong><p>{touch ? tr('Tap a text or picture. Its words are then in this panel. Drag to move.') : tr('Click a text or picture. Its words are then in this panel. Drag to move.')}</p></li>
       {!hud && <li><strong>{tr('Try it')}</strong><p>{tr('Press the buttons like a player.')}</p><Button icon="play" onClick={onTry}>{tr('Start')}</Button></li>}
       <li><strong>{tr('Put it into Minecraft')}</strong><p>{tr('Open the file with Minecraft, then turn the pack on for your world or server.')}</p><Button icon="download" onClick={onExport}>{tr('Export .mcpack')}</Button></li>
@@ -507,7 +514,7 @@ function actions(get: () => Stage | null, attempt: Attempt, say: (text: string) 
       const [a, b] = s.chosen, edits = new Map<string, string>()
       if (!a || !b || s.chosen.length !== 2) throw new Error(tr('Select two elements'))
       if (s.inStack(a) && a.parent === b.parent) {
-        const [i, j] = [a, b].map((e) => rowOf(s.screen!.builder, e))
+        const [i, j] = [a, b].map((e) => rowOf(s.screen!.builder, e, ws.currentScene))
         if (i && j) return ws.changeScene((x) => swapRows(x, i, j))
         return ws.apply(tr('Swap places'), swapEntries(ws.pack!, a, b))
       }

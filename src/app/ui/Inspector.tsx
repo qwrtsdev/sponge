@@ -19,6 +19,8 @@ import { SoundField } from '../Sounds.tsx'
 import { RichText } from './RichText.tsx'
 import { autoOf, isAuto, setAuto, type Auto } from '../../core/ui/auto.ts'
 import { sentTo, type Sent } from '../sent.ts'
+import { fieldsOf } from '../../core/templates/flow.ts'
+import { Conditions, Opens, Rules, Values } from './Rules.tsx'
 import { TexturePicker } from './TexturePicker.tsx'
 
 const ALWAYS: Record<string, string[]> = {
@@ -83,6 +85,7 @@ function Panel({ el, count, stage, change, onArrange }: { el: El; count: number;
   return (
     <div className="scroll" style={{ height: '100%' }}>
       <FromServer el={el} stage={stage} />
+      <Conditions scene={ws.currentScene} />
       <div className="section">
         <div className="title">
           <span className="grow">{count > 1 ? tr('{0} elements', count) : tr(TYPES[el.type] ?? el.type)}</span>
@@ -260,6 +263,8 @@ function FromServer({ el, stage }: { el: El; stage: Stage }) {
   // the element stays the same while its text is typed, and so do the fields
   const found = useMemo(() => sentTo(el, scenes[scene]!, scenes, ws.pack!, ws.library, { root, width, height, vars: sample.vars }).slice(0, 12), [ws.version, el, scenes, scene])
   if (!found.length) return null
+  // everything of one button
+  const of = new Set(found.map((f) => f.button)), one = of.size === 1 && found[0]!.button !== undefined && !scenes[scene]!.buttons[found[0]!.button]!.kind ? found[0]!.button : undefined
   const put = (f: Sent, v: string, more = false) => ws.changeScene((s) => f.put(s, v), more)
   return (
     <div className="section sent">
@@ -268,8 +273,10 @@ function FromServer({ el, stage }: { el: El; stage: Stage }) {
         <div key={f.id} className="label">
           <span>{f.label}</span>
           {f.kind === 'text' ? <RichText area label={tr('Example: {0}', f.label)} value={f.value} onChange={(v, more) => put(f, v, more)} /> : <TexturePicker value={f.value} onChange={(v) => put(f, v)} />}
+          {f.kind === 'text' && <Values texts={[f.value]} own={f.button === undefined ? [] : fieldsOf(scenes[scene]!.buttons[f.button]!, scenes[scene]!)} {...(found.length < 4 ? { onAdd: (sign: string) => put(f, `${f.value} ${sign}`) } : {})} />}
         </div>
       ))}
+      {one !== undefined && <><div className="label"><span>{tr('When it is pressed')}</span><Opens scene={scenes[scene]!} index={one} label={tr('When it is pressed')} /></div>{scenes[scene]!.kind !== 'confirm' && <Rules scene={scenes[scene]!} index={one} />}</>}
       <p className="muted small">{tr('In the game your server sends this. The code for it has your words in it.')}</p>
     </div>
   )

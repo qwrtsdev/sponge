@@ -1,6 +1,7 @@
 import { tr } from '../core/i18n.ts'
 import type { Pack } from '../core/pack/pack.ts'
 import { hudMarks } from '../core/templates/hud.ts'
+import { expand } from '../core/templates/flow.ts'
 import { progressOf, withoutProgress, withProgress } from '../core/templates/menus.ts'
 import type { Builder, El } from '../core/ui/build.ts'
 import type { Library } from '../core/ui/library.ts'
@@ -14,12 +15,14 @@ export interface Sent {
   label: string
   kind: 'text' | 'picture'
   value: string
+  /** The button it belongs to. */
+  button?: number
   put: (s: Scene, value: string) => Scene
 }
 
 /** Everything the example has. A title is given without the mark that chooses the menu, so that nobody deletes it by mistake. */
 export function allSent(scene: Scene, pack: Pack): Sent[] {
-  const out: Sent[] = [], add = (id: string, label: string, value: string, put: Sent['put'], kind: Sent['kind'] = 'text') => void (value && out.push({ id, label, kind, value, put }))
+  const out: Sent[] = [], add = (id: string, label: string, value: string, put: Sent['put'], kind: Sent['kind'] = 'text', button?: number) => void (value && out.push({ id, label, kind, value, put, ...(button === undefined ? {} : { button }) }))
   const mark = [...titleMarks(pack), ...hudMarks(pack)].filter((m) => m && scene.title.startsWith(m)).sort((a, b) => b.length - a.length)[0] ?? ''
   add('title', tr('Title'), scene.title.slice(mark.length), (s, v) => ({ ...s, title: mark + v }))
   if (scene.kind !== 'hud' && scene.kind !== 'input') add('text', tr('Text'), scene.text, (s, v) => ({ ...s, text: v }))
@@ -34,8 +37,8 @@ export function allSent(scene: Scene, pack: Pack): Sent[] {
   else {
     scene.buttons.forEach((b, i) => {
       const change = (s: Scene, more: Partial<typeof b>): Scene => ({ ...s, buttons: s.buttons.map((x, n) => (n === i ? { ...x, ...more } : x)) }), bar = progressOf(b.text)
-      add(`button${i}`, b.kind === 'header' ? tr('Heading') : b.kind ? tr('Text') : tr('Button'), withoutProgress(b.text), (s, v) => change(s, { text: bar === undefined ? v : withProgress(v, bar) }))
-      add(`picture${i}`, tr('Picture'), b.picture, (s, v) => change(s, { picture: v }), 'picture')
+      add(`button${i}`, b.kind === 'header' ? tr('Heading') : b.kind ? tr('Text') : tr('Button'), withoutProgress(b.text), (s, v) => change(s, { text: bar === undefined ? v : withProgress(v, bar) }), 'text', i)
+      add(`picture${i}`, tr('Picture'), b.picture, (s, v) => change(s, { picture: v }), 'picture', i)
     })
   }
   return out
@@ -63,10 +66,10 @@ export function sentTo(el: El, scene: Scene, others: readonly Scene[], pack: Pac
 }
 
 /** Which row of the example an element is, if the server sends a list of them: buttons, or the rows of a form with fields. */
-export function rowOf(builder: Builder, el: El): { list: 'buttons' | 'inputs'; index: number } | null {
+export function rowOf(builder: Builder, el: El, scene: Scene): { list: 'buttons' | 'inputs'; index: number } | null {
   for (const [collection, list] of [['form_buttons', 'buttons'], ['custom_form', 'inputs']] as const) {
     const index = builder.indexOf(el, collection)
-    if (index !== undefined && el.parent && builder.indexOf(el.parent, collection) === undefined) return { list, index }
+    if (index !== undefined && el.parent && builder.indexOf(el.parent, collection) === undefined) return list === 'inputs' ? { list, index } : { list, index: expand(scene)[index]?.from ?? index }
   }
   return null
 }

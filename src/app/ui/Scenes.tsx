@@ -2,12 +2,14 @@ import { useMemo, useState } from 'react'
 import { tr } from '../../core/i18n.ts'
 import { readForms } from '../../core/templates/read.ts'
 import { layoutOf, PLACES, progressOf, withoutProgress, withProgress } from '../../core/templates/menus.ts'
+import { fieldsOf } from '../../core/templates/flow.ts'
 import type { Between, Input } from '../../core/templates/servers.ts'
 import { Button, Choice, Dialog, Icon, MenuList, Picker, Pop, Text, Tool } from '../kit.tsx'
 import { BOSS_COLORS, newScene, titleMarks, type Scene } from '../scenes.ts'
 import { ws } from '../workspace.ts'
 import { RichText } from './RichText.tsx'
 import { TexturePicker } from './TexturePicker.tsx'
+import { Opens, Rules, Values } from './Rules.tsx'
 
 const KINDS = [['form', tr('Server menu')], ['confirm', tr('Yes or no')], ['input', tr('Form with fields')], ['hud', tr('Screen texts and scoreboard')], ['toast', tr('Toast')], ['element', tr('One element or screen')]] as const
 
@@ -76,6 +78,7 @@ export function ScenePanel({ scene }: { scene: Scene }) {
           <div className="label"><span>{tr('Chat')}</span><RichText label={tr('Chat')} area value={scene.chat.join('\n')} onChange={(t, more) => put({ chat: t ? t.split('\n') : [] }, more)} /></div>
         </>
       )}
+      <Values texts={[scene.title, scene.text, scene.subtitle, scene.actionbar, scene.sidebar.title, ...scene.sidebar.lines, scene.boss.text]} />
       {scene.kind === 'input' && <Rows rows={scene.inputs ?? []} set={(inputs, more) => put({ inputs }, more)} />}
       {/^(form|confirm|element)$/.test(scene.kind) && (
         <div>
@@ -116,7 +119,9 @@ export function ScenePanel({ scene }: { scene: Scene }) {
                       </div>
                     )}
                     {!asks && <TexturePicker value={b.picture} onChange={(picture) => set({ picture })} />}
-                    {ws.scenes.length > 1 && <Choice label={tr('Button {0} opens in Try it', i)} value={b.to ?? ''} options={[['', tr('opens nothing')], ['<', tr('goes back')], ...ws.scenes.filter((s) => s !== scene).map((s) => [s.name, tr('opens {0}', s.name)] as const)]} onChange={(to) => set({ to })} />}
+                    <Values texts={[b.text]} own={fieldsOf(b, scene)} />
+                    {ws.scenes.length > 1 && <Opens scene={scene} index={at} label={tr('Button {0} opens', i)} />}
+                    {!asks && <details><summary className="small muted">{tr('Rules')}{(b.when || b.each) && <span className="mono"> {[b.when, b.each].filter(Boolean).join(', ')}</span>}</summary><Rules scene={scene} index={at} /></details>}
                   </div>
                   {!asks && <div className="nowrap"><Tool tiny icon="close" label={tr('Remove button {0}', i)} onClick={remove} />{up}</div>}
                 </div>

@@ -50,7 +50,7 @@ it('sorts the rows of the example', () => {
   const pack = createPack('T', ''), scene = newScene({ name: 'S', title: 'Menu', buttons: [{ text: 'A', picture: '' }, { text: 'B', picture: '', kind: 'header' }, { text: 'C', picture: '' }] })
   const { screen } = open(pack, scene), order = (s: Scene) => s.buttons.map((b) => b.text).join('')
   let at: El | null = words(screen, 'B')
-  while (at && !rowOf(screen.builder, at)) at = at.parent
-  expect(rowOf(screen.builder, at!)).toEqual({ list: 'buttons', index: 1 })
+  while (at && !rowOf(screen.builder, at, scene)) at = at.parent
+  expect(rowOf(screen.builder, at!, scene)).toEqual({ list: 'buttons', index: 1 })
   expect([0, 1, 2, 3].map((to) => order(sortRow(scene, { list: 'buttons', index: 1 }, to)))).toEqual(['BAC', 'ABC', 'ABC', 'ACB'])
 })

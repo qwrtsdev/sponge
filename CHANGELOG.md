@@ -8,6 +8,8 @@ The number has three parts. The last one goes up when mistakes are fixed, the mi
 - Rows that the server sends are sorted by dragging
 - Undo and redo count for the examples too
 - With nothing selected, the panel shows the steps to a menu that works in the game
+- Flow: all menus on one table. Drag from a button to the menu that it opens, and try the way from any of them. The code for the server opens all of them, for all eight kinds of servers
+- Texts with values that change, such as `{votes} players voted this`, buttons that are only there under a condition, and buttons that repeat for every entry of a list
 - Auto layout: elements in a row or column with gap, padding and alignment. They are sorted by dragging, and the others make room. Two elements can swap places
 - The toolbar shows the tools for drawing elements, and **Arrange** has everything for placing them
 - The example says how many buttons a menu has room for, or that it takes any number

@@ -105,6 +105,25 @@ dialog form, .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap:
 .step { min-height: 40px; }
 .step.undone { opacity: 0.55; }
 .step[aria-current] { background: var(--accent-soft); }
+.flow { position: absolute; inset: 0; z-index: 12; display: flex; flex-direction: column; background: var(--page); container-type: inline-size; }
+.flow > .bar { background: var(--panel); }
+.table { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; cursor: grab; background-image: radial-gradient(var(--line) 1px, transparent 1px); background-size: 22px 22px; }
+.table:active { cursor: grabbing; }
+.sheet-of { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.sheet-of > svg { position: absolute; z-index: 1; overflow: visible; pointer-events: none; }
+.sheet-of > svg > path { fill: none; stroke: var(--accent-edge); stroke-width: 2; }
+.sheet-of marker path { fill: var(--accent-edge); stroke: none; }
+.sheet-of > svg > .pulled { stroke: var(--ink); stroke-dasharray: 5 4; }
+.sheet-of article { position: absolute; padding-bottom: 6px; border-radius: 6px; background: var(--panel); box-shadow: 0 0 0 1px var(--line), var(--shadow); user-select: none; -webkit-user-select: none; }
+.sheet-of article[data-over='true'] { box-shadow: 0 0 0 2px var(--accent-edge), var(--shadow); }
+.sheet-of header { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 6px 0 10px; cursor: move; touch-action: none; }
+.sheet-of header strong { font-weight: 600; font-size: 14px; }
+.shot-of { display: block; width: 100%; padding: 0; border: 0; background: none; }
+.shot-of canvas { display: block; width: 100%; aspect-ratio: 16 / 9; }
+.way-out { display: flex; align-items: center; gap: 6px; height: 28px; padding-inline-start: 10px; }
+.port { position: relative; display: grid; place-items: center; flex: none; width: 24px; height: 24px; margin-inline-end: -12px; padding: 0; border: 0; border-radius: 50%; background: var(--raised); color: var(--muted); box-shadow: 0 0 0 1px var(--line); cursor: crosshair; touch-action: none; }
+.port[data-on='true'] { background: var(--accent-edge); color: var(--page); }
+.port::after { content: ''; position: absolute; inset: -8px; }
 .drop { position: fixed; inset: 10px; z-index: 40; display: grid; place-items: center; border: 3px dashed var(--accent-edge); border-radius: 8px; background: color-mix(in oklch, var(--accent), transparent 72%); font: 600 26px var(--pixel); pointer-events: none; }
 .maker { display: grid; justify-items: start; margin-top: auto; }
 .maker a { display: flex; align-items: center; gap: 8px; min-height: 40px; color: var(--ink); font-size: 16px; font-weight: 500; text-decoration: none; }
@@ -286,9 +305,13 @@ dialog.screens { width: min(1240px, calc(100vw - 32px)); }
 .note .icon { flex: none; }
 .sent { background: var(--accent-soft); }
 .sent > .label { margin-bottom: 9px; }
+.rules { display: grid; gap: 7px; margin: 6px 0; }
+.rules label { white-space: nowrap; }
+.rules .field { min-width: 0; }
+.rules .name { flex: 0 1 130px; min-width: 0; }
 .names { margin-top: 2px; }
 .names > summary { min-height: 28px; display: flex; align-items: center; cursor: pointer; }
-.way { display: grid; align-content: start; gap: 22px; height: 100%; margin: 0; padding: 20px 18px 20px 38px; }
+.way { display: grid; align-content: start; gap: 22px; margin: 0; padding: 20px 18px 20px 38px; }
 .way li::marker { font-weight: 600; color: var(--muted); }
 .way strong { font-weight: 600; }
 .way p { margin: 3px 0 9px; color: var(--muted); font-size: 13px; }
@@ -374,6 +397,7 @@ input.swatch-in-text { width: 14px; min-width: 0; height: 14px; min-height: 0; m
 /* with wide panels the bar gets a second row instead of losing its last buttons */
 .center { container-type: inline-size; }
 /* the words go before the bar needs a second line */
+@container (max-width: 1060px) { .bar .word.less { width: 32px; padding: 0; justify-content: center; font-size: 0; gap: 0; } }
 @container (max-width: 860px) { .bar .word { width: 32px; padding: 0; justify-content: center; font-size: 0; gap: 0; } }
 @media (min-width: 901px) { @container (max-width: 640px) { .bar { flex-wrap: wrap; } } }
 

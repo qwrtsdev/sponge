@@ -1,20 +1,21 @@
 import { tr } from '../core/i18n.ts'
 import type { Pack } from '../core/pack/pack.ts'
 import { markOf } from '../core/templates/menus.ts'
-import type { Between, Input } from '../core/templates/servers.ts'
+import { expand, fillIn, type FlowButton, type Known } from '../core/templates/flow.ts'
+import type { Input } from '../core/templates/servers.ts'
 import type { Sample } from '../core/ui/build.ts'
 import type { Library } from '../core/ui/library.ts'
 
 /** What the preview pretends the server has sent. */
-export interface Scene {
+export interface Scene extends Known {
   name: string
   kind: 'form' | 'confirm' | 'input' | 'hud' | 'toast' | 'element'
   /** Only for "element": which one, such as "menu.tile". Empty: the one that is selected. */
   element?: string
   title: string
   text: string
-  /** {@link to} is the name of the example that a press opens in "Try it", or "<" for the one before. */
-  buttons: { text: string; picture: string; kind?: Between; to?: string }[]
+  /** Their texts may have values such as {votes}, see {@link Known}. */
+  buttons: FlowButton[]
   /** The rows of a form with fields. They stay when another kind is looked at, like the buttons. */
   inputs?: Input[]
   subtitle: string
@@ -24,6 +25,8 @@ export interface Scene {
   chat: string[]
   /** Without a text there is none. {@link fill} goes from 0 to 100. */
   boss: { text: string; fill: number; color: string }
+  /** Where it lies in the flow of all menus. */
+  spot?: [number, number]
   /** Further "#" names and their values. */
   extra: Record<string, string>
 }
@@ -76,6 +79,12 @@ function rowOf({ kind, text, value = '', options = [] }: Input): Record<string, 
   return { '#control': kind, '#custom_text': text, '#custom_toggle_state': value === 'true', '#custom_slider_text': line, '#custom_slider_step_text': line, '#custom_slider_value': (at - from!) / (to! - from! || 1) || 0, '#dropdown_option_text': value, '#custom_placeholder_text': value }
 }
 
+/** An example as a player sees it: with its values, without hidden buttons, and with one button for every entry of a list. */
+export function played(s: Scene): Scene {
+  const put = (t: string): string => fillIn(t, s.values ?? {})
+  return { ...s, title: put(s.title), text: put(s.text), subtitle: put(s.subtitle), actionbar: put(s.actionbar), sidebar: { title: put(s.sidebar.title), lines: s.sidebar.lines.map(put) }, chat: s.chat.map(put), boss: { ...s.boss, text: put(s.boss.text) }, buttons: expand(s).map((x) => x.button), ...(s.inputs ? { inputs: s.inputs.map((r) => ({ ...r, text: put(r.text) })) } : {}) }
+}
+
 /** The two answers of a question. Headings are only for menus. */
 export const answersOf = (s: Scene): [string, string] => {
   const [a, b] = s.buttons.filter((x) => !x.kind)
@@ -84,7 +93,8 @@ export const answersOf = (s: Scene): [string, string] => {
 const TWO_BUTTONS = Object.fromEntries(['three_buttons', 'two_buttons_checkbox', 'destructive_three_buttons', 'two_buttons', 'destructive_two_buttons', 'single_button', 'single_button_checkbox', 'no_buttons'].map((n) => [`$${n}_visible`, n === 'two_buttons']))
 
 /** {@link others} are the examples whose titles were sent before, for pieces on the screen that keep a value. */
-export function sampleOf(s: Scene, vars: Sample['vars'], others: readonly Scene[] = []): { sample: Sample; root: string } {
+export function sampleOf(raw: Scene, vars: Sample['vars'], others: readonly Scene[] = []): { sample: Sample; root: string } {
+  const s = played(raw)
   const texts = { '#title_text': s.title, '#form_text': s.text, '#hud_title_text_string': s.title, '#hud_subtitle_text_string': s.subtitle, '#objective_sidebar_name': s.sidebar.title, '#scoreboard_sidebar_size': s.sidebar.lines.length, '#hud_visible': true, '#editor_chat_visible': true, '#toast_title': s.title, '#toast_subtitle': s.text, '#toast_subtitle_visible': true, '#boss_grid_dimension': '1,1', '#hud_alpha': 1, '#submit_text': 'Submit', '#objective_sidebar_name_visible': true, '#scoreboard_visible': true, '#hotbar_visible': true, '#show_survival_ui': true, '#hotbar_elements_visible': true, '#scoreboard_sidebar_visible': true, '#hotbar_with_xp_bar': true, '#hotbar_grid_dimensions': '9,1', '#hotbar_grid_resolution': '9,1', '#exp_progress': 0.4, '#actionbar_visible': true }
   const lines = s.sidebar.lines.map((l, i) => ({ '#player_name_sidebar': l, '#player_score_sidebar': String(s.sidebar.lines.length - i) }))
   const pocket = vars?.['$pocket_screen'] === true, asks = s.kind === 'confirm', [left, right] = answersOf(s)
@@ -109,7 +119,7 @@ export function sampleOf(s: Scene, vars: Sample['vars'], others: readonly Scene[
     },
     ...(vars || asks ? { vars: { ...vars, ...(asks ? TWO_BUTTONS : {}) } } : {}),
     hideUnknown: s.kind === 'hud' || s.kind === 'toast' || s.kind === 'element',
-    kept: [s, ...others].filter((x) => x.kind === 'hud').map((x) => x.title),
+    kept: [s, ...others.map(played)].filter((x) => x.kind === 'hud').map((x) => x.title),
   }
   return { sample, root: asks ? 'popup_dialog.modal_dialog_popup' : s.kind === 'form' || s.kind === 'input' ? 'server_form.main_screen_content' : s.kind === 'hud' ? 'hud.root_panel' : s.kind === 'toast' ? 'toast_screen.toast_screen_content' : (s.element ?? '') }
 }

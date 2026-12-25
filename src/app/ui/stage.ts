@@ -655,8 +655,8 @@ export class Stage {
 
   /** Rows that the server sends are sorted in the example, because the pack has only one for all of them. */
   private sortTo(el: El, parent: El, index: number): void {
-    const row = rowOf(this.screen!.builder, el), next = parent.children[index], last = parent.children.at(-1)
-    const to = next ? rowOf(this.screen!.builder, next)?.index : last && rowOf(this.screen!.builder, last)
+    const at = (e: El) => rowOf(this.screen!.builder, e, ws.currentScene), row = at(el), next = parent.children[index], last = parent.children.at(-1)
+    const to = next ? at(next)?.index : last && at(last)
     if (!row || el.parent !== parent || to === undefined || to === null) return ws.apply('Sort', moveEl(ws.pack!, el, parent, index))
     ws.changeScene((s) => sortRow(s, row, typeof to === 'number' ? to : to.index + 1))
   }
@@ -664,7 +664,7 @@ export class Stage {
   /** The row of the example around something that the game made. It has no place of its own, so the whole row is dragged. */
   private rowOf(el: El): El | null {
     if (!targetOf(ws.pack!, el)?.borrowed) return null
-    for (let at: El | null = el; at; at = at.parent) if (this.inStack(at) && rowOf(this.screen!.builder, at)) return at
+    for (let at: El | null = el; at; at = at.parent) if (this.inStack(at) && rowOf(this.screen!.builder, at, ws.currentScene)) return at
     return null
   }
 
