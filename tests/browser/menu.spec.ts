@@ -688,7 +688,7 @@ test('pieces are found, clicked or dragged into the menu, and work in Try it', a
   const at = (id: string) => page.evaluate((id) => { const { stage } = window, b = stage.boxOf(stage.find(id)), r = document.querySelector('.stage')!.getBoundingClientRect(); return [r.x + stage.pan.x + (b.x + b.w / 2) * stage.zoom, r.y + stage.pan.y + (b.y + b.h / 2) * stage.zoom] as [number, number] }, id)
   await page.evaluate(() => window.ws.select([]))
   await open()
-  await expect(page.locator('.library .shot img')).toHaveCount(20)
+  await expect(page.locator('.library .shot img')).toHaveCount(24)
   // by a word that is not in its name
   await page.getByPlaceholder('Find something to add').fill('toggle pages')
   await expect(page.locator('.library .tile')).toHaveCount(1)

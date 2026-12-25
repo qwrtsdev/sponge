@@ -14,7 +14,7 @@ export interface HudPiece {
   name: string
   help: string
   words: string
-  /** What the server sends for an example. */
+  /** What the server sends for an example. Without a mark it is always there, and the server has nothing to do with it. */
   mark: string
   value: string
   /** The element by itself, for its picture in the library. */
@@ -37,18 +37,39 @@ const LATCH: JsonObject = { type: 'panel', size: [0, 0], property_bag: { '#saved
 ] }
 const latch = (name: string, mark: string): JsonObject => ({ [`${name}_latch@${NS}.latch`]: { $key: mark, $cut: `%.${new TextEncoder().encode(mark).length}s` } })
 const from = (name: string, expression: string, to: string): JsonObject => ({ binding_type: 'view', source_control_name: `${name}_latch`, source_property_name: expression, target_property_name: to })
+/** Nothing is shown before the first value, and a server takes the piece away again with the mark alone. */
+const filled = (name: string, mark: string): JsonObject => from(name, `(not ((#saved = '') or (#saved = '${mark}')))`, '#visible')
+/** What was sent, as a text. A label shows nothing for a bare number. */
+const said = (name: string, mark: string): JsonObject => ({ localize: false, bindings: [from(name, `('§r' + (#saved - '${mark}'))`, '#t')] })
+const QUEST = '§l§eGather wood\n§r§f3 of 10 logs\n§7Reward: 50 coins'
+/** Picture and text side by side, both in the middle. */
+const pair = (skin: Skin, text: JsonObject): JsonObject => ({ row: { type: 'stack_panel', orientation: 'horizontal', size: ['100%c', '100%'], controls: [{ picture: { type: 'panel', size: [(skin.coin.size as number[])[0]! + 4, '100%'], controls: [{ image: { ...skin.coin, anchor_from: 'left_middle', anchor_to: 'left_middle' } }] } }, { words: { type: 'panel', size: ['100%c', '100%'], controls: [{ text }] } }] } })
+const timeBar = (skin: Skin, inside: JsonObject): JsonObject => ({ bar: { ...skin.bar.empty, size: skin.bar.size, anchor_from: 'bottom_middle', anchor_to: 'bottom_middle', controls: [{ left: { type: 'panel', size: ['100%', '100%'], anchor_from: 'left_middle', anchor_to: 'left_middle', layer: 1, clips_children: true, ...inside, controls: [{ fill: { ...skin.bar.full, ...(skin.id === 'sponge' ? { size: [116, 6], offset: [2, 0] } : { size: skin.bar.size }), anchor_from: 'left_middle', anchor_to: 'left_middle' } }] } }] } })
 const fill = (skin: Skin, more: JsonObject): JsonObject => ({ ...skin.bar.full, layer: 1, clip_direction: 'left', ...more })
+
+/** The game makes this element anew for every title, so its movement begins again each time. */
+const anew = (name: string): JsonObject[] => [{ [`${name}_place`]: { type: 'panel', size: ['100%', '100%'], factory: { name: 'hud_title_text_factory', control_ids: { hud_title_text: `${name}@${NS}.${name}` } } } }]
 
 export const HUD_PIECES: HudPiece[] = [
   {
     id: 'value', name: 'Value that stays', help: 'Coins, points or a level. Changes when the server sends a new one', words: 'coins score level counter', mark: 'coins:', value: '§e120 coins',
     shot: (skin) => skin.box({ size: [70, 16], controls: [{ text: label('§e120 coins') }] }),
-    make: (name, mark, skin) => ({ parts: { latch: LATCH, [name]: skin.box({ size: ['100%c + 12px', 16], ...top(40), controls: [{ text: label('#t', { localize: false, bindings: [from(name, `('§r' + (#saved - '${mark}'))`, '#t')] }) }] }) }, screen: [latch(name, mark), { [`${name}@${NS}.${name}`]: {} }] }),
+    make: (name, mark, skin) => ({ parts: { latch: LATCH, [name]: skin.box({ size: ['100%c + 12px', 16], ...top(40), bindings: [filled(name, mark)], controls: [{ text: label('#t', said(name, mark)) }] }) }, screen: [latch(name, mark), { [`${name}@${NS}.${name}`]: {} }] }),
+  },
+  {
+    id: 'coins', name: 'Coins with a picture', help: 'A value that stays, with a small picture beside it', words: 'money gold icon counter', mark: 'gold:', value: '§e340',
+    shot: (skin) => skin.box({ size: [60, 18], controls: [pair(skin, label('§e340'))] }),
+    make: (name, mark, skin) => ({ parts: { latch: LATCH, [name]: skin.box({ size: ['100%c + 12px', 18], ...top(80), bindings: [filled(name, mark)], controls: [pair(skin, label('#t', said(name, mark)))] }) }, screen: [latch(name, mark), { [`${name}@${NS}.${name}`]: {} }] }),
+  },
+  {
+    id: 'quest', name: 'Quest', help: 'Several lines on the left that stay until the server sends others', words: 'task mission goal tracker objective', mark: 'quest:', value: QUEST,
+    shot: (skin) => skin.box({ size: [120, 40], controls: [{ text: label(QUEST, { size: ['100% - 12px', 'default'] }) }] }),
+    make: (name, mark, skin) => ({ parts: { latch: LATCH, [name]: skin.box({ size: [120, '100%c + 10px'], anchor_from: 'left_middle', anchor_to: 'left_middle', offset: [6, -20], bindings: [filled(name, mark)], controls: [{ text: label('#t', { size: ['100% - 12px', 'default'], ...said(name, mark) }) }] }) }, screen: [latch(name, mark), { [`${name}@${NS}.${name}`]: {} }] }),
   },
   {
     id: 'bar', name: 'Bar with a value', help: 'Fills up from 0 to 100, as the server says', words: 'health progress energy level', mark: 'bar:', value: '65',
     shot: (skin) => ({ ...skin.bar.empty, size: [skin.bar.size[0], skin.bar.size[1]], controls: [{ fill: fill(skin, { clip_ratio: 0.35 }) }] }),
-    make: (name, mark, skin) => ({ parts: { latch: LATCH, [name]: { ...skin.bar.empty, size: skin.bar.size, ...top(60), controls: [{ fill: fill(skin, { bindings: [from(name, `((#saved - '${mark}') - 0)`, '#n'), { binding_type: 'view', source_property_name: '((100 - #n) * .01)', target_property_name: '#clip_ratio' }] }) }] } }, screen: [latch(name, mark), { [`${name}@${NS}.${name}`]: {} }] }),
+    make: (name, mark, skin) => ({ parts: { latch: LATCH, [name]: { ...skin.bar.empty, size: skin.bar.size, ...top(60), bindings: [filled(name, mark)], controls: [{ fill: fill(skin, { bindings: [from(name, `((#saved - '${mark}') - 0)`, '#n'), { binding_type: 'view', source_property_name: '((100 - #n) * .01)', target_property_name: '#clip_ratio' }] }) }] } }, screen: [latch(name, mark), { [`${name}@${NS}.${name}`]: {} }] }),
   },
   {
     id: 'message', name: 'Message that slides in', help: 'Comes from the top, stays three seconds and leaves', words: 'notification toast popup news', mark: 'note:', value: '§aQuest done',
@@ -60,9 +81,24 @@ export const HUD_PIECES: HudPiece[] = [
         [`${name}_wait`]: { anim_type: 'wait', duration: 3, next: `@${NS}.${name}_out` },
         [`${name}_out`]: { anim_type: 'offset', easing: 'in_cubic', from: [0, 6], to: [0, -40], duration: 0.25, destroy_at_end: 'hud_title_text' },
       },
-      // the game makes this element anew for every title, so the movement begins again each time
-      screen: [{ [`${name}_place`]: { type: 'panel', size: ['100%', '100%'], factory: { name: 'hud_title_text_factory', control_ids: { hud_title_text: `${name}@${NS}.${name}` } } } }],
+      screen: anew(name),
     }),
+  },
+  {
+    id: 'timer', name: 'Time bar', help: 'Empties by itself while its title stays. The next title ends it', words: 'countdown clock seconds round', mark: 'time:', value: '§fThe round begins',
+    shot: (skin) => ({ type: 'panel', size: [skin.bar.size[0], skin.bar.size[1] + 12], controls: [{ text: label('§fThe round begins', { anchor_from: 'top_middle', anchor_to: 'top_middle' }) }, timeBar(skin, { size: ['70%', '100%'] })] }),
+    make: (name, mark, skin) => ({
+      parts: {
+        [name]: { type: 'panel', size: [skin.bar.size[0], skin.bar.size[1] + 12], anchor_from: 'top_middle', anchor_to: 'top_middle', offset: [0, 40], layer: 60, visible: `(not (($title_text - '${mark}') = $title_text))`, controls: [{ text: label(`($title_text - '${mark}')`, { anchor_from: 'top_middle', anchor_to: 'top_middle' }) }, timeBar(skin, { anims: [`@${NS}.${name}_time`] })] },
+        [`${name}_time`]: { anim_type: 'size', easing: 'linear', from: ['100%', '100%'], to: [0, '100%'], duration: '$title_stay_time', destroy_at_end: 'hud_title_text' } as JsonObject,
+      },
+      screen: anew(name),
+    }),
+  },
+  {
+    id: 'logo', name: 'Logo', help: 'A picture in the corner that is always there. The server sends nothing', words: 'picture brand corner watermark', mark: '', value: '',
+    shot: (skin) => skin.star,
+    make: (name, _, skin) => ({ parts: { [name]: { ...skin.star, size: skin.id === 'sponge' ? [36, 36] : [32, 32], ...top(4) } }, screen: [{ [`${name}@${NS}.${name}`]: {} }] }),
   },
 ]
 
@@ -73,7 +109,7 @@ export const hudMarks = (pack: Pack): string[] => [...(/"source_property_name": 
 export function putHudPiece(pack: Pack, piece: HudPiece, skin: Skin): { name: string; mark: string } {
   const marks = hudMarks(pack), n = freeNumber(pack), name = `${piece.id}${n}`, word = piece.mark.slice(0, -1)
   let mark = piece.mark
-  for (let i = 2; marks.includes(mark); i++) mark = `${word}${i}:`
+  for (let i = 2; mark && marks.includes(mark); i++) mark = `${word}${i}:`
   const { parts, screen } = piece.make(name, mark, skin), label = 'Add to the screen'
   pack.together(label, () => {
     // its definitions
@@ -92,6 +128,7 @@ export function putHudPiece(pack: Pack, piece: HudPiece, skin: Skin): { name: st
     }
     into('root_panel', 'controls', screen, () => true, false)
     // the big title of the game is hidden for every mark
+    if (!mark) return void pack.editText(FILE, label, text)
     const test = `(${[...marks, mark].reduce((t, m) => `(${t} - '${m}')`, '#hud_title_text_string')} = #hud_title_text_string)`
     into('hud_title_text', 'bindings', [{ binding_name: '#hud_title_text_string' }, { binding_type: 'view', source_property_name: test, target_property_name: '#visible' }], (v) => isObject(v) && v.binding_name === '#hud_title_text_string', true)
     pack.editText(FILE, label, text)

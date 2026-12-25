@@ -20,6 +20,7 @@ import { mayWrite } from '../storage/folder.ts'
 import type { Store } from '../storage/store.ts'
 import { gameFilesAllowed, gameSidecar, gameTexture, loadGameUi } from '../storage/vanilla.ts'
 import { loadScenes, type Scene } from './scenes.ts'
+import { standIn } from '../core/ui/data/pictures.ts'
 import { placeholder, textureOf } from './textures.ts'
 
 /** Layers and frames of a picture, kept in the browser because a PNG cannot hold them. */
@@ -413,7 +414,8 @@ class Workspace {
         return t
       }
       void Promise.all([gameTexture(name), name.startsWith('textures/ui/') ? gameSidecar(name) : null]).then(([bitmap, sidecar]) => {
-        this.textures.set(name, bitmap && textureOf(bitmap, sidecar ?? undefined))
+        // Mojang's repository lacks a few pictures that the game has, above all the plain white one
+        this.textures.set(name, bitmap ? textureOf(bitmap, sidecar ?? undefined) : standIn(name) ? placeholder(name) : null)
         for (const l of this.onPicture) l()
       })
       return undefined

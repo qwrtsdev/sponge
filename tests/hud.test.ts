@@ -25,11 +25,11 @@ describe('pieces for the screen', () => {
     addHud(pack)
     const before = pack.history.done
     for (const p of [...HUD_PIECES, ...HUD_PIECES]) putHudPiece(pack, p, skin)
-    expect(pack.history.done).toBe(before + 6)
-    expect(hudMarks(pack)).toEqual(['coins:', 'bar:', 'note:', 'coins2:', 'bar2:', 'note2:'])
+    expect(pack.history.done).toBe(before + 2 * HUD_PIECES.length)
+    expect(hudMarks(pack)).toEqual(['coins:', 'gold:', 'quest:', 'bar:', 'note:', 'time:', 'coins2:', 'gold2:', 'quest2:', 'bar2:', 'note2:', 'time2:'])
     expect(checkPack(pack, library(pack), isVanillaFile, false).filter((f) => f.level !== 'info').map((f) => f.message)).toEqual([])
     expect(pack.text('ui/hud_screen.json')).toContain('hud_actionbar_text')
-    for (let i = 0; i < 6; i++) pack.undo()
+    for (let i = 0; i < 2 * HUD_PIECES.length; i++) pack.undo()
     expect([pack.has('ui/pieces.json'), hudMarks(pack)]).toEqual([false, []])
   })
   it('keep their value when other titles come, and only marked titles are hidden', () => {
@@ -42,5 +42,26 @@ describe('pieces for the screen', () => {
     expect([big(s), big(show(pack, 'VICTORY', 'coins:7'))]).toEqual([false, true])
     expect(words(show(pack, 'VICTORY', 'coins:7'), coins.name)).toBe('7')
     expect(findEl(show(pack, 'VICTORY').root, note.name)!.visible).toBe(false)
+    // nothing before the first value, and nothing after the mark alone
+    const there = (...titles: string[]) => [coins, bar].map((p) => findEl(show(pack, ...titles).root, p.name)!.visible)
+    expect([there('VICTORY'), there('VICTORY', 'coins:'), there('bar:0', 'coins:7')]).toEqual([[false, false], [false, false], [true, true]])
+  })
+  it('a quest has several lines, coins stand beside their picture, a logo needs no title', () => {
+    for (const skin of Object.values(SKINS)) {
+      const pack = createPack('A', ''), [quest, coins, logo] = ['quest', 'coins', 'logo'].map((id) => putHudPiece(pack, piece(id), skin)) as [{ name: string }, { name: string }, { name: string; mark: string }]
+      expect([logo.mark, hudMarks(pack)]).toEqual(['', ['quest:', 'gold:']])
+      const s = show(pack, 'gold:7', 'quest:One\nTwo'), box = (...at: string[]) => s.layout.boxes.get(findEl(s.root, ...at)!)!
+      expect([words(s, quest.name), words(s, coins.name)]).toEqual(['One|Two', '7'])
+      const [outer, picture, text] = [box(coins.name), box(coins.name, 'image'), box(coins.name, 'text')] as const
+      expect([picture.x >= outer.x, picture.x + picture.w <= text.x, text.x + text.w <= outer.x + outer.w]).toEqual([true, true, true])
+      expect(Math.abs(picture.y + picture.h / 2 - (text.y + text.h / 2))).toBeLessThanOrEqual(1)
+      expect(findEl(s.root, logo.name)!.visible).toBe(true)
+    }
+  })
+  it('a time bar is full at first and lasts as long as its title', () => {
+    const pack = createPack('A', ''), bar = putHudPiece(pack, piece('timer'), SKINS.sponge), s = show(pack, 'time:Go'), left = findEl(s.root, bar.name, 'left')!
+    expect([words(s, bar.name), s.layout.boxes.get(left)!.w]).toEqual(['Go', 120])
+    expect((pack.json('ui/pieces.json') as Record<string, unknown>)[`${bar.name}_time`]).toMatchObject({ duration: '$title_stay_time', from: ['100%', '100%'], to: [0, '100%'] })
+    expect(findEl(show(pack, 'VICTORY').root, bar.name)!.visible).toBe(false)
   })
 })

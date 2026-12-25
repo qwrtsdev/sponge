@@ -28,6 +28,7 @@ export interface Skin {
   bar: { size: [number, number]; empty: JsonObject; full: JsonObject }
   line: JsonObject
   star: JsonObject
+  coin: JsonObject
   /** The question with two buttons: its size and frame, the text that scrolls, and where the two answers are. */
   ask: { size: [number, number]; frame: (title: JsonObject) => JsonObject[]; scroll: JsonObject; column: JsonObject; text: JsonObject; answers: [JsonObject, JsonObject] }
 }
@@ -57,6 +58,7 @@ const sponge: Skin = {
   bar: { size: [120, 10], empty: own('slot'), full: { type: 'image', texture: 'textures/ui/White', color: [0.88, 0.75, 0.3], size: ['100% - 4px', '100% - 4px'], keep_ratio: false } },
   line: { type: 'image', texture: 'textures/ui/White', color: [0.55, 0.52, 0.42], size: ['100% - 8px', 1], keep_ratio: false },
   star: own('star', { size: [18, 18] }),
+  coin: own('coin', { size: [10, 10] }),
   ask: {
     size: [230, 120],
     frame: spongeWindow,
@@ -91,6 +93,7 @@ const minecraft: Skin = {
   bar: { size: [120, 5], empty: game('experiencebarempty'), full: game('experiencebarfull', { size: ['100%', '100%'] }) },
   line: game('divider', { size: ['100% - 8px', 1] }),
   star: game('filledStar', { size: [16, 16] }),
+  coin: { type: 'image', texture: 'textures/items/gold_nugget', size: [16, 16] },
   // the numbers of popup_dialog.modal_dialog_popup
   ask: {
     size: [214, 175],

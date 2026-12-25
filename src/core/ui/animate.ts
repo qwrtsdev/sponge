@@ -57,7 +57,7 @@ export function atRest(m: Motion): Json | undefined {
   const first = m.steps.find((s) => s.type !== 'wait')
   if (!first) return undefined
   if (first.type.endsWith('flip_book')) return frame(first, 0)
-  return first.waits ? first.from : first.to
+  return first.waits || first.body.destroy_at_end !== undefined ? first.from : first.to
 }
 
 export function valueAt(m: Motion, seconds: number): Json | undefined {

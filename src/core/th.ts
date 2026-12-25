@@ -1422,4 +1422,13 @@ export const TH: Record<string, string> = {
   'No': 'ไม่',
   'Popup': 'ป๊อปอัป',
   'A button that opens a small window over the menu, without the server': 'ปุ่มที่เปิดหน้าต่างเล็กทับเมนู โดยไม่ใช้เซิร์ฟเวอร์',
+  'Coins with a picture': 'เหรียญพร้อมรูป',
+  'A value that stays, with a small picture beside it': 'ค่าที่ค้างอยู่บนจอ มีรูปเล็กอยู่ข้าง ๆ',
+  'Quest': 'เควสต์',
+  'Several lines on the left that stay until the server sends others': 'หลายบรรทัดทางซ้าย ค้างไว้จนกว่าเซิร์ฟเวอร์จะส่งข้อความใหม่',
+  'Time bar': 'แถบเวลา',
+  'Empties by itself while its title stays. The next title ends it': 'ลดลงเองตามเวลาที่ข้อความแสดง ข้อความถัดไปจะทำให้หายไป',
+  'Logo': 'โลโก้',
+  'A picture in the corner that is always there. The server sends nothing': 'รูปที่มุมจอซึ่งอยู่ตลอด เซิร์ฟเวอร์ไม่ต้องส่งอะไร',
+  'It is always on the screen now': 'ตอนนี้อยู่บนหน้าจอตลอดแล้ว',
 }

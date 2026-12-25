@@ -150,8 +150,19 @@ tests.push(
   { name: 'Heading, text and line', look: ROWS, kind: 'ui', title: 'ui:list:Bed Wars', text: 'Some text', buttons: between, fresh: true },
   { name: 'Heading, text and line, Minecraft look', look: ROWS, kind: 'ui', title: 'ui:mclist:Bed Wars', text: 'Some text', buttons: between, fresh: true },
 )
-const SEEN: Record<string, string> = { value: 'Top right: 120 coins. It stays, and no big title is shown.', bar: 'Below the coins: a bar that is about two thirds yellow. The coins are still there.', message: 'Comes from the top, stays a moment, leaves again. Coins and bar stay.' }
-for (const p of HUD_PIECES) tests.push({ name: p.name, look: SEEN[p.id] ?? p.help, kind: 'title', title: putHudPiece(pack, p, SKINS.sponge).mark + p.value, fresh: true })
+const SEEN: Record<string, string> = {
+  value: 'Top right: 120 coins, and no big title. Above it is a star, the logo, which is there all the time.',
+  coins: 'Below the bar on the right: a small coin and 340.',
+  quest: 'On the left: a box with three lines, a yellow heading, white and gray.',
+  bar: 'Below the coins: a bar that is about two thirds yellow. The coins are still there.',
+  message: 'Comes from the top, stays a moment, leaves again. Coins, quest and bar are still there.',
+  timer: 'At the top: a text with a yellow bar below it, which becomes empty within four seconds. Then both are gone.',
+}
+for (const p of HUD_PIECES) {
+  const { mark } = putHudPiece(pack, p, SKINS.sponge)
+  if (mark) tests.push({ name: p.name, look: SEEN[p.id] ?? p.help, kind: 'title', title: mark + p.value, fresh: true })
+}
+tests.push({ name: 'A value goes away', look: 'The box with 120 coins is gone. Everything else is still there.', kind: 'title', title: 'coins:', fresh: true })
 
 tests.push(
   { name: 'Tabs, second way', look: 'Page one is shown. A click on Second shows Page two.', kind: 'ui', title: 'ui:t_inner:Tabs, second way', text: '', buttons: [{ text: 'one', picture: '' }] },

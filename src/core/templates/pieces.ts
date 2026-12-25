@@ -30,7 +30,8 @@ const line = (c: string, n: number): string => c.repeat(n)
 const TICK = ['........', '.......y', '......yy', 'y....yy.', 'yy..yy..', '.yyyy...', '..yy....', '........']
 const STAR = '....y.... ....y.... ...yyy... yyyyyyyyy .yyyyyyy. ..yyyyy.. ..yyzyy.. .yyz.zyy. .yz...zy.'
 const box = (on: boolean): string => [line('k', 10), ...TICK.map((r) => `k${on ? r.replaceAll('.', 'l') : line('l', 8)}k`), line('k', 10)].join(' ')
-const PICTURES: Record<string, [string, number]> = { ...MENU_ART, ...SWITCH_ART, check_on: [box(true), 0], check_off: [box(false), 0], star: [STAR, 0] }
+const COIN = '..kkkkkk.. .kyyyyyyk. kyyyyyyyYk kyyYYYyyYk kyyYyyyyYk kyyYyyyyYk kyyYYYyyYk kyyyyyyyYk .kYYYYYYk. ..kkkkkk..'
+const PICTURES: Record<string, [string, number]> = { ...MENU_ART, ...SWITCH_ART, check_on: [box(true), 0], check_off: [box(false), 0], star: [STAR, 0], coin: [COIN, 0] }
 
 /** The pictures of ours that something uses, with the files beside them. */
 export function filesFor(v: Json): [string, Uint8Array][] {
@@ -126,7 +127,7 @@ export const PIECES: Piece[] = [
 
 /** The first number that no piece of the pack uses yet. */
 export function freeNumber(pack: Pack): number {
-  const all = pack.paths().filter((p) => /^ui\/.*\.json$/.test(p)).map((p) => pack.text(p)!).join('\n'), used = new Set([...all.matchAll(/"(?:window|scroll|grid|frame|line|button|switch|check|tabs|progress|gradient|item|player|hint|popup|value|bar|message)(\d+)/g)].map((m) => Number(m[1])))
+  const all = pack.paths().filter((p) => /^ui\/.*\.json$/.test(p)).map((p) => pack.text(p)!).join('\n'), used = new Set([...all.matchAll(/"(?:window|scroll|grid|frame|line|button|switch|check|tabs|progress|gradient|item|player|hint|popup|value|coins|quest|bar|message|timer|logo)(\d+)/g)].map((m) => Number(m[1])))
   let n = 1
   while (used.has(n)) n++
   return n

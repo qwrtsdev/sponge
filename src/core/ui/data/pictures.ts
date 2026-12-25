@@ -14,10 +14,10 @@ const SWITCH = (track: string, on: boolean): string[] => Array.from({ length: 16
 const TICK = (on: boolean, edge: string): string[] => ['........', '......ww', '.....ww.', 'w...ww..', 'ww.ww...', '.www....', '..w.....', '........'].reduce((rows, r) => [...rows.slice(0, -1), `${edge}${on ? r.replaceAll('.', 'k') : 'kkkkkkkk'}${edge}`, edge.repeat(10)], [edge.repeat(10), ''])
 
 /** A window frame with a high bar on top and a hole for the content. */
-const FRAME = Array.from({ length: 33 }, (_, y) => Array.from({ length: 18 }, (_, x) => {
-  if (x === 0 || y === 0 || x === 17 || y === 32) return 'k'
+const frame = (height: number): string[] => Array.from({ length: height }, (_, y) => Array.from({ length: 18 }, (_, x) => {
+  if (x === 0 || y === 0 || x === 17 || y === height - 1) return 'k'
   if (x > 6 && x < 11 && y > 21 && y < 26) return '.'
-  return x > 5 && x < 12 && y > 20 && y < 27 ? 'G' : x === 1 || y === 1 ? 'w' : x === 16 || y === 31 ? 'g' : 'y'
+  return x > 5 && x < 12 && y > 20 && y < 27 ? 'G' : x === 1 || y === 1 ? 'w' : x === 16 || y === height - 2 ? 'g' : 'y'
 }).join(''))
 
 const ART: Record<string, { rows: string[]; slices?: number | number[] }> = {
@@ -34,7 +34,8 @@ const ART: Record<string, { rows: string[]; slices?: number | number[] }> = {
   'textures/ui/button_borderless_light': { rows: box(8, 'k', 'w', 'l', 'g'), slices: 2 },
   'textures/ui/button_borderless_lighthover': { rows: box(8, 'w', 'l', 'G', 'K'), slices: 2 },
   'textures/ui/button_borderless_lightpressed': { rows: box(8, 'w', 'K', 'd', 'G'), slices: 2 },
-  'textures/ui/dialog_background_hollow_3': { rows: FRAME, slices: [8, 23, 8, 8] },
+  'textures/ui/dialog_background_hollow_3': { rows: frame(33), slices: [8, 23, 8, 8] },
+  'textures/ui/dialog_background_hollow_1': { rows: frame(101), slices: [8, 23, 8, 76] },
   'textures/ui/dialog_background_opaque': { rows: box(12, 'k', 'w', 'y', 'g'), slices: 3 },
   'textures/ui/hud_tip_text_background': { rows: ['kk', 'kk'] },
   // simple shapes of our own for the look of the game
@@ -54,6 +55,7 @@ const ART: Record<string, { rows: string[]; slices?: number | number[] }> = {
   'textures/ui/cell_image': { rows: ['GGGGGG', 'GggggL', 'GggggL', 'GggggL', 'GggggL', 'LLLLLL'], slices: 1 },
   'textures/ui/divider': { rows: ['GG', 'GG'], slices: 1 },
   'textures/ui/filledStar': { rows: '....o.... ....o.... ...ooo... ooooooooo .ooooooo. ..ooooo.. ..ooOoo.. .ooO.Ooo. .oO...Oo.'.split(' ') },
+  'textures/items/gold_nugget': { rows: [...Array<string>(5).fill('.'.repeat(16)), '......kkk.......', '.....kowok......', '.....koook......', '.....kooOOk.....', '......kOOk......', '.......kk.......', ...Array<string>(5).fill('.'.repeat(16))] },
   // the wares of the example shop
   'textures/blocks/wool_colored_white': { rows: box(16, 'l', 'w', 'L', 'g') },
   'textures/items/stone_sword': { rows: ('.............kkk ............kLLk ...........kLlLk ..........kLlLk. .........kLlLk.. ........kLlLk... .......kLlLk.... ..kk..kLlLk..... ..kgkkLlLk...... ..kGgklLk....... ...kGgkk........ ...kkGgk........ ..kBbkkGk....... .kBbk..kkk...... kBbk............ kkk.............').split(' ') },

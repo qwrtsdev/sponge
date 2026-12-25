@@ -412,7 +412,7 @@ function actions(get: () => Stage | null, attempt: Attempt, say: (text: string) 
         const el = get()?.screen?.all.find((e) => e.name === name)
         if (el) ws.select([el.id])
       }))
-      say(tr('Titles that begin with {0} show it now', mark))
+      say(mark ? tr('Titles that begin with {0} show it now', mark) : tr('It is always on the screen now'))
     }),
     layer: (by: number) => run((el) => {
       const others = (el.parent?.children ?? []).filter((c) => c !== el).map((c) => Number(c.props.layer) || 0), to = by > 0 ? Math.max(0, ...others) + 1 : Math.min(0, ...others) - 1
