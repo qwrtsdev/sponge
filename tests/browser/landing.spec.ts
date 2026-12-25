@@ -146,6 +146,8 @@ test('a link to the page has a title, a text and a picture', async ({ page }) =>
 test('the wiki shows one page at a time, finds words and keeps the page in the other language', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('navigation').getByRole('link', { name: 'Learn' }).click()
+  const one = () => expect(page.locator('article:visible')).toHaveCount(1) // all are there until the styles have arrived
+  await one()
   await expect(page.locator('h1:visible')).toHaveText('Your first pack')
   await page.getByLabel('Find in all pages').fill('toast boss')
   await expect(page.getByRole('link', { name: 'On the screen while playing' }).first()).toBeVisible()
@@ -157,6 +159,8 @@ test('the wiki shows one page at a time, finds words and keeps the page in the o
   await expect(page.locator('h1:visible')).toHaveText('Colors')
   await expect(page).toHaveTitle('Colors - Sponge')
   await page.getByRole('link', { name: 'ไทย' }).click()
+  await expect(page).toHaveURL(/\/th\/learn\/#colors$/)
+  await one()
   await expect(page.locator('h1:visible')).toHaveText('สี')
   // every page fits on a phone
   await page.setViewportSize({ width: 360, height: 740 })
