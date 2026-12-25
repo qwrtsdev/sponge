@@ -93,6 +93,7 @@ In the preview:
 - To rebuild a menu you have seen, choose **More**, **Reference picture** and take a screenshot in the shape of the screen. The bar below sets how strong it is, or shows only what differs. The picture stays in your browser and never goes into the pack.
 - **View**, **Screen size**, **All screen sizes** shows the menu on phones, tablets and computers side by side, and says where something reaches over the edge.
 - Everything you see can be written where it is: click a text and type in the panel on the right, or click it twice. When the server sends it, this changes your example, and **Code for the server** has your words in it.
+- **Learn** begins with lessons that are done in the editor itself, with a pack for practice.
 - **Flow** shows all menus on one table. Drag from a button to the menu that it opens. **Try it** and **Code for the server** follow the arrows.
 - `{votes}` in a text is a value that changes. A button can be there only under a condition, or once for every entry of a list. All three are in the panel on the right when a button is selected, with examples for the preview, and in the code they are variables, conditions and loops.
 - **Arrange**, **Auto layout** (`Shift A`) puts the selected elements into a row or column. **Gap**, **Padding** and the alignment are in the panel on the right. Drag an element in it to sort. Whatever you add, copy or delete, the rest closes up. In the pack it is an ordinary stack of the game with empty panels as gaps.

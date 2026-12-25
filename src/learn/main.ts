@@ -10,6 +10,17 @@ if (parent !== window) {
   for (const a of document.querySelectorAll<HTMLAnchorElement>('.out')) a.target = '_blank'
 }
 
+// a lesson opens in the editor, in the language of this page. In the window over a pack it gets a tab of its own
+const spoken = document.documentElement.lang, done = new Set(JSON.parse(localStorage.getItem('sponge:lessons') ?? '[]') as string[])
+for (const a of document.querySelectorAll<HTMLAnchorElement>('a[data-lesson]')) {
+  if (parent !== window) a.target = '_blank'
+  a.toggleAttribute('data-done', done.has(a.dataset.lesson!))
+  a.addEventListener('click', () => {
+    const kept = JSON.parse(localStorage.getItem('sponge:general') ?? '{}') as { lang?: string }
+    if ((kept.lang ?? 'auto') === 'auto' && navigator.language.toLowerCase().startsWith('th') !== (spoken === 'th')) localStorage.setItem('sponge:general', JSON.stringify({ ...kept, lang: spoken }))
+  })
+}
+
 function mark(): void {
   const at = links.find((a) => a.hash === location.hash) ?? links[0]!
   for (const a of links) a.toggleAttribute('data-on', a === at)

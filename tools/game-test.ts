@@ -9,6 +9,9 @@ import { zipSync, type Zippable } from 'fflate'
 import { sceneFor } from '../src/app/kits.ts'
 import { stringify, type Json, type JsonObject } from '../src/core/json.ts'
 import { createPack, spongeIcon } from '../src/core/pack/create.ts'
+import { sampleOf } from '../src/app/scenes.ts'
+import { stackThem, tidyStacks } from '../src/core/ui/auto.ts'
+import { isFreeBody, renumber } from '../src/core/ui/free.ts'
 import { addMenu, listFile, PLACES, type LayoutId } from '../src/core/templates/menus.ts'
 import { newSheet, sheetPath } from '../src/core/pixel/glyphs.ts'
 import { encodePng } from '../src/core/pixel/png.ts'
@@ -38,8 +41,8 @@ for (const [from, to] of [['public/kits', 'icons'], ['public/kits/art', 'art']] 
 // ---- the menus ----
 
 /** The form with fields and the question are sent in another way, see below. */
-const SIMPLE = (Object.keys(PLACES) as LayoutId[]).filter((id) => id !== 'input' && id !== 'confirm')
-const LOOK: Partial<Record<LayoutId, string>> = { grid: 'Nine tiles with pictures. A tile gets a yellow edge under the finger or mouse.', list: 'Lines on the left that scroll, a text on the right.', shop: 'Five categories, the money, twelve wares.', question: 'A text and two answers.',
+const SIMPLE = (Object.keys(PLACES) as LayoutId[]).filter((id) => id !== 'input' && id !== 'confirm' && id !== 'real_chest')
+const LOOK: Partial<Record<LayoutId, string>> = { free: 'One big button and four small ones, each with a picture. Press Friends: the chat must say button 2.', grid: 'Nine tiles with pictures. A tile gets a yellow edge under the finger or mouse.', list: 'Lines on the left that scroll, a text on the right.', shop: 'Five categories, the money, twelve wares.', question: 'A text and two answers.',
   games: 'Four pictures in a row, six in all, the name at the bottom of each on a dark fade. No empty places below.', maps: 'Four wide landscapes with names and votes.', overview: 'One big picture on the left, a wide one and two small ones on the right.', rewards: 'Four days in the first row, two and a wide one in the second.',
   wide: 'A line in a frame, below it wide rows with faces in dark frames. They scroll.', quests: 'Rows with a bar each: about two thirds, less than half, full, empty. No strange signs in front of the texts.', profile: 'Your own model on the left with a text below it, five buttons on the right.',
   chest: 'Three rows of nine places with a few items, 64 and 16 at two of them. With a mouse, a note beside the pointer. Empty places cannot be pressed. Press the wool: the chat must say button 11.', large_chest: 'Six rows of nine places. Nothing sticks out of the window.' }
@@ -179,41 +182,25 @@ tests.push(
 )
 
 
-// ---- an experiment: a real chest with a window of its own, chosen by its name. Not in the editor yet ----
+// ---- a real chest with a window of its own, chosen by its name ----
 {
-  const MARK = 'ui:chest:', ours = `(('%.${MARK.length}s' * $t) = '${MARK}')`, art = 'textures/ui/menus/', at = (a: string, x = 0, y = 0): JsonObject => ({ anchor_from: a, anchor_to: a, offset: [x, y] })
-  const slots = (list: string): JsonObject => ({ [`${list}_slot@common.container_item`]: { $item_collection_name: list, $background_images: 'chests.cell' } }), grid = (list: string, rows: number, more: JsonObject): JsonObject => ({ [list]: { type: 'grid', size: [162, rows * 18], grid_dimensions: [9, rows], grid_item_template: `chests.${list}_slot`, collection_name: list, layer: 5, ...more } })
-  const files: Record<string, JsonObject> = {
-    'ui/chests.json': {
-      namespace: 'chests',
-      cell: { type: 'image', texture: `${art}slot`, size: [18, 18] },
-      ...slots('container_items'), ...slots('inventory_items'), ...slots('hotbar_items'),
-      'window@common.root_panel': { size: [186, 188], controls: [
-        { back: { type: 'image', texture: `${art}window`, layer: 1 } },
-        { bar: { type: 'image', texture: `${art}bar`, size: ['100% - 8px', 19], ...at('top_middle', 0, 4), layer: 2 } },
-        { title: { type: 'label', text: `($t - '${MARK}')`, color: [1, 1, 1], shadow: true, ...at('top_left', 11, 9), layer: 3 } },
-        { 'close@common.light_close_button': { $close_button_offset: [-3, 3], $close_button_visible_binding_type: 'none', layer: 6 } },
-        grid('container_items', 3, at('top_middle', 0, 28)), grid('inventory_items', 3, at('bottom_middle', 0, -31)), grid('hotbar_items', 1, at('bottom_middle', 0, -9)),
-        { 'held@common.inventory_take_progress_icon_button': {} }, { 'flying@common.flying_item_renderer': { layer: 15 } }, { 'selected@common.inventory_selected_icon_button': {} }, { 'cursor@common.gamepad_cursor_button': {} },
-      ] },
-      // "ignored" is asked for around the element, so the copy of the name must stand one step further out
-      gate: { type: 'panel', size: ['100%', '100%'], ignored: `(not ${ours})`, controls: [{ 'window@chests.window': {} }] },
-      overlay: { type: 'panel', size: ['100%', '100%'], layer: 30, $t: '$container_title', controls: [{ 'gate@chests.gate': {} }] },
-    },
-    'ui/chest_screen.json': { namespace: 'chest', small_chest_panel: { $t: '$container_title', modifications: [{ array_name: 'controls', operation: 'insert_back', value: [{ 'sponge@chests.overlay': {} }] }] }, 'small_chest_panel/root_panel': { ignored: ours } },
-    'ui/pocket_containers.json': { namespace: 'pocket_containers', panel: { $t: '$container_title', modifications: [{ array_name: 'controls', operation: 'insert_back', value: [{ 'sponge@chests.overlay': {} }] }] }, ...Object.fromEntries(['header', 'bg', 'inventory', 'container'].map((n) => [`panel/${n}`, { ignored: ours }])) },
-  }
-  for (const [f, v] of Object.entries(files)) pack.editTexts('x', [[f, `${stringify(v)}\n`]])
-  const defs = pack.json('ui/_ui_defs.json') as { ui_defs: string[] }
-  pack.editTexts('x', [['ui/_ui_defs.json', `${stringify({ ui_defs: [...defs.ui_defs, 'ui/chests.json'] })}\n`]])
-  const how = 'A minecart with a chest stands in front of you for 40 seconds. Open it.'
+  const mark = addMenu(pack, 'real_chest'), how = 'A minecart with a chest stands in front of you for 40 seconds. Open it.'
   tests.push(
-    { name: 'Real chest', look: `${how} You should see a yellow title bar with Real chest, three rows with a sword, apples, torches and gold, and your own items below. Move an item, and close it with the X.`, kind: 'chest', title: `${MARK}Real chest` },
+    { name: 'Real chest', look: `${how} You should see a yellow title bar with Real chest, three rows with a sword, apples, torches and gold, and your own items below. Move an item, and close it with the X.`, kind: 'chest', title: `${mark}Real chest` },
     { name: 'Chest of the game', look: `${how} It must look as always.`, kind: 'chest', title: 'Chest of the game' },
   )
 }
+
+// ---- buttons that stand anywhere, and two of them in a stack with gap and padding ----
+{
+  const mark = addMenu(pack, 'free'), scene = sceneFor('free'), title = scene.title.replace(/^ui:free:/, mark), { sample, root } = sampleOf({ ...scene, title }, {})
+  const shown = openScreen(library(), root, { width: 480, height: 270, sample }), body = shown.all.find((e) => isFreeBody(e) && e.children.some((c) => shown.layout.boxes.has(c)) && e.chain.some((c) => c.body.$free === mark))!
+  const r = stackThem(pack, body.children.filter((c) => /^button[45]$/.test(c.name)), (e) => shown.layout.boxes.get(e), 'stack')!
+  for (const [f, text] of r.edits) pack.editText(f, 'x', renumber(tidyStacks(text.replace(/"\$gap": \d+/, '"$gap": 20').replace(/"\$padding": 0/, '"$padding": 4')), pack.text(f)).text)
+  tests.push({ name: 'Free menu with a stack', look: 'Play is big, Shop and Friends on the right. Rewards and Settings below stand further apart than the others, and Settings reaches over the edge a little. Press Settings: the chat must say button 4.', kind: 'ui', title, text: '', buttons: scene.buttons.map(({ text, picture }) => ({ text, picture })) })
+}
 /** Not seen right in the game yet, in this order. These come first. */
-const FRESH = ['Bar with a value', 'Boss bar', 'Menu: quests', 'Minecraft look: quests', 'Minecraft look: Progress bar', 'Time bar', 'Message that slides in', 'Real chest', 'Chest of the game']
+const FRESH = ['Bar with a value', 'Boss bar', 'Menu: quests', 'Minecraft look: quests', 'Minecraft look: Progress bar', 'Time bar', 'Message that slides in', 'Real chest', 'Chest of the game', 'Menu: free', 'Free menu with a stack']
 for (const name of FRESH) if (!tests.some((t) => t.name === name)) throw new Error(`There is no test "${name}"`)
 const turn = (t: Test): number => (FRESH.indexOf(t.name) + 1 || FRESH.length + 1)
 tests.sort((a, b) => turn(a) - turn(b))

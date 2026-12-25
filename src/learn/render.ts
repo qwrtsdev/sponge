@@ -4,6 +4,7 @@ import { TH } from '../core/th.ts'
 import { ANIMATIONS, BINDINGS, EASINGS, PROPERTIES, TYPES } from '../core/ui/data/schema.ts'
 import { CODES } from '../core/ui/text.ts'
 import { ENGINES } from '../core/templates/servers.ts'
+import { LESSONS } from './lessons.ts'
 import { SUPPORT, type Feature } from './support.ts'
 import { TOPICS } from './topics.ts'
 
@@ -16,6 +17,7 @@ export function tables(language: 'en' | 'th'): Record<string, string> {
   const tr = (text: string): string => escaped(language === 'th' ? (TH[text] ?? text) : text), th = language === 'th'
   const does = th ? 'ทำอะไร' : 'What it does', name = th ? 'ชื่อ' : 'Name', fields = (file: RegExp, titles: [string, string][]): string => FIELDS.filter((f) => f.file.source === file.source).map((f, i) => `<h3>${titles[i]?.[th ? 1 : 0] ?? ''}</h3>${table([name, does], f.fields.map(([n, help]) => [code(n), tr(help)]))}`).join('')
   return {
+    lessons: LESSONS.map((g) => `<h2>${g.title[th ? 1 : 0]}</h2><ul class="lessons">${g.lessons.map((l) => `<li><a href="${th ? '../' : ''}../app/?lesson=${l.slug}" data-lesson="${l.slug}"><strong>${l.title[th ? 1 : 0]}</strong><span class="muted">${l.about[th ? 1 : 0]}</span></a></li>`).join('')}</ul>`).join(''),
     types: table([name, does], Object.entries(TYPES).map(([n, help]) => [code(n), tr(help)])),
     properties: [...new Set(PROPERTIES.map((p) => p.group))].map((g) => `<h2>${tr(g)}</h2>${table([name, does, th ? 'ถ้าไม่เขียน' : 'Without it', th ? 'ใช้กับ' : 'For'], PROPERTIES.filter((p) => p.group === g).map((p) => [code(p.name), tr(p.help), p.standard === undefined ? '' : code(JSON.stringify(p.standard)), (p.on ?? []).map(code).join(' ')]))}`).join(''),
     bindings: table([name, does], BINDING.map(([n, help]) => [code(n), tr(help)])),

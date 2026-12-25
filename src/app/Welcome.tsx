@@ -5,6 +5,7 @@ import { Button, Dialog, useVoice } from './kit.tsx'
 import { KITS } from './kits.ts'
 import { drawing, general, viewing } from './prefs.ts'
 import { newPack } from './Start.tsx'
+import { finished, nowIs, turn, type Step } from './lessons.ts'
 import { ws } from './workspace.ts'
 
 /** Greets whoever opens the editor, until they say that once is enough. */
@@ -16,7 +17,7 @@ export function Welcome({ onClose, onTour }: { onClose: () => void; onTour: () =
   }
   return (
     <Dialog title={tr('Welcome to Sponge!')} onClose={() => leave(onClose)}>
-      <p>{tr('Build menus and pictures for Minecraft Bedrock. See how in {0} short steps, on an example pack.', STEPS.length)}</p>
+      <p>{tr('Build menus and pictures for Minecraft Bedrock. See how in {0} short steps, on an example pack.', TOUR.length)}</p>
       <label className="row"><input type="checkbox" className="check" checked={never} onChange={(e) => setNever(e.target.checked)} />{tr('Don’t show this again')}</label>
       <div className="ends">
         <Button main={toured} data-first={toured || undefined} onClick={() => leave(onClose)}>{toured ? tr('Start') : tr('Not now')}</Button>
@@ -26,26 +27,8 @@ export function Welcome({ onClose, onTour }: { onClose: () => void; onTour: () =
   )
 }
 
-interface Step {
-  /** What it is about, as a CSS selector. */
-  at: string
-  title: string
-  text: string
-  /** The person did it themselves: the tour goes on without a click. */
-  done?: () => boolean
-  /** "Next" does it for them, so that nobody gets stuck. */
-  help?: () => void
-  begin?: () => void
-  leave?: () => void
-}
 const PICTURE = 'textures/ui/icons/crown.png'
-/** Brings a button of the page that is on or off into the wanted state. */
-const turn = (name: string, on: boolean): void => {
-  const b = document.querySelector<HTMLElement>(`[data-tour=${name}]`)
-  if (b && (b.getAttribute('aria-pressed') === 'true') !== on) b.click()
-}
-
-const STEPS: Step[] = [
+const TOUR: Step[] = [
   { at: '.stage', title: tr('Click the title bar'), text: tr('This looks as it does in the game. Click the yellow bar at the top.'), done: () => ws.selected.length > 0, help: () => ws.select(['main_screen_content/menus_factory/menus_root[0]/grid/bar']) },
   { at: '.stage', title: tr('Drag it'), text: tr('Drag the bar somewhere else. Only its position changes in the file.'), done: () => ws.pack!.unsaved.has('ui/menus.json') },
   { at: '.right', title: tr('Set exact numbers'), text: tr('Size, place, picture and color. The small arrow undoes a field.') },
@@ -62,12 +45,13 @@ export async function prepareTour(): Promise<void> {
 }
 
 /** Points at one thing after the other. Everything stays usable, because people learn by doing. */
-export function Tour({ onClose }: { onClose: () => void }) {
+export function Tour({ steps: STEPS = TOUR, lesson, onClose }: { steps?: Step[]; lesson?: string; onClose: () => void }) {
   const [at, setAt] = useState(0), [box, setBox] = useState<DOMRect | null>(null), tip = useRef<HTMLDivElement>(null), { tell } = useVoice(), step = STEPS[at]!, last = at === STEPS.length - 1
   const end = () => {
     step.leave?.()
-    general.set({ toured: true })
     onClose()
+    if (lesson) return void (last && (finished(lesson), tell(tr('Lesson done'))))
+    general.set({ toured: true })
     tell(tr('The tour is also in Settings, Help'))
   }
   const next = () => {
@@ -75,18 +59,20 @@ export function Tour({ onClose }: { onClose: () => void }) {
     step.leave?.()
     setAt(at + 1)
   }
-  const latest = useRef(next)
+  const latest = useRef(next), was_ = useRef(nowIs())
   latest.current = next
 
   // follows its target, which may move, and notices when the step is done
   useEffect(() => {
     step.begin?.()
+    const was = nowIs()
+    was_.current = was
     let frame = 0, doneSince = 0, old = ''
     const look = (now: number) => {
       const r = document.querySelector(step.at)?.getBoundingClientRect() ?? null, key = r ? `${r.x} ${r.y} ${r.width} ${r.height} ${innerWidth} ${innerHeight}` : ''
       if (key !== old) setBox(r)
       old = key
-      if (step.done?.()) doneSince ||= now
+      if (step.done?.(was)) doneSince ||= now
       if (doneSince && now - doneSince > 700) return latest.current()
       frame = requestAnimationFrame(look)
     }
@@ -112,8 +98,8 @@ export function Tour({ onClose }: { onClose: () => void }) {
         <p>{step.text}</p>
         <div className="row">
           <span className="grow muted small num">{tr('{0} of {1}', at + 1, STEPS.length)}</span>
-          {!last && <Button plain onClick={end}>{tr('End tour')}</Button>}
-          <Button main onClick={() => (step.done?.() || step.help?.(), next())}>{last ? tr('Finish') : tr('Next')}</Button>
+          {!last && <Button plain onClick={end}>{lesson ? tr('End lesson') : tr('End tour')}</Button>}
+          <Button main onClick={() => (step.done?.(was_.current) || step.help?.(), next())}>{last ? tr('Finish') : tr('Next')}</Button>
         </div>
       </div>
     </div>

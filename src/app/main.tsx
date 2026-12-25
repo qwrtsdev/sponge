@@ -5,10 +5,11 @@ import { useVoice, Voices } from './kit.tsx'
 import { general, setTheme } from './prefs.ts'
 import { Settings } from './Settings.tsx'
 import { SITE } from './site.ts'
-import { Start } from './Start.tsx'
+import { newPack, Start } from './Start.tsx'
 import { prepareTour, Tour, Welcome } from './Welcome.tsx'
 import { listProjects } from '../storage/projects.ts'
 import { language } from '../core/i18n.ts'
+import { prepareLesson, type Step } from './lessons.ts'
 import { useWorkspace, ws } from './workspace.ts'
 
 setTheme(general.get().theme)
@@ -31,10 +32,14 @@ if (import.meta.env.PROD && !address) void navigator.serviceWorker?.register(`${
 // lets tests look inside
 if (import.meta.env.DEV) Object.assign(window, { ws })
 
+/** "/app/?lesson=flow", from the wiki. */
+const wanted = new URLSearchParams(location.search).get('lesson')
+if (wanted) history.replaceState(null, '', location.pathname + location.hash)
+
 function Root() {
   const w = useWorkspace(), { attempt } = useVoice(), [open, setOpen] = useState(false), settings = () => setOpen(true)
   // whoever comes from the bridge wants to work on that pack
-  const [welcome, setWelcome] = useState(!address && !back && general.get().welcome), [tour, setTour] = useState(0)
+  const [welcome, setWelcome] = useState(!address && !back && !wanted && general.get().welcome), [tour, setTour] = useState(0), [lesson, setLesson] = useState<{ slug: string; steps: Step[] } | null>(null)
   const startTour = () => attempt(async () => {
     setWelcome(false)
     setOpen(false)
@@ -44,6 +49,11 @@ function Root() {
   })
   useEffect(() => {
     if (address) void attempt(() => ws.openBridge(address))
+    else if (wanted) void attempt(async () => {
+      const course = await prepareLesson(wanted, (kit, name) => newPack(kit, name, ''))
+      // the preview is there a moment later
+      if (course) setTimeout(() => setLesson({ slug: wanted, steps: course.steps }), 600)
+    })
     else if (back) void attempt(async () => {
       const p = (await listProjects()).find((x) => x.id === back)
       if (p) await ws.reopen(p)
@@ -63,6 +73,7 @@ function Root() {
       {w.pack ? <App settings={settings} /> : <Start settings={settings} />}
       {open && <Settings onClose={() => setOpen(false)} onTour={() => void startTour()} />}
       {welcome && <Welcome onClose={() => setWelcome(false)} onTour={() => void startTour()} />}
+      {lesson && w.pack && <Tour key={lesson.slug} lesson={lesson.slug} steps={lesson.steps} onClose={() => setLesson(null)} />}
       {tour > 0 && w.pack && <Tour key={tour} onClose={() => setTour(0)} />}
     </>
   )

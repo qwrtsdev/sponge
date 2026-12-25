@@ -17,6 +17,7 @@ import { guiSize, type Screen } from '../../core/ui/screen.ts'
 import { Choice, Edge, Floating, Button, MenuList, Pop, Tool, useNarrow, useVoice, type MenuItem } from '../kit.tsx'
 import { addMenuTo } from '../addMenu.ts'
 import { HUD, TOAST } from '../kits.ts'
+import { theStage } from '../lessons.ts'
 import { Flow } from './Flow.tsx'
 import { Conditions } from './Rules.tsx'
 import { newScene, nextScene, sampleOf, type Scene } from '../scenes.ts'
@@ -98,7 +99,7 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
   useEffect(() => {
     if (o.mode === 'code' || !host.current) return
     const s = new Stage(host.current, view)
-    stage.current = s
+    stage.current = theStage.now = s
     if (import.meta.env.DEV) Object.assign(window, { stage: s }) // lets tests look inside
     s.onChange = () => setTick((t) => t + 1)
     s.onPlay = (text) => tell(text)
@@ -121,7 +122,7 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
     s.onMenu = (el, x, y) => setMenu({ el, x, y })
     return () => {
       s.destroy()
-      stage.current = null
+      stage.current = theStage.now = null
     }
   }, [o.mode === 'code'])
   useEffect(() => stage.current?.set(view), [view, o.mode])
@@ -280,7 +281,7 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
         <div className="bar roomy">
           <div className="group">
             {o.mode !== 'code' && (
-              <Pop width={384} button={(b) => <Button icon="plus" disabled={play} {...b}>{tr('Add')}</Button>}>
+              <Pop width={384} button={(b) => <Button data-tour="add" icon="plus" disabled={play} {...b}>{tr('Add')}</Button>}>
                 {(close) => <AddLibrary basics={BASICS} close={close} onPut={act.component} onScreen={act.screen} onPart={act.part} onAim={(e, need) => stage.current?.aim(e, need) ?? false} onDraw={(kind, e) => {
                   const spot = e && stage.current?.spotAt(e, { w: 0, h: 0, press: kind === 'button' })
                   spot ? void attempt(() => create(stage.current!, kind, spot.into, { x: spot.x, y: spot.y, w: 0, h: 0 }, spot.free ? { anchor_from: 'top_left', anchor_to: 'top_left', offset: [spot.x - spot.box.x, spot.y - spot.box.y] } : {})) : draw(kind)
@@ -294,12 +295,12 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
                 {BASICS.map((k) => <Tool key={k.kind} icon={k.icon} label={k.label} keys={k.key} on={drawing === k.kind} disabled={play} onClick={() => (drawing === k.kind ? (stage.current?.cancel(), setDrawing(null)) : draw(k.kind))} />)}
               </div>
               <span className="sep hide-phone" />
-              <Pop menu button={(b) => <Button plain className="word less" icon="layout" {...b} disabled={play}>{tr('Arrange')}</Button>}>{(close) => <MenuList close={close} items={arranging} />}</Pop>
+              <Pop menu button={(b) => <Button plain data-tour="arrange" className="word less" icon="layout" {...b} disabled={play}>{tr('Arrange')}</Button>}>{(close) => <MenuList close={close} items={arranging} />}</Pop>
               <Tool icon="hand" label={tr('Hand: move the view')} keys="H" on={hand} onClick={() => setHand(!hand)} />
               <span className="sep hide-phone" />
             </>
           )}
-          <Pop width={350} button={(b) => <button type="button" className="btn plain example" {...b}><span className="cut" style={{ maxWidth: 150 }}>{scene.name}</span></button>}>
+          <Pop width={350} button={(b) => <button type="button" className="btn plain example" data-tour="example" {...b}><span className="cut" style={{ maxWidth: 150 }}>{scene.name}</span></button>}>
             {() => (
               <>
                 <div style={{ padding: '4px 8px 8px' }}>
@@ -311,7 +312,7 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
           </Pop>
           {o.mode !== 'code' && (
             <>
-              <Pop menu button={(b) => <Button plain className="word less" icon="eye" {...b}>{tr('View')}</Button>}>
+              <Pop menu button={(b) => <Button plain data-tour="view" className="word less" icon="eye" {...b}>{tr('View')}</Button>}>
                 {(close) => <MenuList close={close} items={[
                   ...(narrow ? [{ label: tr('Show'), icon: 'columns', items: MODES.map(([m, icon, label]) => ({ label, icon, on: o.mode === m, run: () => show(m) })) }] : []),
                   { label: tr('Screen size'), icon: 'computer', items: [...DEVICES.map((d) => ({ label: d[1], on: o.device === d[0], run: () => option({ device: d[0] }) })), null, { label: tr('All screen sizes'), run: () => setScreens(true) }] },
@@ -321,15 +322,15 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
                   { label: tr('Safe areas'), icon: 'crop', on: o.safe, run: () => option({ safe: !o.safe }) },
                 ]} />}
               </Pop>
-              {screen?.all.some((e) => e.motions.length > 0) && <Tool icon="sparkles" label={tr('Play animations')} disabled={play} onClick={() => stage.current?.playAnimations()} />}
+              {screen?.all.some((e) => e.motions.length > 0) && <Tool data-tour="play" icon="sparkles" label={tr('Play animations')} disabled={play} onClick={() => stage.current?.playAnimations()} />}
               <Pop menu button={(b) => <Button plain className="word less" icon="more-vertical" {...b}>{tr('More')}</Button>}>{(close) => <MenuList close={close} items={more} />}</Pop>
-              <Button plain className="word" icon="git-branch" disabled={play} onClick={() => setFlow(true)}>{tr('Flow')}</Button>
+              <Button plain data-tour="flow" className="word" icon="git-branch" disabled={play} onClick={() => setFlow(true)}>{tr('Flow')}</Button>
               <Button data-tour="try" className="word" icon={play ? 'pause' : 'play'} title={`${play ? tr('Back to editing') : tr('Try it')} (P)`} aria-pressed={play} onClick={() => setPlay(!play)}>{play ? tr('Back to editing') : tr('Try it')}</Button>
             </>
           )}
           <span className="grow" />
-          {scene.kind !== 'element' && <Tool icon="server" className={o.mode === 'code' ? '' : 'hide-phone'} label={tr('Code for the server')} onClick={() => setCoding(true)} />}
-          <div className={`group ${o.mode === 'code' ? '' : 'hide-phone'}`} role="group" aria-label={tr('View')}>
+          {scene.kind !== 'element' && <Tool data-tour="code" icon="server" className={o.mode === 'code' ? '' : 'hide-phone'} label={tr('Code for the server')} onClick={() => setCoding(true)} />}
+          <div className={`group ${o.mode === 'code' ? '' : 'hide-phone'}`} data-tour="modes" role="group" aria-label={tr('View')}>
             {MODES.map(([m, icon, label]) => <Tool key={m} icon={icon} label={label} on={o.mode === m} onClick={() => show(m)} />)}
           </div>
         </div>
