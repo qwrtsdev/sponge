@@ -106,6 +106,8 @@ const common = {
                   },
                   {
                     bar: {
+                      // fingers need none. Seen on an iPad
+                      ignored: '$touch',
                       type: 'stack_panel',
                       orientation: 'horizontal',
                       size: ['100%c', '100%'],
@@ -135,7 +137,7 @@ const common = {
   },
 }
 
-const buttonFace = (texture: string, color: number[]) => ({ type: 'image', texture, size: ['100%', '100%'], controls: [{ text: { type: 'label', text: '$button_text', color, layer: 2, shadow: false, text_alignment: 'center', size: ['100% - 6px', 'default'] } }] })
+const buttonFace = (texture: string, color: number[], edge = [0.075, 0.075, 0.075]) => ({ type: 'panel', size: ['100%', '100%'], controls: [{ border: { type: 'image', texture: 'textures/ui/focus_border_white', color: edge } }, { face: { type: 'image', texture, size: ['100% - 2px', '100% - 2px'], layer: 1 } }, { text: { type: 'label', text: '$button_text', color, layer: 2, shadow: false, text_alignment: 'center', size: ['100% - 6px', 'default'] } }] })
 const commonButtons = {
   namespace: 'common_buttons',
   'light_text_button@common.button': {
@@ -144,7 +146,7 @@ const commonButtons = {
     '$button_text_grid_collection_name|default': '',
     bindings: [{ binding_type: 'collection_details', binding_collection_name: '$button_text_grid_collection_name' }],
     controls: [
-      { default: buttonFace('textures/ui/button_borderless_light', [0.2, 0.2, 0.2]) },
+      { default: buttonFace('textures/ui/button_borderless_light', [0.3, 0.3, 0.3]) },
       { hover: buttonFace('textures/ui/button_borderless_lighthover', [1, 1, 1]) },
       { pressed: buttonFace('textures/ui/button_borderless_lightpressed', [1, 1, 1]) },
     ],
@@ -152,12 +154,20 @@ const commonButtons = {
 }
 
 const ofForm = (name: string) => ({ binding_name: name, binding_type: 'collection', binding_collection_name: 'custom_form' })
-const left = { anchor_from: 'left_middle', anchor_to: 'left_middle' }
-const rowText = (name: string) => ({ type: 'label', text: name, color: [1, 1, 1], shadow: true, layer: 1, size: ['100%', 'default'], bindings: [ofForm(name)] })
-const textRow = (more = {}) => ({ type: 'stack_panel', size: ['100%', '100%c'], controls: [{ text: { ...rowText('#custom_text'), ...more } }, { end: { type: 'panel', size: ['100%', 6] } }] })
+const left = { anchor_from: 'left_middle', anchor_to: 'left_middle' }, corner = { anchor_from: 'top_left', anchor_to: 'top_left' }
+const rowText = (name: string) => ({ type: 'label', text: name, color: [1, 1, 1], layer: 1, size: ['100%', 'default'], bindings: [ofForm(name)] })
+/** All numbers of these rows were read out of the game: how high they are, and how far below their top the text begins. */
+const textRow = (more: object, room: number, down: number) => ({ type: 'panel', size: ['100%', `100%c + ${room}px`], controls: [{ text: { ...rowText('#custom_text'), ...more, ...corner, offset: [0, down] } }] })
 /** A text with something below it that is as wide as the row. */
-const field = (name: string, control: object) => ({ type: 'stack_panel', size: ['100%', '100%c'], controls: [{ text: rowText(name) }, { gap: { type: 'panel', size: ['100%', 2] } }, { control: { size: ['100%', 22], ...control } }, { end: { type: 'panel', size: ['100%', 8] } }] })
-const slider = (name: string) => field(name, { type: 'image', texture: 'textures/ui/Black', keep_ratio: false, size: ['100%', 6], controls: [{ full: { type: 'image', texture: 'textures/ui/White', layer: 1, size: ['100%', 4], keep_ratio: false, clip_direction: 'left', bindings: [ofForm('#custom_slider_value'), { binding_type: 'view', source_property_name: '(1 - #custom_slider_value)', target_property_name: '#clip_ratio' }] } }] })
+const field = (name: string, control: object) => ({ type: 'stack_panel', size: ['100%', '100%c'], controls: [{ text: rowText(name) }, { gap: { type: 'panel', size: ['100%', 2] } }, { control: { size: ['100%', 30], ...control } }, { end: { type: 'panel', size: ['100%', 4] } }] })
+const flat = (texture: string, more: object = {}) => ({ type: 'image', texture: `textures/ui/${texture}`, keep_ratio: false, ...more })
+const slider = (name: string) => field(name, { type: 'panel', size: ['100%', 16], controls: [{ slider: {
+  type: 'slider', size: ['100% - 10px', 10], offset: [0, 0], slider_box_control: 'knob', progress_control: 'progress', bindings: [{ ...ofForm('#custom_slider_value'), binding_name_override: '#slider_value' }],
+  controls: [
+    { knob: { type: 'slider_box', size: [10, 16], layer: 4, default_control: 'default', controls: [{ default: flat('slider_button_default') }] } },
+    { track: flat('Black', { controls: [{ inside: { type: 'panel', size: ['100% - 2px', '100% - 2px'], layer: 1, controls: [{ background: flat('slider_background', { layer: 1 }) }, { progress: flat('slider_progress', { layer: 2 }) }] } }] }) },
+  ],
+} }] })
 
 const popupText = (name: string) => ({ text: '#text', bindings: [{ binding_type: 'view', source_control_name: 'modal_bg_buttons', source_property_name: name, target_property_name: '#text' }] })
 const popupButton = (side: string, y: number) => ({ [`${side}@common_buttons.light_text_button`]: { size: ['100% - 14px', 31], anchor_from: 'bottom_middle', anchor_to: 'bottom_middle', offset: [0, y], layer: 3, $pressed_button_name: `popup_dialog.${side}_button`, $button_text: `#modal_${side}_button_text` } })
@@ -244,29 +254,29 @@ const serverForm = {
     ],
   },
   custom_form: { type: 'panel', size: [225, 200], controls: [{ back: { type: 'image', texture: 'textures/ui/dialog_background_hollow_3', size: ['100%', '100%'] } }] },
-  dynamic_label: textRow({ text: '#form_button_text', bindings: [{ binding_name: '#form_button_text', binding_type: 'collection', binding_collection_name: 'form_buttons' }] }),
-  dynamic_header: textRow({ text: '#form_button_text', font_size: 'large', bindings: [{ binding_name: '#form_button_text', binding_type: 'collection', binding_collection_name: 'form_buttons' }] }),
-  custom_label: textRow(),
-  custom_header: textRow({ font_size: 'large' }),
-  custom_toggle: { type: 'panel', size: ['100%', 24], '$control_name|default': 'settings_common.option_toggle_control', controls: [{ 'control@$control_name': left }, { text: { ...rowText('#custom_text'), ...left, size: ['100% - 40px', 'default'], offset: [38, 0] } }] },
+  dynamic_label: textRow({ text: '#form_button_text', bindings: [{ binding_name: '#form_button_text', binding_type: 'collection', binding_collection_name: 'form_buttons' }] }, 11, 5),
+  dynamic_header: textRow({ text: '#form_button_text', font_size: 'large', bindings: [{ binding_name: '#form_button_text', binding_type: 'collection', binding_collection_name: 'form_buttons' }] }, 9, 4),
+  custom_label: textRow({}, 9, 4),
+  custom_header: textRow({ font_size: 'large' }, 5, 2),
+  custom_toggle: { type: 'panel', size: ['100%', 20], '$control_name|default': 'settings_common.option_toggle_control', controls: [{ 'control@$control_name': corner }, { text: { ...rowText('#custom_text'), ...corner, size: ['100% - 34px', 'default'], offset: [34, 3] } }] },
   custom_slider: slider('#custom_slider_text'),
   custom_step_slider: slider('#custom_slider_step_text'),
-  custom_dropdown: field('#custom_text', { type: 'image', texture: 'textures/ui/button_borderless_light', controls: [{ text: { ...rowText('#dropdown_option_text'), ...left, size: ['100% - 16px', 'default'], offset: [8, 0], color: [0.2, 0.2, 0.2], shadow: false } }] }),
+  custom_dropdown: field('#custom_text', { type: 'image', texture: 'textures/ui/button_borderless_light', controls: [{ text: { ...rowText('#dropdown_option_text'), ...left, size: ['100% - 30px', 'default'], offset: [11, 0], color: [0.3, 0.3, 0.3] } }] }),
   custom_multiselect: field('#custom_text', { type: 'image', texture: 'textures/ui/button_borderless_light', controls: [] }),
-  custom_input: field('#custom_text', { type: 'image', texture: 'textures/ui/Black', keep_ratio: false, controls: [{ text: { ...rowText('#custom_placeholder_text'), ...left, size: ['100% - 12px', 'default'], offset: [6, 0], color: [0.6, 0.6, 0.6] } }] }),
+  custom_input: field('#custom_text', { type: 'image', texture: 'textures/ui/edit_box_indent', controls: [{ text: { ...rowText('#custom_placeholder_text'), ...left, size: ['100% - 6px', 'default'], offset: [3, 0], color: [0.851, 0.851, 0.851] } }] }),
 }
 
-const switchSide = (name: string) => ({ type: 'image', texture: `textures/ui/${name}`, size: [30, 15], ...left })
+const switchSide = (name: string) => ({ type: 'image', texture: `textures/ui/${name}`, size: [30, 16], ...corner })
 const settingsCommon = {
   namespace: 'settings_common',
-  option_group_section_divider: { type: 'panel', size: ['100%', 10], controls: [{ line: { type: 'image', texture: 'textures/ui/White', keep_ratio: false, alpha: 0.4, size: ['100%', 1] } }] },
+  option_group_section_divider: { type: 'panel', size: ['100%', 9], controls: [{ line: flat('list_item_divider_line_light', { size: ['100%', 1] }) }] },
   toggle_on: switchSide('toggle_on'),
   toggle_off: switchSide('toggle_off'),
   toggle_on_hover: switchSide('toggle_on_hover'),
   toggle_off_hover: switchSide('toggle_off_hover'),
   option_toggle_control: {
     type: 'toggle',
-    size: [30, 20],
+    size: [30, 15],
     toggle_name: 'custom_toggle',
     '$checked_control|default': 'settings_common.toggle_on',
     '$unchecked_control|default': 'settings_common.toggle_off',
