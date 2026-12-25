@@ -562,6 +562,17 @@ button, a, label, select, summary { touch-action: manipulation; }
 .next ul { margin: 6px 0 0; padding-left: 18px; }
 .next li { overflow-wrap: anywhere; }
 .assistant textarea { resize: vertical; }
+/* the language stands above the heading, the rest reads from left to right */
+.assistant .tongue { order: -1; justify-self: center; }
+.assistant:has(.chats) h2 { font-size: 26px; text-align: center; }
+.assistant .lead { text-align: center; text-wrap: balance; }
+.chats { display: inline-flex; gap: 4px; vertical-align: -0.22em; }
+.chats a { display: grid; place-items: center; width: 38px; height: 38px; border-radius: var(--corner); color: inherit; }
+.chats span { width: 28px; height: 28px; background: var(--logo) center / contain no-repeat; transition: scale var(--fast) var(--ease-out); }
+/* one color, which follows the theme */
+.chats [data-of='chatgpt'] { background: currentColor; -webkit-mask: var(--logo) center / contain no-repeat; mask: var(--logo) center / contain no-repeat; }
+@media (hover: hover) and (pointer: fine) { .chats a:hover span { scale: 1.1; } }
+.copy-all { justify-content: center; min-height: 46px; }
 .assistant .ends { flex-wrap: wrap; }
 .assistant details > summary { min-height: 32px; display: flex; align-items: center; cursor: pointer; }
 .plan, .wrong ul { margin: 0; padding-inline-start: 18px; }

@@ -19,11 +19,14 @@ export interface MenuFacts {
   more: string[]
 }
 export interface PromptInput {
+  /** The language of the prompt, and so of the answers. Words of the pack stay as they are. */
+  language: 'en' | 'th'
   request: string
-  pack: string
+  pack: { name: string; description: string; version: string; id: string }
   menus: MenuFacts[]
   forms: { name: string; form: DataForm; text: string }[]
-  files: { path: string; about: string }[]
+  /** What each part is for, in English and Thai. */
+  files: { path: string; about: [string, string] }[]
   /** Paths without their ending. */
   pictures: string[]
   /** With the code an assistant can change the design. */
@@ -68,54 +71,93 @@ function folders(paths: readonly string[]): string[] {
   return [...all].map(([folder, names]) => `- \`${folder}\`: ${names.join(', ')}`)
 }
 
-const RULES = `The game reports no mistakes in JSON UI: one wrong entry can make it ignore the whole file. So:
+type Say = (en: string, th: string) => string
+
+const rules = (say: Say): string => say(`The game reports no mistakes in JSON UI: one wrong entry can make it ignore the whole file. So:
 - Use only properties that JSON UI has. It is not CSS. If something is not possible, say so instead of guessing.
 - Keep the names of elements, the marks in titles, every \`collection_index\` and every binding with \`collection_details\`. Without them the server does not hear which button was pressed.
 - Each entry of \`controls\` is an object with one name: \`{ "title": { "type": "label" } }\`.
 - Without anchors an element stands in the middle of its parent. In a \`stack_panel\`, \`offset\` and anchors of the children do nothing, so put a child into a panel to shift it.
 - Write \`"100% - 8px"\` with the unit. In calculations write \`.5\`, not \`0.5\`. There is no \`>=\` and no \`!=\`, only \`(not (#a = #b))\`.
 - Pictures are written without ending. Use the ones listed above, or tell me what to draw and how big.
-- A window up to 310 x 206 fits every screen.`
-const ANSWER = (ui: boolean, forms: boolean): string => `I paste your answer into my editor, which reads the code blocks:
-- One block for each file, and its first line is a comment with the path.
-${ui ? '- For `ui/` files write only the outermost entries that are new or different, each one complete. All others stay as they are. `null` removes one. Never shorten with `...`, because the block is taken literally.\n' : ''}${forms ? '- For `forms/` files write the whole file.\n' : ''}
+- A window up to 310 x 206 fits every screen.`, `เกมไม่แจ้งข้อผิดพลาดใน JSON UI ผิดจุดเดียวเกมอาจข้ามทั้งไฟล์ ดังนั้น:
+- ใช้เฉพาะ property ที่ JSON UI มี ไม่ใช่ CSS ถ้าทำไม่ได้ให้บอก อย่าเดา
+- คงชื่อ element คำนำหน้าในชื่อฟอร์ม \`collection_index\` ทุกตัว และ binding แบบ \`collection_details\` ทุกตัวไว้ ถ้าไม่มี เซิร์ฟเวอร์จะไม่รู้ว่ากดปุ่มไหน
+- แต่ละรายการใน \`controls\` คือ object ที่มีชื่อเดียว: \`{ "title": { "type": "label" } }\`
+- ถ้าไม่มี anchor จะอยู่กลางตัวแม่ ใน \`stack_panel\` ค่า \`offset\` และ anchor ของตัวลูกไม่มีผล ถ้าจะขยับให้ใส่ตัวลูกไว้ใน panel
+- เขียน \`"100% - 8px"\` พร้อมหน่วย ในการคำนวณเขียน \`.5\` ไม่ใช่ \`0.5\` ไม่มี \`>=\` และ \`!=\` ใช้ \`(not (#a = #b))\`
+- เขียนชื่อรูปโดยไม่มีนามสกุล ใช้รูปที่อยู่ในรายการด้านบน หรือบอกว่าต้องวาดอะไรและขนาดเท่าไร
+- หน้าต่างไม่เกิน 310 x 206 จะพอดีทุกหน้าจอ`)
+
+const answer = (say: Say, ui: boolean, forms: boolean): string => `${say('If you can open the files of the pack, change them there. Otherwise I paste your answer into my editor, which reads the code blocks:', 'ถ้าคุณเปิดไฟล์ของแพ็กได้ ให้แก้ในไฟล์เลย ถ้าไม่ได้ คำตอบของคุณจะถูกวางในโปรแกรมแก้ไข ซึ่งอ่านบล็อกโค้ด:')}
+- ${say('One block for each file, and its first line is a comment with the path.', 'หนึ่งบล็อกต่อหนึ่งไฟล์ บรรทัดแรกเป็นคอมเมนต์บอกที่อยู่ไฟล์')}
+${ui ? `- ${say('For `ui/` files write only the outermost entries that are new or different, each one complete. All others stay as they are. `null` removes one. Never shorten with `...`, because the block is taken literally.', 'ไฟล์ใน `ui/` เขียนเฉพาะรายการชั้นนอกสุดที่ใหม่หรือเปลี่ยน และเขียนให้ครบทั้งรายการ รายการอื่นจะคงเดิม `null` คือลบ ห้ามย่อด้วย `...` เพราะบล็อกจะถูกใช้ตามตัวอักษร')}\n` : ''}${forms ? `- ${say('For `forms/` files write the whole file.', 'ไฟล์ใน `forms/` เขียนทั้งไฟล์')}\n` : ''}
 \`\`\`json
 // ${ui ? 'ui/example.json' : 'forms/example.json'}
 ${ui ? '{\n  "price": { "type": "label", "text": "Free", "color": [0.4, 0.9, 0.4] },\n  "old_price": null\n}' : '{ "kind": "custom", "title": "Shop", "rows": [{ "kind": "button", "text": "Buy", "name": "buy", "to": "" }], "close": true }'}
 \`\`\``
 
+/** What a search in the code of a server finds: the mark at the beginning of a title, or the whole title. */
+const traces = (p: PromptInput): string[] => [...new Set([...p.menus.map((m) => /^ui:\w+:/.exec(m.title)?.[0] ?? m.title), ...p.forms.map((f) => f.form.title)].map((t) => t.split('{')[0]!.trim()).filter((t) => t.length > 2))]
+
+/** The assistant should see pack and server as one thing, in a chat and in a tool that can open files. */
+const connect = (say: Say, p: PromptInput): string => say(`The pack and the code of my server belong together. Connect them first:
+1. If you can open files, as Claude Code, Codex, Gemini CLI or Cursor can: find the pack (its \`manifest.json\` has the id \`${p.pack.id}\`) and the code of my server. Search the code for ${list(traces(p))} and for calls that create or send forms. The build files say which server software it is. Read what you find before you change something.
+   If you cannot open files: ask me which server software I use, and for the part of my code that opens menus and reacts to buttons. If I have none yet, offer to write it.
+2. Put both sides into one table: each menu, where the code opens it, and for each button number or name what the code does.
+3. Find what does not fit: a menu that is never opened, a button that nothing reacts to, another order, too few buttons, another title.
+4. Give me a short summary in plain words, as I may not be a programmer: how the project is built, the way of each menu from what a player does to what happens in the end, what works, what is missing, and what you would do next.
+
+Then go on with my request.${p.code ? '' : ' Change the code of the server for it, not the pack.'} Use only calls that you are sure exist in my server software, and ask if something important is unclear.`, `แพ็กกับโค้ดของเซิร์ฟเวอร์ทำงานคู่กัน เชื่อมสองส่วนนี้ก่อน:
+1. ถ้าคุณเปิดไฟล์ได้ เช่น Claude Code, Codex, Gemini CLI หรือ Cursor: หาแพ็ก (\`manifest.json\` มี id \`${p.pack.id}\`) และโค้ดของเซิร์ฟเวอร์ ค้นหา ${list(traces(p))} ในโค้ด และคำสั่งที่สร้างหรือส่งฟอร์ม ไฟล์ build จะบอกว่าใช้ซอฟต์แวร์เซิร์ฟเวอร์อะไร อ่านสิ่งที่เจอก่อนแก้
+   ถ้าเปิดไฟล์ไม่ได้: ถามว่าใช้ซอฟต์แวร์เซิร์ฟเวอร์อะไร และขอโค้ดส่วนที่เปิดเมนูและรับการกดปุ่ม ถ้ายังไม่มี ให้เสนอเขียนให้
+2. รวมสองฝั่งเป็นตารางเดียว: แต่ละเมนู โค้ดเปิดที่ไหน และปุ่มแต่ละหมายเลขหรือชื่อทำอะไร
+3. หาสิ่งที่ไม่ตรงกัน: เมนูที่ไม่เคยถูกเปิด ปุ่มที่ไม่มีโค้ดรองรับ ลำดับไม่ตรง จำนวนปุ่มไม่ครบ ชื่อฟอร์มไม่ตรง
+4. สรุปสั้น ๆ ด้วยคำง่าย ๆ สำหรับคนที่อาจไม่ใช่โปรแกรมเมอร์: โปรเจกต์ประกอบด้วยอะไร แต่ละเมนูเริ่มจากผู้เล่นทำอะไรจนถึงผลลัพธ์ อะไรใช้ได้แล้ว อะไรยังขาด และควรทำอะไรต่อ
+
+จากนั้นทำตามคำขอ${p.code ? '' : ' โดยแก้โค้ดของเซิร์ฟเวอร์ ไม่ใช่แพ็ก'} ใช้เฉพาะคำสั่งที่แน่ใจว่ามีในซอฟต์แวร์เซิร์ฟเวอร์ และถามถ้ามีเรื่องสำคัญที่ไม่ชัดเจน`)
+
 export function buildPrompt(p: PromptInput): string {
-  const files = p.code?.files ?? [], parts = [
-    `This is how my project for Minecraft: Bedrock Edition works. Use it for my request at the end.`,
-    `# How it works\n${[
+  const say: Say = (en, th) => (p.language === 'th' ? th : en), files = p.code?.files ?? [], section = (en: string, th: string, inside: string): string => `# ${say(en, th)}\n${inside}`
+  const parts = [
+    say('This is my project for Minecraft: Bedrock Edition: a resource pack with menus, and the server that opens them. Read all of it, my request stands at the end.', 'นี่คือโปรเจกต์ Minecraft: Bedrock Edition มีรีซอร์สแพ็กที่มีเมนู และเซิร์ฟเวอร์ที่เปิดเมนูเหล่านั้น อ่านให้ครบ คำขออยู่ท้ายสุด ตอบเป็นภาษาไทย'),
+    section('Project', 'โปรเจกต์', [`- ${say('Pack', 'แพ็ก')}: ${p.pack.name}${p.pack.description ? `, ${p.pack.description}` : ''}`, `- ${say('Version', 'เวอร์ชัน')}: ${p.pack.version}`, `- ${say('Id', 'id')}: \`${p.pack.id}\``].join('\n')),
+    section('Structure of the pack', 'โครงสร้างของแพ็ก', p.files.map((f) => `- \`${f.path}\`: ${say(...f.about)}`).join('\n')),
+    section('How it works', 'หลักการทำงาน', [
       ...(p.menus.length ? [
-        '- A resource pack draws the menus. The server only sends an ordinary form with a title, a text and buttons.',
-        '- The title begins with a mark such as `ui:shop:`. The pack finds its menu by that, so keep titles exactly. Without the mark players see the gray form of the game.',
-        '- Buttons have no ids. A press sends back the number of the button, counted from 0. So keep the order and the count, and fill up with empty texts.',
-        '- A press closes the menu. To show another one, the server sends the next form.',
+        say('A resource pack draws the menus. The server only sends an ordinary form with a title, a text and buttons.', 'รีซอร์สแพ็กเป็นตัววาดเมนู เซิร์ฟเวอร์ส่งแค่ฟอร์มธรรมดาที่มีชื่อ ข้อความ และปุ่ม'),
+        say('The title begins with a mark such as `ui:shop:`. The pack finds its menu by that, so keep titles exactly. Without the mark players see the gray form of the game.', 'ชื่อฟอร์มขึ้นต้นด้วยคำนำหน้า เช่น `ui:shop:` แพ็กใช้คำนี้หาเมนู จึงต้องคงชื่อไว้ให้ตรง ถ้าไม่มี ผู้เล่นจะเห็นฟอร์มสีเทาของเกม'),
+        say('Buttons have no ids. A press sends back the number of the button, counted from 0. So keep the order and the count, and fill up with empty texts.', 'ปุ่มไม่มี id เมื่อกดจะส่งหมายเลขปุ่มกลับมา นับจาก 0 จึงต้องคงลำดับและจำนวนไว้ และเติมปุ่มที่ข้อความว่างให้ครบ'),
+        say('A press closes the menu. To show another one, the server sends the next form.', 'กดแล้วเมนูจะปิด ถ้าจะแสดงเมนูอื่น เซิร์ฟเวอร์ต้องส่งฟอร์มถัดไป'),
       ] : []),
-      ...(p.forms.length ? ['- Data-driven forms are drawn by the game itself and stay open. Inputs and buttons have the names below. They need server software with `CustomForm` and `MessageBox`. Others can send a normal form with the same rows.'] : []),
-      '- The pack only shows things. Money, permissions and everything that changes belong into the code of the server, which also checks again after a press.',
-      '- `§` with a letter is a color, `\\n` a new line, and names in braces such as `{coins}` are filled in by the server.',
-    ].join('\n')}`,
-    `# Files of the pack "${p.pack}"\n${p.files.map((f) => `- \`${f.path}\`: ${f.about}`).join('\n')}`,
-    p.menus.length > 0 && `# What the server sends\n${p.menus.map(menu).join('\n\n')}`,
-    p.forms.length > 0 && `# Data-driven forms\n${p.forms.map(form).join('\n\n')}`,
-    p.pictures.length > 0 && `# Pictures\nWritten without ending, for example on buttons.\n${folders(p.pictures).join('\n')}`,
-    p.code && `# Code\n${[
-      ...files.map((f) => `\`${f.path}\`${f.left.length ? `, without ${f.left.length} entries that belong to other menus` : ''}:\n\`\`\`json\n${f.text.trim()}\n\`\`\``),
+      ...(p.forms.length ? [say('Data-driven forms are drawn by the game itself and stay open. Inputs and buttons have the names below. They need server software with `CustomForm` and `MessageBox`. Others can send a normal form with the same rows.', 'ฟอร์มแบบ data-driven เกมเป็นตัววาดเองและเปิดค้างไว้ ช่องกรอกและปุ่มมีชื่อตามด้านล่าง ต้องใช้ซอฟต์แวร์เซิร์ฟเวอร์ที่มี `CustomForm` และ `MessageBox` ถ้าไม่มีให้ส่งฟอร์มธรรมดาที่มีแถวเหมือนกัน')] : []),
+      say('The pack only shows things. Money, permissions and everything that changes belong into the code of the server, which also checks again after a press.', 'แพ็กมีหน้าที่แสดงผลเท่านั้น เรื่องเงิน สิทธิ์ และทุกอย่างที่เปลี่ยนได้อยู่ในโค้ดของเซิร์ฟเวอร์ ซึ่งต้องตรวจซ้ำหลังกดปุ่มด้วย'),
+      say('`§` with a letter is a color, `\\n` a new line, and names in braces such as `{coins}` are filled in by the server.', '`§` กับตัวอักษรคือสี `\\n` คือขึ้นบรรทัดใหม่ และชื่อในวงเล็บปีกกา เช่น `{coins}` เซิร์ฟเวอร์เป็นตัวใส่ค่า'),
+    ].map((l) => `- ${l}`).join('\n')),
+    section('Workflow', 'ขั้นตอนการทำงาน', [
+      say('I change the pack in an editor called Sponge and export it as `.mcpack`. The version in `manifest.json` must go up each time, or players keep the old pack.', 'แก้แพ็กในโปรแกรมชื่อ Sponge แล้วส่งออกเป็น `.mcpack` ต้องเพิ่มเวอร์ชันใน `manifest.json` ทุกครั้ง ไม่อย่างนั้นผู้เล่นจะยังใช้แพ็กเก่า'),
+      say('The server has the pack in its folder for resource packs, and players load it when they join.', 'เซิร์ฟเวอร์มีแพ็กอยู่ในโฟลเดอร์รีซอร์สแพ็ก ผู้เล่นโหลดตอนเข้าเซิร์ฟเวอร์'),
+      say('A player does something, such as a command, an item or an NPC. The code of the server fills in the texts and sends the form.', 'ผู้เล่นทำบางอย่าง เช่น ใช้คำสั่ง ไอเทม หรือ NPC โค้ดของเซิร์ฟเวอร์ใส่ข้อความแล้วส่งฟอร์ม'),
+      say('The game shows it with the look of the pack, and the player presses a button.', 'เกมแสดงฟอร์มด้วยหน้าตาจากแพ็ก แล้วผู้เล่นกดปุ่ม'),
+      say('The code gets the answer, checks it, does its work, and sends the next form if there is one.', 'โค้ดได้รับคำตอบ ตรวจสอบ ทำงาน แล้วส่งฟอร์มถัดไปถ้ามี'),
+    ].map((l, i) => `${i + 1}. ${l}`).join('\n')),
+    p.menus.length > 0 && section('What the server sends', 'สิ่งที่เซิร์ฟเวอร์ส่ง', p.menus.map(menu).join('\n\n')),
+    p.forms.length > 0 && section('Data-driven forms', 'ฟอร์มแบบ data-driven', p.forms.map(form).join('\n\n')),
+    p.pictures.length > 0 && section('Pictures', 'รูป', `${say('Written without ending, for example on buttons.', 'เขียนโดยไม่มีนามสกุล เช่น บนปุ่ม')}\n${folders(p.pictures).join('\n')}`),
+    p.code && section('Code of the pack', 'โค้ดของแพ็ก', [
+      ...files.map((f) => `\`${f.path}\`${f.left.length ? say(`, without ${f.left.length} entries that belong to other menus`, ` ไม่รวม ${f.left.length} รายการของเมนูอื่น`) : ''}:\n\`\`\`json\n${f.text.trim()}\n\`\`\``),
       ...p.forms.map((f) => `\`forms/${f.name}.json\`:\n\`\`\`json\n${f.text.trim()}\n\`\`\``),
-      ...(p.code.shared.length ? [`Other menus use these entries too: ${list(p.code.shared)}. To change only this menu, make a new entry based on one of them.`] : []),
-      ...(p.code.game.length ? [`From the game itself you can build on ${list(p.code.game)}.`] : []),
-      ...(p.code.mistakes.length ? [`My editor reports these mistakes:\n${p.code.mistakes.map((m) => `- ${m}`).join('\n')}`] : []),
-    ].join('\n\n')}`,
-    files.length > 0 && `# Rules for the design\n${RULES}`,
-    p.code && `# How to answer\n${ANSWER(files.length > 0, p.forms.length > 0)}`,
-    `# My request\n${p.request.trim() || 'Tell me in a few sentences what this pack has, and ask me what I want to do with it.'}`,
-    'If you need to know my server software or something else, ask me first. Use only calls that you are sure exist there.',
+      ...(p.code.shared.length ? [say(`Other menus use these entries too: ${list(p.code.shared)}. To change only this menu, make a new entry based on one of them.`, `เมนูอื่นใช้รายการเหล่านี้ด้วย: ${list(p.code.shared)} ถ้าจะเปลี่ยนเฉพาะเมนูนี้ ให้สร้างรายการใหม่ที่ต่อยอดจากรายการเดิม`)] : []),
+      ...(p.code.game.length ? [say(`From the game itself you can build on ${list(p.code.game)}.`, `จากตัวเกม ต่อยอดได้จาก ${list(p.code.game)}`)] : []),
+      ...(p.code.mistakes.length ? [`${say('My editor reports these mistakes:', 'โปรแกรมแก้ไขแจ้งข้อผิดพลาดเหล่านี้:')}\n${p.code.mistakes.map((m) => `- ${m}`).join('\n')}`] : []),
+    ].join('\n\n')),
+    files.length > 0 && section('Rules for the design', 'กฎของดีไซน์', rules(say)),
+    p.code && section('How to change the pack', 'วิธีแก้แพ็ก', answer(say, files.length > 0, p.forms.length > 0)),
+    section('Connect it with my server', 'เชื่อมกับเซิร์ฟเวอร์', connect(say, p)),
+    section('My request', 'คำขอ', p.request.trim() || say('Connect the pack with my server as described, show me the table and the summary, and then ask me what I want to do.', 'เชื่อมแพ็กกับเซิร์ฟเวอร์ตามที่อธิบาย แสดงตารางและบทสรุปให้ดู แล้วถามว่าอยากทำอะไรต่อ')),
   ]
   return `${parts.filter(Boolean).join('\n\n')}\n`
 }
 
-/** Roughly, as nobody counts them the same way. */
-export const tokensOf = (text: string): number => Math.max(100, Math.round(text.length / 380) * 100)
+/** Roughly, as nobody counts them the same way. Thai letters cost more. */
+export const tokensOf = (text: string): number => Math.max(100, Math.round((text.length + (text.match(/[\u0E00-\u0E7F]/g)?.length ?? 0) * 1.5) / 380) * 100)

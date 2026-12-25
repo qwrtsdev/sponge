@@ -55,20 +55,32 @@ export function entriesOf(pack: Pack, library: Library, scene: Scene): Map<strin
   return out
 }
 
-const VANILLA: Record<string, string> = { server_form: 'puts the menus in place of the normal form', popup_dialog: 'puts a menu in place of the normal question with two buttons', chest_screen: 'puts a window over real chests', pocket_containers: 'puts a window over real chests on phones', hud_screen: 'texts while playing', scoreboards: 'the scoreboard', toast_screen: 'notifications', npc_interact_screen: 'the dialog of an NPC', progress_screen: 'the loading screen' }
+type Both = [string, string]
+const VANILLA: Record<string, Both> = {
+  server_form: ['puts the menus in place of the normal form', 'ใส่เมนูแทนฟอร์มปกติของเกม'], popup_dialog: ['puts a menu in place of the normal question with two buttons', 'ใส่เมนูแทนคำถามสองปุ่มของเกม'],
+  chest_screen: ['puts a window over real chests', 'ใส่หน้าต่างแทนหน้าจอกล่องจริง'], pocket_containers: ['puts a window over real chests on phones', 'ใส่หน้าต่างแทนหน้าจอกล่องจริงบนมือถือ'], hud_screen: ['texts while playing', 'ข้อความระหว่างเล่น'], scoreboards: ['the scoreboard', 'สกอร์บอร์ด'],
+  toast_screen: ['notifications', 'การแจ้งเตือน'], npc_interact_screen: ['the dialog of an NPC', 'บทสนทนา NPC'], progress_screen: ['the loading screen', 'หน้าจอโหลด'],
+}
+const FOLDERS: [RegExp, string, Both][] = [
+  [/^manifest\.json$/, 'manifest.json', ['name, id and version of the pack', 'ชื่อ id และเวอร์ชันของแพ็ก']], [/^ui\/_ui_defs\.json$/, 'ui/_ui_defs.json', ['list of all own files in `ui/`, or the game does not read them', 'รายการไฟล์ของแพ็กใน `ui/` ถ้าไม่อยู่ในนี้เกมจะไม่อ่าน']],
+  [/^forms\//, 'forms/', ['plans of the data-driven forms, which my editor turns into code. The game does not read them', 'แบบร่างของฟอร์ม data-driven ซึ่งโปรแกรมแก้ไขแปลงเป็นโค้ด เกมไม่อ่านไฟล์นี้']], [/^textures\//, 'textures/', ['pictures', 'รูป']], [/^font\//, 'font/', ['own characters that can stand in texts', 'ตัวอักษรที่สร้างเองสำหรับใส่ในข้อความ']],
+  [/^sounds\//, 'sounds/', ['sounds', 'เสียง']], [/^texts\//, 'texts/', ['translations', 'คำแปล']], [/^particles\//, 'particles/', ['effects', 'เอฟเฟกต์']],
+]
 /** What a file is for, in a few words. */
-function aboutOf(pack: Pack, path: string): string {
-  const own = pack.json(path), names = isObject(own ?? undefined) ? Object.keys(own as JsonObject).filter((k) => k !== 'namespace').map((k) => k.split('@')[0]!) : [], known = VANILLA[/^ui\/(\w+)\.json$/.exec(path)?.[1] ?? '']
-  return known ?? `elements ${names.slice(0, 12).join(', ')}${names.length > 12 ? ` and ${names.length - 12} more` : ''}`
+function aboutOf(pack: Pack, path: string): Both {
+  const known = VANILLA[/^ui\/(\w+)\.json$/.exec(path)?.[1] ?? '']
+  if (known) return known
+  const own = pack.json(path), names = isObject(own ?? undefined) ? Object.keys(own as JsonObject).filter((k) => k !== 'namespace').map((k) => k.split('@')[0]!) : [], some = names.slice(0, 12).join(', '), more = names.length - 12
+  return [`look of the menus, with the elements ${some}${more > 0 ? ` and ${more} more` : ''}`, `หน้าตาของเมนู มี element ${some}${more > 0 ? ` และอีก ${more}` : ''}`]
 }
 
 /** What a prompt tells about the pack: everything, or only the menu or form that is open. */
-export function factsOf(pack: Pack, library: Library, scenes: readonly Scene[], open: { scenes: Scene[]; form: string | null } | null, code: { findings: readonly Finding[] } | null): Omit<PromptInput, 'request' | 'pack'> {
+export function factsOf(pack: Pack, library: Library, scenes: readonly Scene[], open: { scenes: Scene[]; form: string | null } | null, code: { findings: readonly Finding[] } | null): Omit<PromptInput, 'request' | 'pack' | 'language'> {
   const shown = (open ? open.scenes : scenes).filter((s) => s.kind !== 'element' && s.kind !== 'loading'), forms = formsOf(pack).filter((f) => !open || f.name === open.form).map(({ name, form }) => ({ name, form, text: writeForm({ ...form, spot: undefined }) }))
   const ui = pack.paths().filter((p) => /^ui\/.*\.json$/.test(p) && p !== 'ui/_ui_defs.json' && isObject(pack.json(p) ?? undefined))
   return {
     menus: shown.map(menuFacts), forms,
-    files: [...ui.map((path) => ({ path, about: aboutOf(pack, path) })), ...(forms.length ? [{ path: 'forms/', about: 'plans of the data-driven forms, which my editor turns into code. The game does not read them' }] : [])],
+    files: [...FOLDERS.slice(0, 1), ...ui.map((path) => [null, path, aboutOf(pack, path)] as const), ...FOLDERS.slice(1)].filter(([is]) => !is || pack.paths().some((p) => is.test(p))).map(([, path, about]) => ({ path, about })),
     pictures: pack.paths().filter((p) => /^textures\/.*\.(png|tga)$/.test(p) && (code || !p.startsWith('textures/ui/menus/'))).map((p) => p.replace(/\.\w+$/, '')).slice(0, 250),
     code: code && codeFacts(pack, library, scenes, open, ui, code.findings),
   }

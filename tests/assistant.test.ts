@@ -17,26 +17,40 @@ import { builtinLibrary, packSources } from '../src/core/ui/screen.ts'
 const ids: LayoutId[] = ['grid', 'shop', 'quests', 'confirm', 'input'], scenes = [...ids.map((id) => sceneFor(id)), HUD]
 const start = (): Pack => { const p = createPack('My pack', ''); for (const id of ids) addMenu(p, id); addSamples(p); return p }
 const library = (p: Pack): Library => new Library(packSources(p), builtinLibrary())
-const prompt = (open: { menu?: number; form?: string } | null, code = false, request = ''): string => {
+const prompt = (open: { menu?: number; form?: string } | null, code = false, request = '', language: 'en' | 'th' = 'en'): string => {
   const pack = start(), lib = library(pack)
-  return buildPrompt({ request, pack: 'My pack', ...factsOf(pack, lib, scenes, open && { scenes: open.menu === undefined ? [] : [scenes[open.menu]!], form: open.form ?? null }, code ? { findings: checkPack(pack, lib, isVanillaFile, false) } : null) })
+  return buildPrompt({ language, request, pack: { name: 'My pack', description: 'For my lobby', version: '1.0.2', id: 'aaaa-bbbb' }, ...factsOf(pack, lib, scenes, open && { scenes: open.menu === undefined ? [] : [scenes[open.menu]!], form: open.form ?? null }, code ? { findings: checkPack(pack, lib, isVanillaFile, false) } : null) })
 }
 
 describe('a prompt for an assistant', () => {
   it('says which files there are, what to send, and what each button is called', () => {
     const p = prompt(null)
-    for (const part of ['`ui/menus.json`: elements', 'title `ui:shop:Item shop`', 'Always send 17 buttons', '- 5: `Wool x16\\n§f4 Iron`, picture `textures/blocks/wool_colored_white`', '- 13 to 16: empty text', '(type `modal`)', '- first: `§cDelete`', '(type `custom_form`)', '- 1: input "Nickname"', 'Line above the hotbar: §ePress jump twice to fly', '- slider `volume`: `Volume`, 0 to 100, step 5', 'button `Buy`, opens confirm']) expect(p).toContain(part)
+    for (const part of ['`ui/menus.json`: look of the menus', '`manifest.json`: name, id and version', '# Workflow\n1. ', 'title `ui:shop:Item shop`', 'Always send 17 buttons', '- 5: `Wool x16\\n§f4 Iron`, picture `textures/blocks/wool_colored_white`', '- 13 to 16: empty text', '(type `modal`)', '- first: `§cDelete`', '(type `custom_form`)', '- 1: input "Nickname"', 'Line above the hotbar: §ePress jump twice to fly', '- slider `volume`: `Volume`, 0 to 100, step 5', 'button `Buy`, opens confirm']) expect(p).toContain(part)
   })
   it('stays short, and shorter for one menu', () => {
-    expect(prompt(null).length).toBeLessThan(6500)
-    expect(prompt({ menu: 1 }).length).toBeLessThan(2600)
-    expect(prompt({ menu: 1 })).not.toContain('Data-driven')
-    expect(prompt({ form: 'shop' })).not.toMatch(/ui:shop|settings`/)
+    expect(prompt(null).length).toBeLessThan(8500)
+    expect(prompt({ menu: 1 }).length).toBeLessThan(5200)
+    expect(prompt({ menu: 1 })).not.toContain('# Data-driven forms')
+    expect(prompt({ form: 'shop' })).not.toMatch(/ui:shop:Item|settings`/)
   })
   it('names no server software, and the request comes last', () => {
     const p = prompt(null, true, 'Make it blue')
     expect(p).not.toMatch(/PowerNukkit|PocketMine|Geyser|Script API/)
-    expect(p.indexOf('# My request\nMake it blue')).toBeGreaterThan(p.indexOf('# How to answer'))
+    expect(p.trimEnd().endsWith('# My request\nMake it blue')).toBe(true)
+    expect(p.indexOf('# My request\nMake it blue')).toBeGreaterThan(p.indexOf('# How to change the pack'))
+  })
+  it('lets the assistant connect the pack with the server and sum it up', () => {
+    const p = prompt(null)
+    expect(p).toMatch(/has the id `aaaa-bbbb`/)
+    expect(p).toMatch(/Search the code for `ui:grid:`, `ui:shop:`/)
+    for (const part of ['cannot open files: ask me', 'Put both sides into one table', 'Find what does not fit', 'short summary in plain words']) expect(p).toContain(part)
+  })
+  it('in Thai everything around the pack is Thai, and its own words stay', () => {
+    const p = prompt(null, true, '', 'th'), en = prompt(null, true)
+    expect(p.match(/^# /gm)).toHaveLength(en.match(/^# /gm)!.length)
+    expect(p.split('\n').filter((l) => /^(# |\d\. )/.test(l)).every((l) => /[\u0E00-\u0E7F]/.test(l))).toBe(true)
+    expect(p).toContain('`ui:shop:Item shop`')
+    expect(p).toContain('ตอบเป็นภาษาไทย')
   })
   it('with the code it has what the menu is made of, and says what others share', () => {
     const p = prompt({ menu: 1 }, true)
@@ -44,7 +58,7 @@ describe('a prompt for an assistant', () => {
     expect(p).not.toContain('"grid_body": {')
     expect(p).toMatch(/Other menus use these entries too: [^\n]*`window`/)
     expect(p).toMatch(/you can build on `common\.button`/)
-    expect(p).toContain('# How to answer')
+    expect(p).toContain('# How to change the pack')
     expect(prompt({ menu: 1 })).not.toContain('"shop_body": {')
   })
 })

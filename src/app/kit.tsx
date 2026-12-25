@@ -166,7 +166,7 @@ export function MenuList({ items, close }: { items: (MenuItem | null)[]; close: 
   )
 }
 
-export function Dialog({ title, onClose, children, className = '' }: { title: string; onClose: () => void; children: ReactNode; className?: string }) {
+export function Dialog({ title, onClose, children, className = '' }: { title: ReactNode; onClose: () => void; children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDialogElement>(null), id = useId()
   // closes before it is taken out of the page, so that the focus goes back to where it was
   useLayoutEffect(() => {

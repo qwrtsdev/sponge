@@ -11,6 +11,7 @@ Sponge is made by [qwrtsdev](https://github.com/qwrtsdev), and its source code i
 | Noto Sans Thai Looped | Google | SIL OFL 1.1 |
 | React | Meta | MIT |
 | PowerNukkitX logo, shown on the landing page to name the server | PowerNukkitX team | From their repository, LGPL-3.0 |
+| Logos of ChatGPT, Gemini and Claude, shown to name where a prompt can be pasted | OpenAI, Google and Anthropic. Files from [Lobe Icons](https://github.com/lobehub/lobe-icons) | MIT for the files. The marks belong to their owners, who have nothing to do with this project |
 | three.js | three.js authors | MIT |
 | CodeMirror | Marijn Haverbeke and others | MIT |
 | fflate | Arjun Barrett | MIT |
