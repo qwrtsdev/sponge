@@ -18,6 +18,9 @@ import { drawing, viewing } from '../prefs.ts'
 import { useWorkspace, ws } from '../workspace.ts'
 import { hasPattern, inkIn, lettering, letterTop, PixelStage, readPicture, stamp, type PixelOptions, type ToolName } from './stage.ts'
 
+/** How many pixels a brush or the bucket leaves out. */
+const PATTERNS = [[1, tr('Every pixel')], [0.75, tr('Three of four')], [0.5, tr('Every second')], [0.25, tr('One of four')]] as const
+
 const TOOLS: [ToolName, string, string, string][] = [
   ['pencil', 'pencil', tr('Pencil'), 'B'], ['eraser', 'eraser', tr('Eraser'), 'E'], ['fill', 'bucket', tr('Fill'), 'G'], ['pick', 'pick', tr('Pick color'), 'I'],
   ['line', 'line', tr('Line'), 'L'], ['rect', 'square', tr('Rectangle'), 'U'], ['ellipse', 'circle', tr('Ellipse'), 'O'], ['shade', 'shade', tr('Lighten, right button darkens'), 'D'], ['text', 'label', tr('Text'), 'T'],
@@ -222,7 +225,12 @@ function Editor({ doc, path }: { doc: PixelDoc; path: string }) {
           )}
           {o.tool !== 'pick' && !['select', 'lasso', 'wand', 'move', 'text'].includes(o.tool) && (
             <>
-              {hasPattern(o) && <Pop menu button={(b) => <Tool icon="dither" label={tr('Pattern')} {...b} {...(o.dither < 1 ? { on: true } : {})} />}>{(close) => <MenuList close={close} items={([[1, tr('Every pixel')], [0.75, tr('Three of four')], [0.5, tr('Every second')], [0.25, tr('One of four')]] as const).map(([v, label]) => ({ label, on: o.dither === v, run: () => option({ dither: v }) }))} />}</Pop>}
+              {hasPattern(o) && (
+                // while it leaves pixels out it says so in words. A sign alone looks like a bucket that is broken
+                <Pop menu button={(b) => (o.dither < 1 ? <Button icon="dither" {...b} aria-label={tr('Pattern')} aria-pressed>{PATTERNS.find(([v]) => v === o.dither)?.[1]}</Button> : <Tool icon="dither" label={tr('Pattern')} {...b} />)}>
+                  {(close) => <MenuList close={close} items={PATTERNS.map(([v, label]) => ({ label, on: o.dither === v, run: () => option({ dither: v }) }))} />}
+                </Pop>
+              )}
               <span className="sep" />
               <Tool icon="flip-horizontal-2" label={tr('Draw mirrored left and right')} on={o.mirrorX} onClick={() => option({ mirrorX: !o.mirrorX })} />
               <Tool icon="flip-vertical-2" label={tr('Draw mirrored up and down')} on={o.mirrorY} onClick={() => option({ mirrorY: !o.mirrorY })} />

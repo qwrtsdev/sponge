@@ -232,6 +232,7 @@ test('a line has no holes, also when a pattern is chosen, and the pattern is for
   const at = await place(page), pattern = page.getByRole('button', { name: 'Pattern', exact: true })
   await pattern.click()
   await page.getByRole('menuitem', { name: 'Three of four' }).click()
+  await expect(pattern).toHaveText('Three of four')
   await key(page, 'l')
   // a line has no use for it, so it is not offered either
   await expect(pattern).toHaveCount(0)
