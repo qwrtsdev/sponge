@@ -36,7 +36,7 @@ Minecraft downloads a pack again only when its version is higher. If a build scr
 
 ## Menus
 
-Bedrock servers can only send plain forms. A pack can draw a form differently when its title begins with a mark. Sponge brings 13 layouts that work this way:
+Bedrock servers can only send plain forms. A pack can draw a form differently when its title begins with a mark. Sponge brings 15 layouts that work this way:
 
 | Title begins with | Layout | Buttons to send |
 |---|---|---|
@@ -46,6 +46,8 @@ Bedrock servers can only send plain forms. A pack can draw a form differently wh
 | `ui:overview:` | One big, one wide and two small pictures | 4 |
 | `ui:shop:` | Five categories, a line of text, twelve wares | 17 |
 | `ui:rewards:` | Seven days, the last one is wider | 7 |
+| `ui:chest:` | A chest with three rows. The text is the note at the pointer | 27 |
+| `ui:large_chest:` | A chest with six rows | 54 |
 | `ui:list:` | Scrolling list with a text beside it | Any number |
 | `ui:wide:` | Wide rows with a framed picture, and a line of text above them | Any number |
 | `ui:quests:` | Rows with a bar for the progress | Any number |

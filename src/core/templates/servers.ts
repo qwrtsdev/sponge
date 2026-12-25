@@ -561,6 +561,6 @@ export function serverCode(f: Omit<FormSample, 'kind'>, engine: Engine): string 
   const buttons = all.slice(0, all.findLastIndex((b) => b.text || b.picture || b.kind) + 1).map((b) => ({ ...b, nth: b.kind ? -1 : nth++ }))
   const code = WRITERS[engine]({ title: f.title, text: f.text, buttons, places }), some = buttons.find((b) => progressOf(b.text) !== undefined)
   // after the first line, which is a comment in every language ("<?php" stands before it)
-  if (some) code.splice(code.findIndex((l) => /^(\/\/|#)/.test(l)) + 1, 0, `${engine === 'python' ? '#' : '//'} "${some.text.slice(0, 8)}" in front of a text is its bar: ${progressOf(some.text)} percent. Players without the pack do not see it`)
+  if (some) code.splice(code.findIndex((l) => /^(\/\/|#)/.test(l)) + 1, 0, `${engine === 'python' ? '#' : '//'} "${some.text.slice(0, 8)}" in front of a text ${layout === 'chest' || layout === 'large_chest' ? `is how many there are: ${progressOf(some.text)}` : `is its bar: ${progressOf(some.text)} percent`}. Players without the pack do not see it`)
   return `${code.join('\n')}\n`
 }

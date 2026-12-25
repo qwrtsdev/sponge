@@ -6,6 +6,7 @@ The number has three parts. The last one goes up when mistakes are fixed, the mi
 
 - Learn: a wiki with 27 pages in English and Thai, from the first pack to every property, with tables that say which server software can do what. The book in the editor opens it in a window beside the work, and it can be read without a network
 - Seven more menus: game selector, map vote, overview, daily rewards, friends, quests with bars, and profile, with example pictures of our own
+- Chest and large chest: forms that look like chests, with counts and notes at the pointer. They work on computers and phones alike
 - Yes or no: a menu for questions with two buttons, in both looks, with the code for all eight kinds of servers. Such questions are also read from code
 - Boss bar, chat and toasts in the preview, and a new look for them, the scoreboard and the line above the hotbar
 - Four more pieces for the screen while playing: coins with a picture, quest, time bar and logo. A value that stays is hidden until it is sent, and goes away when the server sends only its mark

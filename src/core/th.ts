@@ -1473,4 +1473,11 @@ export const TH: Record<string, string> = {
   'Bar': 'แถบ',
   'Learn': 'เรียนรู้',
   'Open in a new tab': 'เปิดในแท็บใหม่',
+  'Chest': 'หีบ',
+  'A form that looks like a chest': 'ฟอร์มที่หน้าตาเหมือนหีบ',
+  'Large chest': 'หีบใหญ่',
+  'The same with 54 places': 'แบบเดียวกัน มี 54 ช่อง',
+  'Shops and chests': 'ร้านและหีบ',
+  'How many': 'จำนวน',
+  'How many of button {0}': 'จำนวนของปุ่ม {0}',
 }

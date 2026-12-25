@@ -43,12 +43,13 @@ for (const [from, to] of [['public/kits', 'icons'], ['public/kits/art', 'art']] 
 const SIMPLE = (Object.keys(PLACES) as LayoutId[]).filter((id) => id !== 'input' && id !== 'confirm')
 const LOOK: Partial<Record<LayoutId, string>> = { grid: 'Nine tiles with pictures. A tile gets a yellow edge under the finger or mouse.', list: 'Lines on the left that scroll, a text on the right.', shop: 'Five categories, the money, twelve wares.', question: 'A text and two answers.',
   games: 'Four pictures in a row, six in all, the name at the bottom of each on a dark fade. No empty places below.', maps: 'Four wide landscapes with names and votes.', overview: 'One big picture on the left, a wide one and two small ones on the right.', rewards: 'Four days in the first row, two and a wide one in the second.',
-  wide: 'A line in a frame, below it wide rows with faces in dark frames. They scroll.', quests: 'Rows with a bar each: about two thirds, less than half, full, empty. No strange signs in front of the texts.', profile: 'Your own model on the left with a text below it, five buttons on the right.' }
+  wide: 'A line in a frame, below it wide rows with faces in dark frames. They scroll.', quests: 'Rows with a bar each: about two thirds, less than half, full, empty. No strange signs in front of the texts.', profile: 'Your own model on the left with a text below it, five buttons on the right.',
+  chest: 'Three rows of nine places with a few items, 64 and 16 at two of them. With a mouse, a note beside the pointer. Empty places cannot be pressed. Press the wool: the chat must say button 11.', large_chest: 'Six rows of nine places. Nothing sticks out of the window.' }
 for (const id of SIMPLE) {
   addMenu(pack, id)
   const s = sceneFor(id), buttons = s.buttons.map(({ text, picture }) => ({ text, picture }))
   while (buttons.length < PLACES[id]) buttons.push({ text: '', picture: '' })
-  tests.push({ name: `Menu: ${id}`, look: LOOK[id]!, kind: 'ui', title: s.title, text: s.text, buttons, ...(/^(games|maps|overview|rewards|wide|quests|profile)$/.test(id) ? { fresh: true } : {}) })
+  tests.push({ name: `Menu: ${id}`, look: LOOK[id]!, kind: 'ui', title: s.title, text: s.text, buttons, ...(/^(games|maps|overview|rewards|wide|quests|profile|chest|large_chest)$/.test(id) ? { fresh: true } : {}) })
 }
 
 // ---- the pieces, each in a window of its own ----
@@ -76,7 +77,7 @@ PIECES.forEach((p, i) => {
   const lib = library(), root = openScreen(lib, `test.p_${p.id}`, { width: 480, height: 270, sample: { values: {}, collections: {} } }).root!
   putComponent(pack, lib, root, p.make(i + 1, SKINS.sponge))
   menus(window(`t_${p.id}`, `test.p_${p.id}`))
-  tests.push({ name: `Piece: ${p.name}`, look: p.id === 'popup' ? 'A button Open. Press it: a small window lies over it. Its X closes only the small window, and Open works again. The big window stays.' : LOOKS[p.id] ?? p.help, kind: 'ui', title: `ui:t_${p.id}:${p.name}`, text: '', buttons: [{ text: 'one', picture: '' }], ...(p.id === 'popup' ? { fresh: true } : {}) })
+  tests.push({ name: `Piece: ${p.name}`, look: p.id === 'popup' ? 'A button Open. Press it: a small window lies over it. Its X closes only the small window, and Open works again. The big window stays.' : LOOKS[p.id] ?? p.help, kind: 'ui', title: `ui:t_${p.id}:${p.name}`, text: '', buttons: [{ text: 'one', picture: '' }] })
 })
 
 // ---- the look of the game: the four menus and the pieces again ----
@@ -145,13 +146,13 @@ const FIELDS = 'Change everything and send it: the chat shows what arrived.'
 const between: Test['buttons'] = [{ text: 'Play', picture: '', kind: 'header' }, { text: 'Solo', picture: 'textures/ui/icons/bedwars' }, { text: 'Duo', picture: 'textures/ui/icons/bedwars' }, { text: '', picture: '', kind: 'divider' }, { text: 'Only for members', picture: '', kind: 'label' }, { text: 'My numbers', picture: 'textures/ui/icons/stats' }]
 const ROWS = 'A big heading above the buttons, then a line and a small text before the last button. Press Solo: the chat must say button 0.'
 tests.push(
-  { name: 'Form with fields', look: `Our window with yellow switches and a white X. ${FIELDS}`, kind: 'input', title: 'ui:input:Form with fields', fresh: true },
-  { name: 'Form with fields, Minecraft look', look: `Gray like the game. ${FIELDS}`, kind: 'input', title: 'ui:mcinput:Form with fields', fresh: true },
-  { name: 'Yes or no', look: `Our window with a yellow title bar, no X, two buttons side by side. ${ASKED}`, kind: 'ask', title: 'ui:confirm:Yes or no', ...asking, fresh: true },
-  { name: 'Yes or no, Minecraft look', look: `Gray, the title on the left, two wide buttons one above the other. ${ASKED}`, kind: 'ask', title: 'ui:mcconfirm:Yes or no', ...asking, fresh: true },
-  { name: 'Yes or no of the game', look: 'The same as the one before, to the pixel, but drawn by the game itself.', kind: 'ask', title: 'Yes or no', ...asking, fresh: true },
-  { name: 'Heading, text and line', look: ROWS, kind: 'ui', title: 'ui:list:Bed Wars', text: 'Some text', buttons: between, fresh: true },
-  { name: 'Heading, text and line, Minecraft look', look: ROWS, kind: 'ui', title: 'ui:mclist:Bed Wars', text: 'Some text', buttons: between, fresh: true },
+  { name: 'Form with fields', look: `Our window with yellow switches and a white X. ${FIELDS}`, kind: 'input', title: 'ui:input:Form with fields' },
+  { name: 'Form with fields, Minecraft look', look: `Gray like the game. ${FIELDS}`, kind: 'input', title: 'ui:mcinput:Form with fields' },
+  { name: 'Yes or no', look: `Our window with a yellow title bar, no X, two buttons side by side. ${ASKED}`, kind: 'ask', title: 'ui:confirm:Yes or no', ...asking },
+  { name: 'Yes or no, Minecraft look', look: `Gray, the title on the left, two wide buttons one above the other. ${ASKED}`, kind: 'ask', title: 'ui:mcconfirm:Yes or no', ...asking },
+  { name: 'Yes or no of the game', look: 'The same as the one before, to the pixel, but drawn by the game itself.', kind: 'ask', title: 'Yes or no', ...asking },
+  { name: 'Heading, text and line', look: ROWS, kind: 'ui', title: 'ui:list:Bed Wars', text: 'Some text', buttons: between },
+  { name: 'Heading, text and line, Minecraft look', look: ROWS, kind: 'ui', title: 'ui:mclist:Bed Wars', text: 'Some text', buttons: between },
 )
 const SEEN: Record<string, string> = {
   value: 'Top right: 120 coins, and no big title. Above it is a star, the logo, which is there all the time.',
@@ -163,14 +164,14 @@ const SEEN: Record<string, string> = {
 }
 for (const p of HUD_PIECES) {
   const { mark } = putHudPiece(pack, p, SKINS.sponge)
-  if (mark) tests.push({ name: p.name, look: SEEN[p.id] ?? p.help, kind: 'title', title: mark + p.value, fresh: true })
+  if (mark) tests.push({ name: p.name, look: SEEN[p.id] ?? p.help, kind: 'title', title: mark + p.value })
 }
 addHud(pack)
 tests.push(
   { name: 'Scoreboard, chat and line', look: 'Right: a dark frame with a yellow heading and three lines, no red numbers. Above the hotbar: a yellow text in a frame. In the chat every message has a frame of its own.', kind: 'parts', title: '', fresh: true },
   { name: 'Boss bar', look: 'At the top: a dark frame with Round 2 of 3 and a bar in it that is a bit more than half full. It goes away after eight seconds.', kind: 'boss', title: '', fresh: true },
 )
-tests.push({ name: 'A value goes away', look: 'The box with 120 coins is gone. Everything else is still there.', kind: 'title', title: 'coins:', fresh: true })
+tests.push({ name: 'A value goes away', look: 'The box with 120 coins is gone. Everything else is still there.', kind: 'title', title: 'coins:' })
 
 tests.push(
   { name: 'Tabs, second way', look: 'Page one is shown. A click on Second shows Page two.', kind: 'ui', title: 'ui:t_inner:Tabs, second way', text: '', buttons: [{ text: 'one', picture: '' }] },

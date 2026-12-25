@@ -126,6 +126,23 @@ describe('templates', () => {
     expect(bars.map((e) => (e.visible ? s.builder.value(findEl(e, 'fill')!, '#clip_ratio') : null))).toEqual([0.5, 0, 1, null, null])
     for (const [e] of ENGINES) expect(serverCode({ title: 'ui:quests:Q', text: '', buttons: [{ text: texts[0]!, picture: '' }] }, e), e).toMatch(/^(<\?php\n)?(\/\/|#) .*\n(\/\/|#) "§0§5§0§r" in front of a text is its bar: 50 percent/)
   })
+  it('a chest shows counts and a note, and its empty places cannot be pressed', () => {
+    for (const [id, count] of [['chest', 27], ['large_chest', 54]] as const) {
+      const pack = createPack('T', '')
+      addMenu(pack, id)
+      const { sample, root } = sampleOf(newScene({ title: `ui:${id}:C`, buttons: Array.from({ length: count }, (_, i) => ({ text: i === 4 ? withProgress('Wool', 64) : i === 10 ? 'Bow' : '', picture: i === 4 || i === 10 ? 'textures/a' : '' })) }), {}), library = new Library(packSources(pack), builtinLibrary())
+      const open = (hover?: string) => openScreen(library, root, { width: 320, height: 210, sample, ...(hover ? { hover } : {}) }), s = open(), presses = s.all.filter((e) => e.name === 'press')
+      expect(s.notes).toEqual([])
+      expect(presses).toHaveLength(count)
+      expect(presses.map((e, i) => (e.visible ? i : -1)).filter((i) => i >= 0)).toEqual([4, 10])
+      expect(presses.filter((e) => e.visible).map((e) => s.builder.indexOf(e, 'form_buttons'))).toEqual([4, 10])
+      const label = (e: El) => findEl(e, 'default', 'count')!
+      expect([s.builder.value(label(presses[4]!), '#count'), label(presses[4]!).visible, label(presses[10]!).visible]).toEqual(['§r64', true, false])
+      const over = open(presses[4]!.id), note = findEl(over.all.find((e) => e.id === presses[4]!.id)!, 'hover', 'note')!
+      expect([over.builder.value(note, '#hover_text'), note.parent!.offState]).toEqual(['§0§6§4§rWool', false])
+      expect(serverCode({ title: `ui:${id}:C`, text: '', buttons: [{ text: withProgress('Wool', 64), picture: '' }] }, 'js')).toContain('"§0§6§4§r" in front of a text is how many there are: 64.')
+    }
+  })
   it('rows of games are only there when they are filled', () => {
     const pack = createPack('T', '')
     addMenu(pack, 'games')

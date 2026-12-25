@@ -8,6 +8,8 @@ Each menu has a mark for the title. Some have a fixed number of places, and the 
 | `ui:overview:` | One big, one wide and two small pictures | 4 |
 | `ui:shop:` | Five categories, a line of text, twelve wares | 17 |
 | `ui:rewards:` | Seven days | 7 |
+| `ui:chest:` | Chest with 27 places | 27 |
+| `ui:large_chest:` | Large chest | 54 |
 | `ui:list:` | List with a text beside it | Any number |
 | `ui:wide:` | Friends, party and other wide rows | Any number |
 | `ui:quests:` | Rows with a bar | Any number |
@@ -29,6 +31,14 @@ A quest carries its progress in front of the text, hidden in color codes:
 ```
 
 The three digits are the percentage: `065` is 65 percent, `100` is all of it. `§r` takes the colors away again, so players without the pack notice nothing. In Sponge you set it with a slider in the example.
+
+## A chest that is a form
+
+The chest looks like one of the game, but the server sends an ordinary form with 27 or 54 buttons. That makes it work on computers and phones alike, on every server, without a library. Empty buttons are empty places. The text of a button is the note at the pointer, and the picture is the item: `textures/items/apple_golden`.
+
+How many there are stands in front of the text, in the same way as the bar of a quest: `§0§6§4§rWool` shows 64.
+
+Nothing can be taken out or put in, because there are no real items. On phones there is no pointer, so the notes do not show there. What counts must be clear from the picture.
 
 ## Two looks
 

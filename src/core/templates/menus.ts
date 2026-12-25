@@ -8,12 +8,12 @@ import { ART, SKINS, type Skin, type SkinId } from './skins.ts'
  * of its own layouts for it and hides the game's form. Forms without a marker stay as they are, and players without the pack still
  * get a form that works.
  */
-export type LayoutId = 'grid' | 'games' | 'maps' | 'overview' | 'shop' | 'rewards' | 'list' | 'wide' | 'quests' | 'profile' | 'question' | 'confirm' | 'input'
+export type LayoutId = 'grid' | 'games' | 'maps' | 'overview' | 'shop' | 'rewards' | 'chest' | 'large_chest' | 'list' | 'wide' | 'quests' | 'profile' | 'question' | 'confirm' | 'input'
 export const MARK = 'ui:'
 export const markOf = (id: LayoutId): string => `${MARK}${id}:`
 
 /** How many buttons each layout always needs; the server fills up with empty ones. 0: any number. */
-export const PLACES: Record<LayoutId, number> = { grid: 9, games: 12, maps: 4, overview: 4, shop: 17, rewards: 7, list: 0, wide: 0, quests: 0, profile: 0, question: 3, confirm: 2, input: 0 }
+export const PLACES: Record<LayoutId, number> = { grid: 9, games: 12, maps: 4, overview: 4, shop: 17, rewards: 7, chest: 27, large_chest: 54, list: 0, wide: 0, quests: 0, profile: 0, question: 3, confirm: 2, input: 0 }
 
 /** The layout that a title asks for. */
 export const layoutOf = (title: string): LayoutId | undefined => (Object.keys(PLACES) as LayoutId[]).find((id) => title.startsWith(markOf(id)))
@@ -38,6 +38,25 @@ export const withoutProgress = (text: string): string => text.replace(/^§[01]§
 export const withProgress = (text: string, percent: number): string => [...String(Math.max(0, Math.min(100, Math.round(percent)))).padStart(3, '0')].map((d) => `§${d}`).join('') + '§r' + withoutProgress(text)
 /** The three codes are nine bytes. */
 const CODES = "('%.9s' * #form_button_text)", FIRST = "('%.3s' * #form_button_text)"
+
+/** A chest that is really a form, so it needs one file for computers and phones. The text is the note at the pointer, and codes in front of it say how many there are, see {@link progressOf}. */
+const chest = (skin: Skin, id: LayoutId, lines: number): { window: JsonObject; elements: JsonObject } => ({
+  window: { $size: [214, 34 + lines * 22] },
+  elements: {
+    [`${id}_body`]: { type: 'panel', controls: [{ rows: { type: 'stack_panel', orientation: 'vertical', controls: Array.from({ length: lines }, (_, i) => ({ [`row${i}`]: row(i * 9, 9, 22, 'slot') })) } }] },
+    slot: { type: 'panel', size: [22, 22], controls: [{ cell: { ...skin.cell.field, size: [22, 22] } }, { [`press@${NS}.slot_button`]: { size: [22, 22], bindings: [...HIDE_EMPTY, { binding_type: 'collection_details', binding_collection_name: 'form_buttons' }] } }] },
+    'slot_button@common.button': { $pressed_button_name: 'button.form_button_click', controls: [
+      { [`default@${NS}.slot_face`]: {} },
+      { [`hover@${NS}.slot_face`]: { controls: [...SLOT_FACE, { light: { type: 'image', texture: 'textures/ui/White', alpha: 0.35, size: ['100% - 4px', '100% - 4px'], keep_ratio: false, layer: 3 } }, { note: { type: 'custom', renderer: 'hover_text_renderer', layer: 10, allow_clipping: false, bindings: [TEXT, { binding_type: 'view', source_property_name: '#form_button_text', target_property_name: '#hover_text' }] } }] } },
+      { [`pressed@${NS}.slot_face`]: {} },
+    ] },
+    slot_face: { type: 'panel', controls: SLOT_FACE },
+  },
+})
+const SLOT_FACE: JsonObject[] = [
+  { [`icon@${NS}.icon`]: { size: [16, 16], layer: 1 } },
+  { count: { type: 'label', text: '#count', ...place('bottom_right', -1, 0), color: [1, 1, 1], shadow: true, layer: 2, localize: false, bindings: [TEXT, { binding_type: 'view', source_property_name: `(${FIRST} = '§0')`, target_property_name: '#visible' }, { binding_type: 'view', source_property_name: `('§r' + ((${CODES} - '§') - 0))`, target_property_name: '#count' }] } },
+]
 
 const PICTURE: JsonObject[] = [
   { binding_name: '#form_button_texture', binding_name_override: '#texture', ...own },
@@ -102,6 +121,8 @@ const partsOf = (skin: Skin): Record<Exclude<LayoutId, 'input' | 'confirm'>, { w
       tile: { type: 'panel', size: [88, 52], bindings: HIDE_EMPTY, controls: [{ [`press@${NS}.button`]: { size: [84, 48], $face: `${NS}.tile_face` } }] },
     },
   },
+  chest: chest(skin, 'chest', 3),
+  large_chest: chest(skin, 'large_chest', 6),
   list: {
     // five lines fit without scrolling
     window: { $size: [260, 190] },

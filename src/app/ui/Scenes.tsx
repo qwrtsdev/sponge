@@ -104,6 +104,9 @@ export function ScenePanel({ scene }: { scene: Scene }) {
                   <span className="muted small num" style={{ width: 14, paddingTop: 5 }}>{i}</span>
                   <div className="grow" style={{ display: 'grid', gap: 4 }}>
                     <RichText label={tr('Text of button {0}', i)} value={withoutProgress(b.text)} placeholder={tr('no text')} onChange={(text) => set({ text: progress === undefined ? text : withProgress(text, progress) })} />
+                    {(layout === 'chest' || layout === 'large_chest') && b.text && (
+                      <label className="row small nowrap"><span className="muted">{tr('How many')}</span><input type="number" className="field num" style={{ width: 64 }} min={0} max={64} aria-label={tr('How many of button {0}', i)} value={progress ?? ''} onChange={(e) => set({ text: e.target.value ? withProgress(b.text, Math.min(64, Number(e.target.value))) : withoutProgress(b.text) })} /></label>
+                    )}
                     {layout === 'quests' && (
                       <div className="row small nowrap">
                         <label className="row"><input type="checkbox" className="check" checked={progress !== undefined} onChange={(e) => set({ text: e.target.checked ? withProgress(b.text, 50) : withoutProgress(b.text) })} />
