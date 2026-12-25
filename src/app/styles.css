@@ -284,6 +284,14 @@ dialog.screens { width: min(1240px, calc(100vw - 32px)); }
 .note.bad { display: flex; gap: 10px; background: var(--bad-soft); color: var(--bad); }
 .note p { margin: 0; overflow-wrap: anywhere; }
 .note .icon { flex: none; }
+.sent { background: var(--accent-soft); }
+.sent > .label { margin-bottom: 9px; }
+.names { margin-top: 2px; }
+.names > summary { min-height: 28px; display: flex; align-items: center; cursor: pointer; }
+.way { display: grid; align-content: start; gap: 22px; height: 100%; margin: 0; padding: 20px 18px 20px 38px; }
+.way li::marker { font-weight: 600; color: var(--muted); }
+.way strong { font-weight: 600; }
+.way p { margin: 3px 0 9px; color: var(--muted); font-size: 13px; }
 .stage .empty { color: var(--muted); }
 .empty { display: grid; place-content: center; justify-items: center; gap: 10px; height: 100%; padding: 24px; text-align: center; color: var(--muted); max-width: 42ch; margin-inline: auto; }
 .sheet { position: absolute; inset: auto 0 0; z-index: 10; max-height: 45%; display: flex; flex-direction: column; background: var(--panel); border-top: 1px solid var(--line); box-shadow: var(--shadow); }
@@ -365,7 +373,9 @@ input.swatch-in-text { width: 14px; min-width: 0; height: 14px; min-height: 0; m
 
 /* with wide panels the bar gets a second row instead of losing its last buttons */
 .center { container-type: inline-size; }
-@media (min-width: 901px) { @container (max-width: 900px) { .bar { flex-wrap: wrap; } } }
+/* the words go before the bar needs a second line */
+@container (max-width: 860px) { .bar .word { width: 32px; padding: 0; justify-content: center; font-size: 0; gap: 0; } }
+@media (min-width: 901px) { @container (max-width: 640px) { .bar { flex-wrap: wrap; } } }
 
 @media (max-width: 900px) {
   .work { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) min(var(--dock-h, 42%), 80%); }

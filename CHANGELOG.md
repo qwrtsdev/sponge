@@ -8,6 +8,12 @@ The number has three parts. The last one goes up when mistakes are fixed, the mi
 - The tablet in the preview has the size and the margins of an iPad, measured in the game
 - Bars fill up in the game. They stayed almost empty, because the game cuts pictures only between whole pixels. The preview now does the same, and the checks find bars from older versions and fix them with a click
 - The message that slides in stays below the buttons at the top of phones, and the logo below the hunger bar
+- Click a text or picture of a menu and write another one in the panel on the right, also when the server sends it. The preview follows every letter. A double click on a text begins to write
+- Rows that the server sends are sorted by dragging
+- With nothing selected, the panel shows the steps to a menu that works in the game
+- Auto layout: elements in a row or column with gap, padding and alignment. They are sorted by dragging, and the others make room. Two elements can swap places
+- The toolbar shows the tools for drawing elements, and **Arrange** has everything for placing them
+- The example says how many buttons a menu has room for, or that it takes any number
 - The start screen has six packs to begin with, one for each kind of menu, instead of 18 cards. Single menus are in **New file**, **Menu**
 - The window for finding anything shows its title and the names of files once
 

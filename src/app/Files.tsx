@@ -6,7 +6,7 @@ import { createBitmap } from '../core/pixel/image.ts'
 import { encodePng } from '../core/pixel/png.ts'
 import { Floating, Icon, MenuList, Pop, Tool, useVoice, type MenuItem } from './kit.tsx'
 import { fillKit, LAYOUT_GROUPS, LAYOUT_NAMES, sceneFor } from './kits.ts'
-import { markOf, type LayoutId } from '../core/templates/menus.ts'
+import { type LayoutId } from '../core/templates/menus.ts'
 import { NewGlyphs } from './Glyphs.tsx'
 import { newSound } from './Sounds.tsx'
 import { Recolor } from './Recolor.tsx'
@@ -59,7 +59,7 @@ export function Files() {
     await fillKit(pack, { layouts: [id], hud: false }, general.get().style)
     ws.setScenes([...ws.scenes, sceneFor(id, general.get().style)], ws.scenes.length)
     ws.open('ui/menus.json')
-    tell(tr('Added. Titles that begin with {0} show it', markOf(id)))
+    tell(tr('Added. Click a text in it to write your own'))
   })
   const badName = (v: string, end: string): string | null => {
     try {

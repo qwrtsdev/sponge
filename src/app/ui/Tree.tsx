@@ -163,7 +163,7 @@ export function Tree({ screen, onMenu }: { screen: Screen | null; onMenu: (el: E
               )}
               <Icon name={iconOf(el)} size={12} />
               <span className="cut" style={{ flex: 'none' }}>{el.name}</span>
-              <span className="cut grow muted small">{note(el)}</span>
+              <span className="cut grow muted small">{note(el, screen)}</span>
               <span className="marks">
                 {([['locked', 'unlock', tr('Lock'), 'lock', tr('Unlock')], ['hidden', 'eye', tr('Hide'), 'eye-off', tr('Show')]] as const).map(([mark, icon, label, iconOn, labelOn]) => {
                   const on = ws[mark].has(el.id)
@@ -187,8 +187,9 @@ const inside = (el: El, of: El): boolean => {
   return false
 }
 
-function note(el: El): string {
-  if (el.type === 'label') return String(el.props.text ?? '').replace(/§./g, '')
+function note(el: El, screen: Screen | null): string {
+  // the words that are seen, and not the name of the value they come from
+  if (el.type === 'label') return String(screen?.layout.boxes.get(el)?.text ?? el.props.text ?? '').replace(/§./g, '')
   if (el.type === 'image') return String(el.props.texture ?? el.bag.get('#texture') ?? '').split('/').pop()!
   const t = ws.pack && targetOf(ws.pack, el)
   return t?.borrowed ? tr('from the game') : ''

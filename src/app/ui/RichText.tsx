@@ -10,14 +10,14 @@ import { CODES } from '../../core/ui/text.ts'
 import { Button, Dialog, Text, Tool } from '../kit.tsx'
 import { ws } from '../workspace.ts'
 
-/** A text field for something players read. The sign beside it opens an editor with colors, formats and icons. */
-export function RichText({ value, onChange, label, area, placeholder }: { value: string; onChange: (v: string) => void; label: string; area?: boolean; placeholder?: string }) {
+/** A text field for something players read. The preview follows every letter. The sign beside it opens an editor with colors, formats and icons. */
+export function RichText({ value, onChange, label, area, placeholder }: { value: string; onChange: (v: string, more?: boolean) => void; label: string; area?: boolean; placeholder?: string }) {
   const [open, setOpen] = useState(false)
   // a field of one line shows line breaks as \n
   const shown = area ? value : value.replaceAll('\n', '\\n')
   return (
     <div className="row" style={{ gap: 4, alignItems: 'start' }}>
-      <div className="grow"><Text label={label} value={shown} {...(area ? { area } : {})} {...(placeholder ? { placeholder } : {})} onChange={(t) => onChange(area ? t : t.replaceAll('\\n', '\n'))} /></div>
+      <div className="grow"><Text live label={label} value={shown} {...(area ? { area } : {})} {...(placeholder ? { placeholder } : {})} onChange={(t, more) => onChange(area ? t : t.replaceAll('\\n', '\n'), more)} /></div>
       <Tool tiny icon="colors-swatch" label={tr('Colors and icons: {0}', label)} style={{ marginTop: 5 }} onClick={() => setOpen(true)} />
       {open && <Editor value={value} label={label} onClose={() => setOpen(false)} onDone={(v) => (setOpen(false), v !== value && onChange(v))} />}
     </div>

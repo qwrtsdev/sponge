@@ -4,6 +4,7 @@ import type { Json } from '../../core/json.ts'
 import type { El } from '../../core/ui/build.ts'
 import { lengthOf, valueAt } from '../../core/ui/animate.ts'
 import { addPixels, listTarget, moveEl, ownValue, placeOfEl, setProps, targetOf } from '../../core/ui/edit.ts'
+import { isAuto } from '../../core/ui/auto.ts'
 import { inBox } from '../../core/ui/inbox.ts'
 import { Layout, stackAxis, type Box } from '../../core/ui/layout.ts'
 import { drawList, newSurface, Painter, type Item, type Surface } from '../../core/ui/paint.ts'
@@ -12,6 +13,7 @@ import { openScreen, type Screen } from '../../core/ui/screen.ts'
 import type { Pack } from '../../core/pack/pack.ts'
 import type { Sample } from '../../core/ui/build.ts'
 import { onPinch } from '../pinch.ts'
+import { rowOf, sortRow } from '../sent.ts'
 import { ws } from '../workspace.ts'
 import { drawWorld } from './world.ts'
 
@@ -87,6 +89,8 @@ export class Stage {
   onPress: (button: number) => boolean = () => false
   /** A picture was double clicked, by its path without the ending. */
   onPicture: (name: string) => void = () => {}
+  /** A text was clicked twice, to write something else. */
+  onText: (el: El) => void = () => {}
   /** Milliseconds of the last full rebuild, for the status line. */
   took = 0
 
@@ -141,8 +145,11 @@ export class Stage {
     on('wheel', (e) => this.wheel(e), { passive: false })
     on('dblclick', (e) => {
       if (this.view.play || this.drawing || this.holds || e.shiftKey) return
-      // the topmost picture under the pointer, so a text on a button leads to the button's picture
-      const p = this.point(e), under = this.items.findLast(({ el, box: b }) => p.x >= b.x && p.y >= b.y && p.x < b.x + b.w && p.y < b.y + b.h && this.reallyShown(el) && this.free(el) && pictureOf(el))
+      const p = this.point(e), on = (b: { x: number; y: number; w: number; h: number }) => p.x >= b.x && p.y >= b.y && p.x < b.x + b.w && p.y < b.y + b.h
+      // a text, but only where its letters are: beside them is the picture it stands on
+      const words = this.items.findLast(({ el, box }) => el.type === 'label' && on(box) && this.reallyShown(el) && this.free(el) && !!box.text?.trim())
+      if (words) return this.onText(words.el)
+      const under = this.items.findLast(({ el, box: b }) => p.x >= b.x && p.y >= b.y && p.x < b.x + b.w && p.y < b.y + b.h && this.reallyShown(el) && this.free(el) && pictureOf(el))
       if (under) this.onPicture(pictureOf(under.el)!)
     })
     on('contextmenu', (e) => {
@@ -227,6 +234,8 @@ export class Stage {
     this.screen = openScreen(ws.library, this.view.root, { ...this.options(), hover: this.view.play || state === 'hover' ? id : null, pressed: this.view.play ? (this.pressed?.id ?? null) : state === 'pressed' ? id : null })
     this.took = performance.now() - start
     if (!this.screen.root) this.items = []
+    // a press selects, which builds the screen anew under what is held already
+    for (const g of this.drag?.els ?? []) g.el = this.find(g.el.id) ?? g.el
     if (this.hover) this.hover = this.find(this.hover.id)
   }
 
@@ -493,7 +502,7 @@ export class Stage {
   private away = (el: El): boolean => !this.view.play && ws.isMarked('hidden', el)
   private free = (el: El): boolean => this.view.play || !ws.isMarked('locked', el)
 
-  private reallyShown(el: El): boolean {
+  reallyShown(el: El): boolean {
     if (this.away(el)) return false
     for (let at: El | null = el; at; at = at.parent) if (!at.visible || at.offState) return false
     return true
@@ -640,10 +649,26 @@ export class Stage {
     if (!within) ws.select([el.id])
     const main = this.chosen.at(-1)
     if (!main) return
-    this.drag = { ...start, kind: this.inStack(main) ? 'sort' : 'move', els: this.grab(this.chosen) }
+    const row = this.rowOf(main)
+    this.drag = { ...start, kind: row || this.inStack(main) ? 'sort' : 'move', els: this.grab(row ? [row] : this.chosen) }
   }
 
-  inStack = (el: El): boolean => el.parent?.type === 'stack_panel' && el.parent.props.use_child_anchors !== true
+  /** Rows that the server sends are sorted in the example, because the pack has only one for all of them. */
+  private sortTo(el: El, parent: El, index: number): void {
+    const row = rowOf(this.screen!.builder, el), next = parent.children[index], last = parent.children.at(-1)
+    const to = next ? rowOf(this.screen!.builder, next)?.index : last && rowOf(this.screen!.builder, last)
+    if (!row || el.parent !== parent || to === undefined || to === null) return ws.apply('Sort', moveEl(ws.pack!, el, parent, index))
+    ws.setScenes(ws.scenes.map((s, i) => (i === ws.scene ? sortRow(s, row, typeof to === 'number' ? to : to.index + 1) : s)))
+  }
+
+  /** The row of the example around something that the game made. It has no place of its own, so the whole row is dragged. */
+  private rowOf(el: El): El | null {
+    if (!targetOf(ws.pack!, el)?.borrowed) return null
+    for (let at: El | null = el; at; at = at.parent) if (this.inStack(at) && rowOf(this.screen!.builder, at)) return at
+    return null
+  }
+
+  inStack = (el: El): boolean => el.parent?.type === 'stack_panel' && (el.parent.props.use_child_anchors !== true || isAuto(el.parent))
 
   private grab(els: El[]): Drag['els'] {
     return els.filter((el) => this.boxOf(el) && this.free(el) && targetOf(ws.pack!, el)).map((el) => ({ el, box: { ...this.boxOf(el)! }, offset: ownValue(ws.pack!, el, 'offset') ?? el.props.offset, size: ownValue(ws.pack!, el, 'size') ?? el.props.size }))
@@ -803,7 +828,7 @@ export class Stage {
         // adds one element or takes it away, also when the click lands on a handle
         const el = this.hit(e)
         if (el) ws.select(ws.selected.includes(el.id) ? ws.selected.filter((i) => i !== el.id) : [...ws.selected, el.id])
-      } else if (d.moved && d.kind === 'sort' && d.into) ws.apply('Sort', moveEl(ws.pack!, d.els[0]!.el, d.into.parent, d.into.index))
+      } else if (d.moved && d.kind === 'sort' && d.into) this.sortTo(d.els[0]!.el, d.into.parent, d.into.index)
       else if (d.moved && (d.kind === 'move' || d.kind === 'size')) {
         const edits = new Map<string, string>()
         for (const g of d.els) setProps(ws.pack!, ws.library, g.el, d.kind === 'move' ? { offset: g.el.props.offset! } : { size: g.el.props.size!, ...(changed(g.el.props.offset, g.offset) ? { offset: g.el.props.offset! } : {}) }, edits)
@@ -917,9 +942,9 @@ export class Stage {
   /** Moves the selection by whole pixels, for the arrow keys. */
   nudge(dx: number, dy: number): void {
     const edits = new Map<string, string>(), els = this.chosen.filter(this.free)
-    if (els.length === 1 && this.inStack(els[0]!)) {
-      const el = els[0]!, parent = el.parent!, i = parent.children.indexOf(el), by = stackAxis(parent) === 0 ? dx : dy, to = by < 0 ? i - 1 : i + 2
-      if (by && to >= 0 && to <= parent.children.length) ws.apply('Sort', moveEl(ws.pack!, el, parent, to))
+    if (els.length === 1 && (this.rowOf(els[0]!) || this.inStack(els[0]!))) {
+      const el = this.rowOf(els[0]!) ?? els[0]!, parent = el.parent!, i = parent.children.indexOf(el), by = stackAxis(parent) === 0 ? dx : dy, to = by < 0 ? i - 1 : i + 2
+      if (by && to >= 0 && to <= parent.children.length) this.sortTo(el, parent, to)
       return
     }
     for (const el of els) {

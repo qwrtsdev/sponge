@@ -16,7 +16,7 @@ export function ScenePanel({ scene }: { scene: Scene }) {
   const put = (more: Partial<Scene>) => ws.setScenes(ws.scenes.map((s, i) => (i === ws.scene ? { ...s, ...more } : s)))
   const marks = titleMarks(ws.pack!), [reading, setReading] = useState(false)
   const layout = layoutOf(scene.title), add = (b: Scene['buttons'][number]) => put({ buttons: [...scene.buttons, b] }), addButton = () => add({ text: tr('Button {0}', scene.buttons.filter((b) => !b.kind).length + 1), picture: '' })
-  const asks = scene.kind === 'confirm'
+  const asks = scene.kind === 'confirm', places = layout ? PLACES[layout] : 0, last = scene.buttons.findLastIndex((b) => b.text || b.picture), used = places ? Math.max(scene.buttons.filter((b) => b.text || b.picture).length, last >= places ? last + 1 : 0) : scene.buttons.filter((b) => !b.kind).length
   // servers count only the buttons
   let count = 0
   return (
@@ -81,11 +81,12 @@ export function ScenePanel({ scene }: { scene: Scene }) {
         <div>
           <div className="row" style={{ marginBottom: 4 }}>
             <h3 className="grow">{tr('Buttons')}</h3>
-            {!asks && <span className="muted small num">{scene.buttons.filter((b) => !b.kind).length}</span>}
+            {!asks && <span className={`small num ${places && used > places ? 'bad' : 'muted'}`}>{places ? tr('{0} of {1} places', used, places) : used}</span>}
             {asks ? null : scene.kind === 'element' || (layout && PLACES[layout]) ? <Tool tiny icon="plus" label={tr('Add button')} onClick={addButton} /> : (
               <Pop menu button={(b) => <Tool tiny icon="plus" label={tr('Add button or heading')} {...b} />}>{(close) => <MenuList close={close} items={[{ label: tr('Button'), run: addButton }, ...BETWEEN.map((kind) => ({ label: ROW_KINDS[kind], run: () => add({ text: kind === 'divider' ? '' : ROW_KINDS[kind], picture: '', kind }) }))]} />}</Pop>
             )}
           </div>
+          {layout && !asks && <p className={`small ${places && used > places ? 'bad' : 'muted'}`} style={{ marginBottom: 8 }}>{!places ? tr('As many as you like. The list scrolls.') : used > places ? tr('Only the first {0} are shown. This menu has no room for more.', places) : tr('This menu has {0} fixed places. Leave out what you do not need, and nothing is shown there.', places)}</p>}
           <div style={{ display: 'grid', gap: 6 }}>
             {scene.buttons.map((b, at) => {
               const progress = progressOf(b.text), set = (more: Partial<typeof b>) => put({ buttons: scene.buttons.map((x, n) => (n === at ? { ...x, ...more } : x)) }), i = b.kind ? -1 : count++

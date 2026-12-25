@@ -287,19 +287,30 @@ function Question({ title, text, yes, bad, field, onDone }: Ask & { onDone: (v: 
 
 // ---- fields ----
 
-/** A field that only reports finished values: on Enter, on leaving, and for each step of the arrow keys. */
-export function Text({ value, onChange, placeholder, mono, label, check, area }: { value: string; onChange: (v: string) => void; placeholder?: string; mono?: boolean; label: string; check?: (v: string) => boolean; area?: boolean }) {
+/**
+ * A field that only reports finished values: on Enter, on leaving, and for each step of the arrow keys. With {@link live} it reports
+ * every letter, and says with "more" that it is still the same change.
+ */
+export function Text({ value, onChange, placeholder, mono, label, check, area, live }: { value: string; onChange: (v: string, more?: boolean) => void; placeholder?: string; mono?: boolean; label: string; check?: (v: string) => boolean; area?: boolean; live?: boolean }) {
   const [draft, setDraft] = useState<string | null>(null), shown = draft ?? value, bad = draft !== null && check ? !check(draft) : false
+  const began = useRef(false)
+  const type = (v: string) => {
+    setDraft(v)
+    if (!live || (check && !check(v))) return
+    onChange(v, began.current)
+    began.current = true
+  }
   const done = () => {
-    if (draft !== null && draft !== value && !bad) onChange(draft)
+    if (draft !== null && draft !== value && !bad) onChange(draft, began.current)
     setDraft(null)
+    began.current = false
   }
   const common = { 'aria-label': label, 'aria-invalid': bad, className: `field ${mono ? 'mono' : ''}`, placeholder, value: shown, spellCheck: false, onBlur: done }
-  if (area) return <textarea {...common} rows={Math.min(8, Math.max(2, shown.split('\n').length))} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => (e.key === 'Escape' ? setDraft(null) : e.key === 'Enter' && (e.ctrlKey || e.metaKey) ? done() : undefined)} />
+  if (area) return <textarea {...common} rows={Math.min(8, Math.max(2, shown.split('\n').length))} onChange={(e) => type(e.target.value)} onKeyDown={(e) => (e.key === 'Escape' ? setDraft(null) : e.key === 'Enter' && (e.ctrlKey || e.metaKey) ? done() : undefined)} />
   return (
     <input
       {...common}
-      onChange={(e) => setDraft(e.target.value)}
+      onChange={(e) => type(e.target.value)}
       onKeyDown={(e) => {
         if (e.key === 'Enter') done()
         else if (e.key === 'Escape') setDraft(null)

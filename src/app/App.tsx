@@ -148,7 +148,7 @@ export function App({ settings }: { settings: () => void }) {
         {!active ? (
           <div className="empty"><p>{tr('Open a file on the left or press Ctrl K.')}</p></div>
         ) : kind === 'ui' && !/_(ui_defs|global_variables)\.json$/.test(active) ? (
-          <UiEditor key="ui" path={active} />
+          <UiEditor key="ui" path={active} onExport={() => void exportPack(false)} />
         ) : kind === 'texture' || kind === 'glyphs' ? (
           <Suspense fallback={<div />}><PixelEditor key={`${active} ${w.redrawn.get(active) ?? 0}`} path={active} /></Suspense>
         ) : kind === 'lang' ? (

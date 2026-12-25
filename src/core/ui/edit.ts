@@ -130,7 +130,7 @@ export function duplicateEl(pack: Pack, el: El): { edits: Edits; path: Path } {
 /** Moves an element into another list, or to another place in the same one. */
 export function moveEl(pack: Pack, el: El, into: El, index: number): Edits {
   const from = targetOf(pack, el), to = listTarget(pack, into), entry = from && entryOf(from.path)
-  if (!from || !to || from.borrowed || to.borrowed || !entry) throw new Error(tr('Elements of the game cannot be moved'))
+  if (!from || !to || from.borrowed || to.borrowed || !entry) throw new Error(tr('The game decides about this place. Elements that you add yourself can be moved'))
   if (from.file !== to.file) {
     const key = String(from.path[from.path.length - 1]), body = nodeValue(pack.text(from.file)!, from.path)
     return new Map([

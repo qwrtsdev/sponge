@@ -11,12 +11,14 @@ import { parseExpr } from '../../core/ui/expr.ts'
 import { isObject, splitKey } from '../../core/ui/library.ts'
 import type { Screen } from '../../core/ui/screen.ts'
 import { parseLength } from '../../core/ui/size.ts'
-import { Button, Choice, Icon, Picker, Pop, Text, Tool, useVoice } from '../kit.tsx'
+import { Button, Choice, Icon, Picker, Pop, Switcher, Text, Tool, useVoice } from '../kit.tsx'
 import { ws } from '../workspace.ts'
 import type { Stage } from './stage.ts'
 import { Animations } from './Animations.tsx'
 import { SoundField } from '../Sounds.tsx'
 import { RichText } from './RichText.tsx'
+import { autoOf, isAuto, setAuto, type Auto } from '../../core/ui/auto.ts'
+import { sentTo, type Sent } from '../sent.ts'
 import { TexturePicker } from './TexturePicker.tsx'
 
 const ALWAYS: Record<string, string[]> = {
@@ -28,12 +30,12 @@ const ALWAYS: Record<string, string[]> = {
   toggle: ['toggle_default_state', 'sound_name'],
 }
 const BASIC = ['size', 'offset', 'anchor_from', 'anchor_to', 'layer', 'visible', 'alpha']
-const GROUPS: Property['group'][] = ['Layout', 'Text', 'Picture', 'Look', 'List', 'Behavior', 'Input', 'Advanced']
+const GROUPS: Property['group'][] = ['Text', 'Picture', 'Look', 'Layout', 'List', 'Behavior', 'Input', 'Advanced']
 
-export function Inspector({ stage, screen, version, onArrange }: { stage: Stage | null; screen: Screen | null; version: number; onArrange: (how: Arrange) => void }) {
+export function Inspector({ stage, screen, version, onArrange, steps }: { stage: Stage | null; screen: Screen | null; version: number; onArrange: (how: Arrange) => void; steps: ReactNode }) {
   const { attempt } = useVoice(), els = stage?.chosen ?? [], el = els.at(-1)
   void version
-  if (!screen || !el || !stage) return <Nothing screen={screen} />
+  if (!screen || !el || !stage) return <Nothing screen={screen} steps={steps} />
   const change = (props: Record<string, Json | undefined>, label = tr('Change {0}', Object.keys(props).map(nameOf).join(', ')), join = false) =>
     void attempt(() => {
       const edits = new Map<string, string>()
@@ -43,15 +45,16 @@ export function Inspector({ stage, screen, version, onArrange }: { stage: Stage 
   return <Panel key={el.id} el={el} count={els.length} stage={stage} change={change} onArrange={onArrange} />
 }
 
-function Nothing({ screen }: { screen: Screen | null }) {
+function Nothing({ screen, steps }: { screen: Screen | null; steps: ReactNode }) {
+  if (screen?.root) return steps
   return (
     <div className="empty">
-      <p>{screen?.root ? matchMedia('(pointer: coarse)').matches ? tr('Tap something to change it. Tap a picture twice to draw on it.') : tr('Click something to change it. Double click a picture to draw on it.') : tr('This screen has nothing to show yet.')}</p>
+      <p>{tr('This screen has nothing to show yet.')}</p>
     </div>
   )
 }
 
-const ARRANGE: [Arrange, string, string][] = [
+export const ARRANGE: [Arrange, string, string][] = [
   ['x-start', 'align-start-vertical', tr('Align left')], ['x-middle', 'align-center-vertical', tr('Center sideways')], ['x-end', 'align-end-vertical', tr('Align right')],
   ['y-start', 'align-start-horizontal', tr('Align top')], ['y-middle', 'align-center-horizontal', tr('Center in the height')], ['y-end', 'align-end-horizontal', tr('Align bottom')],
   ['x-spread', 'align-horizontal-space-between', tr('Same gaps sideways')], ['y-spread', 'align-vertical-space-between', tr('Same gaps in the height')],
@@ -79,6 +82,7 @@ function Panel({ el, count, stage, change, onArrange }: { el: El; count: number;
     })
   return (
     <div className="scroll" style={{ height: '100%' }}>
+      <FromServer el={el} stage={stage} />
       <div className="section">
         <div className="title">
           <span className="grow">{count > 1 ? tr('{0} elements', count) : tr(TYPES[el.type] ?? el.type)}</span>
@@ -89,7 +93,7 @@ function Panel({ el, count, stage, change, onArrange }: { el: El; count: number;
             {ARRANGE.filter(([how]) => count > 2 || !how.endsWith('spread')).map(([how, icon, label]) => <Tool key={how} icon={icon} label={label} onClick={() => onArrange(how)} />)}
           </div>
         )}
-        <div className="props">
+        <details className="names"><summary className="muted small">{tr('Name and kind')}</summary><div className="props">
           <Row name="name" label={tr('Name')} value={el.name}>
             <Text label={tr('Name')} mono value={el.name} check={(v) => /^[\w$-]+$/.test(v)} onChange={(v) => rename(v, base)} />
           </Row>
@@ -101,7 +105,7 @@ function Panel({ el, count, stage, change, onArrange }: { el: El; count: number;
               <Choice label={tr('Type')} value={el.type} options={Object.keys(TYPES)} onChange={(v) => change({ type: v }, 'Change type')} />
             </Row>
           )}
-        </div>
+        </div></details>
         {el.props.renderer === 'inventory_item_renderer' && isObject(own.property_bag) && (
           <div className="props" style={{ marginTop: 6 }}>
             <Row name="item" label={tr('Item')}>
@@ -120,6 +124,7 @@ function Panel({ el, count, stage, change, onArrange }: { el: El; count: number;
         )}
       </div>
 
+      <Spacing el={el} />
       <Contents el={el} />
 
       {template.length > 0 && (
@@ -190,6 +195,8 @@ function ownBody(file: string, path: readonly (string | number)[]): JsonObject |
 function settingsOf(el: El): string[] {
   const set = new Set<string>(), own = el.where ? el.chain.at(-1) : undefined
   for (const p of el.chain) for (const k in p.body) if (k.startsWith('$')) if (k.endsWith('|default') || p === own) set.add(k.replace(/\|default$/, ''))
+  // those three have fields of their own, see Spacing
+  if (isAuto(el)) for (const k of ['$gap', '$padding', '$align']) set.delete(k)
   return [...set].filter((v) => !/tts|focus|_binding|sound|precedence/.test(v)).slice(0, 40)
 }
 
@@ -222,6 +229,48 @@ function Row({ label, children, value }: { name: string; label: string; children
     <div className={`prop ${isLong(value) ? 'wide' : ''}`} data-own="true">
       <span className="key">{label}</span>
       {children}
+    </div>
+  )
+}
+
+/** Direction, gap, padding and alignment of a stack of the pack. */
+function Spacing({ el }: { el: El }) {
+  const { attempt } = useVoice(), stack = el.type === 'stack_panel' ? el : isAuto(el.parent) ? el.parent! : null, t = stack && targetOf(ws.pack!, stack)
+  if (!stack || !t || t.borrowed) return null
+  const now = autoOf(ownBody(t.file, t.path) ?? undefined), set = (change: Partial<Auto>, join = false) => void attempt(() => ws.apply(tr('Auto layout'), setAuto(ws.pack!, stack, change), join))
+  if (!now) return <div className="section"><Button icon="layout" onClick={() => set({})}>{tr('Set gap and padding')}</Button></div>
+  const px = (label: string, key: 'gap' | 'padding') => <div className="prop" data-own="true"><span className="key">{label}</span><Text label={label} value={String(now[key])} check={(v) => /^\d{1,3}$/.test(v)} onChange={(v) => set({ [key]: Number(v) }, true)} /></div>
+  return (
+    <details className="section" open>
+      <summary>{tr('Auto layout')}</summary>
+      <div className="props">
+        <div className="prop" data-own="true"><span className="key">{tr('Direction')}</span><Switcher label={tr('Direction')} value={now.direction} options={[['vertical', tr('Down')], ['horizontal', tr('Across')]]} onChange={(direction) => set({ direction })} /></div>
+        <div className="prop wide" data-own="true"><span className="key">{tr('Alignment')}</span><Switcher label={tr('Alignment')} value={now.align} options={now.direction === 'vertical' ? [['start', tr('Left')], ['middle', tr('Middle')], ['end', tr('Right')]] : [['start', tr('Top')], ['middle', tr('Middle')], ['end', tr('Bottom')]]} onChange={(align) => set({ align })} /></div>
+        {px(tr('Gap'), 'gap')}
+        {px(tr('Padding'), 'padding')}
+      </div>
+      <p className="muted small">{tr('Drag an element in it to another place, and the others make room.')}</p>
+    </details>
+  )
+}
+
+/** What the server fills in, right where it is seen. It changes the example, because the pack does not hold these words. */
+function FromServer({ el, stage }: { el: El; stage: Stage }) {
+  const { scenes, scene } = ws, { root, width, height, sample } = stage.view
+  // the element stays the same while its text is typed, and so do the fields
+  const found = useMemo(() => sentTo(el, scenes[scene]!, scenes, ws.pack!, ws.library, { root, width, height, vars: sample.vars }).slice(0, 12), [ws.version, el, scenes, scene])
+  if (!found.length) return null
+  const put = (f: Sent, v: string) => ws.setScenes(ws.scenes.map((s, i) => (i === ws.scene ? f.put(s, v) : s)))
+  return (
+    <div className="section sent">
+      <div className="title">{tr('Your example')}</div>
+      {found.map((f) => (
+        <div key={f.id} className="label">
+          <span>{f.label}</span>
+          {f.kind === 'text' ? <RichText area label={tr('Example: {0}', f.label)} value={f.value} onChange={(v) => put(f, v)} /> : <TexturePicker value={f.value} onChange={(v) => put(f, v)} />}
+        </div>
+      ))}
+      <p className="muted small">{tr('In the game your server sends this. The code for it has your words in it.')}</p>
     </div>
   )
 }
@@ -364,10 +413,11 @@ function Color({ v, set, label }: { v: Json | undefined; set: (v: Json, join?: b
   )
 }
 
-function Words({ v, set }: { v: string; set: (v: string) => void }) {
+function Words({ v, set }: { v: string; set: (v: string, join?: boolean) => void }) {
   return (
     <div style={{ display: 'grid', gap: 4 }}>
-      <RichText label={tr('Text')} area value={v} onChange={set} />
+      {/^#\w+$/.test(v) ? <><span className="small" title={v}>{tr('The server decides')}</span><Button onClick={() => set(tr('Text'))}>{tr('Write a fixed text')}</Button></>
+        : <RichText label={tr('Text')} area value={v} onChange={set} />}
       <div className="row" style={{ gap: '2px 8px', flexWrap: 'wrap' }}>
         <Pop width={300} button={(b) => <Button plain {...b}><Icon name="server" size={12} />{tr('Server value')}</Button>}>
           {(close) => <Picker placeholder={tr('Find value')} options={Object.entries(BINDINGS).map(([id, note]) => ({ id, note: tr(note) }))} onPick={(id) => (close(), set(id))} />}

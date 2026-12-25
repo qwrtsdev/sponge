@@ -60,6 +60,6 @@ test('after a pencil was used, a finger moves the picture instead of drawing on 
 
 test('fields have letters that Safari does not zoom into', async ({ page }) => {
   await page.evaluate(() => { const { ws, stage } = window; ws.select([stage.screen.all.find((e: Any) => e.name === 'bar' && e.type === 'image').id]) })
-  await expect(page.locator('.right input').first()).toBeVisible()
+  await expect(page.locator('.right input:visible').first()).toBeVisible()
   expect(await page.locator('input:not([type=range]):not([type=checkbox]):not([type=color]), select, textarea').evaluateAll((all) => all.filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16).map((e) => e.getAttribute('aria-label')))).toEqual([])
 })

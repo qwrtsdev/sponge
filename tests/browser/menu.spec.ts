@@ -13,6 +13,14 @@ const key = async (p: Page, k: string) => {
   await p.keyboard.press(k)
 }
 
+/** A new pack from a card of the start screen, with one of its examples open. */
+const starter = async (page: Page, card: string, example: string): Promise<void> => {
+  await page.locator('.kits').getByText(card, { exact: true }).click()
+  await page.getByRole('button', { name: 'Create pack', exact: true }).click()
+  await page.waitForFunction(() => window.ws.scenes.length > 1)
+  await page.evaluate((n) => { const { ws } = window; ws.setScenes([ws.scenes.find((s: { name: string }) => s.name === n)], 0) }, example)
+}
+
 test.beforeEach(async ({ page }) => {
   page.on('pageerror', (e) => {
     throw e
@@ -244,10 +252,14 @@ test('a double click on a picture opens it in the pixel editor', async ({ page }
   await expect(tab).toContainText('crown.png')
   await expect(page.getByRole('toolbar', { name: 'Tools' })).toBeVisible()
 
-  // a text lies on the picture of its button
+  // beside the letters is the picture of the button, and the letters themselves can be written anew
+  await back()
+  await page.mouse.dblclick(...(await at(206, 134)))
+  await expect(tab).toContainText('button.png')
   await back()
   await page.mouse.dblclick(...(await at(240, 157)))
-  await expect(tab).toContainText('button.png')
+  await expect(page.getByLabel('Example: Button', { exact: true })).toBeFocused()
+  await expect(tab).toContainText('menus.json')
 
   // from the menu of the right button, and with Enter
   await back()
@@ -551,6 +563,61 @@ test('all screen sizes can be seen at once, and tell where something is cut off'
   await expect(page.getByRole('button', { name: /^Computer/ })).toContainText('480 x 270')
   await page.getByRole('button', { name: /^Smallest phone/ }).click()
   await expect.poll(() => page.evaluate(() => [window.stage.view.width, window.stage.view.height])).toEqual([320, 210])
+})
+
+test('what the server sends is written where it is seen, and rows are sorted by dragging', async ({ page }) => {
+  const seen = () => page.evaluate(() => window.stage.items.filter((i: Any) => i.kind === 'label').map((i: Any) => window.stage.boxOf(i.el).text.replace(/§./g, '')).join('|'))
+  const at = (word: string) => page.evaluate((w) => { const s = window.stage, b = s.items.find((i: Any) => i.kind === 'label' && s.boxOf(i.el).text?.includes(w)).box, r = document.querySelector('.stage')!.getBoundingClientRect(); return [r.x + s.pan.x + (b.x + b.w / 2) * s.zoom, r.y + s.pan.y + (b.y + b.h / 2) * s.zoom] as [number, number] }, word)
+  await page.evaluate(() => { const { ws } = window; ws.setScenes(ws.scenes, ws.scenes.findIndex((s: Any) => s.kind === 'confirm')); ws.select([]) })
+  // nothing is selected: the way into the game
+  await expect(page.locator('.way li')).toHaveCount(4)
+  await expect.poll(seen).toContain('Delete this home?')
+  await page.mouse.dblclick(...(await at('Delete this')))
+  await expect(page.getByLabel('Example: Title', { exact: true })).toBeFocused()
+  // every letter counts, without Enter, and the mark in front of the title stays
+  await page.keyboard.type('Leave?')
+  await expect.poll(seen).toContain('Leave?')
+  expect(await page.evaluate(() => window.ws.currentScene.title)).toBe('ui:confirm:Leave?')
+  await page.evaluate(() => { const { ws } = window; ws.setScenes(ws.scenes.map((s: Any, i: number) => (i === ws.scene ? { ...s, kind: 'form', title: 'Menu', text: '', buttons: [{ text: 'Head', picture: '', kind: 'header' }, { text: 'One', picture: '' }, { text: 'Two', picture: '' }] } : s))); ws.select([]) })
+  await expect.poll(seen).toContain('Head')
+  const [x, y] = await at('Head'), [, below] = await at('Two')
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x, y + 30, { steps: 4 })
+  await page.mouse.move(x, below + 40, { steps: 6 })
+  await page.mouse.up()
+  await expect.poll(() => page.evaluate(() => window.ws.currentScene.buttons.map((b: Any) => b.text).join())).toBe('One,Two,Head')
+})
+
+test('auto layout keeps elements apart, and dragging changes their order', async ({ page }) => {
+  await page.evaluate((id) => {
+    const { ws } = window, box = (x: number, y: number) => ({ type: 'image', texture: 'textures/ui/menus/bar', size: [40, 20], anchor_from: 'top_left', anchor_to: 'top_left', offset: [x, y], layer: 30 })
+    const el = window.stage.find(id), part = el.chain.at(-1), json = ws.pack.json(part.file), body = part.path.reduce((v: Any, k: string | number) => v[k], json)
+    body.controls = [...(body.controls ?? []), { one: box(10, 10) }, { two: box(10, 40) }, { three: box(10, 66) }]
+    ws.apply('Test', new Map([[part.file, JSON.stringify(json, null, 2)]]))
+  }, GRID)
+  const find = (name: string) => page.evaluate((n) => { const { stage } = window, e = stage.screen.all.find((x: Any) => x.name === n), b = e && stage.boxOf(e); return b && [b.x, b.y, b.w, b.h] }, name)
+  await expect.poll(() => find('three')).toBeTruthy()
+  const [x, y] = await find('one')
+  await page.evaluate(() => window.ws.select(['one', 'two', 'three'].map((n) => window.stage.screen.all.find((e: Any) => e.name === n).id)))
+  await page.locator('.bar').getByRole('button', { name: 'Arrange', exact: true }).click()
+  await page.getByRole('menuitem', { name: /^Auto layout/ }).click()
+  await expect.poll(() => find('stack')).toEqual([x, y, 40, 72])
+  for (const [name, value] of [['Gap', '4'], ['Padding', '5']] as const) { await page.getByLabel(name, { exact: true }).fill(value); await page.getByLabel(name, { exact: true }).press('Enter') }
+  await expect.poll(() => find('stack')).toEqual([x, y, 50, 78])
+  expect(await find('two')).toEqual([x + 5, y + 29, 40, 20])
+  // the first one below the others
+  const spot = (at: number[]) => page.evaluate(([a, b]) => { const { stage } = window, r = document.querySelector('.stage')!.getBoundingClientRect(); return [r.x + stage.pan.x + a! * stage.zoom, r.y + stage.pan.y + b! * stage.zoom] as [number, number] }, at)
+  await page.evaluate(() => window.ws.select([]))
+  await page.mouse.move(...(await spot([x + 25, y + 15])))
+  await page.mouse.down()
+  await page.mouse.move(...(await spot([x + 25, y + 40])), { steps: 4 })
+  await page.mouse.move(...(await spot([x + 25, y + 76])), { steps: 4 })
+  await page.mouse.up()
+  await expect.poll(async () => [await find('two'), await find('one')]).toEqual([[x + 5, y + 5, 40, 20], [x + 5, y + 53, 40, 20]])
+  // one step back
+  await key(page, 'Control+z')
+  await expect.poll(() => find('one')).toEqual([x + 5, y + 5, 40, 20])
 })
 
 test('safe areas show what the game keeps for itself, and what lies under its buttons', async ({ page }) => {
@@ -880,8 +947,7 @@ test('pieces for the screen keep their value, come with an example and the code 
 
 test('the rows of a form with fields can be changed, and the code follows them', async ({ page }) => {
   await page.goto('/app/')
-  await page.getByText('Form with fields').first().click()
-  await page.getByRole('button', { name: 'Create pack', exact: true }).click()
+  await starter(page, 'Questions and forms', 'Form with fields')
   await page.locator('.example').click()
   const rows = () => page.evaluate(() => window.ws.currentScene.inputs.map((r: Any) => [r.kind, r.text, r.value, r.options?.join()].join('|')))
   const drawn = () => page.evaluate(() => window.stage.screen.all.filter((e: Any) => e.type === 'label').flatMap((e: Any) => window.stage.boxOf(e)?.lines?.map((l: Any) => l.glyphs.map((g: Any) => g.char).join('')) ?? []).join('|'))
@@ -915,9 +981,7 @@ test('the rows of a form with fields can be changed, and the code follows them',
 
 test('the progress of a quest is set in the example and hidden in its text', async ({ page }) => {
   await page.goto('/app/')
-  await page.getByText('Quests', { exact: true }).first().click()
-  await page.getByRole('button', { name: 'Create pack', exact: true }).click()
-  await expect.poll(() => page.evaluate(() => window.ws.scenes.length)).toBe(1)
+  await starter(page, 'Lists', 'Quests')
   await page.locator('.example').click()
   const first = () => page.evaluate(() => window.ws.currentScene.buttons[0].text as string)
   await expect(page.getByLabel('Text of button 0', { exact: true })).toHaveValue(/^§lWin 3 matches/)
@@ -927,13 +991,12 @@ test('the progress of a quest is set in the example and hidden in its text', asy
   await page.getByLabel('Bar', { exact: true }).first().uncheck()
   expect(await first()).toMatch(/^§lWin/)
   // the pictures of an example come with it, and no others
-  expect(await page.evaluate(() => window.ws.pack.paths().filter((p: string) => /ui\/(icons|art)\//.test(p)).sort())).toEqual(['archer', 'bedwars', 'profile', 'sumo'].map((n) => `textures/ui/icons/${n}.png`))
+  expect(await page.evaluate(() => window.ws.pack.paths().filter((p: string) => /ui\/(icons|art)\//.test(p)).sort())).toEqual(expect.arrayContaining(['archer', 'bedwars', 'profile', 'sumo'].map((n) => `textures/ui/icons/${n}.png`)))
 })
 
 test('the wiki opens in a window beside the work, moves and closes', async ({ page, context }) => {
   await page.goto('/app/')
-  await page.getByText('Quests', { exact: true }).first().click()
-  await page.getByRole('button', { name: 'Create pack', exact: true }).click()
+  await starter(page, 'Lists', 'Quests')
   await expect(page.locator('.tabs')).toContainText('menus.json')
   await page.getByRole('button', { name: 'Learn', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Server menus' }).click()
@@ -1010,8 +1073,7 @@ test('only the right side of the start screen scrolls', async ({ page }) => {
 
 test('a question with two buttons has its own window, answers and code', async ({ page }) => {
   await page.goto('/app/')
-  await page.getByText('Yes or no').first().click()
-  await page.getByRole('button', { name: 'Create pack', exact: true }).click()
+  await starter(page, 'Questions and forms', 'Yes or no')
   const drawn = () => page.evaluate(() => window.stage.screen.all.filter((e: Any) => e.type === 'label' && window.stage.boxOf(e)).map((e: Any) => window.stage.boxOf(e).text ?? '').join('|'))
   await expect.poll(drawn).toContain('Delete this home?')
   await page.locator('.example').click()

@@ -1,0 +1,84 @@
+import { tr } from '../core/i18n.ts'
+import type { Pack } from '../core/pack/pack.ts'
+import { hudMarks } from '../core/templates/hud.ts'
+import { progressOf, withoutProgress, withProgress } from '../core/templates/menus.ts'
+import type { Builder, El } from '../core/ui/build.ts'
+import type { Library } from '../core/ui/library.ts'
+import { openScreen } from '../core/ui/screen.ts'
+import { sampleOf, titleMarks, type Scene } from './scenes.ts'
+
+/** One text or picture that the server sends, and how the example gets another one. */
+export interface Sent {
+  /** The same as long as the example has the same parts. */
+  id: string
+  label: string
+  kind: 'text' | 'picture'
+  value: string
+  put: (s: Scene, value: string) => Scene
+}
+
+/** Everything the example has. A title is given without the mark that chooses the menu, so that nobody deletes it by mistake. */
+export function allSent(scene: Scene, pack: Pack): Sent[] {
+  const out: Sent[] = [], add = (id: string, label: string, value: string, put: Sent['put'], kind: Sent['kind'] = 'text') => void (value && out.push({ id, label, kind, value, put }))
+  const mark = [...titleMarks(pack), ...hudMarks(pack)].filter((m) => m && scene.title.startsWith(m)).sort((a, b) => b.length - a.length)[0] ?? ''
+  add('title', tr('Title'), scene.title.slice(mark.length), (s, v) => ({ ...s, title: mark + v }))
+  if (scene.kind !== 'hud' && scene.kind !== 'input') add('text', tr('Text'), scene.text, (s, v) => ({ ...s, text: v }))
+  if (scene.kind === 'hud') {
+    add('subtitle', tr('Subtitle'), scene.subtitle, (s, v) => ({ ...s, subtitle: v }))
+    add('actionbar', tr('Line above the hotbar'), scene.actionbar, (s, v) => ({ ...s, actionbar: v }))
+    add('sidebar', tr('Scoreboard title'), scene.sidebar.title, (s, v) => ({ ...s, sidebar: { ...s.sidebar, title: v } }))
+    scene.sidebar.lines.forEach((l, i) => add(`line${i}`, tr('Line {0}', i + 1), l, (s, v) => ({ ...s, sidebar: { ...s.sidebar, lines: s.sidebar.lines.map((x, n) => (n === i ? v : x)) } })))
+    scene.chat.forEach((l, i) => add(`chat${i}`, tr('Chat'), l, (s, v) => ({ ...s, chat: s.chat.map((x, n) => (n === i ? v : x)) })))
+    add('boss', tr('Boss bar'), scene.boss.text, (s, v) => ({ ...s, boss: { ...s.boss, text: v } }))
+  } else if (scene.kind === 'input') scene.inputs?.forEach((r, i) => add(`input${i}`, tr('Row {0}', i + 1), r.text, (s, v) => ({ ...s, inputs: s.inputs!.map((x, n) => (n === i ? { ...x, text: v } : x)) })))
+  else {
+    scene.buttons.forEach((b, i) => {
+      const change = (s: Scene, more: Partial<typeof b>): Scene => ({ ...s, buttons: s.buttons.map((x, n) => (n === i ? { ...x, ...more } : x)) }), bar = progressOf(b.text)
+      add(`button${i}`, b.kind === 'header' ? tr('Heading') : b.kind ? tr('Text') : tr('Button'), withoutProgress(b.text), (s, v) => change(s, { text: bar === undefined ? v : withProgress(v, bar) }))
+      add(`picture${i}`, tr('Picture'), b.picture, (s, v) => change(s, { picture: v }), 'picture')
+    })
+  }
+  return out
+}
+
+export interface Shown { root: string; width: number; height: number; vars: Parameters<typeof sampleOf>[1] }
+const SIGN = (i: number): string => `⟦${i}⟧`
+
+/**
+ * What of the example an element shows, itself or inside of it. A mark goes to the end of everything the server sends, and wherever
+ * one comes out, that text was shown. So it works in every pack, whatever its bindings and expressions do on the way.
+ */
+export function sentTo(el: El, scene: Scene, others: readonly Scene[], pack: Pack, library: Library, view: Shown): Sent[] {
+  const all = allSent(scene, pack), marked = all.reduce((s, x, i) => x.put(s, x.value + SIGN(i)), scene)
+  const { sample, root } = sampleOf(marked, view.vars, others), screen = openScreen(library, root || view.root, { width: view.width, height: view.height, sample }), found = new Set<number>()
+  const visit = (e: El): void => {
+    if (!e.visible || e.offState) return
+    const seen = e.type === 'label' ? screen.layout.boxes.get(e)?.text : e.type === 'image' ? (screen.builder.value(e, '#texture') ?? e.props.texture) : undefined
+    if (typeof seen === 'string') for (const m of seen.matchAll(/⟦(\d+)⟧/g)) found.add(Number(m[1]))
+    e.children.forEach(visit)
+  }
+  const at = screen.all.find((e) => e.id === el.id)
+  if (at) visit(at)
+  return [...found].sort((a, b) => a - b).map((i) => all[i]!)
+}
+
+/** Which row of the example an element is, if the server sends a list of them: buttons, or the rows of a form with fields. */
+export function rowOf(builder: Builder, el: El): { list: 'buttons' | 'inputs'; index: number } | null {
+  for (const [collection, list] of [['form_buttons', 'buttons'], ['custom_form', 'inputs']] as const) {
+    const index = builder.indexOf(el, collection)
+    if (index !== undefined && el.parent && builder.indexOf(el.parent, collection) === undefined) return { list, index }
+  }
+  return null
+}
+
+/** Two rows take each other's place. */
+export const swapRows = (scene: Scene, a: { list: 'buttons' | 'inputs'; index: number }, b: { index: number }): Scene => {
+  const swap = <T>(all: readonly T[]): T[] => all.map((x, i) => (i === a.index ? all[b.index]! : i === b.index ? all[a.index]! : x))
+  return a.list === 'buttons' ? { ...scene, buttons: swap(scene.buttons) } : { ...scene, inputs: swap(scene.inputs ?? []) }
+}
+
+/** The example with one row in another place. {@link to} is counted before the row is taken out. */
+export function sortRow(scene: Scene, { list, index }: { list: 'buttons' | 'inputs'; index: number }, to: number): Scene {
+  const move = <T>(all: readonly T[]): T[] => { const rest = all.filter((_, i) => i !== index); rest.splice(to > index ? to - 1 : to, 0, all[index]!); return rest }
+  return list === 'buttons' ? { ...scene, buttons: move(scene.buttons) } : { ...scene, inputs: move(scene.inputs ?? []) }
+}

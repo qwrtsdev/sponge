@@ -30,6 +30,12 @@ The game enlarges everything by a whole number. A computer with 1920 x 1080 usua
 
 {{support pack}}
 
+## Auto layout
+
+Select some elements that stand beside each other, then **Arrange**, **Auto layout**. They go into a stack, and the panel on the right has **Gap**, **Padding**, the direction and the alignment. Drag one to another place, and the others make room.
+
+The game's stacks know no gap and no padding. Sponge puts empty panels in between and keeps them right after every change.
+
 ## References
 
 - [Bedrock Wiki: JSON UI from the beginning](https://wiki.bedrock.dev/json-ui/json-ui-intro)
