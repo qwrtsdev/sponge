@@ -1915,4 +1915,5 @@ export const TH: Record<string, string> = {
   'The preview becomes the next version': 'รุ่นพรีวิวจะกลายเป็นเวอร์ชันถัดไป',
   'Stable': 'เสถียร',
   'Preview version': 'พรีวิว',
+  'Moving label': 'ข้อความเลื่อน',
 }

@@ -147,3 +147,11 @@ it('files without any effect, and what freezes the game', () => {
   expect(said(ui({ x: { type: 'panel', bindings: [{ binding_type: 'view', source_property_name: "('12' / 2)", target_property_name: '#a' }] } }))).toContainEqual(expect.stringMatching(/freeze/))
   expect(said(ui({ x: { type: 'panel', bindings: [{ binding_type: 'view', source_property_name: "('a' + (#b / 2))", target_property_name: '#a' }] } }))).not.toContainEqual(expect.stringMatching(/freeze/))
 })
+
+it('says nothing about what the menus of the game do themselves', () => {
+  const said = (el: object) => all(pack({ 'ui/menu.json': { namespace: 'menu', a: { type: 'panel', controls: [el] } }, 'ui/_ui_defs.json': { ui_defs: ['ui/menu.json'] } })).filter((f) => f.level !== 'info').map((f) => f.message)
+  expect(said({ 'spacer_9.5': { type: 'panel', size: [1, 9.5] } })).toEqual([])
+  expect(said({ $button_layout: {} }).join()).not.toMatch(/has no "type"/)
+  expect(said({ bar: { type: 'image', color: '#color', bindings: [{ binding_name: '#color' }] } }).join()).not.toMatch(/Unknown color/)
+  expect(said({ bar: { type: 'image', color: '#ff0000' } }).join()).toMatch(/Unknown color/)
+})

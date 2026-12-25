@@ -45,6 +45,7 @@ export const TYPES: Record<string, string> = {
   tooltip_trigger: 'Tooltip trigger',
   image_cycler: 'Image cycler',
   label_cycler: 'Label cycler',
+  carousel_label: 'Moving label',
   grid_page_indicator: 'Page indicator',
 }
 /** Names people try that the game refuses, and what they mean. */
@@ -162,7 +163,7 @@ export const propertyOf = new Map(PROPERTIES.map((p) => [p.name, p]))
 export const propertiesFor = (type: string): Property[] => PROPERTIES.filter((p) => !p.on || p.on.includes(type))
 
 /** Further names the game reads. Only used to tell typing mistakes from rare properties. */
-const RARE = `type controls texture_file_system clip_state_change_event property_bag_for_children animation_reset_name disable_anim_fast_forward ignoreCollectionItem priority priority_rule selected use_priority
+const RARE = `type controls resettable replaced_while_inactive coco_presentation always_rotate rotate_speed hover_color hover_alpha pressed_color pressed_alpha texture_file_system clip_state_change_event property_bag_for_children animation_reset_name disable_anim_fast_forward ignoreCollectionItem priority priority_rule selected use_priority
 contained follows_cursor follows_cursor_inside_parent enable_scissor_test notify_on_ellipses notify_ellipses_sibling text_tts allow_debug_missing_texture force_texture_reload zip_folder default_size_scales_to_ratio color_corrected pixel_perfect
 checked_locked_control unchecked_locked_control checked_locked_hover_control unchecked_locked_hover_control toggle_group_forced_index toggle_group_default_selected toggle_grid_collection_name toggle_on_button toggle_off_button enable_directional_toggling reset_on_focus_lost toggle_on_hover
 dropdown_name dropdown_content_control dropdown_area slider_name slider_steps slider_direction slider_collection_name slider_timeout slider_speed slider_inverted slider_select_on_hover slider_track_button slider_small_decrease_button slider_small_increase_button slider_selected_button slider_deselected_button slider_box_control background_control background_hover_control progress_control progress_hover_control indent_control

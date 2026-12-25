@@ -183,10 +183,10 @@ class Checker {
         else this.mean('error', tr('There is no element "{0}"', base), path, closest(base, this.library.defs.keys()), (id) => naming(this.file, path, `${key.slice(0, key.indexOf('@'))}@${id}`))
       }
     }
-    if (name.includes('.') && !name.startsWith('$')) this.say('error', tr('"{0}": names must not contain a point', name), path)
+    if (top && name.includes('.') && !name.startsWith('$')) this.say('error', tr('"{0}": names must not contain a point', name), path)
     const { props, whole } = this.inherited(base, body)
     const overrides = top && this.vanillaFile
-    if (typeof props.type !== 'string' && whole && !overrides && !name.includes('/')) this.say('error', tr('"{0}" has no "type"', name), path, tr('The game skips it and everything in it'), this.add([...path, 'type'], Array.isArray(body.controls) ? 'panel' : body.texture !== undefined ? 'image' : body.text !== undefined ? 'label' : 'panel'))
+    if (typeof props.type !== 'string' && whole && !overrides && !name.includes('/') && !(name.startsWith('$') && !base)) this.say('error', tr('"{0}" has no "type"', name), path, tr('The game skips it and everything in it'), this.add([...path, 'type'], Array.isArray(body.controls) ? 'panel' : body.texture !== undefined ? 'image' : body.text !== undefined ? 'label' : 'panel'))
     else if (typeof body.type === 'string' && !body.type.startsWith('$') && !TYPES[body.type]) this.mean('error', tr('The game does not know the type "{0}"', body.type), [...path, 'type'], WRONG_TYPES[body.type] ?? closest(body.type, Object.keys(TYPES)), (t) => this.set([...path, 'type'], t, !!WRONG_TYPES[body.type as string]))
     const type = typeof props.type === 'string' ? props.type : ''
 
@@ -319,6 +319,8 @@ class Checker {
       case 'color':
       case 'locked_color':
         if (typeof v === 'string' && v.startsWith('@')) return this.reference(v, at)
+        // "#color" comes from a binding, but "#ff0000" is a mistake
+        if (typeof v === 'string' && /^#/.test(v) && !/^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i.test(v)) return
         if (typeof v === 'string' ? !(COLORS as readonly string[]).includes(v) : !Array.isArray(v) || v.length < 3 || v.some((n) => typeof n === 'number' && (n < 0 || n > 1))) {
           this.say('warning', tr('Unknown color, the game uses white'), at, tr('Write [red, green, blue], each from 0 to 1'), this.color(v, at))
         }

@@ -16,6 +16,7 @@ The number has three parts. The last one goes up when mistakes are fixed, the mi
 - **New pack** asks for the type of the project: menus with a look of their own, data-driven forms, or a blank pack. All forms of a pack can be exported as one code file
 - The preview asks once whether it may use the real files of the game, from Mojang’s own page. Settings, Storage has the choice between the stable version and the preview
 - The stand-ins for the forms, the question, the chest and the texts of the HUD were measured against Mojang’s own files and stand on the same pixels now
+- The checks were run over all of Mojang’s own menus, and what those do is not called a mistake any more
 - The preview shows what the game takes from variables (the contents of dropdowns and tooltips), draws the hotbar, and says the game’s own texts in English
 - Settings, Pack: compare what your pack changes in the game with Mojang’s preview, which becomes the next version
 - The checks tell about screens that the game does not show any more, and about calculations that can freeze it
