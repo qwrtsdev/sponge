@@ -1,27 +1,21 @@
 import { tr } from '../core/i18n.ts'
 import type { Pack } from '../core/pack/pack.ts'
+import { markOf } from '../core/templates/menus.ts'
+import type { Input } from '../core/templates/servers.ts'
 import type { Sample } from '../core/ui/build.ts'
 import type { Library } from '../core/ui/library.ts'
-
-/** A row of a form with fields. The value is the state of a switch ("true"), a number, the option that is chosen or the example text of a field. A slider has its two ends as options. */
-export interface Input {
-  kind: 'label' | 'header' | 'divider' | 'toggle' | 'slider' | 'step_slider' | 'dropdown' | 'input'
-  text: string
-  value?: string
-  options?: string[]
-}
 
 /** What the preview pretends the server has sent. */
 export interface Scene {
   name: string
-  kind: 'form' | 'hud' | 'element'
+  kind: 'form' | 'input' | 'hud' | 'element'
   /** Only for "element": which one, such as "menu.tile". Empty: the one that is selected. */
   element?: string
   title: string
   text: string
   /** {@link to} is the name of the example that a press opens in "Try it", or "<" for the one before. */
   buttons: { text: string; picture: string; to?: string }[]
-  /** With this it is a form with fields, and the buttons do not count. */
+  /** The rows of a form with fields. They stay when another kind is looked at, like the buttons. */
   inputs?: Input[]
   subtitle: string
   actionbar: string
@@ -61,7 +55,7 @@ export function titleMarks(pack: Pack): string[] {
 export function loadScenes(project: string, pack: Pack, _library: Library): Scene[] {
   try {
     const kept = JSON.parse(localStorage.getItem(`sponge:scenes:${project}`) ?? 'null') as Scene[] | null
-    if (Array.isArray(kept) && kept.length) return kept.map((s) => newScene(s))
+    if (Array.isArray(kept) && kept.length) return kept.map((s) => newScene(s.inputs && s.title?.startsWith(markOf('input')) ? { ...s, kind: 'input' } : s))
   } catch {
     // starts with the default ones
   }
@@ -90,13 +84,13 @@ export function sampleOf(s: Scene, vars: Sample['vars'], others: readonly Scene[
       hotbar_items: Array.from({ length: 9 }, () => ({})),
     },
     factories: {
-      server_form_factory: [{ control: s.inputs ? 'custom_form' : 'long_form' }],
+      server_form_factory: [{ control: s.kind === 'input' ? 'custom_form' : 'long_form' }],
       hud_title_text_factory: s.title ? [{ control: 'hud_title_text', vars: { $title_text: s.title, $subtitle_text: s.subtitle, $title_fade_in_time: 0, $title_stay_time: 9, $title_fade_out_time: 0, $title_alpha: 1, $title_shadow: true, $subtitle_initially_visible: true } }] : [],
       hud_actionbar_text_factory: s.actionbar ? [{ control: 'hud_actionbar_text', vars: { $actionbar_text: s.actionbar, $actionbar_text_background_alpha: 0.6 } }] : [],
     },
     ...(vars ? { vars } : {}),
-    hideUnknown: s.kind !== 'form',
+    hideUnknown: s.kind !== 'form' && s.kind !== 'input',
     kept: [s, ...others].filter((x) => x.kind === 'hud').map((x) => x.title),
   }
-  return { sample, root: s.kind === 'form' ? 'server_form.main_screen_content' : s.kind === 'hud' ? 'hud.root_panel' : (s.element ?? '') }
+  return { sample, root: s.kind === 'form' || s.kind === 'input' ? 'server_form.main_screen_content' : s.kind === 'hud' ? 'hud.root_panel' : (s.element ?? '') }
 }

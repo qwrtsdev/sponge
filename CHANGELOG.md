@@ -4,7 +4,7 @@ The number has three parts. The last one goes up when mistakes are fixed, the mi
 
 ## 1.1.0 (2026-12-25)
 
-- Form with fields: a fifth menu with text fields, switches, sliders and lists, in both looks
+- Form with fields: a fifth menu with text fields, switches, sliders and lists, in both looks. Its rows can be changed in the example, and the code for the server is written for all eight kinds
 - Panels that can be put away, code beside or below the preview, and gestures for iPad and phone
 
 ## 1.0.0 (2026-12-25)

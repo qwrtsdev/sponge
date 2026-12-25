@@ -217,7 +217,7 @@ export function UiEditor({ path }: { path: string }) {
   })
   const show = (mode: Mode) => option({ mode, ...(mode === 'split' || mode === 'below' ? { code: mode } : {}) }), both = o.mode === 'split' || o.mode === 'below'
   const more: (MenuItem | null)[] = [
-    ...(narrow && scene.kind !== 'element' && !scene.inputs ? [{ label: tr('Code for the server'), icon: 'server', run: () => setCoding(true) }, null] : []),
+    ...(narrow && scene.kind !== 'element' ? [{ label: tr('Code for the server'), icon: 'server', run: () => setCoding(true) }, null] : []),
     { label: tr('Reference picture…'), icon: 'layers', run: () => {
       const i = document.createElement('input')
       i.type = 'file'
@@ -277,7 +277,7 @@ export function UiEditor({ path }: { path: string }) {
             </>
           )}
           <span className="grow" />
-          {scene.kind !== 'element' && !scene.inputs && <Tool icon="server" className={o.mode === 'code' ? '' : 'hide-phone'} label={tr('Code for the server')} onClick={() => setCoding(true)} />}
+          {scene.kind !== 'element' && <Tool icon="server" className={o.mode === 'code' ? '' : 'hide-phone'} label={tr('Code for the server')} onClick={() => setCoding(true)} />}
           <div className={`group ${o.mode === 'code' ? '' : 'hide-phone'}`} role="group" aria-label={tr('View')}>
             {MODES.map(([m, icon, label]) => <Tool key={m} icon={icon} label={label} on={o.mode === m} onClick={() => show(m)} />)}
           </div>

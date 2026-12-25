@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react'
 import { tr } from '../../core/i18n.ts'
 import { readForms } from '../../core/templates/read.ts'
-import { Button, Choice, Dialog, Icon, Picker, Pop, Text, Tool } from '../kit.tsx'
+import type { Input } from '../../core/templates/servers.ts'
+import { Button, Choice, Dialog, Icon, MenuList, Picker, Pop, Text, Tool } from '../kit.tsx'
 import { newScene, titleMarks, type Scene } from '../scenes.ts'
 import { ws } from '../workspace.ts'
 import { RichText } from './RichText.tsx'
 import { TexturePicker } from './TexturePicker.tsx'
 
-const KINDS = [['form', tr('Server menu')], ['hud', tr('Screen texts and scoreboard')], ['element', tr('One element or screen')]] as const
+const KINDS = [['form', tr('Server menu')], ['input', tr('Form with fields')], ['hud', tr('Screen texts and scoreboard')], ['element', tr('One element or screen')]] as const
 
 /** Lets the user decide what the server "sends", so that menus can be tried without a server. */
 export function ScenePanel({ scene }: { scene: Scene }) {
@@ -22,7 +23,7 @@ export function ScenePanel({ scene }: { scene: Scene }) {
       </div>
       <label className="label">
         <span>{tr('What is shown')}</span>
-        <Choice label={tr('What is shown')} value={scene.kind} options={KINDS} onChange={(kind) => put({ kind })} />
+        <Choice label={tr('What is shown')} value={scene.kind} options={KINDS} onChange={(kind) => put({ kind, ...(kind === 'input' && !scene.inputs ? { inputs: [rowOf('input'), rowOf('toggle')] } : {}) })} />
       </label>
       {scene.kind === 'element' && (
         <div className="label">
@@ -36,7 +37,7 @@ export function ScenePanel({ scene }: { scene: Scene }) {
         <span>{tr('Title')}</span>
         <RichText label={tr('Title')} value={scene.title} onChange={(title) => put({ title })} />
       </div>
-      {marks.length > 0 && scene.kind === 'form' && (
+      {marks.length > 0 && (scene.kind === 'form' || scene.kind === 'input') && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
           {marks.map((m) => (
             <button key={m} type="button" className="btn mono small" style={{ minHeight: 26, padding: '1px 8px 3px' }} title={tr('This pack looks for it in the title')} onClick={() => put({ title: scene.title.includes(m) ? scene.title.replace(m, '') : m + scene.title })}>
@@ -45,7 +46,7 @@ export function ScenePanel({ scene }: { scene: Scene }) {
           ))}
         </div>
       )}
-      {scene.kind !== 'hud' && (
+      {(scene.kind === 'form' || scene.kind === 'element') && (
         <div className="label">
           <span>{tr('Text')}</span>
           <RichText label={tr('Text')} area value={scene.text} onChange={(text) => put({ text })} />
@@ -59,7 +60,8 @@ export function ScenePanel({ scene }: { scene: Scene }) {
           <div className="label"><span>{tr('Scoreboard lines')}</span><RichText label={tr('Scoreboard lines')} area value={scene.sidebar.lines.join('\n')} onChange={(t) => put({ sidebar: { ...scene.sidebar, lines: t.split('\n') } })} /></div>
         </>
       )}
-      {scene.kind !== 'hud' && !scene.inputs && (
+      {scene.kind === 'input' && <Rows rows={scene.inputs ?? []} set={(inputs) => put({ inputs })} />}
+      {(scene.kind === 'form' || scene.kind === 'element') && (
         <div>
           <div className="row" style={{ marginBottom: 4 }}>
             <h3 className="grow">{tr('Buttons')}</h3>
@@ -92,6 +94,65 @@ export function ScenePanel({ scene }: { scene: Scene }) {
       <Button plain onClick={() => setReading(true)}><Icon name="code" size={12} />{tr('From server code…')}</Button>
       {reading && <ReadCode onClose={() => setReading(false)} />}
       <Button plain onClick={() => ws.setScenes([...ws.scenes, newScene({ name: tr('Example {0}', ws.scenes.length + 1) })], ws.scenes.length)}><Icon name="plus" size={12} />{tr('New example')}</Button>
+    </div>
+  )
+}
+
+const ROW_KINDS: Record<Input['kind'], string> = { label: tr('Text'), header: tr('Heading'), divider: tr('Line'), input: tr('Text field'), toggle: tr('Switch'), slider: tr('Slider'), step_slider: tr('Slider with steps'), dropdown: tr('List') }
+const isList = (kind: Input['kind']): boolean => kind === 'dropdown' || kind === 'step_slider'
+/** A new row, or one that becomes another kind and keeps what fits. */
+function rowOf(kind: Input['kind'], was?: Input): Input {
+  const text = was?.text || ROW_KINDS[kind]
+  if (isList(kind)) return was && isList(was.kind) ? { ...was, kind } : { kind, text, value: 'A', options: ['A', 'B', 'C'] }
+  return kind === 'slider' ? { kind, text, value: '5', options: ['1', '10'] } : { kind, text: kind === 'divider' ? '' : text, value: '' }
+}
+
+/** The rows of a form with fields. */
+function Rows({ rows, set }: { rows: Input[]; set: (rows: Input[]) => void }) {
+  const whole = (t: string) => /^\s*-?\d+\s*$/.test(t), kinds = Object.entries(ROW_KINDS) as [Input['kind'], string][]
+  return (
+    <div>
+      <div className="row" style={{ marginBottom: 4 }}>
+        <h3 className="grow">{tr('Rows')}</h3>
+        <span className="muted small num">{rows.length}</span>
+        <Pop menu button={(b) => <Tool tiny icon="plus" label={tr('Add row')} {...b} />}>{(close) => <MenuList close={close} items={kinds.map(([kind, label]) => ({ label, run: () => set([...rows, rowOf(kind)]) }))} />}</Pop>
+      </div>
+      <div style={{ display: 'grid', gap: 10 }}>
+        {rows.map((r, i) => {
+          const put = (more: Partial<Input>) => set(rows.map((x, n) => (n === i ? { ...x, ...more } : x))), [from = '', to = ''] = r.options ?? []
+          return (
+            <div key={i} className="row" style={{ gap: 5, alignItems: 'start' }}>
+              <span className="muted small num" style={{ width: 14, paddingTop: 5 }}>{i}</span>
+              <div className="grow" style={{ display: 'grid', gap: 4 }}>
+                <Choice label={tr('Kind of row {0}', i)} value={r.kind} options={kinds} onChange={(kind) => set(rows.map((x, n) => (n === i ? rowOf(kind, x) : x)))} />
+                {r.kind !== 'divider' && <RichText label={tr('Text of row {0}', i)} value={r.text} placeholder={tr('no text')} onChange={(text) => put({ text })} />}
+                {r.kind === 'input' && <Text label={tr('Example text of row {0}', i)} placeholder={tr('Example text')} value={r.value ?? ''} onChange={(value) => put({ value })} />}
+                {r.kind === 'toggle' && <label className="row small nowrap"><input type="checkbox" className="check" checked={r.value === 'true'} onChange={(e) => put({ value: String(e.target.checked) })} />{tr('On at the start')}</label>}
+                {r.kind === 'slider' && (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 4 }}>
+                    <label className="label"><span>{tr('From')}</span><Text label={tr('Row {0} from', i)} value={from} check={(t) => whole(t) && Number(t) < Number(to)} onChange={(t) => put({ options: [t.trim(), to] })} /></label>
+                    <label className="label"><span>{tr('To')}</span><Text label={tr('Row {0} to', i)} value={to} check={(t) => whole(t) && Number(t) > Number(from)} onChange={(t) => put({ options: [from, t.trim()] })} /></label>
+                    <label className="label"><span>{tr('At the start')}</span><Text label={tr('Row {0} at the start', i)} value={r.value ?? ''} check={(t) => whole(t) && Number(t) >= Number(from) && Number(t) <= Number(to)} onChange={(t) => put({ value: t.trim() })} /></label>
+                  </div>
+                )}
+                {isList(r.kind) && (
+                  <>
+                    <Text area label={tr('Options of row {0}, one per line', i)} value={(r.options ?? []).join('\n')} check={(t) => t.trim() !== ''} onChange={(t) => {
+                      const options = [...new Set(t.split('\n').map((o) => o.trim()).filter(Boolean))]
+                      put({ options, value: options.includes(r.value ?? '') ? r.value! : options[0]! })
+                    }} />
+                    <Choice label={tr('Chosen at the start in row {0}', i)} value={r.value ?? ''} options={r.options ?? []} onChange={(value) => put({ value })} />
+                  </>
+                )}
+              </div>
+              <div className="nowrap">
+                <Tool tiny icon="close" label={tr('Remove row {0}', i)} onClick={() => set(rows.filter((_, n) => n !== i))} />
+                <Tool tiny icon="arrow-up" label={tr('Move row {0} up', i)} disabled={i === 0} onClick={() => set(rows.map((x, n) => (n === i - 1 ? r : n === i ? rows[i - 1]! : x)))} />
+              </div>
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }

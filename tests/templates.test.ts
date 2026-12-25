@@ -2,7 +2,7 @@ import type { El } from '../src/core/ui/build.ts'
 import { describe, expect, it } from 'vitest'
 import { createPack } from '../src/core/pack/create.ts'
 import { addHud, addMenu, markOf, PLACES, type LayoutId } from '../src/core/templates/menus.ts'
-import { serverCode } from '../src/core/templates/servers.ts'
+import { ENGINES, formCode, serverCode, type Input } from '../src/core/templates/servers.ts'
 import { checkPack } from '../src/core/ui/check.ts'
 import { isVanillaFile } from '../src/core/ui/data/vanilla.ts'
 import { Library } from '../src/core/ui/library.ts'
@@ -61,6 +61,30 @@ describe('templates', () => {
     expect(js).toContain(".body('It\\'s\\nready')")
     expect(js.match(/form\.button/g)).toHaveLength(4)
     expect(() => new Function(js.replace(/^import.*$/m, '').replace('export ', ''))).not.toThrow()
+  })
+  // the output was compiled against the real libraries of every server: .session is not in git, so this keeps what matters
+  it('write code for a form with fields, for every server', () => {
+    const rows: Input[] = [{ kind: 'header', text: 'Head' }, { kind: 'label', text: "It's\n$x" }, { kind: 'divider', text: '' }, { kind: 'input', text: '§lNick', value: 'A "name"' }, { kind: 'toggle', text: 'Sound', value: 'true' }, { kind: 'slider', text: 'Size', value: '99', options: ['1', '8'] }, { kind: 'step_slider', text: 'Level', value: 'High', options: ['Low', 'High'] }, { kind: 'dropdown', text: 'Map', value: 'gone', options: ['One', 'Two'] }]
+    const all = Object.fromEntries(ENGINES.map(([e]) => [e, formCode('ui:input:Set', rows, e)]))
+    for (const [e, code] of Object.entries(all)) {
+      expect(code, e).toContain('ui:input:Set')
+      expect(code, e).not.toContain('undefined')
+      // a value outside of the slider is moved to its end
+      expect(code, e).toMatch(/1, 8, (1, 8|\{ defaultValue: 8 \})\)|"max" => 8, "step" => 1, "default" => 8/)
+      // every answer is read once, under its name without color codes
+      for (const name of ['Nick', 'Sound', 'Size', 'Level', 'Map']) expect(code.match(new RegExp(`['"]${name}:`, 'g')), `${e} ${name}`).toHaveLength(1)
+      expect(code, e).not.toMatch(/['"]Head:/)
+    }
+    // these count every row, the others only rows with an answer
+    expect(all['java']).toContain('getInputResponse(3)')
+    expect(all['nukkit']).toContain('getToggleResponse(4)')
+    expect(all['js']).toContain("'Nick: ' + answers[0]")
+    // a wrong answer of a changed game must not stop the server
+    expect(all['php']).toContain('if(count($answers) !== 5) throw new FormValidationException')
+    expect(all['php']).toContain('\\$x')
+    expect(all['java']).toContain('1024 characters')
+    expect(formCode('t', rows.slice(0, 3), 'java')).not.toContain('1024')
+    for (const e of ['js', 'lse'] as const) expect(() => new Function(all[e]!.replace(/^import.*$/m, '').replace('export ', ''))).not.toThrow()
   })
   // every menu, in both looks, on every screen, also with texts that are far too long
   it.each((['sponge', 'minecraft'] as const).flatMap((style) => (Object.keys(PLACES) as LayoutId[]).map((id) => [id, style] as const)))('nothing is cut off or covered: %s as %s', (id, style) => {
