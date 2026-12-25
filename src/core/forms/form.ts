@@ -11,6 +11,8 @@ import { isObject } from '../ui/library.ts'
 export type RowKind = 'header' | 'label' | 'spacer' | 'divider' | 'button' | 'buttons' | 'image' | 'toggle' | 'slider' | 'dropdown' | 'textField'
 export interface FormButton {
   text: string
+  /** What the code calls it. The game itself has no names for buttons: it runs a function, and this is the name of that. */
+  name?: string
   tooltip?: string
   /** Path of a picture in the pack. */
   picture?: string
@@ -19,8 +21,6 @@ export interface FormButton {
 }
 export interface FormRow extends Partial<FormButton> {
   kind: RowKind
-  /** How the code calls the value of an input. Texts show it live as {name}. */
-  name?: string
   description?: string
   /** What an input has at first: "true", a number, the place in the list, or a text. */
   value?: string
@@ -60,6 +60,13 @@ export const isInput = (r: FormRow): boolean => INPUTS.includes(r.kind)
 export const canLock = (r: FormRow): boolean => r.kind === 'button' || isInput(r)
 
 export const EMPTY_FORM: DataForm = { kind: 'custom', title: '', rows: [], close: true, text: '', answers: [{ text: tr('Yes'), to: 'close' }, { text: tr('No'), to: 'close' }], side: false, values: {} }
+
+/** Another name for an input, also in the texts and conditions that use it. */
+export function renameInput(f: DataForm, row: number, name: string): DataForm {
+  const was = f.rows[row]!.name!, put = (t: string | undefined): string | undefined => t?.replaceAll(`{${was}}`, `{${name}}`), on = (c: string | undefined): string | undefined => c?.replace(/^(!?)(.*)$/, (all, not: string, n: string) => (n === was ? not + name : all))
+  const words = <T extends Partial<FormButton>>(b: T): T => ({ ...b, ...(b.text === undefined ? {} : { text: put(b.text)! }), ...(b.tooltip === undefined ? {} : { tooltip: put(b.tooltip)! }) })
+  return { ...f, title: put(f.title)!, rows: f.rows.map((r, i) => ({ ...words(r), ...(i === row ? { name } : {}), ...(r.description === undefined ? {} : { description: put(r.description)! }), ...(r.shown ? { shown: on(r.shown)! } : {}), ...(r.locked ? { locked: on(r.locked)! } : {}), ...(r.buttons ? { buttons: r.buttons.map(words) } : {}) })) }
+}
 
 /** A new row of a kind, with a name that no other input has. */
 export function newRow(kind: RowKind, form: Pick<DataForm, 'rows'>): FormRow {
@@ -118,26 +125,28 @@ export function troubleOf(f: DataForm, pack: Pick<Pack, 'texturePath'>, others: 
     if ((t?.length ?? 0) > 5000) say(row, tr('The game takes at most 5000 letters'))
     if (/[\uE000-\uF8FF]/.test(t ?? '')) say(row, tr('Glyphs show as empty boxes in these forms'))
   } }
+  const called = (row: number, name: string): void => {
+    if (!/^[a-z]\w*$/i.test(name)) say(row, tr('A name needs letters and numbers, and begins with a letter'))
+    else if (names.has(name)) say(row, tr('Two rows are called "{0}"', name))
+    else names.set(name, row)
+  }
   const button = (row: number, b: Partial<FormButton>): void => {
     if (/§/.test(b.text ?? '')) say(row, tr('Color codes do not work on buttons and inputs'))
     if (b.picture && !pack.texturePath(b.picture)) say(row, tr('The picture must be in your pack. Those of the game do not show here'))
     if (b.to && b.to !== 'close' && !others.includes(b.to)) say(row, tr('There is no form "{0}"', b.to))
+    if (b.name) called(row, b.name)
   }
   texts(-1, f.title, f.text)
   if (f.kind === 'message') return f.answers.forEach((a, i) => (texts(i, a.text, a.tooltip), button(i, a))), out
   f.rows.forEach((r, i) => {
     texts(i, r.text, r.description, r.tooltip)
-    if (r.kind === 'button' || isInput(r) || r.kind === 'image') button(i, r.kind === 'image' ? { ...r, text: '' } : r)
+    if (r.kind === 'button' || isInput(r) || r.kind === 'image') button(i, r.kind === 'image' ? { ...r, text: '' } : isInput(r) ? { ...r, name: undefined! } : r)
     for (const b of r.buttons ?? []) texts(i, b.text, b.tooltip), button(i, b)
     if (r.kind === 'buttons' && !(r.buttons!.length >= 1 && r.buttons!.length <= 3)) say(i, tr('One to three buttons fit into a row'))
     if (r.kind === 'image' && !r.picture) say(i, tr('Choose a picture'))
     if (r.kind === 'slider' && !((r.min ?? 0) < (r.max ?? 0))) say(i, tr('The end of the slider must be bigger than its start'))
     if (r.kind === 'dropdown' && !r.items?.length) say(i, tr('The list has no entries'))
-    if (isInput(r)) {
-      if (!/^[a-z]\w*$/i.test(r.name ?? '')) say(i, tr('An input needs a name with letters and numbers'))
-      else if (names.has(r.name!)) say(i, tr('Two inputs are called "{0}"', r.name!))
-      names.set(r.name!, i)
-    }
+    if (isInput(r)) called(i, r.name ?? '')
     if ((r.kind === 'header' || r.kind === 'label') && r.tooltip) say(i, tr('The game shows no tooltip on texts'))
   })
   f.rows.forEach((r, i) => { for (const c of [r.shown, r.locked]) if (c && c !== 'always' && f.rows[names.get(c.replace(/^!/, '')) ?? -1]?.kind !== 'toggle') say(i, tr('There is no toggle "{0}"', c.replace(/^!/, ''))) })

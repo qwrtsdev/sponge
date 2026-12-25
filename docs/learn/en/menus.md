@@ -25,6 +25,7 @@ Each menu has a mark for the title. Some have a fixed number of places, and the 
 **New pack** begins with a free menu. Its buttons stand anywhere:
 
 - Drag one to move it, pull its corners to change its size. `Ctrl D` copies it, `Del` takes it away.
+- `F2` gives it another name, such as `play` instead of `button1`. Names are for you and for the pack: the server does not see them.
 - `B` draws another one.
 - **Button layout** in the panel on the right puts the picture above, beside or behind the text.
 

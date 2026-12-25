@@ -29,6 +29,10 @@ A **message box** is the small one for a question, with two or three buttons.
 
 Every input has a name, such as `volume`. Write `{volume}` into a text, and it shows the value while the player drags the slider. All other names in braces are placeholders for your server, such as `{coins}`.
 
+## Names for buttons
+
+The game has no names for buttons: it runs a function when one is pressed. Give a button a **Name in the code**, such as `buy`, and the code gets a function `onBuy` for it, together with everything the player entered. Buttons without a name only send a message, as an example.
+
 ## Rows with a condition
 
 Under **Conditions**, a row can depend on a toggle: a slider for the volume that is only there while the music is on. Hidden rows take no space. Rows cannot be added while the form is open, so make them all and hide some.

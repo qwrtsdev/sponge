@@ -19,7 +19,7 @@ export const TYPE_ICONS: Record<string, string> = { panel: 'panel', image: 'imag
 export const iconOf = (el: El): string => (el.type === 'stack_panel' ? (el.props.orientation === 'horizontal' ? 'columns' : 'rows') : (TYPE_ICONS[el.type] ?? 'panel'))
 
 /** All elements of the shown screen. Only the rows that can be seen exist, so thousands of elements cost nothing. */
-export function Tree({ screen, onMenu }: { screen: Screen | null; onMenu: (el: El, x: number, y: number) => void }) {
+export function Tree({ screen, onMenu, onRename }: { screen: Screen | null; onMenu: (el: El, x: number, y: number) => void; onRename: (el: El) => void }) {
   const { selected } = useWorkspace(), { attempt } = useVoice()
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set()), [find, setFind] = useState(''), [all, setAll] = useState(false)
   const box = useRef<HTMLDivElement>(null), [scroll, setScroll] = useState(0), [height, setHeight] = useState(400)
@@ -152,7 +152,7 @@ export function Tree({ screen, onMenu }: { screen: Screen | null; onMenu: (el: E
                 if (!selected.includes(el.id)) ws.select([el.id])
                 onMenu(el, e.clientX, e.clientY)
               }}
-              onDoubleClick={() => el.children.length && toggle(el.id)}
+              onDoubleClick={(e) => ((e.target as Element).closest('[data-name]') ? onRename(el) : el.children.length && toggle(el.id))}
             >
               {el.children.length ? (
                 <button type="button" className="tool tiny" style={{ rotate: open.has(el.id) || depth < 1 ? '90deg' : '0deg', width: 16 }} aria-label={open.has(el.id) ? tr('Close') : tr('Open')} onClick={() => toggle(el.id)}>
@@ -162,7 +162,7 @@ export function Tree({ screen, onMenu }: { screen: Screen | null; onMenu: (el: E
                 <span style={{ width: 16, flex: 'none' }} />
               )}
               <Icon name={iconOf(el)} size={12} />
-              <span className="cut" style={{ flex: 'none' }}>{el.name}</span>
+              <span className="cut" data-name style={{ flex: 'none' }}>{el.name}</span>
               <span className="cut grow muted small">{note(el, screen)}</span>
               <span className="marks">
                 {([['locked', 'unlock', tr('Lock'), 'lock', tr('Unlock')], ['hidden', 'eye', tr('Hide'), 'eye-off', tr('Show')]] as const).map(([mark, icon, label, iconOn, labelOn]) => {

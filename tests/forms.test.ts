@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { allFormsCode, dataFormCode, reachedForms } from '../src/core/forms/code.ts'
-import { EMPTY_FORM, fromServer, holds, newRow, readForm, said, startOf, troubleOf, writeForm, type DataForm, type RowKind } from '../src/core/forms/form.ts'
+import { EMPTY_FORM, fromServer, holds, newRow, readForm, renameInput, said, startOf, troubleOf, writeForm, type DataForm, type RowKind } from '../src/core/forms/form.ts'
 import { ENGINES } from '../src/core/templates/servers.ts'
 
 const form = (more: Partial<DataForm>): DataForm => ({ ...structuredClone(EMPTY_FORM), title: 'Settings', ...more })
@@ -140,5 +140,30 @@ describe('code for data-driven forms', () => {
   })
   it('says for all others that there is no call yet, and gives a classic form', () => {
     for (const [e] of ENGINES) if (!['js', 'nukkit', 'java'].includes(e)) expect(dataFormCode(both, both[0]!, e, 'x')).toMatch(/has no call for the new forms yet[^]*Volume/)
+  })
+})
+
+describe('names', () => {
+  const form: DataForm = { ...EMPTY_FORM, title: 'Shop {coins}', rows: [{ kind: 'slider', name: 'amount', text: 'How many', value: '1', min: 1, max: 9 }, { kind: 'label', text: 'You get {amount}' }, { kind: 'button', text: 'Buy', name: 'buy', to: '', locked: '!sure' }, { kind: 'toggle', name: 'sure', text: 'Sure' }, { kind: 'button', text: 'Leave', name: 'leave', to: 'close' }, { kind: 'button', text: 'Plain', to: '' }] }
+  const code = (e: 'js' | 'java' | 'nukkit' | 'php', f = form) => dataFormCode([{ name: 'shop', form: f }], { name: 'shop', form: f }, e, 'id')
+  it('a button with a name calls its function, with what the player entered', () => {
+    expect(code('js')).toContain(".button('Buy', () => onBuy(player, { amount: amount.getData(), sure: sure.getData() })")
+    expect(code('js')).toContain('function onBuy(player, values) {')
+    expect(code('js')).toContain('{ onLeave(player, { amount: amount.getData(), sure: sure.getData() }); form.close() }')
+    expect(code('js')).toContain("player.sendMessage('You pressed Plain')")
+    expect(code('nukkit')).toMatch(/onBuy\(p, amount\.getValue\(\), sure\.getValue\(\)\)[^]*static void onBuy\(Player player, Long amount, Boolean sure\)/)
+  })
+  it('a server that only hears a number gets the list', () => {
+    const f: DataForm = { ...EMPTY_FORM, kind: 'message', title: 'Q', text: 'Sure?', answers: [{ text: 'Yes', name: 'yes' }, { text: 'No', name: 'no' }] }
+    expect(code('php', f)).toContain('0 is yes, 1 is no')
+    expect(code('js', f)).toContain('if (selection === 1) onYes(player)')
+  })
+  it('another name for an input goes along in texts and conditions', () => {
+    const next = renameInput(renameInput(form, 0, 'count'), 3, 'ok')
+    expect([next.rows[0]!.name, next.rows[1]!.text, next.rows[2]!.locked, next.title]).toEqual(['count', 'You get {count}', '!ok', 'Shop {coins}'])
+  })
+  it('two of the same name are a mistake', () => {
+    expect(troubleOf({ ...form, rows: [...form.rows, { kind: 'button', text: 'x', name: 'amount', to: '' }] }, pack, []).map((t) => t.text)).toEqual(['Two rows are called "amount"'])
+    expect(troubleOf(form, pack, [])).toEqual([])
   })
 })

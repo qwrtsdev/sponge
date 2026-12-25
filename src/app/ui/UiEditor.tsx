@@ -4,7 +4,7 @@ import { tr, within } from '../../core/i18n.ts'
 import { rename, set, type Json, type JsonObject } from '../../core/json.ts'
 import type { El } from '../../core/ui/build.ts'
 import { arrange, type Arrange } from '../../core/ui/arrange.ts'
-import { addChild, addPixels, duplicateEl, freeName, listTarget, nodeValue, ownValue, removeEl, setProps, targetOf } from '../../core/ui/edit.ts'
+import { addChild, addPixels, duplicateEl, freeName, listTarget, nodeValue, ownValue, removeEl, renameEl, setProps, targetOf } from '../../core/ui/edit.ts'
 import { putComponent, takeComponent, type Component } from '../../core/ui/components.ts'
 import { isFreeBody } from '../../core/ui/free.ts'
 import { autoLayout, swapEntries } from '../../core/ui/auto.ts'
@@ -90,6 +90,7 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
     const own = ws.pack!.texturePath(name)
     own ? ws.open(own) : setMissing(name)
   }
+  const renaming = useRef<(el: El) => unknown>(() => undefined)
   const draw_ = useRef(drawOn)
   draw_.current = drawOn
 
@@ -180,6 +181,7 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
         if (!name) return
         draw_.current(name)
       } else if (e.key === 'Delete' || e.key === 'Backspace') act.remove()
+      else if (e.key === 'F2') { const el = s.find(ws.selected.at(-1) ?? ''); if (el) void renaming.current(el) }
       else if (mod && e.key === 'd') act.duplicate()
       else if (mod && e.key.toLowerCase() === 'g') e.shiftKey ? act.unwrap() : act.wrap('group')
       else if (mod && e.key === 'c') act.copy()
@@ -204,6 +206,15 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
     return () => (removeEventListener('keydown', down), removeEventListener('keyup', up))
   }, [act, attempt, draw, drawing, hand, play])
 
+  const renameIt = (el: El) => attempt(async () => {
+    const t = targetOf(ws.pack!, el)
+    if (!t || t.borrowed) throw new Error(tr('Elements of the game cannot be renamed'))
+    const name = await ask({ title: tr('Rename'), text: tr('Bindings and other elements that use this name change with it.'), yes: tr('Rename'), field: { label: tr('Name'), value: el.name, check: (v) => (/^[\w$-]+$/.test(v.trim()) ? null : tr('A name may only have letters, numbers and _')) } })
+    if (name === null || name.trim() === el.name) return
+    ws.apply('Rename', renameEl(ws.pack!, el, name.trim(), String(t.path.at(-1)).split('@')[1] ?? null).edits)
+    ws.select([el.id.replace(/[^/]*$/, (last) => name.trim() + last.slice(el.name.length))])
+  })
+  renaming.current = renameIt
   const saveComponent = (el: El) => attempt(async () => {
     const name = await ask({ title: tr('Save as component'), text: tr('With its parts and pictures, for any pack.'), yes: tr('Save'), field: { label: tr('Name'), value: el.name, check: (v) => (v.trim() ? null : tr('Write a name')) } })
     if (name === null) return
@@ -230,6 +241,7 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
     null,
     { label: tr('Copy'), icon: 'copy', keys: 'Ctrl C', run: act.copy },
     { label: tr('Paste'), icon: 'clipboard', keys: 'Ctrl V', off: !clipboard, run: act.paste },
+    { label: tr('Rename'), icon: 'text-cursor-input', keys: 'F2', run: () => void renameIt(el) },
     { label: tr('Duplicate'), icon: 'images', keys: 'Ctrl D', run: act.duplicate },
     { label: tr('Auto layout'), icon: 'layout', keys: 'Shift A', run: act.auto },
     ...(ws.selected.length === 2 ? [{ label: tr('Swap positions'), icon: 'repeat', keys: 'Shift X', run: act.swap }] : []),
@@ -298,7 +310,7 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
 
   return (
     <div className="work" data-dock={o.dock} style={o.mode === 'code' ? { gridTemplateColumns: '1fr' } : undefined}>
-      {slot && o.mode !== 'code' && createPortal(<Tree screen={screen} onMenu={(el, x, y) => setMenu({ el, x, y })} />, slot)}
+      {slot && o.mode !== 'code' && createPortal(<Tree screen={screen} onMenu={(el, x, y) => setMenu({ el, x, y })} onRename={(el) => void renameIt(el)} />, slot)}
       <div className="center">
         <div className="bar roomy">
           <div className="group">

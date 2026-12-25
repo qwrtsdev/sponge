@@ -123,3 +123,14 @@ test('the knob of a slider goes with the pointer and ends on a step', async ({ p
   await page.keyboard.press('ArrowRight')
   await expect.poll(value).toBe('75')
 })
+
+test('a button gets a name for the code', async ({ page }) => {
+  await page.locator('.dd-row').filter({ hasText: 'Shop' }).click()
+  await expect(page.getByLabel('Name in the code')).toHaveAttribute('placeholder', 'shop')
+  await page.getByLabel('Name in the code').fill('openShop')
+  await page.getByLabel('Name in the code').press('Enter')
+  await expect(page.locator('.right')).toContainText('A press calls onOpenShop in the code')
+  await page.getByRole('button', { name: 'Code for the server' }).click()
+  await page.getByLabel('Server software').selectOption('js')
+  await expect(page.locator('.log')).toContainText('function onOpenShop(player, values)')
+})

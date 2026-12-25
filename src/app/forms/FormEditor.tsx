@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { tr } from '../../core/i18n.ts'
-import { canLock, formName, formsOf, FORMS, fromServer, isInput, newRow, readForm, startOf, troubleOf, writeForm, type DataForm, type FormButton, type FormRow, type RowKind, type State } from '../../core/forms/form.ts'
+import { canLock, formName, formsOf, FORMS, fromServer, isInput, newRow, readForm, renameInput, startOf, troubleOf, writeForm, type DataForm, type FormButton, type FormRow, type RowKind, type State } from '../../core/forms/form.ts'
 import { dataFormCode } from '../../core/forms/code.ts'
 import type { JsonObject } from '../../core/json.ts'
 import { ENGINES } from '../../core/templates/servers.ts'
@@ -25,7 +25,7 @@ export default function FormEditor({ path }: { path: string }) {
   const chosen = picked < rows ? picked : -1
   const trouble = troubleOf(form, pack, forms.map((f) => f.name)), row = chosen >= 0 && !message ? form.rows[chosen] : undefined
   const put = (next: Partial<DataForm>, label = tr('Change form'), join = false): void => pack.editText(path, label, writeForm({ ...form, ...next }), null, join)
-  const change = (more: Partial<FormRow>, join = false): void => put({ rows: form.rows.map((r, i) => (i === chosen ? { ...r, ...more } : r)) }, tr('Change row'), join)
+  const change = (more: Partial<FormRow>, join = false): void => row && isInput(row) && more.name ? put(renameInput(form, chosen, more.name), tr('Change row')) : put({ rows: form.rows.map((r, i) => (i === chosen ? { ...r, ...more } : r)) }, tr('Change row'), join)
   const now: State = play ? { ...startOf(form), ...state } : startOf(form)
 
   // as big as whole pixels allow
@@ -168,6 +168,7 @@ function RowFields({ row, form, others, onChange }: { row: FormRow; form: DataFo
               <TexturePicker value={row.picture ?? ''} onChange={(picture) => onChange({ picture })} />
               <Field label={tr('Width, 1 is the whole form')}><Text label={tr('Width, 1 is the whole form')} value={String(row.width ?? 1)} check={(t) => Number(t) > 0 && Number(t) <= 1} onChange={(t) => onChange({ width: Number(t) })} /></Field>
               <Opens value={row.to} others={others} none={tr('Cannot be pressed')} onChange={(to) => onChange({ to })} />
+              {row.to !== undefined && <Handler b={row} onChange={onChange} />}
             </>
           ) : row.kind === 'buttons' ? null
             : !['spacer', 'divider'].includes(row.kind) && <Field label={input ? tr('Label') : tr('Text')}><Text live area={!input} label={input ? tr('Label') : tr('Text')} value={row.text ?? ''} onChange={(text, join) => onChange({ text }, join)} /></Field>}
@@ -209,6 +210,15 @@ function RowFields({ row, form, others, onChange }: { row: FormRow; form: DataFo
 const Opens = ({ value, others, none, onChange }: { value: string | undefined; others: string[]; none?: string; onChange: (to: string | undefined) => void }) => (
   <Field label={tr('On press')}><Choice label={tr('On press')} value={value ?? (none ? '-' : '')} options={[...(none ? [['-', none] as const] : []), ['', tr('Stays open')], ['close', tr('Closes the form')], ...others.map((n) => [n, tr('Opens {0}', n)] as const)]} onChange={(v) => onChange(v === '-' ? undefined : v)} /></Field>
 )
+/** "Bed Wars" could be called "bedWars". */
+const nameFrom = (text: string): string => text.replace(/§./g, '').split(/[^a-z0-9]+/i).filter(Boolean).map((w, i) => (i ? w.charAt(0).toUpperCase() + w.slice(1) : w.toLowerCase())).join('').replace(/^\d+/, '')
+/** The name of a button, which the game does not know: it becomes the function that the press calls. */
+const Handler = ({ b, onChange }: { b: Partial<FormButton>; onChange: (m: Partial<FormButton>, join?: boolean) => void }) => (
+  <>
+    <Field label={tr('Name in the code')}><Text mono label={tr('Name in the code')} placeholder={nameFrom(b.text ?? '')} value={b.name ?? ''} check={(t) => t === '' || /^[a-z]\w*$/i.test(t)} onChange={(name) => onChange({ name: name || undefined! })} /></Field>
+    {b.name && <p className="muted small">{tr('A press calls {0} in the code', `on${b.name.charAt(0).toUpperCase()}${b.name.slice(1)}`)}</p>}
+  </>
+)
 function ButtonFields({ b, others, plain, onChange }: { b: Partial<FormButton>; others: string[]; plain?: boolean; onChange: (m: Partial<FormButton>, join?: boolean) => void }) {
   return (
     <>
@@ -216,6 +226,7 @@ function ButtonFields({ b, others, plain, onChange }: { b: Partial<FormButton>; 
       <div className="label"><span>{tr('Picture')}</span><TexturePicker value={b.picture ?? ''} onChange={(p) => onChange({ picture: p || undefined! })} /></div>
       <Field label={tr('Tooltip')}><Text live label={tr('Tooltip')} value={b.tooltip ?? ''} onChange={(t, join) => onChange({ tooltip: t || undefined! }, join)} /></Field>
       <Opens value={plain && !b.to ? 'close' : b.to} others={others} onChange={(to) => onChange({ to: to ?? '' })} />
+      <Handler b={b} onChange={onChange} />
     </>
   )
 }

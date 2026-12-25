@@ -38,14 +38,22 @@ const partsOf = (s: string): { text?: string; name?: string }[] => {
 
 const JS: Words = { text: js, join: (parts) => `\`${parts.map((p) => (p.name ? `\${${p.name}}` : p.text!.replace(/[`\\]|\$\{/g, '\\$&').replaceAll('\n', '\\n'))).join('')}\`` }
 
+/** The functions of buttons that have a name, by that name. The same name in two forms is the same function. */
+type Pressed = Map<string, string[]>
+const wordsOf = (b: Partial<FormButton>): string => (b.text ?? '').replace(/§./g, '') || 'a picture'
+function onPress(b: Partial<FormButton>, values: string[], pressed: Pressed): string {
+  const id = `on${pascal(b.name!)}`, more = values.length ? `, { ${values.map((n) => `${n}: ${n}.getData()`).join(', ')} }` : ''
+  if (!pressed.has(id) || (more && !pressed.get(id)![2]!.includes('values'))) pressed.set(id, ['', `/** ${wordsOf(b)} was pressed.${more ? ' "values" has what the player entered.' : ''} */`, `function ${id}(player${more ? ', values' : ''}) {`, `  player.sendMessage(${js(`You pressed ${wordsOf(b)}`)})`, '}'])
+  return `${id}(player${more})`
+}
 function script(all: readonly Named[], packId: string): string {
-  const used = new Set<string>(), body = all.flatMap(({ name, form }) => ['', ...(form.kind === 'message' ? question(name, form, all, packId, used) : custom(name, form, all, packId, used))])
-  return [`// Script API: @minecraft/server-ui 2.4.0 or newer, game 26.70`, `import { ${[...used].sort().join(', ')} } from '@minecraft/server-ui'`, ...body, ''].join('\n')
+  const used = new Set<string>(), pressed: Pressed = new Map(), body = all.flatMap(({ name, form }) => ['', ...(form.kind === 'message' ? question(name, form, all, packId, used, pressed) : custom(name, form, all, packId, used, pressed))])
+  return [`// Script API: @minecraft/server-ui 2.4.0 or newer, game 26.70`, `import { ${[...used].sort().join(', ')} } from '@minecraft/server-ui'`, ...body, ...[...pressed.values()].flat(), ''].join('\n')
 }
 const valueOf = (form: DataForm, n: string): string => form.values[n] ?? form.values[n.replace(/Name$/, '')] ?? ''
 const server = (form: DataForm, names: string[], comment: string): string[] => names.map((n) => `  const ${n} = ${js(valueOf(form, n))} ${comment}`)
 
-function custom(name: string, form: DataForm, all: readonly Named[], packId: string, used: Set<string>): string[] {
+function custom(name: string, form: DataForm, all: readonly Named[], packId: string, used: Set<string>, pressed: Pressed): string[] {
   used.add('CustomForm')
   const head: string[] = [], wires: string[] = [], inputs = new Map(form.rows.filter(isInput).map((r) => [r.name!, r])), asked = new Set<string>(), flags = new Set<string>()
   const observable = (type: string): string => (used.add(`Observable${type}`), `Observable${type}`)
@@ -76,8 +84,9 @@ function custom(name: string, form: DataForm, all: readonly Named[], packId: str
   let opens = false
   const press = (b: Partial<FormButton>): string => {
     const to = all.find((x) => x.name === b.to)
-    if (to) return (opens = true), `() => { next = open${pascal(to.name)}; form.close() }`
-    return b.to === 'close' ? '() => form.close()' : `() => player.sendMessage(${js(`You pressed ${(b.text ?? '').replace(/§./g, '') || 'a picture'}`)})`
+    const call = b.name ? onPress(b, [...inputs.keys()], pressed) : ''
+    if (to) return (opens = true), `() => { ${call && `${call}; `}next = open${pascal(to.name)}; form.close() }`
+    return b.to === 'close' ? (call ? `() => { ${call}; form.close() }` : '() => form.close()') : `() => ${call || `player.sendMessage(${js(`You pressed ${wordsOf(b)}`)})`}`
   }
   for (const r of inputs.values()) {
     const kind = r.kind === 'toggle' ? 'Boolean' : r.kind === 'textField' ? 'String' : 'Number', v = r.kind === 'toggle' ? String(r.value === 'true') : r.kind === 'textField' ? js(r.value ?? '') : String(Number(r.value) || 0)
@@ -111,7 +120,7 @@ function custom(name: string, form: DataForm, all: readonly Named[], packId: str
   ]
 }
 
-function question(name: string, form: DataForm, all: readonly Named[], packId: string, used: Set<string>): string[] {
+function question(name: string, form: DataForm, all: readonly Named[], packId: string, used: Set<string>, pressed: Pressed): string[] {
   used.add('MessageBox')
   const asked = new Set<string>(), text = (s: string | undefined): string => { const parts = partsOf(s ?? ''); for (const p of parts) if (p.name) asked.add(p.name); return parts.some((p) => p.name) ? JS.join(parts) : js(s ?? '') }
   const lines = [`.body(${text(form.text)})`, ...form.answers.map((a, i) => {
@@ -124,7 +133,7 @@ function question(name: string, form: DataForm, all: readonly Named[], packId: s
     ...server(form, [...asked], '// your value'),
     `  const { selection } = await new MessageBox(player, ${title}${form.side ? ', { showHorizontalButtons: true }' : ''})`, ...lines.map((l) => `    ${l}`), '    .show()',
     '  // counts from 1. Nothing is selected when the player leaves it',
-    ...form.answers.map((a, i) => { const to = all.find((x) => x.name === a.to); return `  if (selection === ${i + 1}) ${to ? `await open${pascal(to.name)}(player)` : `player.sendMessage(${js(`You chose ${a.text.replace(/§./g, '')}`)})`}` }),
+    ...form.answers.map((a, i) => { const to = all.find((x) => x.name === a.to); const does = [a.name ? onPress(a, [], pressed) : '', to ? `await open${pascal(to.name)}(player)` : ''].filter(Boolean); return `  if (selection === ${i + 1}) ${does.length > 1 ? `{ ${does.join('; ')} }` : (does[0] ?? `player.sendMessage(${js(`You chose ${a.text.replace(/§./g, '')}`)})`)}` }),
     '}',
   ]
 }
@@ -136,7 +145,7 @@ const withEnd = (path: string): string => (!path || /\.\w+$/.test(path) ? path :
 const JAVA: Words = { text: q, join: (parts) => parts.map((p) => p.name ?? q(p.text!)).join(' + ') }
 
 function java(all: readonly Named[], mot: boolean, packId: string): string {
-  const base = mot ? 'cn.nukkit' : 'org.powernukkitx', used = new Set([`${base}.Player`]), use = (c: string): string => (used.add(`${base}.ddui.${c}`), c.split('.').pop()!)
+  const base = mot ? 'cn.nukkit' : 'org.powernukkitx', used = new Set([`${base}.Player`]), pressed = new Map<string, string[]>(), use = (c: string): string => (used.add(`${base}.ddui.${c}`), c.split('.').pop()!)
   const body = all.flatMap(({ name, form }) => {
     const inputs = new Map(form.rows.filter(isInput).map((r) => [r.name!, r])), asked = new Set<string>(), head: string[] = [], wires: string[] = [], flags = new Set<string>()
     let texts = 0
@@ -166,11 +175,18 @@ function java(all: readonly Named[], mot: boolean, packId: string): string {
     }
     const press = (b: Partial<FormButton>): string => {
       const to = all.find((x) => x.name === b.to)
-      return to ? `p -> { form.close(p); open${pascal(to.name)}(p); }` : b.to === 'close' ? 'p -> form.close(p)' : `p -> p.sendMessage(${q(`You pressed ${(b.text ?? '').replace(/§./g, '') || 'a picture'}`)})`
+      const call = b.name ? onButton(b) : ''
+      return to ? `p -> { ${call && `${call}; `}form.close(p); open${pascal(to.name)}(p); }` : b.to === 'close' ? (call ? `p -> { ${call}; form.close(p); }` : 'p -> form.close(p)') : `p -> ${call || `p.sendMessage(${q(`You pressed ${wordsOf(b)}`)})`}`
+    }
+    /** A method for a button with a name. It also gets what the player entered. */
+    const onButton = (b: Partial<FormButton>): string => {
+      const id = `on${pascal(b.name!)}`, head = `${id}(${['Player player', ...[...inputs.values()].map((r) => `${type(r)} ${r.name}`)].join(', ')})`
+      pressed.set(`${id} ${[...inputs.values()].map(type).join()}`, ['', `    /** ${wordsOf(b)} was pressed. */`, `    static void ${head} {`, `        player.sendMessage(${q(`You pressed ${wordsOf(b)}`)});`, '    }'])
+      return `${id}(${['p', ...[...inputs.keys()].map((n) => `${n}.getValue()`)].join(', ')})`
     }
     if (form.kind === 'message') {
       if (!mot) return ['', `    /** PowerNukkitX has no MessageBox yet, so this is a form with two buttons. */`, ...java2(name, { ...form, kind: 'custom', close: false, rows: [{ kind: 'label', text: form.text }, ...form.answers.map((a): FormRow => ({ kind: 'button', ...a, to: a.to || 'close' }))] })]
-      const answers = form.answers.slice(0, 2).map((a, i) => { const to = all.find((x) => x.name === a.to); return `                .button${i + 1}(${text(a.text)}${a.tooltip ? `, ${text(a.tooltip)}` : ''}, p -> ${to ? `open${pascal(to.name)}(p)` : `p.sendMessage(${q(`You chose ${a.text.replace(/§./g, '')}`)})`})` })
+      const answers = form.answers.slice(0, 2).map((a, i) => { const to = all.find((x) => x.name === a.to); return `                .button${i + 1}(${text(a.text)}${a.tooltip ? `, ${text(a.tooltip)}` : ''}, p -> ${a.name && to ? `{ ${onButton(a)}; open${pascal(to.name)}(p); }` : a.name ? onButton(a) : to ? `open${pascal(to.name)}(p)` : `p.sendMessage(${q(`You chose ${a.text.replace(/§./g, '')}`)})`})` })
       const title = text(form.title), message = text(form.text)
       return ['', ...(form.answers.length > 2 ? ['    // Nukkit-MOT takes two buttons here, so the third one is left out'] : []), `    public static void open${pascal(name)}(Player player) {`, ...javaValues(form, asked), `        ${use('MessageBox')} box = new MessageBox(${title})`, `                .body(${message})`, ...answers.map((x, i) => (i === answers.length - 1 ? `${x};` : x)), '        box.show(player);', '    }']
     }
@@ -205,7 +221,7 @@ function java(all: readonly Named[], mot: boolean, packId: string): string {
   void packId
   return [
     mot ? '// Nukkit-MOT from 23 December 2026 on, for game 26.70' : '// PowerNukkitX 3.0.8: its new forms do not open on game 26.70 yet. See github.com/PowerNukkitX/PowerNukkitX/pull/3450',
-    ...[...used].sort().map((c) => `import ${c};`), '', 'public final class Forms {', ...body.slice(1), '}', '',
+    ...[...used].sort().map((c) => `import ${c};`), '', 'public final class Forms {', ...body.slice(1), ...[...pressed.values()].flat(), '}', '',
   ].join('\n')
 }
 const javaValues = (form: DataForm, asked: Set<string>): string[] => [...asked].map((n) => `        String ${n} = ${q(valueOf(form, n))}; // your value`)
@@ -232,6 +248,8 @@ function classic(form: DataForm, engine: Engine): string {
       }
     }), engine)
       : serverCode({ title: put(form.title), text: '', buttons: rows.flatMap((r) => (r.kind === 'button' ? [{ text: put(r.text), picture: r.picture ?? '' }] : r.kind === 'buttons' ? r.buttons!.map((b) => ({ text: put(b.text), picture: b.picture ?? '' })) : r.kind === 'header' || r.kind === 'label' ? [{ text: put(r.text), picture: '', kind: r.kind }] : r.kind === 'divider' ? [{ text: '', picture: '', kind: r.kind }] : [])) }, engine)
+  const named = inputs ? [] : (form.kind === 'message' ? form.answers : rows.flatMap((r): Partial<FormButton>[] => (r.kind === 'buttons' ? r.buttons! : r.kind === 'button' ? [r] : []))).flatMap((b, i) => (b.name ? [`${i} is ${b.name}`] : []))
+  if (named.length) say.push(`${note} The answer is the number of the button: ${named.join(', ')}`)
   return `${say.join('\n')}\n${code}`
 }
 

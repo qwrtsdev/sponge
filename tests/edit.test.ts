@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { Pack } from '../src/core/pack/pack.ts'
 import { addChild, addPixels, duplicateEl, freeName, moveEl, removeEl, renameEl, setProps, targetOf, type Edits } from '../src/core/ui/edit.ts'
-import { Library } from '../src/core/ui/library.ts'
+import { createPack } from '../src/core/pack/create.ts'
+import { Library, splitKey } from '../src/core/ui/library.ts'
 import { checkPack } from '../src/core/ui/check.ts'
 import { isVanillaFile } from '../src/core/ui/data/vanilla.ts'
 import { builtinLibrary, findEl, openScreen, packSources } from '../src/core/ui/screen.ts'
@@ -117,5 +118,32 @@ describe('looking for mistakes', () => {
     expect(messages({ type: 'panel', modifications: [] })[0]).toContain('only work')
     expect(messages({ type: 'stack_panel', controls: [{ a: { type: 'panel', offset: [1, 1] } }] })[0]).toContain('does nothing inside a stack')
     expect(messages({ type: 'panel', controls: [{ 'a@t.rot': {} }] })[0]).toContain('no element "t.rot"')
+  })
+})
+
+describe('another name', () => {
+  const files = {
+    'ui/m.json': { namespace: 'm', tile: { type: 'panel' }, 'big@tile': {}, menu: { type: 'button', hover_control: 'over', controls: [{ over: { type: 'image' } }, { 'a@m.tile': {} }, { text: { type: 'label', bindings: [{ binding_type: 'view', source_control_name: 'a', source_property_name: '#x', target_property_name: '#y' }] } }] } },
+    'ui/n.json': { namespace: 'n', x: { type: 'panel', $body: 'm.tile', controls: [{ 'y@m.tile': {} }, { list: { type: 'stack_panel', factory: { name: 'f', control_name: 'm.tile' } } }] } },
+  }
+  const open = (): Pack => { const pack = createPack('A', ''); for (const [k, v] of Object.entries(files)) pack.editText(k, 'x', JSON.stringify(v, null, 2)); return pack }
+  const go = (pack: Pack, root: string, name: string, to: string) => { const s = openScreen(new Library(packSources(pack), builtinLibrary()), root, { width: 100, height: 100, sample: { values: {}, collections: {} } }), el = s.all.find((e) => e.name === name)!; const r = renameEl(pack, el, to, splitKey(String(targetOf(pack, el)!.path.at(-1))).base); for (const [f, t] of r.edits) pack.editText(f, 'x', t) }
+  it('goes along in bindings and in the button around it', () => {
+    const pack = open()
+    go(pack, 'm.menu', 'a', 'buy')
+    go(pack, 'm.menu', 'over', 'lit')
+    const menu = (pack.json('ui/m.json') as Record<string, any>).menu
+    expect([menu.hover_control, menu.controls.map((c: object) => Object.keys(c)[0]), menu.controls[2].text.bindings[0].source_control_name]).toEqual(['lit', ['lit', 'buy@m.tile', 'text'], 'buy'])
+  })
+  it('goes along in every file for something that others are based on', () => {
+    const pack = open()
+    go(pack, 'm.tile', 'tile', 'card')
+    expect(Object.keys(pack.json('ui/m.json') as object)).toEqual(['namespace', 'card', 'big@card', 'menu'])
+    expect(pack.text('ui/m.json')).toContain('"a@m.card"')
+    const x = (pack.json('ui/n.json') as Record<string, any>).x
+    expect([x.$body, Object.keys(x.controls[0])[0], x.controls[1].list.factory.control_name]).toEqual(['m.card', 'y@m.card', 'm.card'])
+  })
+  it('is refused if it is there already', () => {
+    expect(() => go(open(), 'm.menu', 'a', 'text')).toThrow(/already an element "text"/)
   })
 })

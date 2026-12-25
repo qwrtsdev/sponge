@@ -82,7 +82,7 @@ function Panel({ el, count, stage, change, onArrange }: { el: El; count: number;
     void attempt(() => {
       const r = renameEl(ws.pack!, el, name, to)
       ws.apply('Rename', r.edits)
-      ws.select([el.id.slice(0, el.id.length - el.name.length) + name])
+      ws.select([el.id.replace(/[^/]*$/, (last) => name + last.slice(el.name.length))])
     })
   return (
     <div className="scroll" style={{ height: '100%' }}>
@@ -99,10 +99,12 @@ function Panel({ el, count, stage, change, onArrange }: { el: El; count: number;
             {ARRANGE.filter(([how]) => count > 2 || !how.endsWith('spread')).map(([how, icon, label]) => <Tool key={how} icon={icon} label={label} onClick={() => onArrange(how)} />)}
           </div>
         )}
-        <details className="names"><summary className="muted small">{tr('Name and type')}</summary><div className="props">
+        {count < 2 && target && !target.borrowed && <div className="props">
           <Row name="name" label={tr('Name')} value={el.name}>
             <Text label={tr('Name')} mono value={el.name} check={(v) => /^[\w$-]+$/.test(v)} onChange={(v) => rename(v, base)} />
           </Row>
+        </div>}
+        <details className="names"><summary className="muted small">{tr('Type')}</summary><div className="props">
           <Row name="base" label={tr('Based on')} value={base ?? ''}>
             <Text label={tr('Based on')} mono placeholder={tr('nothing')} value={base ?? ''} onChange={(v) => rename(el.name, v.trim().replace(/^@/, '') || null)} />
           </Row>

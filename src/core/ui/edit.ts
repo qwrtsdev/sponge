@@ -141,13 +141,49 @@ export function moveEl(pack: Pack, el: El, into: El, index: number): Edits {
   return new Map([[from.file, move(pack.text(from.file)!, entry, [...to.path, 'controls'], index)]])
 }
 
-/** Changes the name and what it inherits from. Null for {@link base} removes the inheritance. */
+/** Changes the name of an element or what it is based on, and with the name everything in the pack that calls it by the old one. */
 export function renameEl(pack: Pack, el: El, name: string, base: string | null): { edits: Edits; path: Path } {
   const t = targetOf(pack, el)
   if (!t || t.borrowed) throw new Error(tr('Elements of the game cannot be renamed'))
   if (!/^[\w$-]+$/.test(name)) throw new Error(tr('A name may only have letters, numbers and _'))
-  const key = name + (base ? `@${base}` : '')
-  return { edits: new Map([[t.file, rename(pack.text(t.file)!, t.path, key)]]), path: [...t.path.slice(0, -1), key] }
+  const key = name + (base ? `@${base}` : ''), was = splitKey(String(t.path.at(-1))).name, edits: Edits = new Map(), top = t.path.length === 1, own = pack.text(t.file)!
+  if (name === was) return { edits: new Map([[t.file, rename(own, t.path, key)]]), path: [...t.path.slice(0, -1), key] }
+  if (namesIn(own, t.path.slice(0, -2)).has(name)) throw new Error(tr('There is already an element "{0}" here', name))
+  const ns = String((pack.json(t.file) as JsonObject).namespace ?? '')
+  for (const file of top ? pack.paths().filter((f) => /^ui\/.*\.json$/.test(f)) : [t.file]) {
+    const values: [Path, string][] = [], keys: [Path, string][] = [], sources: Path[] = []
+    let same = 0
+    // "@menus.tile", and in its own file also "@tile"
+    const called = (ref: string): string | null => (!top ? null : ref === `${ns}.${was}` ? `${ns}.${name}` : file === t.file && ref === was ? name : null)
+    const visit = (v: Json, at: Path): void => {
+      if (Array.isArray(v)) return v.forEach((x, i) => visit(x, [...at, i]))
+      if (typeof v === 'string') {
+        const to = v.startsWith('@') ? called(v.slice(1)) : v.includes('.') ? called(v) : null
+        if (to) values.push([at, v.startsWith('@') ? `@${to}` : to])
+        else if (!top && at.at(-1) === 'source_control_name' && v === was) sources.push(at)
+        return
+      }
+      if (!isObject(v)) return
+      for (const [k, x] of Object.entries(v)) {
+        const s = splitKey(k), to = s.base && called(s.base)
+        if (s.name === was && isObject(x)) same++
+        if (to && !(file === t.file && at.length === 0 && k === t.path[0])) keys.push([[...at, k], `${s.name}@${to}`])
+        visit(x, [...at, k])
+      }
+    }
+    visit(pack.json(file) ?? null, [])
+    // bindings name another element. With two of that name it is not known which one they mean
+    if (same === 1) for (const at of sources) values.push([at, name])
+    // a button calls its looks by name, a scroll area its parts
+    if (!top && t.path.at(-3) === 'controls') for (const [k, v] of Object.entries(el.parent?.props ?? {})) if (v === was && /control$|^scroll/.test(k)) values.push([[...t.path.slice(0, -3), k], name])
+    let text = pack.text(file)!
+    for (const [at, v] of values) text = set(text, at, v)
+    if (file === t.file) keys.push([t.path, key])
+    // from the inside out, so that the way to the others stays right
+    for (const [at, k] of keys.sort((a, b) => b[0].length - a[0].length)) text = rename(text, at, k)
+    if (text !== pack.text(file)) edits.set(file, text)
+  }
+  return { edits, path: [...t.path.slice(0, -1), key] }
 }
 
 export function nodeValue(text: string, path: Path): Json {
