@@ -9,7 +9,7 @@ import { general } from '../prefs.ts'
 import { ws } from '../workspace.ts'
 import { answersOf, BOSS_COLORS, type Scene } from '../scenes.ts'
 
-function codeOf(s: Scene, engine: Engine): string {
+export function codeOf(s: Scene, engine: Engine): string {
   if (needsFlow(ws.scenes, s)) return flowCode(ws.scenes, s, engine)
   return withValues(plainCode(s, engine), s.values ?? {}, engine)
 }

@@ -362,6 +362,13 @@ class Workspace {
     return [...this.findings_.findings, ...this.files_.findings]
   }
 
+  /** Mistakes that a pack would have with other files and does not have now. */
+  mistakesWith(edits: ReadonlyMap<string, string>): Finding[] {
+    const next = new Pack(new Map(this.pack!.entries())), known = new Set(this.findings.map((f) => `${f.file} ${f.message}`))
+    next.editTexts('x', [...edits])
+    return [...checkPack(next, new Library(packSources(next), this.gameLibrary ?? builtinLibrary()), isVanillaFile, !!this.gameLibrary), ...checkFiles(next)].filter((f) => f.level !== 'info' && !known.has(`${f.file} ${f.message}`))
+  }
+
   get currentScene(): Scene {
     return this.scenes[this.scene] ?? this.scenes[0]!
   }

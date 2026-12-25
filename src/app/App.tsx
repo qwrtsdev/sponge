@@ -18,7 +18,7 @@ import { UiEditor } from './ui/UiEditor.tsx'
 import { Wiki } from './Wiki.tsx'
 import { useWorkspace, ws } from './workspace.ts'
 
-const Code = lazy(() => import('./Code.tsx')), PixelEditor = lazy(() => import('./pixel/PixelEditor.tsx')), FormEditor = lazy(() => import('./forms/FormEditor.tsx'))
+const Assistant = lazy(() => import('./Assistant.tsx')), Code = lazy(() => import('./Code.tsx')), PixelEditor = lazy(() => import('./pixel/PixelEditor.tsx')), FormEditor = lazy(() => import('./forms/FormEditor.tsx'))
 
 export function download(name: string, bytes: Uint8Array<ArrayBuffer> | Blob): void {
   const a = document.createElement('a')
@@ -33,7 +33,7 @@ const HOME = document.title
 
 export function App({ settings }: { settings: () => void }) {
   const w = useWorkspace(), { attempt, tell, ask } = useVoice(), pack = w.pack!
-  const { side } = viewing.use(), setSide = (on: boolean) => viewing.set({ side: on }), [problems, setProblems] = useState(false), [commands, setCommands] = useState(false), [deploying, setDeploying] = useState(false), [comparing, setComparing] = useState(false), [searching, setSearching] = useState(false), [page, setPage] = useState<string | null>(null)
+  const { side } = viewing.use(), setSide = (on: boolean) => viewing.set({ side: on }), [problems, setProblems] = useState(false), [commands, setCommands] = useState(false), [deploying, setDeploying] = useState(false), [comparing, setComparing] = useState(false), [asking, setAsking] = useState(false), [searching, setSearching] = useState(false), [page, setPage] = useState<string | null>(null)
   const active = w.active && pack.has(w.active) ? w.active : null, kind = active ? kindOf(active, pack.has) : null, title = manifestOf(pack)?.name || w.project!.name
   const errors = w.findings.filter((f) => f.level === 'error').length, warnings = w.findings.filter((f) => f.level === 'warning').length, unsaved = pack.unsaved.size, forms = formsOf(pack)
 
@@ -111,6 +111,7 @@ export function App({ settings }: { settings: () => void }) {
     { label: tr('Search files'), icon: 'search', keys: 'Ctrl Shift F', run: () => setSearching(true) },
     { label: tr('Unsaved changes'), icon: 'file-text', off: !unsaved, run: () => setComparing(true) },
     ...(forms.length ? [{ label: tr('Export forms as code'), icon: 'server', run: () => { const f = allFormsCode(forms, general.get().language, String(((pack.json('manifest.json') as JsonObject | undefined)?.header as JsonObject | undefined)?.uuid ?? '')); download(f.name, new TextEncoder().encode(f.text)); tell(tr('{0} is in your downloads', f.name)) } }] : []),
+    { label: tr('Prompt for an AI'), icon: 'message', run: () => setAsking(true) },
     { label: tr('Export .mcpack'), icon: 'download', run: () => void exportPack(false) },
     { label: tr('Export new version'), icon: 'upload', run: () => void exportPack(true) },
     null,
@@ -185,6 +186,7 @@ export function App({ settings }: { settings: () => void }) {
       {commands && <Commands items={[...main, ...learnItems(setPage).flatMap((g) => g.items!).map((i) => i && { ...i, icon: 'book-open' })]} close={() => setCommands(false)} />}
       {searching && <Search onClose={() => setSearching(false)} />}
       {comparing && <Compare onClose={() => setComparing(false)} />}
+      {asking && <Suspense fallback={null}><Assistant onClose={() => setAsking(false)} /></Suspense>}
       {deploying && <Deploy onClose={() => setDeploying(false)} />}
       {w.conflicts.length > 0 && (
         <Dialog title={tr('Changed outside')} onClose={() => ws.forgetConflicts()}>

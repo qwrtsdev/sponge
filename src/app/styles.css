@@ -561,3 +561,10 @@ button, a, label, select, summary { touch-action: manipulation; }
 .next { font-size: 13px; }
 .next ul { margin: 6px 0 0; padding-left: 18px; }
 .next li { overflow-wrap: anywhere; }
+.assistant textarea { resize: vertical; }
+.assistant .ends { flex-wrap: wrap; }
+.assistant details > summary { min-height: 32px; display: flex; align-items: center; cursor: pointer; }
+.plan, .wrong ul { margin: 0; padding-inline-start: 18px; }
+.plan li + li { margin-top: 8px; }
+.wrong { padding: 10px 14px; border-radius: 5px; background: color-mix(in oklch, var(--bad), transparent 86%); }
+.wrong li { overflow-wrap: anywhere; }

@@ -8,6 +8,12 @@ You do not have to know the calls. The button with the server sign above the pre
 
 **The other way round** works too: **From server code** below an example reads code that you have already, and fills the example with what it sends. The code is only read, never run.
 
+## With an AI
+
+**Prompt for an AI** in the menu of the logo writes a short text about your pack: its files, the titles, the number of every button, the names in data-driven forms and what opens what. Copy it into any chat, write what you want, and name your server software when it asks.
+
+With **With the code**, the AI can change the design as well. Copy its whole answer into **Paste answer**. Sponge shows what would change and which mistakes it has, and applies it as one step that you can undo. Read what an AI wrote before you trust it with money or permissions on your server.
+
 ## References
 
 - [Geyser](https://geysermc.org/wiki/geyser/) and its [limits](https://geysermc.org/wiki/geyser/current-limitations/)
