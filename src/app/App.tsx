@@ -34,14 +34,14 @@ export function App({ settings }: { settings: () => void }) {
   const active = w.active && pack.has(w.active) ? w.active : null, kind = active ? kindOf(active, pack.has) : null, title = manifestOf(pack)?.name || w.project!.name
   const errors = w.findings.filter((f) => f.level === 'error').length, warnings = w.findings.filter((f) => f.level === 'warning').length, unsaved = pack.unsaved.size
 
-  const save = () => attempt(async () => (await ws.save(), tell(tr('Saved'))))
+  const save = () => (ws.kept ? attempt(async () => (await ws.save(), tell(tr('Saved')))) : tell(tr('This is only practice, so nothing is saved')))
   const exportPack = (raise: boolean) => attempt(async () => {
     const e = await ws.export(raise)
     download(e.name, e.bytes)
     tell(tr('{0} is in your downloads', e.name))
   })
   const leave = async () => {
-    if (unsaved && (await ask({ title: tr('Go back to all packs?'), text: tr('Unsaved changes stay in this browser for next time.'), yes: tr('Go back') })) === null) return
+    if (unsaved && ws.kept && (await ask({ title: tr('Go back to all packs?'), text: tr('Unsaved changes stay in this browser for next time.'), yes: tr('Go back') })) === null) return
     ws.close()
   }
   // on a small screen the list lies over the menu, so it is only there when it is asked for. An iPad gets there by being turned
@@ -56,7 +56,7 @@ export function App({ settings }: { settings: () => void }) {
 
   useEffect(() => {
     document.title = `${unsaved ? '* ' : ''}${title.replace(/§./g, '')} - Sponge`
-    const stop = (e: BeforeUnloadEvent) => void (unsaved && w.store?.kind !== 'browser' && e.preventDefault())
+    const stop = (e: BeforeUnloadEvent) => void (unsaved && w.kept && w.store?.kind !== 'browser' && e.preventDefault())
     addEventListener('beforeunload', stop)
     return () => {
       removeEventListener('beforeunload', stop)
@@ -171,7 +171,7 @@ export function App({ settings }: { settings: () => void }) {
         {w.game.state === 'failed' && <button type="button" className="bad" onClick={() => void ws.loadGame()}>{tr('The game’s files did not load. Try again')}</button>}
         <span className="grow" />
         {unsaved ? <button type="button" className="hide-small" title={tr('Show the changes')} onClick={() => setComparing(true)}>{tr(unsaved === 1 ? tr('{0} file not saved') : tr('{0} files not saved'), unsaved)}</button> : <span className="cut hide-small">{tr('Everything is saved')}</span>}
-        <span className="cut hide-small">{w.store?.kind === 'browser' ? tr('in this browser') : tr('in the folder {0}', w.store?.name)}</span>
+        <span className="cut hide-small">{!w.kept ? tr('Practice, not saved') : w.store?.kind === 'browser' ? tr('in this browser') : tr('in the folder {0}', w.store?.name)}</span>
       </footer>
 
       {problems && <Problems onClose={() => setProblems(false)} />}

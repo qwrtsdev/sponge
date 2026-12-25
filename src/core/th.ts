@@ -1548,7 +1548,6 @@ export const TH: Record<string, string> = {
   'Item in place {0}': 'ไอเทมในช่อง {0}',
   'Its name': 'ชื่อที่แสดง',
   'as in the game': 'เหมือนในเกม',
-  'Lesson done': 'จบบทเรียนแล้ว',
   'End lesson': 'ออกจากบทเรียน',
   'Look at the code': 'ดูโค้ด',
   'Click a button': 'คลิกปุ่ม',
@@ -1676,4 +1675,7 @@ export const TH: Record<string, string> = {
   'Solve a mistake': 'แก้ข้อผิดพลาด',
   'There is a mistake in the file now. Click here: the list explains it and solves it with one click.': 'ตอนนี้มีข้อผิดพลาดในไฟล์ คลิกตรงนี้ รายการจะอธิบายและแก้ให้ในคลิกเดียว',
   'Practice': 'ฝึก',
+  'This is only practice, so nothing is saved': 'นี่เป็นแค่การฝึก จึงไม่มีการบันทึก',
+  'Practice, not saved': 'กำลังฝึก ไม่บันทึก',
+  'Click the logo to export your pack for Minecraft. This one is only practice and is not saved.': 'คลิกโลโก้เพื่อส่งออกแพ็กไปใช้ใน Minecraft แพ็กนี้มีไว้ฝึกเท่านั้นและไม่ถูกบันทึก',
 }

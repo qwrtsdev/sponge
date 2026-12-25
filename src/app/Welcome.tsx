@@ -49,8 +49,9 @@ export function Tour({ steps: STEPS = TOUR, lesson, onClose }: { steps?: Step[];
   const [at, setAt] = useState(0), [box, setBox] = useState<DOMRect | null>(null), tip = useRef<HTMLDivElement>(null), { tell } = useVoice(), step = STEPS[at]!, last = at === STEPS.length - 1
   const end = () => {
     step.leave?.()
+    if (lesson && last) finished(lesson)
     onClose()
-    if (lesson) return void (last && (finished(lesson), tell(tr('Lesson done'))))
+    if (lesson) return
     general.set({ toured: true })
     tell(tr('The tour is also in Settings, Help'))
   }

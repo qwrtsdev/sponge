@@ -17,7 +17,7 @@ import { Library } from '../core/ui/library.ts'
 import type { Pictures, Texture } from '../core/ui/paint.ts'
 import { builtinLibrary, packSources } from '../core/ui/screen.ts'
 import { db } from '../storage/db.ts'
-import { bridgeProject, browserStore, changesOf, dropDrafts, keepDrafts, loadDrafts, placeOf, projectOfFolder, protectStorage, rememberProject, storeOf, type Project } from '../storage/projects.ts'
+import { bridgeProject, browserStore, changesOf, dropDrafts, keepDrafts, loadDrafts, placeOf, practiceStore, projectOfFolder, protectStorage, rememberProject, storeOf, type Project } from '../storage/projects.ts'
 import { mayWrite } from '../storage/folder.ts'
 import type { Store } from '../storage/store.ts'
 import { gameFilesAllowed, gameSidecar, gameTexture, loadGameUi } from '../storage/vanilla.ts'
@@ -137,7 +137,7 @@ class Workspace {
     const id = [this.project!.id, REFERENCE]
     this.reference = file && { image: await createImageBitmap(file), opacity: 0.5, shown: true, compare: false }
     this.changed()
-    await (file ? db.put('art', id, file) : db.delete('art', id))
+    if (this.kept) await (file ? db.put('art', id, file) : db.delete('art', id))
   }
   changeReference(more: Partial<Reference>): void {
     if (this.reference) this.reference = { ...this.reference, ...more }
@@ -146,9 +146,9 @@ class Workspace {
   private keepPlace(): void {
     clearTimeout(this.placeTimer)
     this.placeTimer = window.setTimeout(() => {
-      if (!this.project) return
+      if (!this.kept) return
       const place: Place = { tabs: this.tabs, active: this.active, selected: this.selected, scene: this.scene, looks: [...this.looks], locked: [...this.locked], hidden: [...this.hidden] }
-      localStorage.setItem(placeOf(this.project.id), JSON.stringify(place))
+      localStorage.setItem(placeOf(this.project!.id), JSON.stringify(place))
     }, 300)
   }
   /** Opens what was open the last time, without files that are gone. */
@@ -194,7 +194,7 @@ class Workspace {
       this.selected = this.selected.slice()
       clearTimeout(this.draftTimer)
       // unsaved work must survive a closed tab
-      this.draftTimer = window.setTimeout(() => void keepDrafts(project.id, pack).catch(() => {}), 400)
+      this.draftTimer = window.setTimeout(() => void (this.kept && keepDrafts(project.id, pack).catch(() => {})), 400)
       this.changed()
     })
     this.stopWatching = store.watch?.((changes) => this.takeOver(changes)) ?? null
@@ -209,18 +209,24 @@ class Workspace {
       this.reference = { image: await createImageBitmap(kept), opacity: 0.5, shown: false, compare: false }
       this.changed()
     }).catch(() => {})
-    await rememberProject({ ...project, opened: Date.now() })
+    if (this.kept) await rememberProject({ ...project, opened: Date.now() })
     if (store.kind === 'browser') void protectStorage()
     if (gameFilesAllowed()) void this.loadGame()
     this.changed()
   }
 
-  async create(name: string, description: string, fill?: (pack: Pack) => Promise<void>): Promise<void> {
+  /** Whether anything of the open pack may be written down. A lesson leaves nothing behind. */
+  get kept(): boolean {
+    return !!this.project && this.project.kind !== 'practice'
+  }
+
+  /** With {@link practice} it is only there until the tab is closed. */
+  async create(name: string, description: string, fill?: (pack: Pack) => Promise<void>, practice = false): Promise<void> {
     const pack = createPack(name, description), id = crypto.randomUUID()
     await fill?.(pack)
-    const store = browserStore(id, name)
+    const store = practice ? practiceStore(name) : browserStore(id, name)
     await store.save(changesOf(new Map(pack.entries())))
-    await this.start(pack, { id, name, kind: 'browser', opened: Date.now() }, store, false)
+    await this.start(pack, { id, name, kind: practice ? 'practice' : 'browser', opened: Date.now() }, store, false)
   }
 
   /** A pack from a file. It becomes a copy in the browser; the file itself is not touched. */
@@ -248,7 +254,7 @@ class Workspace {
 
   /** Loads the page again and comes back to the pack. A folder has to be allowed again by hand, so its pack only waits in the list. */
   async restart(): Promise<void> {
-    if (this.project && this.pack) {
+    if (this.kept && this.project && this.pack) {
       await keepDrafts(this.project.id, this.pack)
       if (this.project.kind === 'browser') sessionStorage.setItem('sponge:back', this.project.id)
     }
@@ -376,7 +382,7 @@ class Workspace {
   setScenes(scenes: Scene[], at = this.scene): void {
     this.scenes = scenes
     this.scene = Math.max(0, Math.min(scenes.length - 1, at))
-    if (this.project) localStorage.setItem(`sponge:scenes:${this.project.id}`, JSON.stringify(scenes))
+    if (this.kept) localStorage.setItem(`sponge:scenes:${this.project!.id}`, JSON.stringify(scenes))
     this.changed()
   }
 
@@ -489,7 +495,7 @@ class Workspace {
       this.flushing = null
     }
     const kept: KeptArt = { width: doc.width, height: doc.height, flat: new Uint8Array(bytesOf(flat).slice()), cells: doc.cells, layers: doc.layers.map((l) => ({ name: l.name, visible: l.visible, locked: l.locked, opacity: l.opacity, px: l.bitmap.px.slice() })) }
-    void db.put('art', [this.project!.id, path], kept).catch(() => {})
+    if (this.kept) void db.put('art', [this.project!.id, path], kept).catch(() => {})
   }
 
   // ---- changing and saving ----

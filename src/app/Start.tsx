@@ -98,7 +98,7 @@ export function Start({ settings }: { settings: () => void }) {
                 <div key={p.id}>
                   <button type="button" className="item grow" onClick={() => void open(() => ws.reopen(p))}>
                     <Icon name={p.kind === 'browser' ? 'box' : 'folder'} />
-                    <span className="grow"><strong style={{ fontWeight: 600 }}>{p.name.replace(/§./g, '')}</strong> <span className="muted small">{PLACE[p.kind]}, {ago(p.opened)}</span></span>
+                    <span className="grow"><strong style={{ fontWeight: 600 }}>{p.name.replace(/§./g, '')}</strong> <span className="muted small">{PLACE[p.kind as keyof typeof PLACE]}, {ago(p.opened)}</span></span>
                   </button>
                   <Tool tiny icon="trash" label={tr('Remove {0}', p.name)} onClick={() => void ask({ title: tr('Remove {0}?', p.name), text: p.kind === 'browser' ? tr('It exists only in this browser. Export it first to keep it.') : tr('The files in the folder stay.'), yes: p.kind === 'browser' ? tr('Delete pack') : tr('Remove from list'), bad: true }).then((y) => y !== null && forgetProject(p.id).then(refresh))} />
                 </div>

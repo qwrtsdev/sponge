@@ -15,7 +15,7 @@ Sponge is made by [qwrtsdev](https://github.com/qwrtsdev), and its source code i
 | fflate | Arjun Barrett | MIT |
 | jsonc-parser | Microsoft | MIT |
 
-What is known about JSON UI comes from the [Bedrock Wiki](https://wiki.bedrock.dev), [Microsoft's documentation](https://learn.microsoft.com/minecraft/creator/) and our own measurements. No code was taken from other editors.
+What is known about JSON UI comes from the [Bedrock Wiki](https://wiki.bedrock.dev), the measurements in the [mcbe-dev wiki](https://github.com/mcbe-dev/wiki), [Microsoft's documentation](https://learn.microsoft.com/minecraft/creator/) and our own measurements. No code was taken from other editors.
 
 Icons in `public/kits/`, the menu art and the stand-ins for the game's pictures were made for this project.
 

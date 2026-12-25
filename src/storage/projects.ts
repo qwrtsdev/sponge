@@ -25,6 +25,9 @@ export function browserStore(id: string, name: string): Store {
   }
 }
 
+/** A pack for a lesson. Nothing of it is written anywhere. */
+export const practiceStore = (name: string): Store => ({ kind: 'practice', name, load: async () => new Map(), save: async () => {} })
+
 export async function listProjects(): Promise<Project[]> {
   return (await db.all<Project>('projects')).sort((a, b) => b.opened - a.opened)
 }

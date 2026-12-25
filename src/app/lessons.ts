@@ -2,8 +2,7 @@ import { tr } from '../core/i18n.ts'
 import { LESSONS } from '../learn/lessons.ts'
 import { freeButton } from '../core/ui/free.ts'
 import type { El } from '../core/ui/build.ts'
-import { forgetProject } from '../storage/projects.ts'
-import { FREE, KITS, type Kit } from './kits.ts'
+import { fillKit, FREE, KITS, type Kit } from './kits.ts'
 import { viewing } from './prefs.ts'
 import type { Scene } from './scenes.ts'
 import type { Stage } from './ui/stage.ts'
@@ -64,7 +63,7 @@ export const COURSES: Record<string, Course> = {
     { at: '.right', title: tr('Write your own words'), text: tr('The first field has its text. The menu follows while you type.'), done: wrote, help: button(1, { text: tr('My shop') }) },
     { at: '.stage', title: tr('Drag it'), text: tr('Drag the button to another place.'), done: changed, begin: () => picked() || pickButton() },
     TRY,
-    { at: '[data-tour=menu]', title: tr('Take it into the game'), text: tr('Save keeps the pack in this browser. Click the logo to export it for Minecraft.') },
+    { at: '[data-tour=menu]', title: tr('Take it into the game'), text: tr('Click the logo to export your pack for Minecraft. This one is only practice and is not saved.') },
   ] },
   buttons: { kit: FREE, steps: [
     { at: '.stage', title: tr('Copy a button'), text: tr('Click a button and press Ctrl D. On a phone, hold your finger on it and choose Duplicate.'), done: (w) => ws.currentScene.buttons.length > w.buttons, help: () => (pickButton(), setTimeout(press('d', { ctrlKey: true }), 50)) },
@@ -169,16 +168,16 @@ export const COURSES: Record<string, Course> = {
 }
 export const titleOf = (slug: string, at: 0 | 1): string => LESSONS.flatMap((g) => g.lessons).find((l) => l.slug === slug)?.title[at] ?? ''
 
-const PRACTICE = 'sponge:practice', DONE = 'sponge:lessons'
-/** Opens a pack for practice. There is only one, so the one of the lesson before goes. */
-export async function prepareLesson(slug: string, make: (kit: Kit, name: string) => Promise<void>): Promise<Course | null> {
+const DONE = 'sponge:lessons'
+/** Opens a pack for practice. It is not saved, and gone when the lesson is over. */
+export async function prepareLesson(slug: string): Promise<Course | null> {
   const course = COURSES[slug]
   if (!course) return null
-  const old = localStorage.getItem(PRACTICE)
-  if (old) await forgetProject(old)
+  const { kit } = course
   viewing.set({ mode: 'design', dock: true })
-  await make(course.kit, tr('Practice'))
-  localStorage.setItem(PRACTICE, ws.project!.id)
+  await ws.create(tr('Practice'), '', (pack) => fillKit(pack, kit), true)
+  ws.setScenes(structuredClone(kit.scenes), 0)
+  if (kit.open) ws.open(kit.open)
   ws.select([])
   course.begin?.()
   return course

@@ -5,10 +5,11 @@ import { useVoice, Voices } from './kit.tsx'
 import { general, setTheme } from './prefs.ts'
 import { Settings } from './Settings.tsx'
 import { SITE } from './site.ts'
-import { newPack, Start } from './Start.tsx'
+import { Start } from './Start.tsx'
 import { prepareTour, Tour, Welcome } from './Welcome.tsx'
 import { listProjects } from '../storage/projects.ts'
 import { language } from '../core/i18n.ts'
+import { learnUrl } from './learn.ts'
 import { prepareLesson, type Step } from './lessons.ts'
 import { useWorkspace, ws } from './workspace.ts'
 
@@ -50,7 +51,7 @@ function Root() {
   useEffect(() => {
     if (address) void attempt(() => ws.openBridge(address))
     else if (wanted) void attempt(async () => {
-      const course = await prepareLesson(wanted, (kit, name) => newPack(kit, name, ''))
+      const course = await prepareLesson(wanted)
       // the preview is there a moment later
       if (course) setTimeout(() => setLesson({ slug: wanted, steps: course.steps }), 600)
     })
@@ -73,7 +74,7 @@ function Root() {
       {w.pack ? <App settings={settings} /> : <Start settings={settings} />}
       {open && <Settings onClose={() => setOpen(false)} onTour={() => void startTour()} />}
       {welcome && <Welcome onClose={() => setWelcome(false)} onTour={() => void startTour()} />}
-      {lesson && w.pack && <Tour key={lesson.slug} lesson={lesson.slug} steps={lesson.steps} onClose={() => setLesson(null)} />}
+      {lesson && w.pack && <Tour key={lesson.slug} lesson={lesson.slug} steps={lesson.steps} onClose={() => location.assign(learnUrl('lessons'))} />}
       {tour > 0 && w.pack && <Tour key={tour} onClose={() => setTour(0)} />}
     </>
   )

@@ -21,9 +21,9 @@ for (const { slug, title } of LESSONS.flatMap((g) => g.lessons)) test(`the lesso
     if (last) break
     await expect(tip.getByText(at!, { exact: true })).toHaveCount(0)
   }
-  await expect(tip).toHaveCount(0)
-  await expect(page.getByText('Lesson done')).toBeVisible()
-  expect(await page.evaluate(() => localStorage.getItem('sponge:lessons'))).toContain(slug)
+  // back to the list, where it is ticked off
+  await expect(page).toHaveURL(/\/learn\/#lessons$/)
+  await expect(page.locator(`a[data-lesson=${slug}]`)).toHaveAttribute('data-done', '')
   expect(seen.size).toBeGreaterThan(2)
   expect(wrong).toEqual([])
 })
@@ -38,13 +38,21 @@ test('a lesson goes on by itself, uses a pack of its own, and gets a check mark 
   await expect(tip.locator('h3')).toHaveText('Write your own words')
   await page.locator('.right textarea').first().fill('Kiosk')
   await expect(tip.locator('h3')).toHaveText('Drag it')
+  // nothing of it is written down, also not by "Save" or after waiting for the drafts
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText('This is only practice')).toBeVisible()
+  await page.waitForTimeout(700)
+  const left = () => page.evaluate(async () => {
+    const open = await new Promise<IDBDatabase>((ok, no) => { const r = indexedDB.open('sponge'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error) }), names = [...open.objectStoreNames]
+    const counts = await Promise.all(names.map((n) => new Promise<number>((ok) => { const r = open.transaction(n).objectStore(n).count(); r.onsuccess = () => ok(r.result) })))
+    open.close()
+    return [counts.reduce((a, b) => a + b, 0), Object.keys(localStorage).filter((k) => /scenes|place/.test(k))]
+  })
+  expect(await left()).toEqual([0, []])
   await tip.getByRole('button', { name: 'End lesson' }).click()
-  // the next lesson takes the place of the one before, so nothing piles up
-  await page.goto('/app/?lesson=buttons')
-  await expect(tip).toBeVisible()
-  await page.evaluate(() => { localStorage.setItem('sponge:lessons', '["buttons"]'); window.ws.close() })
-  await expect(page.locator('.recent > div')).toHaveCount(1)
-  await page.goto('/learn/#lessons')
-  await expect(page.locator('a[data-lesson=buttons]')).toHaveAttribute('data-done', '')
-  await expect(page.locator('a[data-lesson=flow]')).not.toHaveAttribute('data-done', '')
+  await expect(page).toHaveURL(/\/learn\/#lessons$/)
+  await expect(page.locator('a[data-lesson=first-menu]')).not.toHaveAttribute('data-done', '')
+  await page.goto('/app/')
+  await expect(page.locator('.kits .card').first()).toBeVisible()
+  await expect(page.locator('.recent')).toHaveCount(0)
 })

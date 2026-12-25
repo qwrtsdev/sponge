@@ -8,7 +8,8 @@ export interface Change {
 
 /** A place a pack is opened from and saved to. */
 export interface Store {
-  kind: 'folder' | 'bridge' | 'browser'
+  /** "practice" is only there until the tab is closed: a lesson. */
+  kind: 'folder' | 'bridge' | 'browser' | 'practice'
   name: string
   load(): Promise<Files>
   save(changes: Change[]): Promise<void>
