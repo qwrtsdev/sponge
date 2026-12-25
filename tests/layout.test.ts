@@ -215,3 +215,8 @@ it('children from a variable, as in the dropdowns of the game', () => {
   const s = openScreen(new Library([{ path: 'ui/t.json', origin: 'pack', text: JSON.stringify({ namespace: 't', a: { type: 'panel', controls: [{ 'in@t.b': { $list: [{ one: { type: 'label', text: '$said' } }], $said: 'Hi' } }] }, b: { type: 'panel', '$list|default': [], controls: '$list' } }) }], builtinLibrary()), 't.a', { width: 100, height: 100, sample: { values: {}, collections: {} } })
   expect(s.all.map((e) => [e.name, e.props.text])).toEqual([['a', undefined], ['in', undefined], ['one', 'Hi']])
 })
+
+it('a child whose name and base come from one variable', () => {
+  const s = openScreen(new Library([{ path: 'ui/t.json', origin: 'pack', text: JSON.stringify({ namespace: 't', a: { type: 'panel', $which: 'row@t.b', controls: [{ $which: {} }] }, b: { type: 'label', text: 'Hi' } }) }], builtinLibrary()), 't.a', { width: 100, height: 100, sample: { values: {}, collections: {} } })
+  expect([s.notes, s.all.map((e) => [e.name, e.type])]).toEqual([[], [['a', 'panel'], ['row', 'label']]])
+})

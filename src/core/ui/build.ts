@@ -247,7 +247,9 @@ export class Builder {
       return null
     }
     const scope = new Scope(outer)
-    const parts = splitKey(key), own: Level[] = body ? [{ body, namespace }] : []
+    const own: Level[] = body ? [{ body, namespace }] : []
+    // "$button_layout": {} stands for the name together with what it inherits from
+    const whole = /^\$[^@]+$/.test(key) ? outer.get(key) : undefined, parts = splitKey(typeof whole === 'string' ? whole : key)
     if (vars) for (const [k, v] of Object.entries(vars)) scope.set(k, v)
     let base = parts.base
     if (base?.startsWith('$')) {

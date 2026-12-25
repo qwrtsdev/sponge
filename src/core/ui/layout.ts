@@ -212,6 +212,7 @@ export class Layout {
   // ---- places ----
 
   private place(el: El, px: number, py: number, parent: Pair, sizes: Pair, layer: number, clip: Box['clip'], stack: { axis: Axis; rest: number; at: number } | null): void {
+    if (el.props.allow_clipping === false) clip = null // stands out of what cuts everything else off
     let w = this.measure(el, X, sizes, stack), h = this.measure(el, Y, sizes, stack)
     const from = ANCHOR[String(el.props.anchor_from ?? 'center')] ?? ANCHOR.center!, to = ANCHOR[String(el.props.anchor_to ?? 'center')] ?? ANCHOR.center!
     const own = [w, h], pos = [px, py]
