@@ -35,7 +35,7 @@ describe('lettering', () => {
   const draw = (more: object) => textBitmap({ text: 'Hi', color: hex('ffffff'), bold: false, shadow: false, scale: 1, ...more })
   const rows = (b: { width: number; height: number; px: Uint32Array }) => Array.from({ length: b.height }, (_, y) => [...b.px.slice(y * b.width, (y + 1) * b.width)].map((c) => (c ? '#' : '.')).join(''))
   it('draws the letters of the game', () => {
-    expect(rows(draw({}).bitmap!)).toEqual(['#...#.#', '#...#..', '#...#.#', '#####.#', '#...#.#', '#...#.#', '#...#.#', '.......'])
+    expect(rows(draw({}).bitmap!)).toEqual(['#...#.#', '#...#..', '#####.#', '#...#.#', '#...#.#', '#...#.#', '#...#.#', '.......'])
     expect(draw({ scale: 3 }).bitmap).toMatchObject({ width: 21, height: 24 })
   })
   it('knows shadows, colors and new lines', () => {

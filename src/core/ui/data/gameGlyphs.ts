@@ -7,7 +7,7 @@ import { letter } from '../font.ts'
  * The pictures belong to Mojang, who does not publish them, so the ones here are drawn for this editor.
  */
 export const GAME_GLYPHS: [string, [number, string, string][]][] = [
-  [tr('Things'), [
+  [tr('Items and HUD'), [
     [0xe10c, '*heart', tr('Heart')], [0xe100, '*food', tr('Food')], [0xe101, '*armor', tr('Armor')], [0xe102, '*coin', tr('Minecoin')], [0xe105, 'T', tr('Token')], [0xe107, '*star', tr('Star')], [0xe106, '*hollow', tr('Empty star')],
     [0xe109, '*sword', tr('Sword')], [0xe108, '*pickaxe', tr('Pickaxe')], [0xe10a, '*table', tr('Crafting table')], [0xe10b, '*furnace', tr('Furnace')], [0xe10d, '*camera', tr('Camera')], [0xe017, '+', tr('Crosshair')],
   ]],
@@ -17,7 +17,7 @@ export const GAME_GLYPHS: [string, [number, string, string][]][] = [
   ]],
   [tr('Xbox controller'), [
     [0xe000, 'A', 'A'], [0xe001, 'B', 'B'], [0xe002, 'X', 'X'], [0xe003, 'Y', 'Y'], [0xe004, 'LB', 'LB'], [0xe005, 'RB', 'RB'], [0xe006, 'LT', 'LT'], [0xe007, 'RT', 'RT'], [0xe008, '=', 'Select'], [0xe009, '≡', 'Start'],
-    [0xe00a, 'LS', tr('Left stick')], [0xe00b, 'RS', tr('Right stick')], [0xe00c, '^', tr('Cross up')], [0xe00e, 'v', tr('Cross down')], [0xe00d, '<', tr('Cross left')], [0xe00f, '>', tr('Cross right')],
+    [0xe00a, 'LS', tr('Left stick')], [0xe00b, 'RS', tr('Right stick')], [0xe00c, '^', tr('D-pad up')], [0xe00e, 'v', tr('D-pad down')], [0xe00d, '<', tr('D-pad left')], [0xe00f, '>', tr('D-pad right')],
   ]],
   [tr('PlayStation controller'), [
     [0xe020, 'x', tr('Cross')], [0xe021, 'o', tr('Circle')], [0xe022, '#', tr('Square')], [0xe023, '^', tr('Triangle')], [0xe024, 'L1', 'L1'], [0xe025, 'R1', 'R1'], [0xe026, 'L2', 'L2'], [0xe027, 'R2', 'R2'], [0xe028, 'TP', tr('Touch pad')], [0xe029, '≡', 'Options'],

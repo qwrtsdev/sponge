@@ -17,7 +17,7 @@ export interface Lettering {
  */
 export function textBitmap({ text, color, bold, shadow, scale }: Lettering): { bitmap: Bitmap | null; missing: string[] } {
   const lines = layoutText(`${bold ? '§l' : ''}${text}`, Infinity, { ten: false }), missing = new Set<string>()
-  const edge = shadow ? 1 : 0, w = Math.max(0, ...lines.map((l) => l.width)) + edge, h = (lines.length - 1) * 10 + 8 + edge
+  const edge = shadow ? 1 : 0, w = Math.max(0, ...lines.map((l) => l.width - 1)) + edge, h = (lines.length - 1) * 10 + 8 + edge
   if (w <= edge || w * scale > 4096 || h * scale > 4096) return { bitmap: null, missing: [] }
   const small = createBitmap(w, h)
   const put = (dx: number, dy: number, dark: boolean): void => lines.forEach((line, row) => {

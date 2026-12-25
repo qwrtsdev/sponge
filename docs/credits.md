@@ -6,6 +6,7 @@ Sponge is made by [qwrtsdev](https://github.com/qwrtsdev), and its source code i
 |---|---|---|
 | Pixelarticons | Gerrit Halfmann | MIT |
 | Pixelify Sans | Stefie Justprince | SIL OFL 1.1 |
+| Minecraft Font, the letters in the preview, drawn anew without files of the game | [Idrees Hassan](https://github.com/IdreesInc/Minecraft-Font) | SIL OFL 1.1, [text](../public/licenses/game-font-OFL.txt) |
 | Atkinson Hyperlegible Next and Mono | Braille Institute | SIL OFL 1.1 |
 | Noto Sans Thai Looped | Google | SIL OFL 1.1 |
 | React | Meta | MIT |

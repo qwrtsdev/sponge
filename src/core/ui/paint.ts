@@ -1,6 +1,6 @@
 import type { Json } from '../json.ts'
 import type { Builder, El } from './build.ts'
-import { FONT_HEIGHT, letter, LINE_HEIGHT } from './font.ts'
+import { FONT_HEIGHT, FONT_TOP, letter, LETTERS, LINE_HEIGHT } from './font.ts'
 import { isTen, type Box, type Layout } from './layout.ts'
 import { isGlyph, outside } from './text.ts'
 
@@ -258,12 +258,12 @@ export class Painter {
     let s = this.sheets.get(color)
     if (!s) {
       if (this.sheets.size > 200) this.sheets.clear()
-      s = newSurface(256 * 6, FONT_HEIGHT)
+      s = newSurface(LETTERS.length * CELL, FONT_TOP + FONT_HEIGHT)
       const pen = penOf(s)
       pen.fillStyle = color
-      ORDER.forEach((c, i) => letter(c)!.rows.forEach((row, y) => {
-        for (let x = 0; x < 6; x++) if ((row >> x) & 1) pen.fillRect(i * 6 + x, y, 1, 1)
-      }))
+      LETTERS.forEach((c, i) => { const l = letter(c)!; [...l.top, ...l.rows].forEach((row, y) => {
+        for (let x = 0; x < CELL; x++) if ((row >> x) & 1) pen.fillRect(i * CELL + x, y, 1, 1)
+      }) })
       this.sheets.set(color, s)
     }
     return s
@@ -275,7 +275,8 @@ export class Painter {
     const align = String(p.text_alignment ?? 'left')
     const lines = box.lines ?? []
     lines.forEach((line, i) => {
-      const y = box.y + i * step
+      // the first row of pixels stays empty, also above big letters. Measured in the game
+      const y = box.y + i * step + 1
       let x = box.x + (align === 'left' ? 0 : align === 'right' ? box.w - line.width * scale : (box.w - line.width * scale) / 2)
       for (const g of line.glyphs) {
         const color = g.color ?? css(base)
@@ -293,17 +294,16 @@ export class Painter {
       if (!t || !g) return
       const cell = t.width / 16
       // one pixel of the picture is one pixel of the screen, in the middle of the line
-      pen.drawImage(t.image, (code & 15) * cell + g.x, ((code >> 4) & 15) * cell, g.w, cell, x, y + (LINE_HEIGHT * scale - cell * scale) / 2 - scale, g.w * scale, cell * scale)
+      pen.drawImage(t.image, (code & 15) * cell + g.x, ((code >> 4) & 15) * cell, g.w, cell, x, y + (LINE_HEIGHT * scale - cell * scale) / 2 - scale - 1, g.w * scale, cell * scale)
       return
     }
     const c = ten ? char.toUpperCase() : char, l = letter(c)
     pen.save()
     if (italic) pen.transform(1, 0, -0.2, 1, 0.2 * (y + 7 * scale), 0)
     if (l) {
-      const at = ORDER.indexOf(c) * 6, s = this.sheet(color)
+      const at = (PLACE.get(c) ?? 0) * CELL, s = this.sheet(color), tall = FONT_TOP + FONT_HEIGHT
       pen.imageSmoothingEnabled = false
-      pen.drawImage(s, at, 0, l.width, FONT_HEIGHT, x, y, l.width * scale, FONT_HEIGHT * scale)
-      if (bold || ten) pen.drawImage(s, at, 0, l.width, FONT_HEIGHT, x + scale, y, l.width * scale, FONT_HEIGHT * scale)
+      for (const more of bold || ten ? [0, scale] : [0]) pen.drawImage(s, at, 0, l.width, tall, x + more, y - FONT_TOP * scale, l.width * scale, tall * scale)
     } else {
       pen.translate(x, y + 7 * scale)
       pen.scale(scale, scale)
@@ -396,7 +396,8 @@ const ROWS: Record<string, { picture: string; left?: boolean }> = { heart_render
 const isTrue = (bag: Json | undefined, key: string): boolean => typeof bag === 'object' && bag !== null && !Array.isArray(bag) && bag[key] === true
 const WHOLE_SCREEN = new Set(['flying_item_renderer', 'vignette_renderer', 'progress_indicator_renderer', 'cursor_renderer', 'camera_renderer', 'debug_screen_renderer', 'debug_overlay_renderer', 'splash_text_renderer', 'panorama_renderer', 'dirtscreen_renderer', 'mob_effects_renderer'])
 
-const ORDER = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~’‘“”–—·•✔✘×→←']
+/** Where each letter stands in {@link Painter.sheet}, and how wide its place is. */
+const PLACE = new Map(LETTERS.map((c, i) => [c, i])), CELL = 8
 
 /** The game leaves out empty columns on both sides of a character. A pixel that is hardly visible counts. */
 function inkOf(t: Texture): { x: number; w: number }[] {

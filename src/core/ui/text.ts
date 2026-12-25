@@ -34,15 +34,11 @@ export const outside = {
   glyph: (_: string): { x: number; w: number; h: number } | null => null,
 }
 
-/** Steps of the game's font where they are not 6. Shapes may differ from ours, line breaks must not. */
-const STEPS: Record<string, number> = {}
-for (const [n, all] of [[2, "!',.:;i|"], [3, '`l'], [4, ' "()*I[]t{}'], [5, '<>fk'], [7, '@~']] as const) for (const c of all) STEPS[c] = n
-
 export const isGlyph = (c: string): boolean => c >= '\ue000' && c <= '\uf8ff'
 function advanceOf(char: string, bold: boolean, style: TextStyle): number {
   if (isGlyph(char)) return (outside.glyph(char)?.w ?? 8) + 1
   if (style.ten) char = char.toUpperCase()
-  const step = STEPS[char] ?? (letter(char) ? 6 : outside.width(char) + 1)
+  const step = (letter(char)?.width ?? outside.width(char)) + 1
   return step + (bold ? 1 : 0) + (style.ten && char !== ' ' ? 1 : 0)
 }
 
@@ -55,7 +51,8 @@ export function layoutText(text: string, most: number, style: TextStyle): Line[]
   let lineWidth = 0, wordWidth = 0
   const endLine = () => {
     while (line.at(-1)?.char === ' ') line.pop()
-    lines.push({ glyphs: line, width: Math.max(0, widthOf(line) - 1) })
+    // the space behind the last letter counts, as in the game: boxes around a text and its middle depend on it
+    lines.push({ glyphs: line, width: widthOf(line) })
     line = []
     lineWidth = 0
   }
