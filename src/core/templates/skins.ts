@@ -10,7 +10,7 @@ export interface Skin {
   id: SkinId
   /** Frame, title bar and title of a window; {@link title} is what the label needs to show the text. */
   window: (title: JsonObject) => JsonObject[]
-  /** What the close button in a window needs. */
+  /** The close button in a window. */
   close: JsonObject
   /** A dark box in the window. */
   box: (more?: JsonObject) => JsonObject
@@ -40,7 +40,8 @@ const WHITE = [1, 1, 1], LIGHT = [0.8, 0.78, 0.72]
 const sponge: Skin = {
   id: 'sponge',
   window: (title) => list({ back: own('window', { layer: 1 }) }, { bar: own('bar', { size: ['100% - 8px', 19], ...place('top_middle', 0, 4), layer: 2 }) }, { title: { type: 'label', ...title, max_size: ['100% - 40px', 10], color: WHITE, shadow: true, layer: 3, ...place('top_left', 11, 9) } }),
-  close: { $close_button_offset: [-3, 3] },
+  // the light one of the game asks a value whether it is there, which a form does not have
+  close: { 'close@common.light_close_button': { $close_button_offset: [-3, 3], $close_button_visible_binding_type: 'none', layer: 6 } },
   box: (more) => own('slot', more),
   cell: { size: 32, field: own('slot', { size: [30, 30] }) },
   press: (face) => list({ default: own('button', { controls: [face(WHITE)] }) }, { hover: own('button_hover', { controls: [face(WHITE)] }) }, { pressed: own('button_pressed', { controls: [moved(face(WHITE))] }) }),
@@ -66,7 +67,7 @@ const EDGE = [0.075, 0.075, 0.075], GRAY = [0.3, 0.3, 0.3], DARK = [0.1216, 0.12
 const minecraft: Skin = {
   id: 'minecraft',
   window: (title) => list({ inside: game('control', { size: ['100% - 8px', '100% - 8px'], alpha: 0.8, layer: 1 }) }, { back: game('dialog_background_hollow_3', { layer: 2 }) }, { title: { type: 'label', ...title, max_size: ['100% - 40px', 10], color: GRAY, layer: 3, ...place('top_middle', 0, 9) } }),
-  close: {},
+  close: { 'close@common.close_button': { layer: 6 } },
   box: (more) => game('control', { alpha: 0.8, ...more }),
   cell: { size: 18, field: game('cell_image') },
   press: (face) => list({ default: block('button_borderless_light', EDGE, face(GRAY)) }, { hover: block('button_borderless_lighthover', WHITE, face(WHITE)) }, { pressed: block('button_borderless_lightpressed', WHITE, moved(face(WHITE))) }),

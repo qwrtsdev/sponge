@@ -64,7 +64,7 @@ const button = (n: number, size: Json, controls: JsonObject[]): Component => mak
 export const PIECES: Piece[] = [
   // boxes and lists
   { id: 'window', group: 'box', name: 'Window', help: 'Frame with a title, a close button and room for more', words: 'dialog frame title', make: (n, skin) => make(`window${n}`, '', {
-    type: 'panel', size: [200, 130], controls: [...skin.window({ text: 'Title' }), { 'close@common.close_button': { ...skin.close, layer: 6 } }, { content: { type: 'panel', size: ['100% - 16px', '100% - 34px'], ...place('bottom_middle', 0, -8), layer: 3 } }],
+    type: 'panel', size: [200, 130], controls: [...skin.window({ text: 'Title' }), skin.close, { content: { type: 'panel', size: ['100% - 16px', '100% - 34px'], ...place('bottom_middle', 0, -8), layer: 3 } }],
   }) },
   { id: 'scroll', group: 'box', name: 'Scroll area', help: 'What does not fit can be scrolled', words: 'list', make: (n) => make(`scroll${n}`, 'common.scrolling_panel', {
     size: [120, 70], $show_background: false, $scrolling_content: `${NS}.scroll${n}_content`, $scroll_size: [5, '100% - 2px'], $scrolling_pane_size: ['100% - 8px', '100%'],

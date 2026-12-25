@@ -39,7 +39,7 @@ const shared = (skin: Skin): JsonObject => ({
     ],
     controls: [
       ...skin.window({ text: '#menu_title', bindings: [{ binding_type: 'view', source_control_name: 'menus_root', source_property_name: '(#title_text - $mark)', target_property_name: '#menu_title' }] }),
-      { 'close@common.close_button': { ...skin.close, layer: 6 } },
+      skin.close,
       { body: { type: 'panel', size: ['100% - 16px', '100% - 34px'], ...place('bottom_middle', 0, -8), layer: 3, controls: [{ 'content@$body': {} }] } },
     ],
   },

@@ -41,6 +41,13 @@ const common = {
       { 'pressed@common.close_picture': { $close_picture: 'textures/ui/close_button_pressed' } },
     ],
   },
+  'light_close_button@common.close_button': {
+    controls: [
+      { 'default@common.close_picture': { $close_picture: 'textures/ui/close_button_default_light' } },
+      { 'hover@common.close_picture': { $close_picture: 'textures/ui/close_button_hover_light' } },
+      { 'pressed@common.close_picture': { $close_picture: 'textures/ui/close_button_pressed_light' } },
+    ],
+  },
   minecraftTenLabel: { type: 'label', font_type: 'MinecraftTen', color: [1, 1, 1], font_scale_factor: 1.39, offset: [0, -2] },
   scrolling_panel: {
     type: 'panel',
