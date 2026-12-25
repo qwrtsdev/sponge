@@ -23,11 +23,11 @@ import { isVanillaFile } from '../src/core/ui/data/vanilla.ts'
 import { Library } from '../src/core/ui/library.ts'
 import { builtinLibrary, openScreen, packSources } from '../src/core/ui/screen.ts'
 
-/** One thing to look at. "ui" is a form of ours, "input" one with fields, "ask" one with two buttons, "title" goes to the screen, "parts" fills scoreboard, chat and the line above the hotbar, "game" is a form without a mark. */
+/** One thing to look at. "ui" is a form of ours, "input" one with fields, "ask" one with two buttons, "title" goes to the screen, "chest" is a real one with items, "parts" fills scoreboard, chat and the line above the hotbar, "game" is a form without a mark. */
 interface Test {
   name: string
   look: string
-  kind: 'ui' | 'input' | 'ask' | 'title' | 'parts' | 'boss' | 'game'
+  kind: 'ui' | 'input' | 'ask' | 'title' | 'parts' | 'boss' | 'chest' | 'game'
   title: string
   text?: string
   buttons?: { text: string; picture: string; kind?: Between }[]
@@ -183,10 +183,46 @@ tests.push(
 tests.sort((a, b) => Number(!!b.fresh) - Number(!!a.fresh))
 for (const t of tests) if (t.fresh) t.name = `New: ${t.name}`
 
+// ---- an experiment: a real chest with a window of its own, chosen by its name. Not in the editor yet ----
+{
+  const MARK = 'ui:chest:', ours = `(('%.${MARK.length}s' * $t) = '${MARK}')`, art = 'textures/ui/menus/', at = (a: string, x = 0, y = 0): JsonObject => ({ anchor_from: a, anchor_to: a, offset: [x, y] })
+  const slots = (list: string): JsonObject => ({ [`${list}_slot@common.container_item`]: { $item_collection_name: list, $background_images: 'chests.cell' } }), grid = (list: string, rows: number, more: JsonObject): JsonObject => ({ [list]: { type: 'grid', size: [162, rows * 18], grid_dimensions: [9, rows], grid_item_template: `chests.${list}_slot`, collection_name: list, layer: 5, ...more } })
+  const files: Record<string, JsonObject> = {
+    'ui/chests.json': {
+      namespace: 'chests',
+      cell: { type: 'image', texture: `${art}slot`, size: [18, 18] },
+      ...slots('container_items'), ...slots('inventory_items'), ...slots('hotbar_items'),
+      'window@common.root_panel': { size: [186, 188], controls: [
+        { back: { type: 'image', texture: `${art}window`, layer: 1 } },
+        { bar: { type: 'image', texture: `${art}bar`, size: ['100% - 8px', 19], ...at('top_middle', 0, 4), layer: 2 } },
+        { title: { type: 'label', text: `($t - '${MARK}')`, color: [1, 1, 1], shadow: true, ...at('top_left', 11, 9), layer: 3 } },
+        { 'close@common.light_close_button': { $close_button_offset: [-3, 3], $close_button_visible_binding_type: 'none', layer: 6 } },
+        grid('container_items', 3, at('top_middle', 0, 28)), grid('inventory_items', 3, at('bottom_middle', 0, -31)), grid('hotbar_items', 1, at('bottom_middle', 0, -9)),
+        { 'held@common.inventory_take_progress_icon_button': {} }, { 'flying@common.flying_item_renderer': { layer: 15 } }, { 'selected@common.inventory_selected_icon_button': {} }, { 'cursor@common.gamepad_cursor_button': {} },
+      ] },
+      // "ignored" is asked for around the element, so the copy of the name must stand one step further out
+      gate: { type: 'panel', size: ['100%', '100%'], ignored: `(not ${ours})`, controls: [{ 'window@chests.window': {} }] },
+      overlay: { type: 'panel', size: ['100%', '100%'], layer: 30, $t: '$container_title', controls: [{ 'gate@chests.gate': {} }] },
+    },
+    'ui/chest_screen.json': { namespace: 'chest', small_chest_panel: { $t: '$container_title', modifications: [{ array_name: 'controls', operation: 'insert_back', value: [{ 'sponge@chests.overlay': {} }] }] }, 'small_chest_panel/root_panel': { ignored: ours } },
+    'ui/pocket_containers.json': { namespace: 'pocket_containers', panel: { $t: '$container_title', modifications: [{ array_name: 'controls', operation: 'insert_back', value: [{ 'sponge@chests.overlay': {} }] }] }, ...Object.fromEntries(['header', 'bg', 'inventory', 'container'].map((n) => [`panel/${n}`, { ignored: ours }])) },
+  }
+  for (const [f, v] of Object.entries(files)) pack.editTexts('x', [[f, `${stringify(v)}\n`]])
+  const defs = pack.json('ui/_ui_defs.json') as { ui_defs: string[] }
+  pack.editTexts('x', [['ui/_ui_defs.json', `${stringify({ ui_defs: [...defs.ui_defs, 'ui/chests.json'] })}\n`]])
+  const how = 'A minecart with a chest stands in front of you for 40 seconds. Open it.'
+  tests.push(
+    { name: 'Real chest', look: `${how} You should see a yellow title bar with Real chest, three rows with a sword, apples, torches and gold, and your own items below. Move an item, and close it with the X.`, kind: 'chest', title: `${MARK}Real chest`, fresh: true },
+    { name: 'Chest of the game', look: `${how} It must look as always.`, kind: 'chest', title: 'Chest of the game', fresh: true },
+  )
+}
+tests.sort((a, b) => Number(!!b.fresh && !b.name.startsWith('New')) - Number(!!a.fresh && !a.name.startsWith('New')))
+for (const t of tests) if (t.fresh && !t.name.startsWith('New')) t.name = `New: ${t.name}`
+
 // ---- the pack with the script ----
 
 // what the game's own files have is not known here
-const problems = checkPack(pack, library(), isVanillaFile, false).filter((f) => f.level === 'error' && !/"(server_form|settings_common|common_buttons)\./.test(f.message))
+const problems = checkPack(pack, library(), isVanillaFile, false).filter((f) => f.level === 'error' && !/chest|container/.test(f.file) && !/"(server_form|settings_common|common_buttons)\./.test(f.message))
 for (const f of problems) console.log('MISTAKE', f.file, f.message)
 const rp = pack.json('manifest.json') as { header: { uuid: string; version: number[]; min_engine_version: number[] } }
 const manifest = {
@@ -217,6 +253,16 @@ async function run(player, i) {
       player.onScreenDisplay.setActionBar('§ePress jump twice to fly')
       player.sendMessage('§7Sam joined the game')
       return system.runTimeout(() => (world.scoreboard.clearObjectiveAtDisplaySlot(side), next(player, i)), 140)
+    }
+    if (t.kind === 'chest') {
+      const at = player.location, to = player.getViewDirection(), cart = player.dimension.spawnEntity('minecraft:chest_minecart', { x: at.x + to.x * 2.5, y: at.y + 0.5, z: at.z + to.z * 2.5 })
+      cart.nameTag = t.title
+      const box = cart.getComponent('minecraft:inventory')?.container
+      for (const [id, slot, count] of [['diamond_sword', 0, 1], ['apple', 4, 16], ['torch', 13, 64], ['gold_ingot', 26, 9]]) box?.setItem(slot, new ItemStack(\`minecraft:\${id}\`, count))
+      return system.runTimeout(() => {
+        try { cart.remove() } catch {}
+        next(player, i)
+      }, 800)
     }
     if (t.kind === 'boss') {
       const boss = player.dimension.spawnEntity('sponge:boss', player.location)
