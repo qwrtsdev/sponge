@@ -16,7 +16,7 @@ import { addMenu, listFile, PLACES, type LayoutId } from '../src/core/templates/
 import { newSheet, sheetPath } from '../src/core/pixel/glyphs.ts'
 import { encodePng } from '../src/core/pixel/png.ts'
 import { HUD_PIECES, putHudPiece } from '../src/core/templates/hud.ts'
-import { addHud } from '../src/core/templates/parts.ts'
+import { addHud, GAME_PARTS, putPart } from '../src/core/templates/parts.ts'
 import { PIECES } from '../src/core/templates/pieces.ts'
 import type { Between } from '../src/core/templates/servers.ts'
 import { SKINS } from '../src/core/templates/skins.ts'
@@ -30,7 +30,7 @@ import { builtinLibrary, openScreen, packSources } from '../src/core/ui/screen.t
 interface Test {
   name: string
   look: string
-  kind: 'ui' | 'input' | 'ask' | 'title' | 'parts' | 'boss' | 'chest' | 'game'
+  kind: 'ui' | 'input' | 'ask' | 'title' | 'parts' | 'boss' | 'chest' | 'game' | 'npc' | 'travel'
   title: string
   text?: string
   buttons?: { text: string; picture: string; kind?: Between }[]
@@ -199,8 +199,25 @@ tests.push(
   for (const [f, text] of r.edits) pack.editText(f, 'x', renumber(tidyStacks(text.replace(/"\$gap": \d+/, '"$gap": 20').replace(/"\$padding": 0/, '"$padding": 4')), pack.text(f)).text)
   tests.push({ name: 'Free menu with a stack', look: 'Play is big, Shop and Friends on the right. Rewards and Settings below stand further apart than the others, and Settings reaches over the edge a little. Press Settings: the chat must say button 4.', kind: 'ui', title, text: '', buttons: scene.buttons.map(({ text, picture }) => ({ text, picture })) })
 }
+// ---- parts of the game that are built anew, and the scoreboard with a picture ----
+for (const id of ['npc', 'loading', 'sidebar_logo']) putPart(pack, GAME_PARTS.find((p) => p.id === id)!, 'sponge')
+const NPC = { title: 'Mira the smith', text: 'Good to see you! Bring me five iron ingots, and I will make a sword for you.', buttons: ['Here they are', 'What do you sell?', 'See you later'].map((text) => ({ text, picture: '' })) }
+tests.push(
+  { name: 'NPC dialog', look: 'Our window with a yellow title bar: the figure on the left, its words on the right, three buttons below. Press the second: the chat must say button 1.', kind: 'npc', ...NPC },
+  { name: 'Loading screen', look: 'You go onto the roof of the Nether for some seconds and come back. While it loads: dark, a yellow star, a text and perhaps a bar. Or the normal screen of the game?', kind: 'travel', title: '' },
+)
+tests.find((t) => t.name === 'Scoreboard, chat and line')!.look += ' A yellow star stands above the heading.'
+
+// ---- the same words in each kind of letters, in a frame that is as big as the words. The white line is 100 wide: a ruler for a photo ----
+{
+  const words = 'Sponge makes menus 0123', row = (name: string, more: JsonObject): JsonObject => ({ [name]: { type: 'panel', size: ['100%', '100%c + 4px'], controls: [{ frame: { type: 'image', texture: 'textures/ui/White', color: [0.45, 0.2, 0.2], keep_ratio: false, size: ['100%c', '100%c'], anchor_from: 'top_left', anchor_to: 'top_left', controls: [{ words: { type: 'label', text: words, layer: 1, ...more } }] } }] } })
+  add('ui/test.json', { letters: { type: 'stack_panel', size: ['100% - 20px', '100%c'], controls: [{ ruler: { type: 'image', texture: 'textures/ui/White', keep_ratio: false, size: [100, 2] } }, { gap: { type: 'panel', size: ['100%', 4] } }, row('normal', {}), row('smooth', { font_type: 'smooth' }), row('smooth_two', { font_type: 'smooth', text: `${words}\n${words}` }), row('smooth_large', { font_type: 'smooth', font_size: 'large' }), row('ten', { font_type: 'MinecraftTen' })] } })
+  menus(window('t_letters', 'test.letters'))
+  tests.push({ name: 'Letters', look: 'The same words in five rows, each on a red field. Please take a screenshot of this one.', kind: 'ui', title: 'ui:t_letters:Letters', text: '', buttons: [{ text: 'one', picture: '' }] })
+}
+
 /** Not seen right in the game yet, in this order. These come first. */
-const FRESH = ['Value bar', 'Boss bar', 'Menu: quests', 'Minecraft look: quests', 'Minecraft look: Progress bar', 'Countdown bar', 'Slide-in notification', 'Real chest', 'Chest of the game', 'Menu: free', 'Free menu with a stack']
+const FRESH = ['Letters', 'NPC dialog', 'Loading screen', 'Scoreboard, chat and line', 'Real chest', ...PIECES.filter((p) => p.group === 'move').map((p) => `Piece: ${p.name}`)]
 for (const name of FRESH) if (!tests.some((t) => t.name === name)) throw new Error(`There is no test "${name}"`)
 const turn = (t: Test): number => (FRESH.indexOf(t.name) + 1 || FRESH.length + 1)
 tests.sort((a, b) => turn(a) - turn(b))
@@ -251,6 +268,17 @@ async function run(player, i) {
         next(player, i)
       }, 800)
     }
+    if (t.kind === 'npc') {
+      const at = player.location, to = player.getViewDirection(), npc = player.dimension.spawnEntity('minecraft:npc', { x: at.x + to.x * 2.5, y: at.y, z: at.z + to.z * 2.5 })
+      npc.addTag('sponge_test')
+      system.runTimeout(() => player.runCommand('dialogue open @e[type=npc,tag=sponge_test,c=1] @s sponge_test'), 10)
+      return system.runTimeout(() => (npc.remove(), next(player, i)), 400)
+    }
+    if (t.kind === 'travel') {
+      const { x, y, z } = player.location, home = player.dimension
+      player.teleport({ x: x / 8, y: 129, z: z / 8 }, { dimension: world.getDimension('minecraft:nether') })
+      return system.runTimeout(() => (player.teleport({ x, y, z }, { dimension: home }), system.runTimeout(() => next(player, i), 160)), 200)
+    }
     if (t.kind === 'boss') {
       const boss = player.dimension.spawnEntity('sponge:boss', player.location)
       boss.nameTag = 'Round 2 of 3'
@@ -291,7 +319,10 @@ async function list(player) {
 }
 
 world.afterEvents.itemUse.subscribe(({ source, itemStack }) => itemStack.typeId === 'minecraft:compass' && system.run(() => list(source)))
-system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => id === 'sponge:test' && sourceEntity && list(sourceEntity))
+system.afterEvents.scriptEventReceive.subscribe(({ id, message, sourceEntity, initiator }) => {
+  if (id === 'sponge:test' && sourceEntity) list(sourceEntity)
+  if (id === 'sponge:npc') initiator?.sendMessage(\`§7pressed button \${message}\`)
+})
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   if (!initialSpawn) return
   player.getComponent('minecraft:inventory')?.container?.addItem(new ItemStack('minecraft:compass'))
@@ -304,6 +335,7 @@ out['sponge_test_bp/manifest.json'] = text(`${JSON.stringify(manifest, null, 2)}
 out['sponge_test_bp/scripts/main.js'] = text(script)
 // nobody sees it, but it has a boss bar
 out['sponge_test_bp/entities/boss.json'] = text(stringify({ format_version: '1.21.0', 'minecraft:entity': { description: { identifier: 'sponge:boss', is_spawnable: false, is_summonable: true }, components: { 'minecraft:boss': { should_darken_sky: false, hud_range: 55, name: 'Round 2 of 3' }, 'minecraft:health': { value: 100, max: 100 }, 'minecraft:physics': { has_gravity: false, has_collision: false }, 'minecraft:damage_sensor': { triggers: { cause: 'all', deals_damage: false } }, 'minecraft:collision_box': { width: 0.1, height: 0.1 } } } }))
+out['sponge_test_bp/dialogue/test.json'] = text(stringify({ format_version: '1.17', 'minecraft:npc_dialogue': { scenes: [{ scene_tag: 'sponge_test', npc_name: NPC.title, text: NPC.text, buttons: NPC.buttons.map((b, i) => ({ name: b.text, commands: [`/scriptevent sponge:npc ${i}`] })) }] } }))
 out['sponge_test_bp/pack_icon.png'] = spongeIcon()
 const file = process.argv[2] ?? 'sponge-test.mcaddon'
 writeFileSync(file, zipSync(out))
