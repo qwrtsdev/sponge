@@ -40,6 +40,29 @@ function finish(): Plugin {
   }
 }
 
+/**
+ * What a chat shows for a link. Title and text are those of the page. The picture needs a whole address, which the host tells while it
+ * builds; SITE_URL is for a domain of your own.
+ */
+function preview(): Plugin {
+  const { SITE_URL, CF_PAGES_URL, VERCEL_PROJECT_PRODUCTION_URL } = process.env, site = (SITE_URL ?? CF_PAGES_URL ?? (VERCEL_PROJECT_PRODUCTION_URL ? `https://${VERCEL_PROJECT_PRODUCTION_URL}` : '')).replace(/\/+$/, '')
+  return {
+    name: 'sponge-preview',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, { path }) {
+        const find = (what: RegExp): string => what.exec(html)?.[1] ?? '', thai = /lang="th"/.test(find(/<html([^>]*)>/)), title = find(/<title>([^<]*)</), text = find(/<meta name="description" content="([^"]*)"/)
+        const all: [string, string][] = [
+          ['og:type', 'website'], ['og:site_name', 'Sponge'], ['og:locale', thai ? 'th_TH' : 'en_US'], ['og:title', title], ['og:description', text],
+          ...(site ? [['og:url', `${site}${path.replace(/index\.html$/, '')}`] as [string, string]] : []),
+          ['og:image', `${site}/landing/og-${thai ? 'th' : 'en'}.png`], ['og:image:width', '1200'], ['og:image:height', '630'], ['og:image:alt', title],
+        ]
+        return [...all.map(([property, content]) => ({ tag: 'meta', attrs: { property, content }, injectTo: 'head' as const })), { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' }, injectTo: 'head' as const }]
+      },
+    },
+  }
+}
+
 /** Web servers answer "/app" with "/app/", and "/th" too. Vite's own ones need to be told. */
 function folders(): Plugin {
   const slash = (server: { middlewares: Connect.Server }) => void server.middlewares.use((request, response, next) => (/^\/(app|th)(\?|$)/.test(request.url ?? '') ? void response.writeHead(302, { location: request.url!.replace(/^\/\w+/, '$&/') }).end() : next()))
@@ -49,7 +72,7 @@ function folders(): Plugin {
 export default defineConfig({
   // the one place for the number is package.json
   define: { 'import.meta.env.SPONGE_VERSION': JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version) },
-  plugins: [react(), folders(), finish()],
+  plugins: [react(), folders(), preview(), finish()],
   appType: 'mpa',
   base: './',
   build: {

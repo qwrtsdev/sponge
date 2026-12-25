@@ -128,3 +128,17 @@ test('the videos run only while they are seen, and stay paused when asked to', a
   await film.getByRole('button', { name: 'Play video' }).click()
   await expect.poll(paused).toBe(false)
 })
+
+test('a link to the page has a title, a text and a picture', async ({ page }) => {
+  for (const [path, lang, title] of [['/', 'en', 'Minecraft Bedrock menu and texture editor'], ['/th/', 'th', 'ตัวแก้ไขเมนู'], ['/app/', 'en', 'Sponge']] as const) {
+    await page.goto(path)
+    const of = (name: string) => page.locator(`meta[property="og:${name}"]`).getAttribute('content')
+    expect(await of('title')).toContain(title)
+    expect(await of('title')).toBe(await page.title())
+    expect(await of('description')).toBe(await page.locator('meta[name=description]').getAttribute('content'))
+    expect(await of('image')).toMatch(new RegExp(`/landing/og-${lang}\\.png$`))
+    const picture = await page.request.get(new URL((await of('image'))!, page.url()).pathname)
+    expect([picture.ok(), picture.headers()['content-type']]).toEqual([true, 'image/png'])
+    await expect(page.locator('.beta').first()).toHaveText('Beta')
+  }
+})

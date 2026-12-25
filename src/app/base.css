@@ -119,6 +119,9 @@ button { cursor: pointer; }
 .btn:not(.plain):active:not(:disabled) { padding-block: 4px; }
 .card:active { border-top-width: 3px; padding-bottom: 7px; }
 
+/* beside the name, on the landing page and in the editor */
+.beta { align-self: center; padding: 3px 7px 4px; border-radius: 2px; background: oklch(0.53 0.2 27); color: oklch(0.98 0.012 27); font: 600 14px/1 var(--text); }
+
 /* from the landing page into the editor and back: the logo stays, the rest crossfades */
 @media (prefers-reduced-motion: no-preference) {
   .logo { view-transition-name: logo; }

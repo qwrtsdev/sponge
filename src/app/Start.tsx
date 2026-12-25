@@ -54,7 +54,7 @@ export function Start({ settings }: { settings: () => void }) {
   return (
     <main className="start" aria-busy={busy}>
       <section className="left">
-        <a className="brand" href={SITE}><img className="pixels logo" src={`${SITE}icon.png`} width={64} height={64} alt="" /><h1>Sponge</h1></a>
+        <a className="brand" href={SITE}><img className="pixels logo" src={`${SITE}icon.png`} width={64} height={64} alt="" /><h1>Sponge</h1><span className="beta">Beta</span></a>
         <p>{tr('Menus and pictures for Minecraft Bedrock. Your packs stay on this device.')}</p>
         <div className="actions">
           <Button main icon="plus" onClick={() => setKit(KITS.at(-1)!)}>{tr('New pack')}</Button>
