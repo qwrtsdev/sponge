@@ -5,11 +5,11 @@ import type { SkinId } from '../core/templates/skins.ts'
 import { canOpenFolders, pickFolder, readChosen, readDropped } from '../storage/folder.ts'
 import { forgetProject, listProjects, type Project } from '../storage/projects.ts'
 import { gameFilesAllowed } from '../storage/vanilla.ts'
-import { Button, Dialog, Icon, Switcher, Tool, useVoice, mix } from './kit.tsx'
+import { Button, Dialog, Icon, Tool, useVoice, mix } from './kit.tsx'
 import { startOf } from '../core/forms/form.ts'
 import { SAMPLES } from '../core/forms/samples.ts'
 import { FormView } from './forms/FormView.tsx'
-import { dressed, EMPTY, FREE, fillKit, KITS, type Kit } from './kits.ts'
+import { dressed, EMPTY, FORMS_KIT, FREE, fillKit, KITS, type Kit } from './kits.ts'
 import { LookSwitch } from './LookSwitch.tsx'
 import { general } from './prefs.ts'
 import { menuPainter } from './preview.ts'
@@ -126,9 +126,14 @@ export function Start({ settings }: { settings: () => void }) {
   )
 }
 
+const TYPES = {
+  menus: { kit: FREE, name: tr('Menus (JSON UI)'), about: tr('Your own look. Players need your resource pack') },
+  forms: { kit: FORMS_KIT, name: tr('Data-driven forms (DDUI)'), about: tr('The look of the game, with live values. No pack needed') },
+  blank: { kit: EMPTY, name: tr('Blank pack'), about: tr('For textures, sounds, or your own files') },
+}
 function NewPack({ kit: asked, onClose }: { kit: Kit; onClose: () => void }) {
-  // without a card of its own it is a free menu or nothing at all
-  const [bare, setBare] = useState(false), kit = asked === EMPTY && !bare ? FREE : asked
+  // both kinds of menus fit into one pack, but whoever begins wants one of them
+  const [type, setType] = useState<keyof typeof TYPES>('menus'), kit = asked === EMPTY ? TYPES[type].kit : asked
   const { attempt } = useVoice(), [name, setName] = useState(tr('My pack')), [about, setAbout] = useState(''), { style } = general.use(), looks = kit.layouts.length > 0
   return (
     <Dialog title={asked === EMPTY ? tr('New pack') : tr('New pack: {0}', kit.name.toLowerCase())} onClose={onClose}>
@@ -140,7 +145,14 @@ function NewPack({ kit: asked, onClose }: { kit: Kit; onClose: () => void }) {
       }}>
         <label className="label"><span>{tr('Name')}</span><input className="field" autoFocus required value={name} onChange={(e) => setName(e.target.value)} /></label>
         <label className="label"><span>{tr('Description, shown in the game')}</span><input className="field" value={about} onChange={(e) => setAbout(e.target.value)} /></label>
-        {asked === EMPTY && <div className="label"><span>{tr('Begin with')}</span><Switcher label={tr('Begin with')} value={bare ? 'nothing' : 'free'} options={[['free', tr('A free menu')], ['nothing', tr('Nothing')]]} onChange={(v) => setBare(v === 'nothing')} /></div>}
+        {asked === EMPTY && (
+          <fieldset className="types">
+            <legend>{tr('Project type')}</legend>
+            {(Object.keys(TYPES) as (keyof typeof TYPES)[]).map((id) => (
+              <label key={id}><input type="radio" name="type" checked={type === id} onChange={() => setType(id)} /><span><strong>{TYPES[id].name}</strong><span className="muted small">{TYPES[id].about}</span></span></label>
+            ))}
+          </fieldset>
+        )}
         {looks && (
           <>
             <div className="label"><span>{tr('Default starter')}</span><LookSwitch /></div>

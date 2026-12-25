@@ -1,5 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { tr } from '../core/i18n.ts'
+import { allFormsCode } from '../core/forms/code.ts'
+import { formsOf } from '../core/forms/form.ts'
+import type { JsonObject } from '../core/json.ts'
 import { kindOf, manifestOf } from '../core/pack/pack.ts'
 import { Compare } from './Compare.tsx'
 import { fileIcon, Files } from './Files.tsx'
@@ -32,7 +35,7 @@ export function App({ settings }: { settings: () => void }) {
   const w = useWorkspace(), { attempt, tell, ask } = useVoice(), pack = w.pack!
   const { side } = viewing.use(), setSide = (on: boolean) => viewing.set({ side: on }), [problems, setProblems] = useState(false), [commands, setCommands] = useState(false), [deploying, setDeploying] = useState(false), [comparing, setComparing] = useState(false), [searching, setSearching] = useState(false), [page, setPage] = useState<string | null>(null)
   const active = w.active && pack.has(w.active) ? w.active : null, kind = active ? kindOf(active, pack.has) : null, title = manifestOf(pack)?.name || w.project!.name
-  const errors = w.findings.filter((f) => f.level === 'error').length, warnings = w.findings.filter((f) => f.level === 'warning').length, unsaved = pack.unsaved.size
+  const errors = w.findings.filter((f) => f.level === 'error').length, warnings = w.findings.filter((f) => f.level === 'warning').length, unsaved = pack.unsaved.size, forms = formsOf(pack)
 
   const save = () => (ws.kept ? attempt(async () => (await ws.save(), tell(tr('Saved')))) : tell(tr('This is only practice, so nothing is saved')))
   const exportPack = (raise: boolean) => attempt(async () => {
@@ -107,6 +110,7 @@ export function App({ settings }: { settings: () => void }) {
     null,
     { label: tr('Search files'), icon: 'search', keys: 'Ctrl Shift F', run: () => setSearching(true) },
     { label: tr('Unsaved changes'), icon: 'file-text', off: !unsaved, run: () => setComparing(true) },
+    ...(forms.length ? [{ label: tr('Export forms as code'), icon: 'server', run: () => { const f = allFormsCode(forms, general.get().language, String(((pack.json('manifest.json') as JsonObject | undefined)?.header as JsonObject | undefined)?.uuid ?? '')); download(f.name, new TextEncoder().encode(f.text)); tell(tr('{0} is in your downloads', f.name)) } }] : []),
     { label: tr('Export .mcpack'), icon: 'download', run: () => void exportPack(false) },
     { label: tr('Export new version'), icon: 'upload', run: () => void exportPack(true) },
     null,

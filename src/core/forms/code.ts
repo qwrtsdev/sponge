@@ -1,4 +1,3 @@
-import type { FlowMenu } from '../templates/flow.ts'
 import { formCode, js, q, serverCode, type Engine, type Input } from '../templates/servers.ts'
 import { holds, isInput, said, startOf, type DataForm, type FormButton, type FormRow } from './form.ts'
 
@@ -241,4 +240,8 @@ export function dataFormCode(all: readonly Named[], start: Named, engine: Engine
   const list = reachedForms(all, start)
   return engine === 'js' ? script(list, packId) : engine === 'nukkit' ? java(list, true, packId) : engine === 'java' ? java(list, false, packId) : classic(start.form, engine)
 }
-export type { FlowMenu }
+/** Every form of a pack in one file, and what the file is called. */
+export function allFormsCode(all: readonly Named[], engine: Engine, packId: string): { name: string; text: string } {
+  const text = engine === 'js' ? script(all, packId) : engine === 'nukkit' || engine === 'java' ? java(all, engine === 'nukkit', packId) : all.map((f) => classic(f.form, engine)).join('\n')
+  return { name: { js: 'forms.js', lse: 'forms.js', php: 'forms.php', python: 'forms.py', go: 'forms.go', java: 'Forms.java', nukkit: 'Forms.java', geyser: 'Forms.java' }[engine], text }
+}

@@ -7,11 +7,14 @@ The number has three parts. The last one goes up when mistakes are fixed, the mi
 - Data-driven forms: an editor for the newer forms of the game (`CustomForm` and `MessageBox`). They stay open, their texts follow what the player enters, and rows can depend on a toggle. The preview has the fixed look of the game and can be used like in the game. With code for the Script API, Nukkit-MOT and PowerNukkitX, and the closest classic form for all others
 - Groups: `Ctrl G` makes one of several elements and `Ctrl Shift G` takes it apart. A click picks the whole group, a double click goes into it, and `Ctrl` with a click picks exactly what is under the pointer. Buttons, and everything from the Add library, are groups from the start
 - Auto layout works on any selection: one element, a whole box, or elements from different boxes. It moves as one, and its elements can be dragged out of it, into it and into another one
+- The preview was compared with screenshots of the game, pixel by pixel, and corrected: where texts stand, sliders, switches, windows, and lists that the game fills. Four whole menus now have no wrong pixel. Tablets have the layout of a computer, as an iPad does
 - The preview has the letters of the game, pixel by pixel. Compared with screenshots of the game, not one pixel differs. They are a free recreation, drawn by Idrees Hassan
 - Labels have the usual names of design tools, such as Distribute, Flip horizontal, Lasso and Merge down
 - Animated objects in the Add library: loading spinner, shine effect, animated pattern, news ticker, pulsing border, sparkles and typewriter text
 - More effects for any element: shake, color cycle, fill, wipe in, and a staggered fade for everything in a box
 - **Opening transition**, under the three dots: slide as in the game, fade only, or none
+- **New pack** asks for the type of the project: menus with a look of their own, data-driven forms, or a blank pack. All forms of a pack can be exported as one code file
+- The checks tell about screens that the game does not show any more, and about calculations that can freeze it
 - The checks find movements that look right here and wrong in the game, such as chains in a grid that run too fast
 - The preview has the timing of the game: a movement without a duration takes one second, and an element that waits first shows as it is written
 - Choose from more than 500 pictures of the game: frames, buttons, bars, icons, items and blocks, by group or by word. A pack only needs their names, so they cost no space

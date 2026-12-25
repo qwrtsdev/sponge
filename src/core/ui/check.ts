@@ -78,6 +78,7 @@ export function checkPack(pack: Pack, library: Library, isVanilla: IsVanilla, va
     } } })
     if (!isObject(parsed.value) || file.endsWith('_ui_defs.json') || file.endsWith('_global_variables.json')) continue
     const vanilla = isVanilla(file)
+    if (GONE.has(file)) out.push({ level: 'warning', message: tr('The game does not show this screen any more'), hint: tr('It has a new one there that packs cannot change'), file, path: [] })
     if (!vanilla && !listed.has(file)) out.push({ level: 'error', message: tr('The game never loads this file'), file, path: [], fix: listing(file) })
     if (!vanilla && typeof parsed.value.namespace !== 'string') out.push({ level: 'error', message: tr('The file has no "namespace"'), file, path: [], fix: setting(file, ['namespace'], file.split('/').pop()!.replace(/\W.*$/, ''), false, tr('Add {0}', '"namespace"')) })
     const checker = new Checker(out, file, String(library.namespaces.get(file) ?? parsed.value.namespace ?? ''), library, pack, vanilla, vanillaLoaded)
@@ -92,6 +93,9 @@ export function checkPack(pack: Pack, library: Library, isVanilla: IsVanilla, va
   }
   return out
 }
+
+/** Screens that are drawn by the newer part of the game. Their old files still exist and do nothing. */
+const GONE = new Set(['death', 'in_bed', 'play', 'settings'].map((n) => `ui/${n}_screen.json`))
 
 /** Names of the elements that a grid or list makes again for every entry. */
 function copiedIn(library: Library): Set<string> {
@@ -392,6 +396,8 @@ class Checker {
   }
 
   private expressions(v: Json, at: Path): void {
+    // tried by others: the game stops answering
+    if (typeof v === 'string' && /'[^']*'\s*\/|\/\s*'[^']*'/.test(v)) this.say('error', tr('A text cannot be divided. This can freeze the game'), at)
     if (typeof v !== 'string' || !v.trimStart().startsWith('(')) return
     try {
       parseExpr(v)

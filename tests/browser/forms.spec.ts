@@ -72,3 +72,17 @@ test('mistakes are shown before the game refuses the form, and new forms begin w
   await page.getByRole('button', { name: 'Add button' }).click()
   await expect(page.locator('.dd-answers .dd-button')).toHaveCount(3)
 })
+
+test('a new project asks for its type, and forms can leave as code', async ({ page }) => {
+  await page.goto('/app/')
+  await page.getByRole('button', { name: 'New pack' }).click()
+  // menus are the usual thing
+  await expect(page.getByRole('radio', { name: /^Menus/ })).toBeChecked()
+  await page.getByRole('radio', { name: /^Data-driven forms/ }).check()
+  await page.getByRole('button', { name: 'Create pack' }).click()
+  await expect(page.locator('.dd-form')).toBeVisible()
+  const file = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Menu', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Export forms as code' }).click()
+  expect((await file).suggestedFilename()).toMatch(/^forms\.js$|^Forms\.java$/)
+})

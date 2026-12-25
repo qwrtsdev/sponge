@@ -866,7 +866,7 @@ test('an element can be saved as my own component and put into another pack', as
   // a new, empty pack
   await page.evaluate(() => window.ws.close())
   await page.getByRole('button', { name: 'New pack', exact: true }).click()
-  await page.getByRole('button', { name: 'Nothing', exact: true }).click()
+  await page.getByRole('radio', { name: /^Blank pack/ }).check()
   await page.getByRole('button', { name: 'Create pack' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.evaluate(() => {
@@ -1211,7 +1211,7 @@ test('packs stand in rows of three, and the whole card lights up', async ({ page
   for (let i = 0; i < 4; i++) {
     await page.goto('/app/')
     await page.getByRole('button', { name: 'New pack', exact: true }).click()
-  await page.getByRole('button', { name: 'Nothing', exact: true }).click()
+  await page.getByRole('radio', { name: /^Blank pack/ }).check()
     await page.getByRole('button', { name: 'Create pack', exact: true }).click()
     await expect(page.locator('.tree').first()).toContainText('manifest.json')
   }

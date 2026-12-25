@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dataFormCode, reachedForms } from '../src/core/forms/code.ts'
+import { allFormsCode, dataFormCode, reachedForms } from '../src/core/forms/code.ts'
 import { EMPTY_FORM, fromServer, holds, newRow, readForm, said, startOf, troubleOf, writeForm, type DataForm, type RowKind } from '../src/core/forms/form.ts'
 import { ENGINES } from '../src/core/templates/servers.ts'
 
@@ -134,6 +134,10 @@ describe('code for data-driven forms', () => {
     }
     "
   `))
+  it('of a whole pack is one file', () => {
+    expect(allFormsCode(both, 'js', 'x').name).toBe('forms.js')
+    for (const [e] of ENGINES) expect(allFormsCode(both, e, 'x').text).toMatch(/Settings[^]*Buy it/)
+  })
   it('says for all others that there is no call yet, and gives a classic form', () => {
     for (const [e] of ENGINES) if (!['js', 'nukkit', 'java'].includes(e)) expect(dataFormCode(both, both[0]!, e, 'x')).toMatch(/has no call for the new forms yet[^]*Volume/)
   })

@@ -140,3 +140,10 @@ describe('movements', () => {
     expect([openingOf(p), names()]).toEqual(['game', before])
   })
 })
+
+it('files without any effect, and what freezes the game', () => {
+  const said = (p: Pack) => all(p).filter((f) => f.level !== 'info').map((f) => f.message)
+  expect(said(pack({ 'ui/death_screen.json': { namespace: 'death' } }))).toEqual([expect.stringMatching(/does not show this screen/)])
+  expect(said(ui({ x: { type: 'panel', bindings: [{ binding_type: 'view', source_property_name: "('12' / 2)", target_property_name: '#a' }] } }))).toContainEqual(expect.stringMatching(/freeze/))
+  expect(said(ui({ x: { type: 'panel', bindings: [{ binding_type: 'view', source_property_name: "('a' + (#b / 2))", target_property_name: '#a' }] } }))).not.toContainEqual(expect.stringMatching(/freeze/))
+})

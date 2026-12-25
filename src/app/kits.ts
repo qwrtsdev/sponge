@@ -90,6 +90,7 @@ export const KITS: Kit[] = [
   { id: 'hud', name: tr('Screen texts'), about: tr('Scoreboard, boss bar, chat and toasts'), layouts: [], hud: true, scenes: [HUD, TOAST], open: 'ui/hud_screen.json' },
   { id: 'forms', name: tr('Data-driven forms'), about: tr('The new forms of the game, with values that change live'), layouts: [], hud: false, scenes: [], forms: true, open: 'forms/settings.json' },
 ]
+export const FORMS_KIT: Kit = KITS.at(-1)!
 export const EMPTY: Kit = { id: 'empty', name: '', about: '', layouts: [], hud: false, scenes: [] }
 export const FREE: Kit = { id: 'free', name: '', about: '', layouts: ['free'], hud: false, scenes: [SCENES.free], open: 'ui/menus.json' }
 
