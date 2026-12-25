@@ -85,7 +85,7 @@ dialog form, .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap:
 .start .actions { display: grid; gap: 8px; }
 .start .actions .btn { justify-content: flex-start; min-height: 44px; padding-inline: 16px; font-size: 15px; gap: 12px; }
 .start h2 { font-size: 22px; margin-bottom: 14px; }
-.start .kits { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin-bottom: 44px; }
+.start .kits { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(230px, (100% - 28px) / 3), 1fr)); gap: 14px; margin-bottom: 44px; }
 .card { display: grid; align-content: start; gap: 3px; padding: 10px; border: 0; border-radius: 6px; background: var(--panel); box-shadow: inset 0 -3px 0 var(--edge), inset 0 0 0 1px var(--line); text-align: start; transition: scale var(--fast) var(--ease-out), background-color var(--fast); }
 .kit-picture { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: var(--corner); margin-bottom: 6px; background: var(--sunken); }
 .card strong { font-weight: 600; }
@@ -343,9 +343,15 @@ input.swatch-in-text { width: 14px; min-width: 0; height: 14px; min-height: 0; m
 .frame[aria-pressed='true'] { background: var(--accent-soft); color: var(--ink); }
 
 .palette-box { width: min(620px, calc(100vw - 32px)); padding: 0; margin-top: 12dvh; overflow: hidden; }
+/* the field says the title already, so it is only read aloud */
+.palette-box h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.palette-box .stack { gap: 0; }
+.palette-box .item { min-height: 44px; }
+/* the mouse moves the one mark there is */
+.palette-box .item:hover:not([aria-selected='true']) { background: none !important; }
 .palette-box .field { height: 48px; padding-inline: 18px; border-radius: 0; background: transparent; box-shadow: 0 1px 0 var(--line); font-size: 16px; }
 .palette-box .field:focus { outline: 0; }
-.palette-box .list { max-height: 52dvh; padding: 6px; }
+.palette-box .list { padding: 6px; margin: 0 !important; }
 .log { max-height: 46dvh; padding: 10px 12px; margin: 0; border-radius: var(--corner); background: var(--sunken); font: 12.5px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* the tour darkens everything but its target, and never takes a click away from it */

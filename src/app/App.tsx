@@ -250,7 +250,7 @@ function Commands({ items, close }: { items: (MenuItem | null)[]; close: () => v
   const pack = ws.pack!, runs = new Map<string, () => void>()
   for (const m of items) if (m?.run) runs.set(m.label, m.run)
   const options = [
-    ...pack.paths().map((id) => ({ id, label: id.split('/').pop()!, note: id, picture: <Icon name={fileIcon(id)} size={12} /> })),
+    ...pack.paths().map((id) => ({ id, label: id.split('/').pop()!, note: id.includes('/') ? id.slice(0, id.lastIndexOf('/')) : undefined, picture: <Icon name={fileIcon(id)} size={12} /> })),
     ...[...ws.library.defs.values()].filter((d) => d.parts.at(-1)!.origin === 'pack').map((d) => ({ id: `@${d.id}`, label: d.name, note: tr('Element in {0}', d.parts.at(-1)!.file), picture: <Icon name="frame" size={12} /> })),
     ...[...runs.keys()].map((id) => ({ id, note: tr('Command'), picture: <Icon name="zap" size={12} /> })),
   ]
