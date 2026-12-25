@@ -55,7 +55,7 @@ test('selecting and moving', async ({ page }) => {
 })
 
 test('every entry of the edit menu can be undone', async ({ page }) => {
-  for (const [group, name] of [['Turn and flip', 'Flip sideways'], ['Turn and flip', 'Turn 45°'], ['Effects', 'Outline'], ['Effects', 'Shadow'], ['Color', 'Invert']]) {
+  for (const [group, name] of [['Rotate and flip', 'Flip horizontal'], ['Rotate and flip', 'Rotate 45°'], ['Effects', 'Outline'], ['Effects', 'Shadow'], ['Color', 'Invert']]) {
     const before = await sum(page)
     await page.getByRole('button', { name: 'Edit', exact: true }).click()
     await page.getByRole('menuitem', { name: group! }).click()
@@ -75,7 +75,7 @@ test('frames become an animation for menus', async ({ page }) => {
 })
 
 test('borders write and remove the file beside the picture', async ({ page }) => {
-  const box = page.locator('label', { hasText: 'Borders keep their size' }).locator('input'), there = () => page.evaluate(() => window.ws.pack.has('textures/ui/icons/crown.json') as boolean)
+  const box = page.locator('label', { hasText: 'Nine-slice borders' }).locator('input'), there = () => page.evaluate(() => window.ws.pack.has('textures/ui/icons/crown.json') as boolean)
   await box.check()
   await expect.poll(there).toBe(true)
   await box.uncheck()
@@ -107,18 +107,18 @@ test('text is written with the letters of the game, and used colors come back', 
   await key(page, 't')
   await page.getByLabel('Text to write').fill('Hi')
   await page.getByRole('button', { name: 'With a shadow' }).click()
-  await page.getByLabel('Color as hex').fill('#ff8800')
-  await page.getByLabel('Color as hex').press('Enter')
+  await page.getByLabel('Hex color').fill('#ff8800')
+  await page.getByLabel('Hex color').press('Enter')
   const pixels = (color: number) => doc(page, `d.layer.bitmap.px.filter((c) => c === ${color}).length`)
   await click(4, 16)
   expect(await pixels(0xff0088ff)).toBeGreaterThan(20)
   expect(await pixels(0xff00223f)).toBeGreaterThan(5) // the shadow
   await key(page, 'Control+z')
   expect(await pixels(0xff0088ff)).toBe(0)
-  const lately = page.getByRole('group', { name: 'Drawn with lately' })
+  const lately = page.getByRole('group', { name: 'Recent colors' })
   await expect(lately.getByRole('button').first()).toHaveAccessibleName('#ff8800')
   // nine steps from dark to light, the color itself in the middle
-  const ramp = page.getByRole('group', { name: 'Darker and lighter' }).getByRole('button')
+  const ramp = page.getByRole('group', { name: 'Shades' }).getByRole('button')
   await expect(ramp).toHaveCount(9)
   await expect(ramp.nth(4)).toHaveAttribute('aria-pressed', 'true')
   await ramp.nth(2).click()
@@ -179,7 +179,7 @@ test('a glyph sheet begins with letters, takes several pictures, and another she
   const create = async (letters: boolean, field: string) => {
     const box = page.getByRole('dialog', { name: 'New glyph sheet' })
     if (letters) await box.getByRole('button', { name: 'Letters' }).click()
-    await box.getByLabel('Size of a field').selectOption(field)
+    await box.getByLabel('Cell size').selectOption(field)
     await box.getByRole('button', { name: 'Create' }).click()
     await expect(box).toHaveCount(0)
   }
@@ -207,8 +207,8 @@ test('a glyph sheet begins with letters, takes several pictures, and another she
   await chooser.setFiles([{ name: 'a.png', mimeType: 'image/png', buffer: await png(16, 16) }, { name: 'b.png', mimeType: 'image/png', buffer: await png(64, 32) }])
   await expect(page.getByText('2 of 256 used')).toBeVisible()
   // the letters for comparison can be switched off
-  await page.getByRole('button', { name: 'Letters for comparison' }).click()
-  await expect(page.getByRole('button', { name: 'Letters for comparison' })).toHaveAttribute('aria-pressed', 'false')
+  await page.getByRole('button', { name: 'Reference letters' }).click()
+  await expect(page.getByRole('button', { name: 'Reference letters' })).toHaveAttribute('aria-pressed', 'false')
   await page.keyboard.press('Control+z')
   await expect(page.getByText('0 of 256 used')).toBeVisible()
   await expect(page.locator('footer')).toContainText('No mistakes found')
@@ -218,7 +218,7 @@ test('the hand moves a picture without drawing on it', async ({ page }) => {
   const before = await sum(page), box = (await page.locator('.canvas, .stage').first().boundingBox())!, at = [box.x + box.width / 2, box.y + box.height / 2] as const
   const place = () => page.evaluate(() => [...document.querySelectorAll('canvas')].map((c) => c.toDataURL().length).join())
   await key(page, 'h')
-  await expect(page.getByRole('button', { name: 'Hand: move the view' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Hand tool' })).toHaveAttribute('aria-pressed', 'true')
   const seen = await place()
   await page.mouse.move(...at)
   await page.mouse.down()
@@ -229,10 +229,10 @@ test('the hand moves a picture without drawing on it', async ({ page }) => {
 })
 
 test('a line has no holes, also when a pattern is chosen, and the pattern is forgotten afterwards', async ({ page }) => {
-  const at = await place(page), pattern = page.getByRole('button', { name: 'Pattern', exact: true })
+  const at = await place(page), pattern = page.getByRole('button', { name: 'Dithering', exact: true })
   await pattern.click()
-  await page.getByRole('menuitem', { name: 'Three of four' }).click()
-  await expect(pattern).toHaveText('Three of four')
+  await page.getByRole('menuitem', { name: 'Dither 75%' }).click()
+  await expect(pattern).toHaveText('Dither 75%')
   await key(page, 'l')
   // a line has no use for it, so it is not offered either
   await expect(pattern).toHaveCount(0)

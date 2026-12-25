@@ -37,7 +37,7 @@ export function Recolor({ folder, onClose }: { folder: string; onClose: () => vo
               </div>
             </div>
           </div>
-          <label className="row"><span className="nowrap">{tr('Similar colors')}</span><input type="range" className="grow" min={4} max={90} value={reach} onChange={(e) => setReach(Number(e.target.value))} /></label>
+          <label className="row"><span className="nowrap">{tr('Tolerance')}</span><input type="range" className="grow" min={4} max={90} value={reach} onChange={(e) => setReach(Number(e.target.value))} /></label>
           <div className="cards scroll">
             {pictures.map((p) => (
               <label key={p.path} className="pick" title={p.path}>

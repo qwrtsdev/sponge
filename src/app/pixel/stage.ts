@@ -50,7 +50,7 @@ export interface PixelOptions {
   letters: number
 }
 
-const NAMES: Record<ToolName, string> = { hand: tr('Hand: move the view'), pencil: tr('Pencil'), eraser: tr('Eraser'), fill: tr('Fill'), line: tr('Line'), rect: tr('Rectangle'), ellipse: tr('Ellipse'), pick: 'Pick', select: tr('Select'), lasso: tr('Select'), wand: tr('Select'), move: tr('Move'), shade: 'Shade', text: tr('Text') }
+const NAMES: Record<ToolName, string> = { hand: tr('Hand tool'), pencil: tr('Pencil'), eraser: tr('Eraser'), fill: tr('Fill'), line: tr('Line'), rect: tr('Rectangle'), ellipse: tr('Ellipse'), pick: 'Pick', select: tr('Select'), lasso: tr('Select'), wand: tr('Select'), move: tr('Move'), shade: 'Shade', text: tr('Text') }
 const MOST_ZOOM = 64
 
 const tiles = new Map<boolean, HTMLCanvasElement>()

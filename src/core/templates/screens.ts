@@ -176,8 +176,8 @@ const SCREENS: Record<Engine, (p: Parts) => string[]> = {
 }
 
 const TOASTS: Record<Engine, (title: string, text: string) => string[]> = {
-  geyser: () => ['// Geyser has no call for toasts, and passes none on.', '// The piece "Message that slides in" does the same with an ordinary title'],
-  js: () => ['// The Script API cannot send toasts.', '// The piece "Message that slides in" does the same with an ordinary title'],
+  geyser: () => ['// Geyser has no call for toasts, and passes none on.', '// The piece "Slide-in notification" does the same with an ordinary title'],
+  js: () => ['// The Script API cannot send toasts.', '// The piece "Slide-in notification" does the same with an ordinary title'],
   php: (t, s) => ['<?php', '// PocketMine-MP and Axolotl-PM', 'use pocketmine\\player\\Player;', '', 'function news(Player $player) : void{', `\t$player->sendToastNotification(${php(t)}, ${php(s)});`, '}'],
   java: (t, s) => ['// PowerNukkitX', 'import org.powernukkitx.Player;', '', 'void news(Player player) {', `    player.sendToast(${q(t)}, ${q(s)});`, '}'],
   python: (t, s) => ['# Endstone', 'from endstone import Player', '', '', 'def news(player: Player) -> None:', `    player.send_toast(${q(t)}, ${q(s)})`],

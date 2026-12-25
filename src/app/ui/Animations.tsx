@@ -34,20 +34,20 @@ const RECIPES: Recipe[] = [
   { name: tr('Slide up'), note: tr('Comes from below'), prop: 'offset', make: slide(0, 12) },
   { name: tr('Slide in from the left'), note: tr('Comes from the side'), prop: 'offset', make: slide(-16, 0) },
   { name: tr('Grow'), note: tr('Opens to its full size'), prop: 'size', make: (now) => [{ body: { anim_type: 'size', from: [0, pair(now)[1]], to: now, duration: 0.25, easing: 'out_cubic' } }] },
-  { name: tr('Blink softly'), note: tr('Draws attention, never ends'), prop: 'alpha', make: (now) => [{ body: { anim_type: 'alpha', from: now, to: 0.45, duration: 0.8, easing: 'in_out_sine' } }, { body: { anim_type: 'alpha', from: 0.45, to: now, duration: 0.8, easing: 'in_out_sine' }, again: true }] },
+  { name: tr('Pulse'), note: tr('Draws attention, never ends'), prop: 'alpha', make: (now) => [{ body: { anim_type: 'alpha', from: now, to: 0.45, duration: 0.8, easing: 'in_out_sine' } }, { body: { anim_type: 'alpha', from: 0.45, to: now, duration: 0.8, easing: 'in_out_sine' }, again: true }] },
   { name: tr('Float'), note: tr('Moves up and down, never ends'), prop: 'offset', make: (now) => {
     const [x, y] = pair(now), up = addPixels(y, -3)
     return [{ body: { anim_type: 'offset', from: [x, y], to: [x, up], duration: 1, easing: 'in_out_sine' } }, { body: { anim_type: 'offset', from: [x, up], to: [x, y], duration: 1, easing: 'in_out_sine' }, again: true }]
   } },
   // swings by itself, so it needs only one step
   { name: tr('Shake'), note: tr('Once, when the menu opens'), prop: 'offset', make: (now) => [{ body: { anim_type: 'offset', from: [addPixels(pair(now)[0], -4), pair(now)[1]], to: pair(now), duration: 0.7, easing: 'out_elastic' } }] },
-  { name: tr('Change colors'), note: tr('Goes through four colors, never ends'), prop: 'color', picture: true, make: () => {
+  { name: tr('Color cycle'), note: tr('Goes through four colors, never ends'), prop: 'color', picture: true, make: () => {
     const all = [[1, 0.35, 0.35], [1, 0.85, 0.3], [0.35, 0.9, 0.5], [0.4, 0.7, 1]]
     return all.map((from, i): { body: JsonObject; again?: boolean } => ({ body: { anim_type: 'color', from, to: all[(i + 1) % all.length]!, duration: 1.2, easing: 'linear' }, ...(i === all.length - 1 ? { again: true } : {}) }))
   } },
-  { name: tr('Fill up'), note: tr('Like a bar, from the left'), prop: 'clip_ratio', picture: true, more: { clip_direction: 'left', clip_pixelperfect: false, keep_ratio: false }, make: (now) => [{ body: { anim_type: 'clip', from: 1, to: now, duration: 1, easing: 'out_cubic' } }] },
+  { name: tr('Fill animation'), note: tr('Like a bar, from the left'), prop: 'clip_ratio', picture: true, more: { clip_direction: 'left', clip_pixelperfect: false, keep_ratio: false }, make: (now) => [{ body: { anim_type: 'clip', from: 1, to: now, duration: 1, easing: 'out_cubic' } }] },
   // it holds each one with an animation, not with "wait": the game would show it at once and then take it away again
-  { name: tr('One after the other'), note: tr('Everything in it fades in, from the first to the last'), prop: 'alpha', each: true, make: (now, nth) => [...(nth ? [{ body: { anim_type: 'alpha', from: 0, to: 0, duration: Math.round(nth * 8) / 100 } }] : []) as { body: JsonObject }[], { body: { anim_type: 'alpha', from: 0, to: now, duration: 0.25, easing: 'out_quad' } }] },
+  { name: tr('Staggered fade'), note: tr('Everything in it fades in, from the first to the last'), prop: 'alpha', each: true, make: (now, nth) => [...(nth ? [{ body: { anim_type: 'alpha', from: 0, to: 0, duration: Math.round(nth * 8) / 100 } }] : []) as { body: JsonObject }[], { body: { anim_type: 'alpha', from: 0, to: now, duration: 0.25, easing: 'out_quad' } }] },
 ]
 const REST: Record<Recipe['prop'], Json> = { alpha: 1, offset: [0, 0], size: ['100%', '100%'], color: [1, 1, 1], clip_ratio: 0 }
 
@@ -62,7 +62,7 @@ export function Animations({ el, stage }: { el: El; stage: Stage }) {
     all.forEach((e, nth) => {
       const own = e.props[r.prop], now = (r.prop === 'alpha' || r.prop === 'clip_ratio' ? (typeof own === 'number' ? own : REST[r.prop]) : (own ?? REST[r.prop])) as Json
       const steps = r.make(now, nth), names = steps.map((_, i) => {
-        const n = freeName(used, `${e.name}_${r.name.split(' ')[0]!.toLowerCase()}${i ? '_next' : ''}`)
+        const n = freeName(used, `${e.name}_${String(steps[0]!.body.anim_type)}${i ? '_next' : ''}`)
         used.add(n)
         return n
       })
@@ -105,7 +105,7 @@ export function Animations({ el, stage }: { el: El; stage: Stage }) {
           </div>
         ))}
         <Pop menu button={(b) => <Button icon="plus" {...b} disabled={!target || target.borrowed}>{tr('Add animation')}</Button>}>
-          {(close) => <MenuList close={close} items={[...RECIPES.filter((r) => (r.each ? el.children.length > 1 : !el.motions.some((m) => m.prop === r.prop)) && (!r.picture || el.type === 'image')).map((r) => ({ label: `${r.name}: ${r.note.toLowerCase()}`, icon: 'sparkles', run: () => void add(r) })), { label: `${tr('Open to the right')}: ${tr('Uncovers it from the left').toLowerCase()}`, icon: 'sparkles', run: () => void reveal() }]} />}
+          {(close) => <MenuList close={close} items={[...RECIPES.filter((r) => (r.each ? el.children.length > 1 : !el.motions.some((m) => m.prop === r.prop)) && (!r.picture || el.type === 'image')).map((r) => ({ label: `${r.name}: ${r.note.toLowerCase()}`, icon: 'sparkles', run: () => void add(r) })), { label: `${tr('Wipe in')}: ${tr('Uncovers it from the left').toLowerCase()}`, icon: 'sparkles', run: () => void reveal() }]} />}
         </Pop>
       </div>
     </details>

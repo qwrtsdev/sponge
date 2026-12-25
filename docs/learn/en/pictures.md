@@ -12,7 +12,7 @@ One pixel of the picture should be one pixel of the menu, or a whole number of t
 
 ## Frames that fit every size
 
-A window or button should not blur when it grows. Give its picture **borders**: the corners keep their size, only the middle is stretched. In the pixel editor, switch on **Borders keep their size**. Sponge writes the file beside the picture:
+A window or button should not blur when it grows. Give its picture **borders**: the corners keep their size, only the middle is stretched. In the pixel editor, switch on **Nine-slice borders**. Sponge writes the file beside the picture:
 
 ```json
 { "nineslice_size": 4, "base_size": [12, 12] }

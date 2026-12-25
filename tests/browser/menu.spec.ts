@@ -30,17 +30,17 @@ test.beforeEach(async ({ page }) => {
   await page.getByRole('button', { name: 'Create pack' }).click()
   await expect(page.locator('.tree').nth(1)).toContainText('menus_factory')
   await page.evaluate((id) => window.ws.select([id]), `${GRID}/bar`)
-  await expect(page.locator('.right')).toContainText('Shows a picture')
+  await expect(page.locator('.right')).toContainText('Image')
 })
 
 const ACTIONS: [string, (p: Page) => Promise<void>, (p: Page) => Promise<boolean>][] = [
   ['duplicate', (p) => key(p, 'Control+d'), async (p) => (await controls(p)).some((c) => c.bar2)],
   ['delete', (p) => key(p, 'Delete'), async (p) => !(await bar(p))],
   ['arrow keys', async (p) => (await key(p, 'ArrowDown'), key(p, 'Shift+ArrowRight')), async (p) => JSON.stringify((await bar(p)).offset) === '[10,5]'],
-  ['put into a panel', (p) => menu(p, 'Box', 'Put into a panel'), async (p) => (await controls(p)).some((c) => c.panel?.controls?.[0].bar)],
-  ['made into a button', (p) => menu(p, 'Box', 'Make it a button'), async (p) => (await controls(p)).some((c) => c['button@common.button']?.controls?.[0].content.controls[0].bar)],
+  ['put into a panel', (p) => menu(p, 'Wrap in', 'Panel'), async (p) => (await controls(p)).some((c) => c.panel?.controls?.[0].bar)],
+  ['made into a button', (p) => menu(p, 'Wrap in', 'Button'), async (p) => (await controls(p)).some((c) => c['button@common.button']?.controls?.[0].content.controls[0].bar)],
   ['make it reusable', (p) => menu(p, 'Reuse', 'Make reusable'), async (p) => (await controls(p)).some((c) => c['bar@menus.bar'])],
-  ['in front', (p) => menu(p, 'Order', 'To front'), async (p) => (await bar(p)).layer === 7],
+  ['in front', (p) => menu(p, 'Order', 'Bring to front'), async (p) => (await bar(p)).layer === 7],
 ]
 async function menu(p: Page, ...names: string[]): Promise<void> {
   await p.locator('.node[aria-selected=true]').last().click({ button: 'right' })
@@ -246,7 +246,7 @@ test('a double click on a picture opens it in the pixel editor', async ({ page }
   const tab = page.locator('.tab[data-on=true]'), back = () => page.locator('.tab button.name', { hasText: 'menus.json' }).click()
   // the first click selects, the second one opens
   await page.mouse.click(...(await at(240, 134)))
-  await expect.poll(() => page.evaluate(() => (window.ws.selected as string[])[0])).toMatch(/tile1.*icon$/)
+  await expect.poll(() => page.evaluate(() => (window.ws.selected as string[])[0])).toMatch(/tile1.*press$/)
   await expect(tab).toContainText('menus.json')
   await page.waitForTimeout(600)
   await page.mouse.dblclick(...(await at(240, 134)))
@@ -390,7 +390,7 @@ test('elements line up on every side and get the same gaps, as one step', async 
   }, GRID)
   await expect(page.locator('.right')).toContainText('3 elements')
   const start = await boxes(), [x] = start[0]!, press = (name: string) => page.locator('.arrange').getByRole('button', { name, exact: true }).click()
-  await press('Same gaps sideways')
+  await press('Distribute horizontally')
   // 150 pixels from the first to the last, 60 of them in boxes
   await expect.poll(async () => (await boxes()).map((b) => b[0]! - x!)).toEqual([0, 65, 140])
   await press('Align bottom')
@@ -402,7 +402,7 @@ test('elements line up on every side and get the same gaps, as one step', async 
   // one alone goes to the middle of what is around it
   await page.evaluate((id) => window.ws.select([id]), `${GRID}/panel3`)
   await expect(page.locator('.arrange').getByRole('button')).toHaveCount(6)
-  await press('Center sideways')
+  await press('Align horizontal centers')
   const [px, , pw] = await page.evaluate((id) => { const b = window.stage.boxOf(window.stage.find(id)); return [b.x, b.y, b.w] }, GRID)
   await expect.poll(async () => { const b = (await boxes())[2]!; return Math.abs(b[0]! + b[2]! / 2 - (px! + pw! / 2)) }).toBeLessThanOrEqual(1)
 })
@@ -423,7 +423,7 @@ test('texts get colors, formats and icons without writing codes', async ({ page 
   await field.press('Control+a')
   await field.pressSequentially('Hi you')
   await field.press('Control+a')
-  await box.getByRole('button', { name: 'Take colors and formats away' }).click()
+  await box.getByRole('button', { name: 'Clear formatting' }).click()
   await page.keyboard.press('Shift+Home')
   for (let i = 0; i < 4; i++) await page.keyboard.press('Shift+ArrowLeft')
   await field.evaluate((e: HTMLTextAreaElement) => e.setSelectionRange(0, 2))
@@ -433,7 +433,7 @@ test('texts get colors, formats and icons without writing codes', async ({ page 
   await box.getByRole('button', { name: 'U+E101' }).click()
   await field.pressSequentially('§c!') // typed codes work too
   await expect(field).toHaveValue('Hi you\ue101!')
-  await box.getByRole('button', { name: 'Use this text' }).click()
+  await box.getByRole('button', { name: 'Apply' }).click()
   expect(await value()).toBe('§a§lHi §ryou\ue101§c!')
   // the preview draws the icon, as wide as its visible part
   await page.keyboard.press('Escape')
@@ -452,7 +452,7 @@ test('texts get colors, formats and icons without writing codes', async ({ page 
   // a small picture that the game has
   await open()
   await box.getByRole('button', { name: 'Jump, U+E084' }).click()
-  await box.getByRole('button', { name: 'Use this text' }).click()
+  await box.getByRole('button', { name: 'Apply' }).click()
   await expect.poll(async () => (await value()).includes('\ue084')).toBe(true)
 })
 
@@ -499,7 +499,7 @@ test('a reference picture lies over the preview, comes back with the pack and ne
   await like([255, 0, 0])
   // the slider does not move the preview behind it, and clicks on the bar select nothing
   expect(await page.evaluate(() => window.ws.selected.length)).toBe(1)
-  await bar.getByRole('button', { name: 'Show only what differs' }).click()
+  await bar.getByRole('button', { name: 'Difference only' }).click()
   await like([255 - plain[0]!, plain[1]!, plain[2]!])
   expect(await page.evaluate(() => window.ws.pack.paths().length)).toBe(before)
   await page.waitForTimeout(300)
@@ -509,7 +509,7 @@ test('a reference picture lies over the preview, comes back with the pack and ne
   await bar.getByRole('button', { name: 'Show the reference picture' }).click()
   await expect.poll(async () => (await middle())[0]).toBeGreaterThan(plain[0]! + 60)
   await bar.getByRole('button', { name: 'Remove reference' }).click()
-  await page.getByRole('button', { name: 'Take away' }).click()
+  await page.getByRole('button', { name: 'Remove reference image' }).click()
   await expect(bar).toHaveCount(0)
   await like(plain)
 })
@@ -529,16 +529,16 @@ test('changes since the last save are shown line by line and can be taken back o
   await expect(box.locator('.lines section')).toHaveCount(2)
   await expect(box.locator('.lines .new')).toHaveText([/"extra"/, /"offset": \[1, 4\]/])
   await expect(box.locator('.lines .gone')).toHaveText([/"offset": \[0, 4\]/])
-  await box.getByRole('region', { name: 'Change 2' }).getByRole('button', { name: 'Take back' }).click()
+  await box.getByRole('region', { name: 'Change 2' }).getByRole('button', { name: 'Discard', exact: true }).click()
   await expect(box.locator('.lines section')).toHaveCount(1)
   expect((await bar(page)).offset).toEqual([0, 4])
   await file('crown.png')
   await expect(box.locator('.pictures canvas')).toHaveCount(2)
-  await box.getByRole('button', { name: 'Take the whole file back' }).click()
+  await box.getByRole('button', { name: 'Discard file changes' }).click()
   await expect(box.getByRole('group', { name: 'Files' }).getByRole('button')).toHaveCount(2)
   await file('notes.txt')
-  await box.getByRole('button', { name: 'Remove the file again' }).click()
-  await box.getByRole('button', { name: 'Take back' }).click()
+  await box.getByRole('button', { name: 'Delete the new file' }).click()
+  await box.getByRole('button', { name: 'Discard', exact: true }).click()
   await expect(box.getByText('No unsaved changes.')).toBeVisible()
   expect(await text(page)).toBe(saved)
   // taking back is a step too
@@ -630,7 +630,7 @@ test('menus are connected on a table, and the code follows the arrows', async ({
   await page.getByLabel('Example for done').fill('7')
   const seen = () => page.evaluate(() => window.stage.items.filter((i: Any) => i.kind === 'label').map((i: Any) => window.stage.boxOf(i.el).text.replace(/§./g, '')).join('|'))
   await expect.poll(seen).toContain('7 of 10')
-  await page.getByLabel('Show only if').check()
+  await page.getByLabel('Conditional visibility').check()
   await page.getByLabel('is_member').uncheck()
   await expect.poll(seen).not.toContain('7 of 10')
   // the switch is still there, although the button is not
@@ -673,7 +673,7 @@ test('in a free menu buttons are drawn, copied and deleted, and keep their words
   await page.mouse.move(x + 120, y + 60, { steps: 5 })
   await page.mouse.up()
   await expect.poll(names).toBe('Play,Shop,Friends,Rewards,Settings,Button 6')
-  await page.getByLabel('Look of the button').selectOption('Only text')
+  await page.getByLabel('Button layout').selectOption('Text only')
   await expect.poll(() => page.evaluate(() => window.ws.pack.text('ui/menus.json').includes('menus.plain_face'))).toBe(true)
   await page.locator('.bar').getByRole('button', { name: 'Code for the server' }).click()
   await expect(page.getByRole('dialog').locator('pre')).toContainText('Button 6')
@@ -700,7 +700,7 @@ test('a real chest: click a place, choose the item, see the code', async ({ page
   await page.getByRole('menuitem', { name: 'Phone, 2400 x 1080' }).click()
   await expect.poll(() => page.evaluate(() => window.stage.screen.all.some((e: Any) => e.id.includes('pocket') || e.id.includes('small_chest_panel/sponge/gate/window')))).toBe(true)
   await page.locator('.bar').getByRole('button', { name: 'Code for the server' }).click()
-  await page.getByRole('dialog').getByLabel('Kind of server').selectOption('PowerNukkitX')
+  await page.getByRole('dialog').getByLabel('Server software').selectOption('PowerNukkitX')
   await expect(page.getByRole('dialog').locator('pre')).toContainText('chest.setItem(11, Item.get("minecraft:apple", 0, 5))')
 })
 
@@ -733,18 +733,69 @@ test('auto layout keeps elements apart, and dragging changes their order', async
   for (const [name, value] of [['Gap', '4'], ['Padding', '5']] as const) { await page.getByLabel(name, { exact: true }).fill(value); await page.getByLabel(name, { exact: true }).press('Enter') }
   await expect.poll(() => find('stack')).toEqual([x, y, 50, 78])
   expect(await find('two')).toEqual([x + 5, y + 29, 40, 20])
-  // the first one below the others
   const spot = (at: number[]) => page.evaluate(([a, b]) => { const { stage } = window, r = document.querySelector('.stage')!.getBoundingClientRect(); return [r.x + stage.pan.x + a! * stage.zoom, r.y + stage.pan.y + b! * stage.zoom] as [number, number] }, at)
+  const drag = async (from: number[], ...to: number[][]) => {
+    await page.mouse.move(...(await spot(from)))
+    await page.mouse.down()
+    for (const t of to) await page.mouse.move(...(await spot(t)), { steps: 4 })
+    await page.mouse.up()
+  }
+  // it is one thing: dragging moves all of it
   await page.evaluate(() => window.ws.select([]))
-  await page.mouse.move(...(await spot([x + 25, y + 15])))
-  await page.mouse.down()
-  await page.mouse.move(...(await spot([x + 25, y + 40])), { steps: 4 })
-  await page.mouse.move(...(await spot([x + 25, y + 76])), { steps: 4 })
-  await page.mouse.up()
+  await drag([x + 25, y + 15], [x + 55, y + 35])
+  await expect.poll(() => find('stack')).toEqual([x + 30, y + 20, 50, 78])
+  await key(page, 'Control+z')
+  await expect.poll(() => find('stack')).toEqual([x, y, 50, 78])
+  // a double click goes into it, and then the first one goes below the others
+  await page.mouse.dblclick(...(await spot([x + 25, y + 15])))
+  await expect.poll(() => page.evaluate(() => window.ws.selected[0].split('/').pop())).toBe('one')
+  await drag([x + 25, y + 15], [x + 25, y + 40], [x + 25, y + 76])
   await expect.poll(async () => [await find('two'), await find('one')]).toEqual([[x + 5, y + 5, 40, 20], [x + 5, y + 53, 40, 20]])
+  // out of it, to any place, and back in
+  await drag([x + 25, y + 63], [x + 100, y + 80])
+  await expect.poll(async () => [await find('one'), (await find('stack'))[3]]).toEqual([[x + 80, y + 70, 40, 20], 54])
+  await drag([x + 100, y + 80], [x + 25, y + 6])
+  await expect.poll(async () => [await find('one'), (await find('stack'))[3]]).toEqual([[x + 5, y + 5, 40, 20], 78])
+  await key(page, 'Control+z')
+  await key(page, 'Control+z')
   // one step back
   await key(page, 'Control+z')
   await expect.poll(() => find('one')).toEqual([x + 5, y + 5, 40, 20])
+})
+
+test('a group moves as one, opens with a double click, and can be taken apart', async ({ page }) => {
+  await page.evaluate((id) => {
+    const { ws } = window, box = (x: number, y: number) => ({ type: 'image', texture: 'textures/ui/menus/bar', size: [40, 20], anchor_from: 'top_left', anchor_to: 'top_left', offset: [x, y], layer: 30 })
+    const el = window.stage.find(id), part = el.chain.at(-1), json = ws.pack.json(part.file), body = part.path.reduce((v: Any, k: string | number) => v[k], json)
+    body.controls = [...(body.controls ?? []), { one: box(10, 10) }, { two: box(60, 40) }]
+    ws.apply('Test', new Map([[part.file, JSON.stringify(json, null, 2)]]))
+  }, GRID)
+  const find = (name: string) => page.evaluate((n) => { const { stage } = window, e = stage.screen.all.find((x: Any) => x.name === n), b = e && stage.boxOf(e); return b && [b.x, b.y, b.w, b.h] }, name), chosen = () => page.evaluate(() => (window.ws.selected as string[]).map((s) => s.split('/').pop()))
+  const spot = (at: number[]) => page.evaluate(([a, b]) => { const { stage } = window, r = document.querySelector('.stage')!.getBoundingClientRect(); return [r.x + stage.pan.x + a! * stage.zoom, r.y + stage.pan.y + b! * stage.zoom] as [number, number] }, at)
+  await expect.poll(() => find('two')).toBeTruthy()
+  const [x, y] = await find('one')
+  await page.evaluate(() => window.ws.select(['one', 'two'].map((n) => window.stage.screen.all.find((e: Any) => e.name === n).id)))
+  await key(page, 'Control+g')
+  await expect.poll(() => find('group')).toEqual([x, y, 90, 50])
+  await page.evaluate(() => window.ws.select([]))
+  // pressing one of them takes both along
+  await page.mouse.move(...(await spot([x + 20, y + 10])))
+  await page.mouse.down()
+  await page.mouse.move(...(await spot([x + 40, y + 25])), { steps: 5 })
+  await page.mouse.up()
+  await expect.poll(async () => [await find('one'), await find('two')]).toEqual([[x + 20, y + 15, 40, 20], [x + 70, y + 45, 40, 20]])
+  expect(await chosen()).toEqual(['group'])
+  await page.mouse.dblclick(...(await spot([x + 40, y + 25])))
+  await expect.poll(chosen).toEqual(['one'])
+  // in the group, what stands beside is picked at once, and Escape leads out again
+  await page.mouse.click(...(await spot([x + 90, y + 55])))
+  await expect.poll(chosen).toEqual(['two'])
+  await key(page, 'Escape')
+  await expect.poll(chosen).toEqual(['group'])
+  await key(page, 'Control+Shift+g')
+  await expect.poll(() => find('group')).toBeFalsy()
+  expect((await chosen()).sort()).toEqual(['one', 'two'])
+  expect(await find('two')).toEqual([x + 70, y + 45, 40, 20])
 })
 
 test('safe areas show what the game keeps for itself, and what lies under its buttons', async ({ page }) => {
@@ -912,9 +963,9 @@ test('pieces are found, clicked or dragged into the menu, and work in Try it', a
   const at = (id: string) => page.evaluate((id) => { const { stage } = window, b = stage.boxOf(stage.find(id)), r = document.querySelector('.stage')!.getBoundingClientRect(); return [r.x + stage.pan.x + (b.x + b.w / 2) * stage.zoom, r.y + stage.pan.y + (b.y + b.h / 2) * stage.zoom] as [number, number] }, id)
   await page.evaluate(() => window.ws.select([]))
   await open()
-  await expect(page.locator('.library .shot img')).toHaveCount(29)
+  await expect(page.locator('.library .shot img')).toHaveCount(37)
   // by a word that is not in its name
-  await page.getByPlaceholder('Find something to add').fill('toggle pages')
+  await page.getByPlaceholder('Search components').fill('toggle pages')
   await expect(page.locator('.library .tile')).toHaveCount(1)
   // dropped on a button that nine places share: it goes beside them and not into it, so there is one and not nine
   const from = (await tile('Add tabs').boundingBox())!, middle = await at(`${GRID}/body/content/rows/row1`)
@@ -1021,7 +1072,7 @@ test('the hand moves the view and touches nothing', async ({ page }) => {
   const before = await text(page), box = (await page.locator('.stage').boundingBox())!, middle = [box.x + box.width / 2, box.y + box.height / 2] as const
   const state = () => page.evaluate(() => ({ pan: { ...window.stage.pan }, selected: window.ws.selected as string[] }))
   await key(page, 'h')
-  const hand = page.getByRole('button', { name: 'Hand: move the view' })
+  const hand = page.getByRole('button', { name: 'Hand tool' })
   await expect(hand).toHaveAttribute('aria-pressed', 'true')
   const start = await state()
   // right on a button of the menu, which would otherwise be selected and dragged
@@ -1056,20 +1107,20 @@ test('pieces for the screen keep their value, come with an example and the code 
     await page.locator('.library').getByRole('button', { name, exact: true }).last().click()
   }
   const seen = (name: string) => page.evaluate((n) => { const { stage } = window, e = stage.screen.all.find((e: Any) => e.name === n), t = e?.children.find((c: Any) => c.type === 'label'); return t && (stage.boxOf(t)?.lines ?? []).map((l: Any) => l.glyphs.map((g: Any) => g.char).join('')).join() }, name)
-  await add('Add value that stays')
+  await add('Add persistent value')
   await expect(page.getByText('Titles that begin with coins: show it now')).toBeVisible()
   expect(await page.evaluate(() => [window.ws.active, window.ws.currentScene.kind, window.ws.currentScene.title])).toEqual(['ui/hud_screen.json', 'hud', 'coins:§e120 coins'])
   await expect.poll(() => seen('value1')).toBe('120 coins')
   // selected, so that it can be moved at once
   await expect.poll(() => page.evaluate(() => window.ws.selected.at(-1)?.split('/').pop())).toBe('value1')
   // a message comes later, and the coins are still there
-  await add('Add message that slides in')
+  await add('Add slide-in notification')
   await expect.poll(() => page.evaluate(() => window.ws.currentScene.title)).toBe('note:§aQuest done')
   await expect.poll(() => seen('value1')).toBe('120 coins')
   await expect.poll(() => seen('message2')).toBe('Quest done')
   await expect(page.locator('footer')).toContainText('No mistakes found')
   await page.getByRole('button', { name: 'Code for the server' }).click()
-  await page.getByLabel('Kind of server').selectOption('js')
+  await page.getByLabel('Server software').selectOption('js')
   await expect(page.locator('.log')).toContainText("setTitle('note:§aQuest done'")
 })
 
@@ -1097,13 +1148,13 @@ test('the rows of a form with fields can be changed, and the code follows them',
   await page.getByLabel('Kind of row 3').selectOption('step_slider')
   expect((await rows())[3]).toBe('step_slider|Players in a team|A|A,B,C')
   // looking at another kind keeps the rows
-  await page.getByLabel('What is shown').selectOption('form')
-  await page.getByLabel('What is shown').selectOption('input')
+  await page.getByLabel('Example type').selectOption('form')
+  await page.getByLabel('Example type').selectOption('input')
   expect(await rows()).toHaveLength(6)
   await expect.poll(drawn).toContain('Arena')
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Code for the server' }).click()
-  await page.getByLabel('Kind of server').selectOption('php')
+  await page.getByLabel('Server software').selectOption('php')
   await expect(page.locator('.log')).toContainText('["type" => "dropdown", "text" => "Arena", "options" => ["Desert", "Forest"], "default" => 1]')
 })
 
@@ -1183,7 +1234,7 @@ test('packs stand in rows of three, and the whole card lights up', async ({ page
 test('only the right side of the start screen scrolls', async ({ page }) => {
   await page.setViewportSize({ width: 1000, height: 760 })
   await page.goto('/app/')
-  await expect(page.locator('.kits .card')).toHaveCount(6)
+  await expect(page.locator('.kits .card')).toHaveCount(7)
   const top = (name: string | RegExp) => page.getByText(name).first().boundingBox().then((b) => Math.round(b!.y)), before = [await top('Sponge'), await top('New pack'), await top('qwrtsdev')], card = await top('Shops and chests')
   expect(before[2]).toBeLessThan(760)
   await page.mouse.move(700, 500)
@@ -1214,13 +1265,13 @@ test('a question with two buttons has its own window, answers and code', async (
   await expect.poll(drawn).toContain('Not now')
   // a menu becomes a question and gets the answers it lacks
   await page.getByRole('button', { name: 'New example' }).click()
-  await page.getByLabel('What is shown').selectOption('confirm')
+  await page.getByLabel('Example type').selectOption('confirm')
   expect(await page.evaluate(() => window.ws.currentScene.buttons.map((b: Any) => b.text))).toEqual(['Yes', 'No'])
   // without the mark it is the window of the game
   await expect.poll(() => page.evaluate(() => window.stage.screen.all.filter((e: Any) => /^(modal_bg_buttons|confirm)$/.test(e.name)).map((e: Any) => `${e.name} ${e.visible}`))).toEqual(['modal_bg_buttons true', 'confirm false'])
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Code for the server' }).click()
-  await page.getByLabel('Kind of server').selectOption('js')
+  await page.getByLabel('Server software').selectOption('js')
   await expect(page.locator('.log')).toContainText("form.button1('Yes').button2('No')")
 })
 
@@ -1257,7 +1308,7 @@ test('scoreboard, boss bar, chat and toasts are in the preview and get a design'
   expect(await page.evaluate(() => [window.ws.active, window.ws.currentScene.kind, window.ws.currentScene.boss.text])).toEqual(['ui/hud_screen.json', 'hud', 'Round 2 of 3'])
   // the code sends all of it
   await page.getByRole('button', { name: 'Code for the server' }).click()
-  await page.getByLabel('Kind of server').selectOption('java')
+  await page.getByLabel('Server software').selectOption('java')
   for (const part of ['player.sendTitle("§aVICTORY"', 'player.sendActionBar(', 'new Scoreboard("side"', 'BossBarColor.RED']) await expect(page.locator('.log')).toContainText(part)
 })
 
@@ -1303,12 +1354,12 @@ test('everything in a box comes in one after the other, and menus can open at on
   await page.evaluate((id) => window.ws.select([id]), GRID)
   await page.locator('.right summary', { hasText: 'Animation' }).click()
   await page.getByRole('button', { name: 'Add animation' }).click()
-  await page.getByRole('menuitem', { name: /One after the other/ }).click()
+  await page.getByRole('menuitem', { name: /Staggered fade/ }).click()
   await expect.poll(async () => String((await bar(page)).alpha)).toMatch(/^@menus\.bar_/)
   // it stands there while it is edited
   await expect.poll(() => page.evaluate(() => window.ws.findings.filter((f: { level: string }) => f.level === 'error').length)).toBe(0)
   await page.locator('.bar').getByRole('button', { name: 'More' }).click()
-  await page.getByRole('menuitem', { name: 'How menus open' }).click()
-  await page.getByRole('menuitem', { name: 'At once' }).click()
+  await page.getByRole('menuitem', { name: 'Opening transition' }).click()
+  await page.getByRole('menuitem', { name: 'No transition' }).click()
   await expect.poll(() => page.evaluate(() => window.ws.pack.json('ui/server_form.json').third_party_server_screen)).toEqual({ $screen_animations: [], $background_animations: [] })
 })

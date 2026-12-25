@@ -19,7 +19,7 @@ export interface Piece {
   /** {@link n} makes the names of its own definitions new, so that two of a kind do not share their content. */
   make: (n: number, skin: Skin) => Component
 }
-export const GROUPS = { box: 'Boxes and lists', button: 'Buttons', choice: 'Switches and tabs', look: 'Pictures and colors', move: 'Things that move', game: 'Drawn by the game' } as const
+export const GROUPS = { box: 'Containers', button: 'Buttons', choice: 'Toggles and tabs', look: 'Bars and gradients', move: 'Animated objects', game: 'Game renderers' } as const
 
 const NS = 'pieces'
 
@@ -54,7 +54,12 @@ export function filesFor(v: Json): [string, Uint8Array][] {
 
 const place = (at: string, x = 0, y = 0): JsonObject => ({ anchor_from: at, anchor_to: at, ...(x || y ? { offset: [x, y] } : {}) })
 const label = (text: string, more: JsonObject = {}): JsonObject => ({ type: 'label', text, color: [1, 1, 1], shadow: true, ...more })
-const make = (name: string, base: string, body: JsonObject, parts: Record<string, Json> = {}): Component => ({ name, key: base ? `${name}@${base}` : name, body, parts: Object.keys(parts).length ? { [NS]: parts } : {}, files: filesFor([body, parts]) })
+const make = (name: string, base: string, body: JsonObject, parts: Record<string, Json> = {}): Component => ({ name, key: base ? `${name}@${base}` : name, body: whole(base, body), parts: Object.keys(parts).length ? { [NS]: parts } : {}, files: filesFor([body, parts]) })
+
+/** What comes together moves together. Buttons and switches are one thing anyway. */
+const whole = (base: string, body: JsonObject): JsonObject => (body.type === 'toggle' || (base && base !== 'common.scrolling_panel') || !(body.controls || body.grid_item_template || base) ? body : { ...body, $grouped: true })
+/** Room for other things, which can be picked by themselves. */
+const FRAME: JsonObject = { $grouped: false }
 
 const PRESS: Json = [
   { from_button_id: 'button.menu_select', to_button_id: 'button.menu_select', mapping_type: 'pressed' },
@@ -72,7 +77,7 @@ const button = (n: number, size: Json, controls: JsonObject[]): Component => mak
 export const PIECES: Piece[] = [
   // boxes and lists
   { id: 'window', group: 'box', name: 'Window', help: 'Frame with a title, a close button and room for more', words: 'dialog frame title', make: (n, skin) => make(`window${n}`, '', {
-    type: 'panel', size: [200, 130], controls: [...skin.window({ text: 'Title' }), skin.close, { content: { type: 'panel', size: ['100% - 16px', '100% - 34px'], ...place('bottom_middle', 0, -8), layer: 3 } }],
+    type: 'panel', size: [200, 130], controls: [...skin.window({ text: 'Title' }), skin.close, { content: { type: 'panel', ...FRAME, size: ['100% - 16px', '100% - 34px'], ...place('bottom_middle', 0, -8), layer: 3 } }],
   }) },
   // two switches of which one is always on: "open" shows the window, and "close" in the window takes its place
   { id: 'popup', group: 'box', name: 'Popup', help: 'A button that opens a small window over the menu, without the server', words: 'dialog modal window open more', make: (n, skin) => {
@@ -89,15 +94,15 @@ export const PIECES: Piece[] = [
           // solid, or the menu would shine through
           ...skin.window({ text: 'Title' }).map((p): JsonObject => (p.inside ? { inside: { ...(p.inside as JsonObject), alpha: 1 } } : p)),
           { [`popup${n}_close`]: choice(0, { size: [21, 21], ...place('top_right', -3, 3), layer: 6, controls: [{ on: cross('default') }, { off: cross('default') }, { on_over: cross('hover') }, { off_over: cross('hover') }] }) },
-          { content: { type: 'panel', size: ['100% - 16px', '100% - 34px'], ...place('bottom_middle', 0, -8), layer: 3, controls: [{ text: label('Text', { ...skin.onWindow, ...place('top_left', 2, 2) }) }] } },
+          { content: { type: 'panel', ...FRAME, size: ['100% - 16px', '100% - 34px'], ...place('bottom_middle', 0, -8), layer: 3, controls: [{ text: label('Text', { ...skin.onWindow, ...place('top_left', 2, 2) }) }] } },
         ],
       } },
     ] })
   } },
   { id: 'scroll', group: 'box', name: 'Scroll area', help: 'What does not fit can be scrolled', words: 'list', make: (n) => make(`scroll${n}`, 'common.scrolling_panel', {
     size: [120, 70], $show_background: false, $scrolling_content: `${NS}.scroll${n}_content`, $scroll_size: [5, '100% - 2px'], $scrolling_pane_size: ['100% - 8px', '100%'],
-  }, { [`scroll${n}_content`]: { type: 'stack_panel', size: ['100%', '100%c'], ...place('top_left'), controls: [1, 2, 3, 4, 5, 6].map((i) => ({ [`entry${i}`]: { type: 'panel', size: ['100%', 16], controls: [{ text: label(`Line ${i}`, place('left_middle', 4)) }] } })) } }) },
-  { id: 'grid', group: 'box', name: 'Cells', help: 'The same thing in rows and columns', words: 'grid table slots', make: (n, { cell }) => make(`grid${n}`, '', {
+  }, { [`scroll${n}_content`]: { type: 'stack_panel', ...FRAME, size: ['100%', '100%c'], ...place('top_left'), controls: [1, 2, 3, 4, 5, 6].map((i) => ({ [`entry${i}`]: { type: 'panel', size: ['100%', 16], controls: [{ text: label(`Line ${i}`, place('left_middle', 4)) }] } })) } }) },
+  { id: 'grid', group: 'box', name: 'Grid cells', help: 'The same thing in rows and columns', words: 'grid table slots', make: (n, { cell }) => make(`grid${n}`, '', {
     type: 'grid', size: [cell.size * 3, cell.size * 2], grid_dimensions: [3, 2], grid_item_template: `${NS}.grid${n}_cell`,
   }, { [`grid${n}_cell`]: { type: 'panel', size: [cell.size, cell.size], controls: [{ back: cell.field }] } }) },
   { id: 'frame', group: 'box', name: 'Frame', help: 'Dark box behind other things', words: 'background slot panel', make: (n, skin) => make(`frame${n}`, '', skin.box({ size: [100, 50] })) },
@@ -105,7 +110,7 @@ export const PIECES: Piece[] = [
   // buttons
   { id: 'text_button', group: 'button', name: 'Text button', help: 'Changes under the mouse and when pressed', words: 'press click', make: (n, skin) => button(n, [90, 26], skin.press((ink) => ({ face: words('Button', ink, skin) }))) },
   { id: 'picture_button', group: 'button', name: 'Picture button', help: 'With a picture instead of a text', words: 'icon press click', make: (n, skin) => button(n, [26, 26], skin.press(() => ({ face: { ...skin.star, layer: 1 } }))) },
-  { id: 'hint', group: 'button', name: 'Button with a hint', help: 'Shows a note beside the pointer', words: 'tooltip hover note', make: (n, skin) => {
+  { id: 'hint', group: 'button', name: 'Button with tooltip', help: 'Shows a note beside the pointer', words: 'tooltip hover note', make: (n, skin) => {
     const [plain, over, pressed] = skin.press((ink) => ({ face: words('Button', ink, skin) })) as [JsonObject, JsonObject, JsonObject], hover = over.hover as JsonObject
     return button(n, [90, 26], [plain, { hover: { ...hover, controls: [...(hover.controls as Json[]), { hint: { type: 'custom', renderer: 'hover_text_renderer', layer: 5, allow_clipping: false, property_bag: { '#hover_text': '§eA note\n§7with a second line' } } }] } }, pressed])
   } },
@@ -118,7 +123,7 @@ export const PIECES: Piece[] = [
   } },
   { id: 'tabs', group: 'choice', name: 'Tabs', help: 'Pages that change without the server', words: 'pages toggle', make: (n, skin) => {
     const name = skin.id === 'sponge' ? 'tab' : 'mc_tab', tab = (i: number, text: string): JsonObject => ({ [`tabs${n}_${i}@${NS}.${name}`]: { $group: `tabs${n}`, $index: i, $text: text } })
-    const page = (i: number, text: string): JsonObject => ({ [`page${i}`]: { type: 'panel', bindings: [{ binding_type: 'view', source_control_name: `tabs${n}_${i}`, source_property_name: '#toggle_state', target_property_name: '#visible' }], controls: [{ text: { type: 'label', text, ...skin.onButton, color: [1, 1, 1] } }] } })
+    const page = (i: number, text: string): JsonObject => ({ [`page${i}`]: { type: 'panel', ...FRAME, bindings: [{ binding_type: 'view', source_control_name: `tabs${n}_${i}`, source_property_name: '#toggle_state', target_property_name: '#visible' }], controls: [{ text: { type: 'label', text, ...skin.onButton, color: [1, 1, 1] } }] } })
     return make(`tabs${n}`, '', { type: 'panel', size: [180, 90], controls: [
       { bar: { type: 'stack_panel', orientation: 'horizontal', size: ['100%', 22], ...place('top_left'), layer: 2, controls: [tab(0, 'First'), tab(1, 'Second')] } },
       { pages: skin.box({ size: ['100%', '100% - 22px'], ...place('bottom_left'), controls: [page(0, 'First page'), page(1, 'Second page')] }) },
@@ -128,21 +133,21 @@ export const PIECES: Piece[] = [
   { id: 'progress', group: 'look', name: 'Progress bar', help: 'clip ratio is the part that is still empty', words: 'loading level health', make: (n, { bar }) => make(`progress${n}`, '', { ...bar.empty, size: bar.size, controls: [{ fill: { ...bar.full, layer: 1, clip_direction: 'left', clip_ratio: 0.3 } }] }) },
   { id: 'gradient', group: 'look', name: 'Gradient', help: 'From one color to another, also see-through', words: 'fade shade', make: (n) => make(`gradient${n}`, '', { type: 'custom', renderer: 'gradient_renderer', size: [120, 50], color1: [0, 0, 0, 0], color2: [0, 0, 0, 0.85], gradient_direction: 'vertical' }) },
   // things that move. The chains are written so that they are right in the game, which holds the last value while it waits
-  { id: 'ring', group: 'move', name: 'Loading ring', help: 'Turns until the menu is closed', words: 'wait spinner busy', make: (n, { id }) => make(`ring${n}`, '', { type: 'image', ...(id === 'sponge' ? { texture: 'textures/ui/menus/ring', uv_size: [14, 14] } : { texture: 'textures/ui/loading_spin', uv_size: [7, 7] }), size: [14, 14], uv: `@${NS}.ring${n}_turn` }, {
+  { id: 'ring', group: 'move', name: 'Loading spinner', help: 'Turns until the menu is closed', words: 'wait spinner busy', make: (n, { id }) => make(`ring${n}`, '', { type: 'image', ...(id === 'sponge' ? { texture: 'textures/ui/menus/ring', uv_size: [14, 14] } : { texture: 'textures/ui/loading_spin', uv_size: [7, 7] }), size: [14, 14], uv: `@${NS}.ring${n}_turn` }, {
     [`ring${n}_turn`]: { anim_type: 'flip_book', initial_uv: [0, 0], ...(id === 'sponge' ? { frame_count: 8, frame_step: 14 } : { frame_count: 10, frame_step: 7 }), fps: 10, orientation: 'horizontal' },
   }) },
-  { id: 'shine', group: 'move', name: 'Light that runs over it', help: 'Every three seconds. Lay it over a button or a picture', words: 'shine gloss glint flash', make: (n) => {
+  { id: 'shine', group: 'move', name: 'Shine effect', help: 'Every three seconds. Lay it over a button or a picture', words: 'shine gloss glint flash', make: (n) => {
     const half = (at: string, one: number, two: number): JsonObject => ({ type: 'custom', renderer: 'gradient_renderer', size: ['50%', '100%'], ...place(at), color1: [1, 1, 1, one], color2: [1, 1, 1, two], gradient_direction: 'horizontal' })
     return make(`shine${n}`, '', { type: 'panel', size: [90, 40], clips_children: true, layer: 10, controls: [{ light: { type: 'panel', size: [28, '100%'], ...place('left_middle'), offset: `@${NS}.shine${n}_run`, controls: [{ in: half('left_middle', 0, 0.55) }, { out: half('right_middle', 0.55, 0) }] } }] }, {
       [`shine${n}_run`]: { anim_type: 'offset', from: [-28, 0], to: ['100%', 0], duration: 0.8, easing: 'in_out_sine', next: `@${NS}.shine${n}_wait` },
       [`shine${n}_wait`]: { anim_type: 'wait', duration: 3, next: `@${NS}.shine${n}_run` },
     })
   } },
-  { id: 'stripes', group: 'move', name: 'Moving background', help: 'Stripes that go on and on, behind other things', words: 'pattern tiles', make: (n) => make(`stripes${n}`, '', { type: 'panel', size: [120, 60], clips_children: true, controls: [
+  { id: 'stripes', group: 'move', name: 'Animated pattern', help: 'Stripes that go on and on, behind other things', words: 'pattern tiles', make: (n) => make(`stripes${n}`, '', { type: 'panel', size: [120, 60], clips_children: true, controls: [
     // one tile bigger than its box, so there is never an empty edge
     { tiles: { type: 'image', texture: 'textures/ui/menus/stripes', tiled: true, uv_size: [16, 16], size: ['100% + 16px', '100% + 16px'], ...place('top_left'), color: [0.88, 0.75, 0.3], alpha: 0.18, offset: `@${NS}.stripes${n}_move` } },
   ] }, { [`stripes${n}_move`]: { anim_type: 'offset', from: [-16, 0], to: [0, 0], duration: 1.5, easing: 'linear', next: `@${NS}.stripes${n}_move` } }) },
-  { id: 'news', group: 'move', name: 'Lines that take turns', help: 'One line at a time, such as tips or news', words: 'ticker text tips', make: (n) => {
+  { id: 'news', group: 'move', name: 'News ticker', help: 'One line at a time, such as tips or news', words: 'ticker text tips', make: (n) => {
     const lines = ['First line', 'Second line', 'Third line'], steps = lines.flatMap((_, i): [string, JsonObject][] => [
       [`news${n}_hold${i}`, { anim_type: 'offset', from: [0, -10 * i], to: [0, -10 * i], duration: 2.5, easing: 'linear', next: `@${NS}.news${n}_move${i}` }],
       [`news${n}_move${i}`, { anim_type: 'offset', from: [0, -10 * i], to: [0, -10 * (i + 1)], duration: 0.3, easing: 'out_cubic', next: `@${NS}.news${n}_hold${(i + 1) % lines.length}` }],
@@ -163,7 +168,7 @@ export const PIECES: Piece[] = [
       [`sparkle${n}_rest${i}`, { anim_type: 'size', from: [0, 0], to: [0, 0], duration: 0.9, easing: 'linear', next: `@${NS}.sparkle${n}_grow${i}` }],
     ])))
   } },
-  { id: 'typing', group: 'move', name: 'Text that is typed', help: 'Appears letter by letter when the menu opens', words: 'typewriter terminal', make: (n) => make(`typing${n}`, '', { type: 'panel', size: [120, 10], controls: [
+  { id: 'typing', group: 'move', name: 'Typewriter text', help: 'Appears letter by letter when the menu opens', words: 'typewriter terminal', make: (n) => make(`typing${n}`, '', { type: 'panel', size: [120, 10], controls: [
     { window: { type: 'panel', clips_children: true, ...place('left_middle'), size: `@${NS}.typing${n}_write`, controls: [{ text: label('Welcome back!', place('left_middle')) }] } },
   ] }, { [`typing${n}_write`]: { anim_type: 'size', from: [0, '100%'], to: ['100%', '100%'], duration: 1.6, easing: 'linear' } }) },
   // drawn by the game

@@ -17,9 +17,9 @@ export function GamePictures({ onPick }: { onPick: (path: string) => void }) {
     <>
       <div className="row" style={{ gap: 5 }}>
         <input className="field grow" aria-label={tr('Find picture')} placeholder={tr('Find picture')} autoFocus spellCheck={false} value={typed} onChange={(e) => setTyped(e.target.value)} />
-        {!words.length && <div style={{ width: 128, flex: 'none' }}><Choice label={tr('Kind of picture')} value={group} options={GROUPS.map((g) => g.name)} onChange={setGroup} /></div>}
+        {!words.length && <div style={{ width: 128, flex: 'none' }}><Choice label={tr('Category')} value={group} options={GROUPS.map((g) => g.name)} onChange={setGroup} /></div>}
       </div>
-      <div className="pictures scroll" role="group" aria-label={tr('Pictures of the game')} key={typed + group}>
+      <div className="pictures scroll" role="group" aria-label={tr('Game textures')} key={typed + group}>
         {found.map((p) => <button key={p.path} type="button" className="tool" aria-label={p.name} title={p.name} onClick={() => onPick(p.path)}><Seen><Thumb name={p.path} size={36} /></Seen></button>)}
         {!found.length && <p className="muted small">{tr('Nothing found')}</p>}
       </div>

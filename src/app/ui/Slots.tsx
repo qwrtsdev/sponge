@@ -21,7 +21,7 @@ export function Slots({ scene, start }: { scene: Scene; start?: number }) {
   }, join)
   return (
     <div style={{ display: 'grid', gap: 9 }}>
-      <div className="slots" role="group" aria-label={tr('Places of the chest')}>
+      <div className="slots" role="group" aria-label={tr('Chest slots')}>
         {Array.from({ length: 27 }, (_, i) => {
           const x = all.find((l) => l.slot === i)
           return <button key={i} type="button" aria-pressed={i === at} aria-label={x ? tr('Place {0}: {1}', i, x.item) : tr('Place {0}, empty', i)} title={x?.item} onClick={() => setAt(i)}>{x && <Thumb name={pictureOf(x.item)} size={22} />}{x && x.count > 1 && <span>{x.count}</span>}</button>

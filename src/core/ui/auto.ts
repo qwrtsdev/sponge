@@ -2,7 +2,7 @@ import { tr } from '../i18n.ts'
 import { nodeAt, parse, set, type Json, type JsonObject, type Path } from '../json.ts'
 import type { Pack } from '../pack/pack.ts'
 import type { El } from './build.ts'
-import { entryOf, targetOf, type Edits } from './edit.ts'
+import { entryOf, freeName, targetOf, type Edits } from './edit.ts'
 import { isObject, splitKey } from './library.ts'
 import type { Box } from './layout.ts'
 
@@ -89,7 +89,7 @@ export function neighbors(pack: Pack, els: readonly El[], boxOf: (el: El) => Box
   return { parent, outer, file, list, array: path(root, list) as Json[], all }
 }
 /** Parts of what was around it mean something else in another box, so such a size becomes what is seen. */
-function measured(body: JsonObject, el: El, box: Box): JsonObject {
+export function measured(body: JsonObject, el: El, box: Box): JsonObject {
   const size = body.size ?? el.props.size
   return Array.isArray(size) && size.some((s) => /%(?![cxys])|fill/.test(String(s))) ? { ...body, size: size.map((s, i) => (/%(?![cxys])|fill/.test(String(s)) ? Math.round(i ? box.h : box.w) : s)) } : body
 }
@@ -101,11 +101,11 @@ export const loose = (body: JsonObject, el: El, box: Box, from: { x: number; y: 
  * Null: they are not in one list of the pack.
  */
 export function stackThem(pack: Pack, els: readonly El[], boxOf: (el: El) => Box | undefined, name: string): { edits: Edits; id: string } | null {
-  const found = els.length < 2 ? null : neighbors(pack, els, boxOf)
+  const found = neighbors(pack, els, boxOf)
   if (!found) return null
   const { parent, outer, file, list, array, all } = found
   const middle = (b: Box, n: 0 | 1): number => (n ? b.y + b.h / 2 : b.x + b.w / 2), range = (f: (b: Box) => number): number => Math.max(...all.map(({ box }) => f(box))) - Math.min(...all.map(({ box }) => f(box)))
-  const vertical = range((b) => middle(b, 1)) >= range((b) => middle(b, 0)), n = vertical ? 1 : 0, across = vertical ? 0 : 1
+  const vertical = els.length > 1 && range((b) => middle(b, 1)) >= range((b) => middle(b, 0)), n = vertical ? 1 : 0, across = vertical ? 0 : 1
   const start = (b: Box, k: number): number => (k ? b.y : b.x), long = (b: Box, k: number): number => (k ? b.h : b.w)
   all.sort((a, b) => start(a.box, n) - start(b.box, n))
   const gaps = all.slice(1).map(({ box }, i) => start(box, n) - start(all[i]!.box, n) - long(all[i]!.box, n)).sort((a, b) => a - b)
@@ -113,11 +113,31 @@ export function stackThem(pack: Pack, els: readonly El[], boxOf: (el: El) => Box
   const align = same((b) => middle(b, across)) ? 'middle' : same((b) => start(b, across) + long(b, across)) ? 'end' : 'start'
   const text = pack.text(file)!, controls = all.map(({ key, el, box, body }) => ({ [key]: measured(body, el, box) }))
   const x = Math.min(...all.map(({ box }) => box.x)), y = Math.min(...all.map(({ box }) => box.y)), gone = new Set(all.map((a) => a.index)), last = Math.max(...gone)
-  const stack: JsonObject = { type: 'stack_panel', ...autoBody({ direction: vertical ? 'vertical' : 'horizontal', gap: Math.max(0, Math.round(gaps[Math.floor((gaps.length - 1) / 2)]!)), padding: 0, align }), size: ['100%c', '100%c'], anchor_from: 'top_left', anchor_to: 'top_left', offset: [Math.round(x - outer.x), Math.round(y - outer.y)], controls }
+  const stack: JsonObject = { type: 'stack_panel', ...autoBody({ direction: vertical ? 'vertical' : 'horizontal', gap: gaps.length ? Math.max(0, Math.round(gaps[Math.floor((gaps.length - 1) / 2)]!)) : 4, padding: 0, align }), size: ['100%c', '100%c'], anchor_from: 'top_left', anchor_to: 'top_left', offset: [Math.round(x - outer.x), Math.round(y - outer.y)], controls }
   const next = array.flatMap((c, i) => [...(gone.has(i) ? [] : [c]), ...(i === last ? [{ [name]: stack }] : [])])
   return { edits: new Map([[file, tidyStacks(set(text, list, next))]]), id: `${parent.id}/${name}` }
 }
 const path = (v: Json | undefined, at: Path): Json | undefined => at.reduce<Json | undefined>((x, s) => (Array.isArray(x) ? x[s as number] : isObject(x) ? x[s] : undefined), v)
+
+const lineOf = (el: El): El[] => { const out: El[] = []; for (let at: El | null = el; at; at = at.parent) out.unshift(at); return out }
+/** Covers everything around it, so it is a background and not one of the elements. */
+const covers = (b: Box, outer: Box): boolean => b.w >= outer.w * 0.9 && b.h >= outer.h * 0.9
+/**
+ * Auto layout for whatever is selected. Elements from different boxes are arranged by the boxes that stand beside each other, a box by
+ * what is in it, and a stack that is there already only gets its settings.
+ */
+export function autoLayout(pack: Pack, els: readonly El[], boxOf: (el: El) => Box | undefined, shown: (el: El) => boolean): { edits: Edits; id: string } | null {
+  const ways = els.map(lineOf), depth = ways[0]!.findIndex((x, i) => ways.some((w) => w[i] !== x)), common = els.length === 1 ? null : ways[0]![(depth < 0 ? Math.min(...ways.map((w) => w.length)) : depth) - 1]!
+  // one of them is around the others
+  const one = common && els.includes(common) ? common : els.length === 1 ? els[0]! : null
+  const convert = (el: El): { edits: Edits; id: string } | null => { const t = targetOf(pack, el); return t && !t.borrowed ? { edits: setAuto(pack, el, isAuto(el) ? {} : { gap: 0 }), id: el.id } : null }
+  if (one?.type === 'stack_panel') return convert(one)
+  let all = one ? one.children.filter((c) => { const b = boxOf(c), t = targetOf(pack, c); return b && t && !t.borrowed && shown(c) && !covers(b, boxOf(one)!) }) : [...new Set(ways.map((w) => w[ways[0]!.indexOf(common!) + 1]!))]
+  if (one && (!all.length || /^(button|toggle|label|image)$/.test(one.type))) all = [one]
+  const parent = all[0]!.parent
+  if (parent?.type === 'stack_panel' && all.length > 1) return convert(parent)
+  return stackThem(pack, all, boxOf, freeName(new Set((parent?.children ?? []).map((c) => c.name)), 'stack'))
+}
 
 /** Other settings for a stack that is written in the pack. */
 export function setAuto(pack: Pack, el: El, change: Partial<Auto>): Edits {

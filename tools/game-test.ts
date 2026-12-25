@@ -200,7 +200,7 @@ tests.push(
   tests.push({ name: 'Free menu with a stack', look: 'Play is big, Shop and Friends on the right. Rewards and Settings below stand further apart than the others, and Settings reaches over the edge a little. Press Settings: the chat must say button 4.', kind: 'ui', title, text: '', buttons: scene.buttons.map(({ text, picture }) => ({ text, picture })) })
 }
 /** Not seen right in the game yet, in this order. These come first. */
-const FRESH = ['Bar with a value', 'Boss bar', 'Menu: quests', 'Minecraft look: quests', 'Minecraft look: Progress bar', 'Time bar', 'Message that slides in', 'Real chest', 'Chest of the game', 'Menu: free', 'Free menu with a stack']
+const FRESH = ['Value bar', 'Boss bar', 'Menu: quests', 'Minecraft look: quests', 'Minecraft look: Progress bar', 'Countdown bar', 'Slide-in notification', 'Real chest', 'Chest of the game', 'Menu: free', 'Free menu with a stack']
 for (const name of FRESH) if (!tests.some((t) => t.name === name)) throw new Error(`There is no test "${name}"`)
 const turn = (t: Test): number => (FRESH.indexOf(t.name) + 1 || FRESH.length + 1)
 tests.sort((a, b) => turn(a) - turn(b))

@@ -35,7 +35,7 @@ function Pictures({ now, onPick }: { now: string; onPick: (id: string) => void }
   const own = texturesOf(), [from, setFrom] = useState<'pack' | 'game'>(own.length && !(now && !ws.pack!.texturePath(now)) ? 'pack' : 'game')
   return (
     <div className="stack" style={{ gap: 6 }}>
-      <Switcher label={tr('Pictures from')} value={from} options={[['pack', tr('Your pack')], ['game', 'Minecraft']]} onChange={setFrom} />
+      <Switcher label={tr('Source')} value={from} options={[['pack', tr('Your pack')], ['game', 'Minecraft']]} onChange={setFrom} />
       {from === 'pack' ? <div><Picker placeholder={tr('Find picture')} options={own.map((id) => ({ id, picture: <Thumb name={id} /> }))} onPick={onPick} /></div>
         : <Suspense fallback={null}><GamePictures onPick={onPick} /></Suspense>}
     </div>

@@ -82,8 +82,8 @@ export function AddLibrary({ basics, close, onDraw, onPut, onScreen, onPart, onA
     ...basics.map((b) => ({ id: b.kind, group: tr('Basic'), name: b.label, help: b.key, words: b.kind, icon: b.icon })),
     ...own.map((c) => ({ id: `own:${c.name}`, group: tr('My components'), name: c.name, help: '', words: '', make: () => c })),
     ...PIECES.map((p) => ({ id: p.id, group: tr(GROUPS[p.group]), name: tr(p.name), help: tr(p.help), words: `${p.name} ${p.words ?? ''}`, make: () => p.make(freeNumber(ws.pack!), SKINS[style]) })),
-    ...HUD_PIECES.map((p) => ({ id: `hud:${p.id}`, group: tr('On the screen while playing'), name: tr(p.name), help: tr(p.help), words: `${p.name} ${p.words} hud`, hud: p, make: () => ({ name: p.id, key: p.id, body: p.shot(SKINS[style]), parts: {}, files: filesFor(p.shot(SKINS[style])) }) })),
-    ...GAME_PARTS.map((p) => ({ id: `part:${p.id}`, group: tr('Parts of the game'), name: tr(p.name), help: tr(p.help), words: `${p.name} ${p.words} hud`, part: p, make: () => ({ name: p.id, key: p.id, body: p.shot(SKINS[style]), parts: {}, files: filesFor(p.shot(SKINS[style])) }) })),
+    ...HUD_PIECES.map((p) => ({ id: `hud:${p.id}`, group: tr('HUD elements'), name: tr(p.name), help: tr(p.help), words: `${p.name} ${p.words} hud`, hud: p, make: () => ({ name: p.id, key: p.id, body: p.shot(SKINS[style]), parts: {}, files: filesFor(p.shot(SKINS[style])) }) })),
+    ...GAME_PARTS.map((p) => ({ id: `part:${p.id}`, group: tr('Vanilla HUD styles'), name: tr(p.name), help: tr(p.help), words: `${p.name} ${p.words} hud`, part: p, make: () => ({ name: p.id, key: p.id, body: p.shot(SKINS[style]), parts: {}, files: filesFor(p.shot(SKINS[style])) }) })),
   ], [basics, own, style])
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean), found = all.filter((e) => words.every((w) => `${e.name} ${e.group} ${e.help} ${e.words}`.toLowerCase().includes(w)))
   const { used } = viewing.use(), last = words.length ? [] : used.flatMap((id) => all.filter((e) => e.id === id && e.make)).slice(0, 4)
@@ -140,10 +140,10 @@ export function AddLibrary({ basics, close, onDraw, onPut, onScreen, onPart, onA
   const groups = [...new Set(found.map((e) => e.group))]
   return (
     <div className="library">
-      <input className="field" type="search" autoFocus placeholder={tr('Find something to add')} aria-label={tr('Find something to add')} value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && found[0] && add(found[0])} />
+      <input className="field" type="search" autoFocus placeholder={tr('Search components')} aria-label={tr('Search components')} value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && found[0] && add(found[0])} />
       <LookSwitch />
       <div className="scroll">
-        {last.length > 0 && <section><h4>{tr('Last used')}</h4><div className="tiles">{last.map(tile)}</div></section>}
+        {last.length > 0 && <section><h4>{tr('Recently used')}</h4><div className="tiles">{last.map(tile)}</div></section>}
         {groups.map((g) => <section key={g}><h4>{g}</h4><div className="tiles">{found.filter((e) => e.group === g).map(tile)}</div></section>)}
         {!found.length && <p className="empty">{tr('Nothing found')}</p>}
       </div>

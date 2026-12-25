@@ -22,30 +22,30 @@ export interface Property {
 }
 
 export const TYPES: Record<string, string> = {
-  panel: 'Invisible box that holds others',
-  stack_panel: 'Puts its children in a row or a column',
-  image: 'Shows a picture',
-  label: 'Shows text',
-  button: 'Can be pressed, with a look for each state',
-  grid: 'Repeats one element in rows and columns',
-  collection_panel: 'Box that belongs to a list from the server',
-  factory: 'The game creates elements here',
-  input_panel: 'Box that takes clicks and keys',
-  scroll_view: 'Content that can be scrolled',
-  scroll_track: 'Track of a scroll bar',
-  scrollbar_box: 'Handle of a scroll bar',
-  toggle: 'Switch with two positions',
-  dropdown: 'List that opens on a click',
-  slider: 'Value between two ends',
-  slider_box: 'Handle of a slider',
-  edit_box: 'Field for typing',
-  custom: 'Drawn by the game itself, such as the player',
-  screen: 'A whole screen',
-  selection_wheel: 'Wheel for emotes',
-  tooltip_trigger: 'Shows a note while hovered',
-  image_cycler: 'Pictures one after another',
-  label_cycler: 'Texts one after another',
-  grid_page_indicator: 'Dots that show the page',
+  panel: 'Panel',
+  stack_panel: 'Stack',
+  image: 'Image',
+  label: 'Label',
+  button: 'Button',
+  grid: 'Grid',
+  collection_panel: 'Collection panel',
+  factory: 'Factory',
+  input_panel: 'Input panel',
+  scroll_view: 'Scroll view',
+  scroll_track: 'Scroll track',
+  scrollbar_box: 'Scroll thumb',
+  toggle: 'Toggle',
+  dropdown: 'Dropdown',
+  slider: 'Slider',
+  slider_box: 'Slider thumb',
+  edit_box: 'Text field',
+  custom: 'Custom renderer',
+  screen: 'Screen',
+  selection_wheel: 'Selection wheel',
+  tooltip_trigger: 'Tooltip trigger',
+  image_cycler: 'Image cycler',
+  label_cycler: 'Label cycler',
+  grid_page_indicator: 'Page indicator',
 }
 /** Names people try that the game refuses, and what they mean. */
 export const WRONG_TYPES: Record<string, string> = { text: 'label', scrollbar_track: 'scroll_track', scrollbar: 'scrollbar_box', tab: 'toggle', grid_item: 'panel', carousel_label: 'label_cycler', scroll_box: 'scrollbar_box', stackpanel: 'stack_panel', img: 'image', picture: 'image' }
@@ -132,8 +132,8 @@ const rows: Row[] = [
   ['sound_name', 'Behavior', text, undefined, 'Sound when it is pressed, such as random.click', FOCUS],
   ['sound_volume', 'Behavior', number(0, 4, 0.1), 1, 'How loud', FOCUS],
   ['sound_pitch', 'Behavior', number(0.1, 4, 0.1), 1, 'How high', FOCUS],
-  ['color1', 'Look', { kind: 'color' }, undefined, 'Where the gradient begins', ['custom']],
-  ['color2', 'Look', { kind: 'color' }, undefined, 'Where the gradient ends', ['custom']],
+  ['color1', 'Look', { kind: 'color' }, undefined, 'Gradient start', ['custom']],
+  ['color2', 'Look', { kind: 'color' }, undefined, 'Gradient end', ['custom']],
   ['gradient_direction', 'Look', { kind: 'choice', of: ['vertical', 'horizontal'] }, 'vertical', 'From top to bottom, or from left to right', ['custom']],
   ['renderer', 'Behavior', text, undefined, 'Which part of the game draws here', ['custom']],
   ['scroll_speed', 'Behavior', number(0, 200, 1), 15, 'How far one step of the wheel goes', ['scroll_view']],
@@ -178,7 +178,7 @@ tooltip_name tooltip_top_content_control tooltip_bottom_content_control tooltip_
 const all = new Set([...PROPERTIES.map((p) => p.name), ...RARE.split(/\s+/)])
 export const isKnown = (name: string): boolean => all.has(name)
 
-export const ANIMATIONS: Record<string, string> = { alpha: 'Fades', offset: 'Moves', size: 'Grows and shrinks', color: 'Changes the color', uv: 'Moves the shown part of a picture', clip: 'Fills or empties a bar', wait: 'Waits before the next one', flip_book: 'Pictures from a strip', aseprite_flip_book: 'Pictures from an Aseprite file' }
+export const ANIMATIONS: Record<string, string> = { alpha: 'Fade', offset: 'Move', size: 'Resize', color: 'Color', uv: 'UV scroll', clip: 'Clip', wait: 'Delay', flip_book: 'Flipbook', aseprite_flip_book: 'Aseprite flipbook' }
 export const EASINGS = ['linear', 'spring', ...['quad', 'cubic', 'quart', 'quint', 'sine', 'expo', 'circ', 'bounce', 'back', 'elastic'].flatMap((e) => [`in_${e}`, `out_${e}`, `in_out_${e}`])]
 export const BINDING_TYPES = ['global', 'view', 'collection', 'collection_details', 'none']
 export const BINDING_CONDITIONS = ['none', 'once', 'always', 'visible', 'always_when_visible', 'visibility_changed']

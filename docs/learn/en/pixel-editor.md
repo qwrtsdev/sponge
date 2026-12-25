@@ -21,7 +21,7 @@ Layers lie on top of each other and stay in your browser; the file of the pack g
 
 ## Borders
 
-**Borders keep their size** is for windows and buttons: their corners stay sharp at every size. [How it works](#pictures)
+**Nine-slice borders** is for windows and buttons: their corners stay sharp at every size. [How it works](#pictures)
 
 ## References
 

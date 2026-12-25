@@ -7,7 +7,8 @@ import { arrange, type Arrange } from '../../core/ui/arrange.ts'
 import { addChild, addPixels, duplicateEl, freeName, listTarget, nodeValue, ownValue, removeEl, setProps, targetOf } from '../../core/ui/edit.ts'
 import { putComponent, takeComponent, type Component } from '../../core/ui/components.ts'
 import { isFreeBody } from '../../core/ui/free.ts'
-import { stackThem, swapEntries } from '../../core/ui/auto.ts'
+import { autoLayout, swapEntries } from '../../core/ui/auto.ts'
+import { aroundOf, isGroup, roomIn } from '../../core/ui/group.ts'
 import { unwrap, wrapThem, type Around } from '../../core/ui/wrap.ts'
 import { rowOf, swapRows } from '../sent.ts'
 import { expand } from '../../core/templates/flow.ts'
@@ -37,7 +38,7 @@ import { SKINS } from '../../core/templates/skins.ts'
 import { AddLibrary, needOf } from './AddLibrary.tsx'
 import { OwnPicture } from '../OwnPicture.tsx'
 import { ServerCode } from './ServerCode.tsx'
-import { pictureOf, Stage, type View } from './stage.ts'
+import { Stage, type View } from './stage.ts'
 import { Tree } from './Tree.tsx'
 
 const Code = lazy(() => import('../Code.tsx'))
@@ -51,9 +52,9 @@ export const DEVICES = [
 export const BACKDROPS = [['world', tr('Landscape')], ['dark', tr('Dark')], ['light', tr('Light')], ['none', tr('Checkered')]] as const
 
 type Device = (typeof DEVICES)[number]
-/** What the game would show on a device. */
+/** What the game would show on a device. A tablet has the menus of a computer, seen on an iPad. */
 export function screenFor(device: Device, scene: Scene, path: string): Pick<View, 'width' | 'height' | 'sample' | 'root'> & { safe: Safe | null } {
-  const { w: width, h: height } = guiSize(device[2], device[3], device[4], device[5]), { sample, root } = sampleOf(scene, device[4] ? {} : { $touch: true, $desktop_screen: false, $pocket_screen: true }, ws.scenes)
+  const { w: width, h: height } = guiSize(device[2], device[3], device[4], device[5]), { sample, root } = sampleOf(scene, device[4] ? {} : device[0] === 'tablet' ? { $touch: true } : { $touch: true, $desktop_screen: false, $pocket_screen: true }, ws.scenes)
   // one element alone: the chosen one, or the first of this file
   const own = root || [...ws.library.defs.values()].find((d) => d.parts.at(-1)?.file === path && d.parts.at(-1)?.body.anim_type === undefined)?.id || ''
   // a computer covers nothing while playing, and an element alone is no screen
@@ -175,11 +176,12 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
         else if (play) setPlay(false)
         else act.parent()
       } else if (e.key === 'Enter' && !t.closest('button, summary, a')) {
-        const el = s.chosen.at(-1), name = el && pictureOf(el)
+        const el = s.chosen.at(-1), name = el && s.pictureIn(el)
         if (!name) return
         draw_.current(name)
       } else if (e.key === 'Delete' || e.key === 'Backspace') act.remove()
       else if (mod && e.key === 'd') act.duplicate()
+      else if (mod && e.key.toLowerCase() === 'g') e.shiftKey ? act.unwrap() : act.wrap('group')
       else if (mod && e.key === 'c') act.copy()
       else if (mod && e.key === 'v') act.paste()
       else if (mod && e.key === 'x') act.copy(), act.remove()
@@ -210,32 +212,36 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
     await keepComponent(c)
     tell(tr('Saved in “My components”'))
   })
-  const boxing = (off: boolean, empty: boolean): MenuItem => ({ label: tr('Box'), icon: 'frame', off, items: [
-    { label: tr('Put into a panel'), icon: 'frame', run: () => act.wrap('panel') },
-    { label: tr('Put into a stack'), icon: 'layout', keys: 'Shift A', run: act.auto },
-    { label: tr('Put into a scroll area'), icon: 'scroll-vertical', run: () => act.wrap('scroll') },
-    { label: tr('Make it a button'), icon: 'button', run: () => act.wrap('button') },
+  const boxing = (off: boolean, empty: boolean): MenuItem => ({ label: tr('Wrap in'), icon: 'frame', off, items: [
+    { label: tr('Panel'), icon: 'frame', run: () => act.wrap('panel') },
+    { label: tr('Scroll area'), icon: 'scroll-vertical', run: () => act.wrap('scroll') },
+    { label: tr('Button'), icon: 'button', run: () => act.wrap('button') },
     null,
-    { label: tr('Take out of the box'), icon: 'arrow-up', off: empty, run: act.unwrap },
+    { label: tr('Unwrap'), icon: 'arrow-up', off: empty, run: act.unwrap },
   ] })
+  const grouping = (off: boolean, no: boolean): MenuItem[] => [
+    { label: tr('Group'), icon: 'group', keys: 'Ctrl G', off, run: () => act.wrap('group') },
+    { label: tr('Ungroup'), icon: 'ungroup', keys: 'Ctrl Shift G', off: no, run: act.unwrap },
+  ]
   const items = (el: El): (MenuItem | null)[] => [
     { label: tr('Select parent'), icon: 'arrow-up', keys: 'Esc', off: !el.parent, run: act.parent },
     { label: tr('Show code'), icon: 'code', run: act.code },
-    { label: tr('Edit picture'), icon: 'brush', keys: 'Enter', off: !pictureOf(el), run: () => drawOn(pictureOf(el)!) },
+    { label: tr('Edit picture'), icon: 'brush', keys: 'Enter', off: !stage.current?.pictureIn(el), run: () => drawOn(stage.current!.pictureIn(el)!) },
     null,
     { label: tr('Copy'), icon: 'copy', keys: 'Ctrl C', run: act.copy },
     { label: tr('Paste'), icon: 'clipboard', keys: 'Ctrl V', off: !clipboard, run: act.paste },
     { label: tr('Duplicate'), icon: 'images', keys: 'Ctrl D', run: act.duplicate },
     { label: tr('Auto layout'), icon: 'layout', keys: 'Shift A', run: act.auto },
-    ...(ws.selected.length === 2 ? [{ label: tr('Swap places'), icon: 'repeat', keys: 'Shift X', run: act.swap }] : []),
+    ...(ws.selected.length === 2 ? [{ label: tr('Swap positions'), icon: 'repeat', keys: 'Shift X', run: act.swap }] : []),
+    ...grouping(false, !isGroup(el)),
     boxing(false, !el.children.length),
     { label: tr('Reuse'), icon: 'repeat', items: [
       { label: tr('Make reusable'), icon: 'repeat', run: act.extract },
       { label: tr('Save as component…'), icon: 'blocks', run: () => void saveComponent(el) },
     ] },
     { label: tr('Order'), icon: 'layers', items: [
-      { label: tr('To front'), icon: 'arrow-up', run: () => act.layer(1) },
-      { label: tr('To back'), icon: 'arrow-down', run: () => act.layer(-1) },
+      { label: tr('Bring to front'), icon: 'arrow-up', run: () => act.layer(1) },
+      { label: tr('Send to back'), icon: 'arrow-down', run: () => act.layer(-1) },
     ] },
     null,
     { label: ws.locked.has(el.id) ? tr('Unlock') : tr('Lock'), icon: ws.locked.has(el.id) ? 'unlock' : 'lock', keys: 'L', run: () => ws.toggleMark('locked', ws.selected) },
@@ -248,12 +254,13 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
   const some = w.selected.length, none = !some, align = (how: Arrange, icon: string, label: string): MenuItem => ({ label, icon, run: () => act.arrange(how) })
   const arranging: (MenuItem | null)[] = [
     { label: tr('Auto layout'), icon: 'layout', keys: 'Shift A', off: none, run: act.auto },
-    { label: tr('Swap places'), icon: 'repeat', keys: 'Shift X', off: some !== 2, run: act.swap },
+    { label: tr('Swap positions'), icon: 'repeat', keys: 'Shift X', off: some !== 2, run: act.swap },
     null,
     { label: tr('Align'), icon: 'align-start-vertical', off: none, items: ARRANGE.filter(([how]) => !how.endsWith('spread')).map((a) => align(...a)) },
-    { label: tr('Spread evenly'), icon: 'align-horizontal-space-between', off: some < 3, items: ARRANGE.filter(([how]) => how.endsWith('spread')).map((a) => align(...a)) },
-    { label: tr('Order'), icon: 'layers', off: none, items: [{ label: tr('To front'), icon: 'arrow-up', run: () => act.layer(1) }, { label: tr('To back'), icon: 'arrow-down', run: () => act.layer(-1) }] },
-    boxing(none, !w.selected.length),
+    { label: tr('Distribute'), icon: 'align-horizontal-space-between', off: some < 3, items: ARRANGE.filter(([how]) => how.endsWith('spread')).map((a) => align(...a)) },
+    { label: tr('Order'), icon: 'layers', off: none, items: [{ label: tr('Bring to front'), icon: 'arrow-up', run: () => act.layer(1) }, { label: tr('Send to back'), icon: 'arrow-down', run: () => act.layer(-1) }] },
+    ...grouping(none, none),
+    boxing(none, none),
     null,
     { label: tr('Lock'), icon: 'lock', keys: 'L', off: none, run: () => ws.toggleMark('locked', ws.selected) },
     { label: tr('Hide'), icon: 'eye-off', keys: 'Shift H', off: none, run: () => ws.toggleMark('hidden', ws.selected) },
@@ -270,7 +277,7 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
   const more: (MenuItem | null)[] = [
     ...(narrow && scene.kind !== 'element' ? [{ label: tr('Code for the server'), icon: 'server', run: () => setCoding(true) }] : []),
     ...(narrow ? [{ label: tr('Flow'), icon: 'git-branch', run: () => setFlow(true) }, null] : []),
-    { label: tr('How menus open'), icon: 'sparkles', items: ([['game', tr('Slide in, as in the game')], ['fade', tr('Only fade')], ['none', tr('At once')]] as const).map(([how, label]) => ({ label, on: openingOf(ws.pack!) === how, run: () => {
+    { label: tr('Opening transition'), icon: 'sparkles', items: ([['game', tr('Slide (game default)')], ['fade', tr('Fade only')], ['none', tr('No transition')]] as const).map(([how, label]) => ({ label, on: openingOf(ws.pack!) === how, run: () => {
       setOpening(ws.pack!, how)
       tell(tr('Counts for all forms. See it in the game'))
     } })) },
@@ -311,7 +318,7 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
               </div>
               <span className="sep hide-phone" />
               <Pop menu button={(b) => <Button plain data-tour="arrange" className="word less" icon="layout" {...b} disabled={play}>{tr('Arrange')}</Button>}>{(close) => <MenuList close={close} items={arranging} />}</Pop>
-              <Tool icon="hand" label={tr('Hand: move the view')} keys="H" on={hand} onClick={() => setHand(!hand)} />
+              <Tool icon="hand" label={tr('Hand tool')} keys="H" on={hand} onClick={() => setHand(!hand)} />
               <span className="sep hide-phone" />
             </>
           )}
@@ -353,7 +360,7 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
           {o.mode !== 'code' && (
             <div className="view"><div ref={host} className="stage" style={{ flex: 1 }} tabIndex={0} role="application" aria-label={tr('Preview')} onDragOver={(e) => e.dataTransfer.types.includes('text/sponge-texture') && e.preventDefault()} onDrop={(e) => {
               const texture = e.dataTransfer.getData('text/sponge-texture'), s = stage.current
-              if (texture && s?.screen?.root) void attempt(() => create(s, 'image', s.chosen.at(-1) ?? s.screen!.root!, { x: 0, y: 0, w: 0, h: 0 }, { texture }))
+              if (texture && s?.screen?.root) void attempt(() => create(s, 'image', roomIn(s.chosen.at(-1) ?? s.screen!.root!), { x: 0, y: 0, w: 0, h: 0 }, { texture }))
             }}>
               {stage.current && !screen?.root && <div className="empty" style={{ position: 'absolute', inset: 0 }}><p>{ws.game.state === 'on' || scene.kind === 'element' ? tr('There is no element "{0}".', view.root) : tr('This needs the game’s files. Turn them on in Settings.')}</p></div>}
             </div>{ws.reference && !play && <ReferenceBar />}</div>
@@ -378,10 +385,10 @@ function Steps({ hud, onTry, onExport, onCode }: { hud: boolean; onTry: () => vo
   const touch = matchMedia('(pointer: coarse)').matches
   return (
     <ol className="way">
-      <li><strong>{tr('Change it')}</strong><p>{touch ? tr('Tap a text or picture. Its words are then in this panel. Drag to move.') : tr('Click a text or picture. Its words are then in this panel. Drag to move.')}</p></li>
+      <li><strong>{tr('Edit the menu')}</strong><p>{touch ? tr('Tap a text or picture. Its words are then in this panel. Drag to move.') : tr('Click a text or picture. Its words are then in this panel. Drag to move.')}</p></li>
       {!hud && <li><strong>{tr('Try it')}</strong><p>{tr('Press the buttons like a player.')}</p><Button icon="play" onClick={onTry}>{tr('Start')}</Button></li>}
-      <li><strong>{tr('Put it into Minecraft')}</strong><p>{tr('Open the file with Minecraft, then turn the pack on for your world or server.')}</p><Button icon="download" onClick={onExport}>{tr('Export .mcpack')}</Button></li>
-      {onCode && <li><strong>{tr('Let your server open it')}</strong><p>{tr('The pack is only the look. This code shows it, with the words of your example.')}</p><Button icon="server" onClick={onCode}>{tr('Show the code')}</Button></li>}
+      <li><strong>{tr('Install in Minecraft')}</strong><p>{tr('Open the file with Minecraft, then turn the pack on for your world or server.')}</p><Button icon="download" onClick={onExport}>{tr('Export .mcpack')}</Button></li>
+      {onCode && <li><strong>{tr('Open it from your server')}</strong><p>{tr('The pack is only the look. This code shows it, with the words of your example.')}</p><Button icon="server" onClick={onCode}>{tr('Show the code')}</Button></li>}
     </ol>
   )
 }
@@ -393,10 +400,10 @@ function ReferenceBar() {
   return (
     <div className="reference" role="group" aria-label={tr('Reference picture')}>
       <Tool icon={r.shown ? 'eye' : 'eye-off'} label={r.shown ? tr('Hide the reference picture') : tr('Show the reference picture')} onClick={() => ws.changeReference({ shown: !r.shown })} />
-      <input type="range" aria-label={tr('How strong it is')} title={tr('How strong it is')} min={0} max={100} step={5} value={Math.round(r.opacity * 100)} disabled={!r.shown || r.compare} onChange={(e) => ws.changeReference({ opacity: Number(e.target.value) / 100 })} />
-      <Tool icon="shade" label={tr('Show only what differs')} on={r.compare} disabled={!r.shown} onClick={() => ws.changeReference({ compare: !r.compare })} />
+      <input type="range" aria-label={tr('Opacity')} title={tr('Opacity')} min={0} max={100} step={5} value={Math.round(r.opacity * 100)} disabled={!r.shown || r.compare} onChange={(e) => ws.changeReference({ opacity: Number(e.target.value) / 100 })} />
+      <Tool icon="shade" label={tr('Difference only')} on={r.compare} disabled={!r.shown} onClick={() => ws.changeReference({ compare: !r.compare })} />
       <Tool icon="close" label={tr('Remove reference')} onClick={() => void attempt(async () => {
-        if ((await ask({ title: tr('Remove the reference picture?'), yes: tr('Take away') })) !== null) await ws.setReference(null)
+        if ((await ask({ title: tr('Remove the reference picture?'), yes: tr('Remove reference image') })) !== null) await ws.setReference(null)
       })} />
     </div>
   )
@@ -439,7 +446,7 @@ function actions(get: () => Stage | null, attempt: Attempt, say: (text: string) 
     if (el && s) void attempt(() => work(el, s))
   }
   return {
-    parent: () => run((el) => ws.select(el.parent ? [el.parent.id] : [])),
+    parent: () => run((el) => { const up = aroundOf(el); ws.select(up ? [up.id] : []) }),
     code: () => run((el) => {
       const t = targetOf(ws.pack!, el)
       if (t && ws.pack!.has(t.file)) ws.show(t.file, t.path)
@@ -465,8 +472,9 @@ function actions(get: () => Stage | null, attempt: Attempt, say: (text: string) 
       clipboard = { name: el.name, key: String(t.path.at(-1)).split('/').pop()!, body: body ?? {} }
       void navigator.clipboard?.writeText(JSON.stringify({ [clipboard.key]: clipboard.body }, null, 2)).catch(() => {})
     }),
-    paste: () => run((el, s) => {
+    paste: () => run((sel, s) => {
       if (!clipboard) return
+      const el = roomIn(sel)
       const into = s.inFree(listTarget(ws.pack!, el) && !['label', 'image'].includes(el.type) ? el : el.parent)!, name = freeName(new Set(into.children.map((c) => c.name)), clipboard.name), base = clipboard.key.split('@')[1]
       const r = addChild(ws.pack!, ws.library, into, name + (base ? `@${base}` : ''), clipboard.body as JsonObject)
       ws.apply('Paste', r.edits)
@@ -474,7 +482,7 @@ function actions(get: () => Stage | null, attempt: Attempt, say: (text: string) 
     }),
     /** Into the selected element, or where it was dropped, or into what is in the middle of the preview. */
     component: (c: Component, at?: PointerEvent) => void attempt(() => {
-      const s = get(), el = s?.chosen.at(-1), need = needOf(c), spot = at ? s?.spotAt(at, need) : null
+      const s = get(), sel = s?.chosen.at(-1), el = sel && roomIn(sel), need = needOf(c), spot = at ? s?.spotAt(at, need) : null
       const into = spot?.into ?? (el ? s!.inFree(listTarget(ws.pack!, el) && !['label', 'image'].includes(el.type) ? el : el.parent) : s?.middle(need))
       if (!into) throw new Error(tr('Select where it should go first'))
       const body: JsonObject = { ...c.body }, inside = (v: number, size: number, room: number) => Math.round(Math.max(0, Math.min(room - size, v - size / 2)))
@@ -523,13 +531,12 @@ function actions(get: () => Stage | null, attempt: Attempt, say: (text: string) 
         const e = some[i]!, now = ownValue(ws.pack!, e, 'offset') ?? e.props.offset, o = Array.isArray(now) ? now : []
         if (by.x || by.y) setProps(ws.pack!, ws.library, e, { offset: [addPixels(o[0], by.x), addPixels(o[1], by.y)] }, edits)
       })
-      ws.apply(how.endsWith('spread') ? tr('Spread evenly') : tr('Align'), edits)
+      ws.apply(how.endsWith('spread') ? tr('Distribute') : tr('Align'), edits)
     }),
     /** The selected ones, or what is in the selected panel, into a stack that keeps them apart. */
-    auto: () => run((el, s) => {
-      const some = s.chosen.length > 1 ? s.chosen : el.children.filter((c) => s.boxOf(c) && s.reallyShown(c)), around = some[0]?.parent ?? el
-      const r = stackThem(ws.pack!, some, s.boxOf, freeName(new Set(around.children.map((c) => c.name)), 'stack'))
-      if (!r) throw new Error(tr('Select two or more elements of your pack that stand beside each other'))
+    auto: () => run((_, s) => {
+      const r = autoLayout(ws.pack!, s.chosen, s.boxOf, s.reallyShown.bind(s))
+      if (!r) throw new Error(tr('The game places these. Auto layout works on elements that you added'))
       ws.apply(tr('Auto layout'), r.edits)
       ws.select([r.id])
     }),
@@ -540,24 +547,24 @@ function actions(get: () => Stage | null, attempt: Attempt, say: (text: string) 
       if (s.inStack(a) && a.parent === b.parent) {
         const [i, j] = [a, b].map((e) => rowOf(s.screen!.builder, e, ws.currentScene))
         if (i && j) return ws.changeScene((x) => swapRows(x, i, j))
-        return ws.apply(tr('Swap places'), swapEntries(ws.pack!, a, b))
+        return ws.apply(tr('Swap positions'), swapEntries(ws.pack!, a, b))
       }
       const [p, q] = [s.boxOf(a), s.boxOf(b)]
       if (!p || !q || s.inStack(a) || s.inStack(b)) throw new Error(tr('The stack places this one itself'))
       const dx = Math.round(q.x + q.w / 2 - p.x - p.w / 2), dy = Math.round(q.y + q.h / 2 - p.y - p.h / 2)
       for (const [e, k] of [[a, 1], [b, -1]] as const) { const now = ownValue(ws.pack!, e, 'offset') ?? e.props.offset, o = Array.isArray(now) ? now : []; setProps(ws.pack!, ws.library, e, { offset: [addPixels(o[0], k * dx), addPixels(o[1], k * dy)] }, edits) }
-      ws.apply(tr('Swap places'), edits)
+      ws.apply(tr('Swap positions'), edits)
     }),
     /** Puts something around the chosen elements. */
     wrap: (around: Around) => run((_, s) => {
       const r = wrapThem(ws.pack!, ws.library, s.chosen, s.boxOf, around)
-      ws.apply(tr('Put into a box'), r.edits)
+      ws.apply(tr('Wrap'), r.edits)
       ws.select([r.id])
       if (around === 'scroll') say(tr('Make it lower now. What does not fit is scrolled'))
     }),
     unwrap: () => run((el, s) => {
       const r = unwrap(ws.pack!, el, s.boxOf)
-      ws.apply(tr('Take out of the box'), r.edits)
+      ws.apply(tr('Unwrap'), r.edits)
       ws.select(r.ids)
     }),
     /** Moves the element to the top of the file, so that others can be based on it. */

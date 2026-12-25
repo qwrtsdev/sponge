@@ -64,7 +64,7 @@ export const GAME_PARTS: GamePart[] = [
     },
   },
   {
-    id: 'actionbar', name: 'Line above the hotbar', help: 'In a frame', words: 'actionbar text', file: 'ui/hud_screen.json',
+    id: 'actionbar', name: 'Action bar', help: 'In a frame', words: 'actionbar text', file: 'ui/hud_screen.json',
     shot: (skin) => skin.box({ size: [110, 18], controls: [{ text: label('§ePress jump twice') }] }),
     changes: (skin) => ({ hud_actionbar_text: { texture: skin.box().texture!, size: ['100%c + 16px', '100%c + 8px'] } }),
   },

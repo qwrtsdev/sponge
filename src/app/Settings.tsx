@@ -72,16 +72,16 @@ function Editors() {
     <>
       <h3>{tr('Menu preview')}</h3>
       <Setting name={tr('Screen size')}><Choice label={tr('Screen size')} value={v.device} options={DEVICES.map((x) => [x[0], x[1]] as const)} onChange={(device) => viewing.set({ device })} /></Setting>
-      <Setting name={tr('Behind the menu')}><Choice label={tr('Behind the menu')} value={v.backdrop} options={BACKDROPS} onChange={(backdrop) => viewing.set({ backdrop })} /></Setting>
+      <Setting name={tr('Backdrop')}><Choice label={tr('Backdrop')} value={v.backdrop} options={BACKDROPS} onChange={(backdrop) => viewing.set({ backdrop })} /></Setting>
       <Check name={tr('Outlines')} on={v.outlines} set={(outlines) => viewing.set({ outlines })} />
       <Check name={tr('Safe areas')} note={tr('What the edges and the buttons of the game cover')} on={v.safe} set={(safe) => viewing.set({ safe })} />
       <h3>{tr('Drawing')}</h3>
       <Check name={tr('Pixel grid')} on={d.grid} set={(grid) => drawing.set({ grid })} />
-      <Check name={tr('Show the frame before')} note={tr('Faint, for drawing animations')} on={d.onion} set={(onion) => drawing.set({ onion })} />
+      <Check name={tr('Onion skin')} note={tr('Faint, for drawing animations')} on={d.onion} set={(onion) => drawing.set({ onion })} />
       <h3>{tr('Code')}</h3>
       <Check name={tr('Suggestions for this line')} note={tr('Below the code. A click adds it')} on={v.fits} set={(fits) => viewing.set({ fits })} />
       <h3>{tr('Code for the server')}</h3>
-      <Setting name={tr('Kind of server')}><Choice label={tr('Kind of server')} value={general.use().language} options={ENGINES} onChange={(language) => general.set({ language })} /></Setting>
+      <Setting name={tr('Server software')}><Choice label={tr('Server software')} value={general.use().language} options={ENGINES} onChange={(language) => general.set({ language })} /></Setting>
     </>
   )
 }
@@ -104,24 +104,24 @@ function Storage() {
         <GameFiles why={tr('Shows the game’s own menus in the preview and finds wrong names.')} />
       )}
       <h3>{tr('Saving')}</h3>
-      <Check name={tr('Save by itself')} note={tr('Right after each change')} on={general.use().autosave} set={(autosave) => general.set({ autosave })} />
+      <Check name={tr('Autosave')} note={tr('Right after each change')} on={general.use().autosave} set={(autosave) => general.set({ autosave })} />
       <h3>{tr('This browser')}</h3>
-      <Setting name={tr('Space used')} note={tr('Packs, unsaved work and the game’s files')}><span className="num">{room ? size(room.used) : ''}</span></Setting>
-      <Setting name={tr('Protect my packs')} note={room?.safe ? tr('The browser will not delete them') : tr('The browser may delete them when the disk is full')}>
+      <Setting name={tr('Storage used')} note={tr('Packs, unsaved work and the game’s files')}><span className="num">{room ? size(room.used) : ''}</span></Setting>
+      <Setting name={tr('Persistent storage')} note={room?.safe ? tr('The browser will not delete them') : tr('The browser may delete them when the disk is full')}>
         {room?.safe ? <Icon name="check" /> : <Button disabled={!room} onClick={() => void attempt(async () => {
           if (!(await navigator.storage?.persist?.())) tell(tr('The browser said no. Try again later'), true)
           await look()
-        })}>{tr('Ask the browser')}</Button>}
+        })}>{tr('Request')}</Button>}
       </Setting>
     </>
   )
 }
 
 const KEYS: [string, [string, string][]][] = [
-  ['Everywhere', [[tr('Save'), 'Ctrl S'], [tr('Find anything'), 'Ctrl K'], [tr('Search files'), 'Ctrl Shift F'], [tr('Settings'), 'Ctrl ,'], [tr('Undo'), 'Ctrl Z'], [tr('Redo'), 'Ctrl Shift Z'], [tr('Move the view'), tr('H, or Space and drag')], [tr('Show everything'), 'Ctrl 0']]],
+  ['Everywhere', [[tr('Save'), 'Ctrl S'], [tr('Find anything'), 'Ctrl K'], [tr('Search files'), 'Ctrl Shift F'], [tr('Settings'), 'Ctrl ,'], [tr('Undo'), 'Ctrl Z'], [tr('Redo'), 'Ctrl Shift Z'], [tr('Pan the view'), tr('H, or Space and drag')], [tr('Zoom to fit'), 'Ctrl 0']]],
   [tr('Code'), [[tr('Suggestions'), 'Ctrl Space'], [tr('Next mistake'), 'F8'], [tr('Go to what a name means'), tr('F12, Ctrl and click')], [tr('Find in the file'), 'Ctrl F']]],
   [tr('Menus'), [[tr('Add panel, text, picture, stack, button'), 'R T I S B'], [tr('Move by one pixel, by ten'), tr('Arrows, Shift')], [tr('Select several: click, or draw a box'), 'Shift'], [tr('Edit picture'), tr('Double click, Enter')], [tr('Duplicate'), 'Ctrl D'], [tr('Copy, cut, paste'), 'Ctrl C X V'], [tr('Delete'), 'Del'], [tr('Scroll a list while editing'), tr('Alt and scroll')], [tr('Lock, hide while editing'), 'L, Shift H'], [tr('Try it'), 'P']]],
-  [tr('Drawing'), [[tr('Pencil, eraser, fill, pick color'), 'B E G I'], [tr('Line, rectangle, ellipse, lighten, text'), 'L U O D T'], [tr('Select, freely, by color, move'), 'M Q W V'], [tr('Thinner, thicker'), '[ ]'], [tr('Swap colors'), 'X'], [tr('Frame before, after'), ', .'], [tr('Select all, nothing'), 'Ctrl A, Esc']]],
+  [tr('Drawing'), [[tr('Pencil, eraser, fill, pick color'), 'B E G I'], [tr('Line, rectangle, ellipse, lighten, text'), 'L U O D T'], [tr('Select, freely, by color, move'), 'M Q W V'], [tr('Brush size'), '[ ]'], [tr('Swap colors'), 'X'], [tr('Previous, next frame'), ', .'], [tr('Select all, nothing'), 'Ctrl A, Esc']]],
 ]
 function Help({ onTour }: { onTour: () => void }) {
   return (

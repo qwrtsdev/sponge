@@ -116,7 +116,7 @@ export function Flow({ onOpen, onTry, onAdd, onClose }: { onOpen: (i: number) =>
         <Tool icon="layout" label={tr('Tidy up')} onClick={() => ws.changeScenes(ws.scenes.map(({ spot: _, ...s }) => s), { label: tr('Tidy up') })} />
         <Tool icon="zoom-out" label={tr('Smaller')} onClick={() => zoom(0.8)} />
         <Tool icon="zoom-in" label={tr('Bigger')} onClick={() => zoom(1.25)} />
-        <Tool icon="scale" label={tr('Show everything')} onClick={fit} />
+        <Tool icon="scale" label={tr('Zoom to fit')} onClick={fit} />
         <Button onClick={onClose}>{tr('Back to editing')}</Button>
       </div>
       <div ref={host} className="table" onPointerDown={(e) => { const from = { ...now.current }; follow(e, (x) => setView({ ...from, x: from.x + x.clientX - e.clientX, y: from.y + x.clientY - e.clientY }), () => {}) }}>
@@ -163,8 +163,8 @@ export function Flow({ onOpen, onTry, onAdd, onClose }: { onOpen: (i: number) =>
       {pick && picked && (
         <Floating menu at={() => pick} onClose={() => setPick(null)}>
           <MenuList close={() => setPick(null)} items={[
-            { label: tr('opens nothing'), on: !picked.buttons[pick.at]!.to, run: () => lead(pick.i, pick.at, '') },
-            { label: tr('goes back'), on: picked.buttons[pick.at]!.to === '<', run: () => lead(pick.i, pick.at, '<') },
+            { label: tr('No action'), on: !picked.buttons[pick.at]!.to, run: () => lead(pick.i, pick.at, '') },
+            { label: tr('Previous menu'), on: picked.buttons[pick.at]!.to === '<', run: () => lead(pick.i, pick.at, '<') },
             null,
             ...[...spots.keys()].filter((n) => n !== pick.i).map((n) => ({ label: scenes[n]!.name, on: picked.buttons[pick.at]!.to === scenes[n]!.name, run: () => lead(pick.i, pick.at, scenes[n]!.name) })),
           ]} />

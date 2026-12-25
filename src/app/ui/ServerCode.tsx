@@ -26,7 +26,7 @@ export function ServerCode({ scene, onClose }: { scene: Scene; onClose: () => vo
   return (
     <Dialog title={tr('Code for the server')} className="wide" onClose={onClose}>
       <p>{scene.kind === 'hud' || scene.kind === 'toast' ? tr('Shows “{0}” as in the preview.', scene.name) : tr('Opens “{0}” as in the preview.', scene.name)}{more > 0 && ` ${tr('Its buttons lead to {0} more.', more)}`}</p>
-      <Choice label={tr('Kind of server')} value={language} options={ENGINES} onChange={(l) => general.set({ language: l })} />
+      <Choice label={tr('Server software')} value={language} options={ENGINES} onChange={(l) => general.set({ language: l })} />
       <pre className="log scroll">{code}</pre>
       <div className="ends"><Button onClick={onClose}>{tr('Close')}</Button><Button main icon="copy" onClick={() => void attempt(async () => (await navigator.clipboard.writeText(code), tell(tr('Code copied'))))}>{tr('Copy code')}</Button></div>
     </Dialog>

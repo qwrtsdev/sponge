@@ -2,7 +2,7 @@ While somebody plays, a server can send titles, a line above the hotbar, a score
 
 ## Pieces of your own
 
-They are in **Add**, under **On the screen while playing**. Each one waits for a title that begins with its mark:
+They are in **Add**, under **HUD elements**. Each one waits for a title that begins with its mark:
 
 ```
 coins:§e120 coins
@@ -12,12 +12,12 @@ The pack shows `120 coins` in a small box and hides the big title. Other titles 
 
 | Piece | Stays | Example |
 |---|---|---|
-| Value | Until the next value | `coins:120` |
-| Coins with a picture | Until the next value | `gold:340` |
+| Persistent value | Until the next value | `coins:120` |
+| Coin counter | Until the next value | `gold:340` |
 | Quest | Until the next one | `quest:Gather wood` |
-| Bar | Until the next value, 0 to 100 | `bar:65` |
-| Message | Three seconds | `note:Quest done` |
-| Time bar | As long as the title | `time:The round begins` |
+| Value bar | Until the next value, 0 to 100 | `bar:65` |
+| Slide-in notification | Three seconds | `note:Quest done` |
+| Countdown bar | As long as the title | `time:The round begins` |
 | Logo | Always | Needs no title |
 
 Send only the mark, such as `coins:`, and the box goes away.
@@ -32,7 +32,7 @@ The best places are the left and right side above the middle. Players can move t
 
 ## Another look for what the game has
 
-**Parts of the game**, also in **Add**, changes the scoreboard, the line above the hotbar, the boss bar, the chat and the toasts. The server sends them as always.
+**Vanilla HUD styles**, also in **Add**, changes the scoreboard, the line above the hotbar, the boss bar, the chat and the toasts. The server sends them as always.
 
 {{support title actionbar sidebar boss toast}}
 

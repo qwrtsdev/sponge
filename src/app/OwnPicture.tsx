@@ -29,7 +29,7 @@ export function OwnPicture({ name, onClose }: { name: string; onClose: () => voi
     <div style={{ display: 'contents' }} onKeyDown={(e) => e.stopPropagation()}>
       <Dialog title={tr('Draw your own {0}?', short)} onClose={onClose}>
         <p>{tr('This picture belongs to the game.')}</p>
-        <div className="label"><span>{tr('Change it')}</span><Switcher label={tr('Change it')} value={where} options={[...(uses.length ? [['mine', tr('Only in my menus')] as const] : []), ['all', tr('In the whole game')]]} onChange={setWhere} /></div>
+        <div className="label"><span>{tr('Applies to')}</span><Switcher label={tr('Applies to')} value={where} options={[...(uses.length ? [['mine', tr('Only in my menus')] as const] : []), ['all', tr('In the whole game')]]} onChange={setWhere} /></div>
         <div className="label"><span>{tr('Begin with')}</span><Switcher label={tr('Begin with')} value={begin} options={[...(loaded ? [['copy', tr('The game’s picture')] as const] : []), ['blank', tr('Blank')]]} onChange={setBegin} /></div>
         {!loaded && <p className="muted small">{tr('To begin with the game’s picture, load the game’s files in Settings, Storage.')}</p>}
         <div className="ends"><Button onClick={onClose}>{tr('Cancel')}</Button><Button main onClick={() => (onClose(), void make())}>{tr('Create picture')}</Button></div>

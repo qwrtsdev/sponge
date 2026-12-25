@@ -8,13 +8,14 @@ import { Floating, Icon, MenuList, Pop, Tool, useVoice, type MenuItem } from './
 import { addMenuTo } from './addMenu.ts'
 import { LAYOUT_GROUPS, LAYOUT_NAMES } from './kits.ts'
 import { type LayoutId } from '../core/templates/menus.ts'
+import { addForm } from '../core/forms/samples.ts'
 import { NewGlyphs } from './Glyphs.tsx'
 import { newSound } from './Sounds.tsx'
 import { Recolor } from './Recolor.tsx'
 import { Thumb } from './ui/TexturePicker.tsx'
 import { useWorkspace, ws } from './workspace.ts'
 
-const KIND_ICONS: Record<Kind, string> = { ui: 'layout', texture: 'image', nineslice: 'slices', glyphs: 'grid-3x3', manifest: 'info-box', lang: 'text-align-left', json: 'brackets', text: 'file-text', sound: 'zap', other: 'file' }
+const KIND_ICONS: Record<Kind, string> = { ui: 'layout', form: 'list-box', texture: 'image', nineslice: 'slices', glyphs: 'grid-3x3', manifest: 'info-box', lang: 'text-align-left', json: 'brackets', text: 'file-text', sound: 'zap', other: 'file' }
 export const fileIcon = (path: string): string => KIND_ICONS[kindOf(path, ws.pack?.has)]
 
 export function Files() {
@@ -94,7 +95,7 @@ export function Files() {
       <div className="head">
         <h3>{tr('Files')}</h3>
         <Pop menu button={(b) => <Tool tiny icon="plus" label={tr('New file')} {...b} />}>
-          {(close) => <MenuList close={close} items={[{ label: tr('Menu'), icon: 'layout', items: LAYOUT_GROUPS.map(([label, ids]) => ({ label, items: ids.map((id) => ({ label: LAYOUT_NAMES[id], icon: 'layout', run: () => void addLayout(id) })) })) }, null, { label: tr('UI file'), icon: 'layout', run: () => void make('ui') }, { label: tr('Picture'), icon: 'image', run: () => void make('texture') }, { label: tr('Glyph sheet'), icon: 'grid-3x3', run: () => setGlyphs(true) }, { label: tr('Text file'), icon: 'file-text', run: () => void make('text') }, { label: tr('Sound file…'), icon: 'zap', run: () => void attempt(async () => {
+          {(close) => <MenuList close={close} items={[{ label: tr('Menu'), icon: 'layout', items: LAYOUT_GROUPS.map(([label, ids]) => ({ label, items: ids.map((id) => ({ label: LAYOUT_NAMES[id], icon: 'layout', run: () => void addLayout(id) })) })) }, { label: tr('Data-driven form'), icon: 'list-box', items: [['custom', tr('Form')] as const, ['message', tr('Message box')] as const].map(([kind, label]) => ({ label, icon: 'list-box', run: () => ws.open(addForm(pack, kind)) })) }, null, { label: tr('UI file'), icon: 'layout', run: () => void make('ui') }, { label: tr('Picture'), icon: 'image', run: () => void make('texture') }, { label: tr('Glyph sheet'), icon: 'grid-3x3', run: () => setGlyphs(true) }, { label: tr('Text file'), icon: 'file-text', run: () => void make('text') }, { label: tr('Sound file…'), icon: 'zap', run: () => void attempt(async () => {
             const name = await newSound()
             if (name) tell(tr('Added. Its name is {0}', name))
           }) }]} />}

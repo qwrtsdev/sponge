@@ -4,15 +4,20 @@ The number has three parts. The last one goes up when mistakes are fixed, the mi
 
 ## 1.5.0 (2026-12-25)
 
-- Things that move, in the Add library: loading ring, a light that runs over a button, moving stripes, lines that take turns, a pulsing border, sparkles, and text that is typed
-- More effects for any element: shake, change colors, fill up, open to the right, and one after the other for everything in a box
-- **How menus open**, under the three dots: slide in as in the game, only fade, or at once
+- Data-driven forms: an editor for the newer forms of the game (`CustomForm` and `MessageBox`). They stay open, their texts follow what the player enters, and rows can depend on a toggle. The preview has the fixed look of the game and can be used like in the game. With code for the Script API, Nukkit-MOT and PowerNukkitX, and the closest classic form for all others
+- Groups: `Ctrl G` makes one of several elements and `Ctrl Shift G` takes it apart. A click picks the whole group, a double click goes into it, and `Ctrl` with a click picks exactly what is under the pointer. Buttons, and everything from the Add library, are groups from the start
+- Auto layout works on any selection: one element, a whole box, or elements from different boxes. It moves as one, and its elements can be dragged out of it, into it and into another one
+- The preview has the letters of the game, pixel by pixel. Compared with screenshots of the game, not one pixel differs. They are a free recreation, drawn by Idrees Hassan
+- Labels have the usual names of design tools, such as Distribute, Flip horizontal, Lasso and Merge down
+- Animated objects in the Add library: loading spinner, shine effect, animated pattern, news ticker, pulsing border, sparkles and typewriter text
+- More effects for any element: shake, color cycle, fill, wipe in, and a staggered fade for everything in a box
+- **Opening transition**, under the three dots: slide as in the game, fade only, or none
 - The checks find movements that look right here and wrong in the game, such as chains in a grid that run too fast
 - The preview has the timing of the game: a movement without a duration takes one second, and an element that waits first shows as it is written
 - Choose from more than 500 pictures of the game: frames, buttons, bars, icons, items and blocks, by group or by word. A pack only needs their names, so they cost no space
 - The small characters of the game, such as the heart and the buttons of controllers, can be put into every text and show in the preview
-- Sounds of the game in groups, such as click, it worked, open and close, and countdown
-- **Box** in the menu of an element: put what is selected into a panel, a stack or a scroll area, make it a button, or take it out again
+- Sounds of the game in groups, such as click, success, error, open and close, and countdown
+- **Wrap in** a panel, a scroll area or a button, and **Unwrap**, in the menu of an element
 - Scoreboard with a logo, among the parts of the game in the Add library
 
 ## 1.4.0 (2026-12-25)

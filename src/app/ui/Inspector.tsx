@@ -59,9 +59,9 @@ function Nothing({ screen, steps }: { screen: Screen | null; steps: ReactNode })
 }
 
 export const ARRANGE: [Arrange, string, string][] = [
-  ['x-start', 'align-start-vertical', tr('Align left')], ['x-middle', 'align-center-vertical', tr('Center sideways')], ['x-end', 'align-end-vertical', tr('Align right')],
-  ['y-start', 'align-start-horizontal', tr('Align top')], ['y-middle', 'align-center-horizontal', tr('Center in the height')], ['y-end', 'align-end-horizontal', tr('Align bottom')],
-  ['x-spread', 'align-horizontal-space-between', tr('Same gaps sideways')], ['y-spread', 'align-vertical-space-between', tr('Same gaps in the height')],
+  ['x-start', 'align-start-vertical', tr('Align left')], ['x-middle', 'align-center-vertical', tr('Align horizontal centers')], ['x-end', 'align-end-vertical', tr('Align right')],
+  ['y-start', 'align-start-horizontal', tr('Align top')], ['y-middle', 'align-center-horizontal', tr('Align vertical centers')], ['y-end', 'align-end-horizontal', tr('Align bottom')],
+  ['x-spread', 'align-horizontal-space-between', tr('Distribute horizontally')], ['y-spread', 'align-vertical-space-between', tr('Distribute vertically')],
 ]
 
 type Change = (props: Record<string, Json | undefined>, label?: string, join?: boolean) => void
@@ -99,7 +99,7 @@ function Panel({ el, count, stage, change, onArrange }: { el: El; count: number;
             {ARRANGE.filter(([how]) => count > 2 || !how.endsWith('spread')).map(([how, icon, label]) => <Tool key={how} icon={icon} label={label} onClick={() => onArrange(how)} />)}
           </div>
         )}
-        <details className="names"><summary className="muted small">{tr('Name and kind')}</summary><div className="props">
+        <details className="names"><summary className="muted small">{tr('Name and type')}</summary><div className="props">
           <Row name="name" label={tr('Name')} value={el.name}>
             <Text label={tr('Name')} mono value={el.name} check={(v) => /^[\w$-]+$/.test(v)} onChange={(v) => rename(v, base)} />
           </Row>
@@ -260,18 +260,18 @@ function Spacing({ el }: { el: El }) {
   )
 }
 
-const FACES = [['tile_face', tr('Picture above the text')], ['line_face', tr('Picture beside the text')], ['art_face', tr('Picture behind the text')], ['plain_face', tr('Only text')]] as const
+const FACES = [['tile_face', tr('Icon on top')], ['line_face', tr('Icon on the left')], ['art_face', tr('Full background')], ['plain_face', tr('Text only')]] as const
 /** How a button of a free menu shows its picture and text. */
 function Face({ el, change }: { el: El; change: Change }) {
   if (freeButton(el) !== el) return null
   const now = String(el.scope.get('$face') ?? ''), look = now.replace(/\w+_face$/, '')
-  return <div className="section"><div className="label"><span>{tr('Look of the button')}</span><Choice label={tr('Look of the button')} value={now.slice(look.length)} options={FACES} onChange={(v) => change({ $face: look + v }, tr('Look of the button'))} /></div></div>
+  return <div className="section"><div className="label"><span>{tr('Button layout')}</span><Choice label={tr('Button layout')} value={now.slice(look.length)} options={FACES} onChange={(v) => change({ $face: look + v }, tr('Button layout'))} /></div></div>
 }
 
 /** What the server fills in, right where it is seen. It changes the example, because the pack does not hold these words. */
 function FromServer({ el, stage }: { el: El; stage: Stage }) {
   const slot = ws.currentScene.kind === 'chest' ? stage.screen?.builder.indexOf(el, 'container_items') : undefined
-  if (slot !== undefined) return <div className="section sent"><div className="title">{tr('Your example')}</div><Slots key={slot} scene={ws.currentScene} start={slot} /></div>
+  if (slot !== undefined) return <div className="section sent"><div className="title">{tr('Example data')}</div><Slots key={slot} scene={ws.currentScene} start={slot} /></div>
   return <Sentences el={el} stage={stage} />
 }
 function Sentences({ el, stage }: { el: El; stage: Stage }) {
@@ -284,7 +284,7 @@ function Sentences({ el, stage }: { el: El; stage: Stage }) {
   const put = (f: Sent, v: string, more = false) => ws.changeScene((s) => f.put(s, v), more)
   return (
     <div className="section sent">
-      <div className="title">{tr('Your example')}</div>
+      <div className="title">{tr('Example data')}</div>
       {found.map((f) => (
         <div key={f.id} className="label">
           <span>{f.label}</span>
@@ -292,7 +292,7 @@ function Sentences({ el, stage }: { el: El; stage: Stage }) {
           {f.kind === 'text' && <Values texts={[f.value]} own={f.button === undefined ? [] : fieldsOf(scenes[scene]!.buttons[f.button]!, scenes[scene]!)} {...(found.length < 4 ? { onAdd: (sign: string) => put(f, `${f.value} ${sign}`) } : {})} />}
         </div>
       ))}
-      {one !== undefined && <><div className="label"><span>{tr('When it is pressed')}</span><Opens scene={scenes[scene]!} index={one} label={tr('When it is pressed')} /></div>{scenes[scene]!.kind !== 'confirm' && <Rules scene={scenes[scene]!} index={one} />}</>}
+      {one !== undefined && <><div className="label"><span>{tr('On press')}</span><Opens scene={scenes[scene]!} index={one} label={tr('On press')} /></div>{scenes[scene]!.kind !== 'confirm' && <Rules scene={scenes[scene]!} index={one} />}</>}
       <p className="muted small">{tr('In the game your server sends this. The code for it has your words in it.')}</p>
     </div>
   )
@@ -305,7 +305,7 @@ function Contents({ el }: { el: El }) {
   const set = (g: Inside, v: string | number, join = false) => v !== '' && void attempt(() => ws.apply(tr('Change {0}', nameOf(g.kind)), setInside(ws.pack!, ws.library, g, v), join))
   return (
     <details className="section" open>
-      <summary>{tr('In it')}</summary>
+      <summary>{tr('Contents')}</summary>
       <div className="props">
         {found.map((g, i) => (
           <div key={`${g.kind}${i}`} className={`prop ${isLong(g.value, g.kind) ? 'wide' : ''}`} data-own="true">
@@ -439,7 +439,7 @@ function Color({ v, set, label }: { v: Json | undefined; set: (v: Json, join?: b
 function Words({ v, set }: { v: string; set: (v: string, join?: boolean) => void }) {
   return (
     <div style={{ display: 'grid', gap: 4 }}>
-      {/^#\w+$/.test(v) ? <><span className="small" title={v}>{tr('The server decides')}</span><Button onClick={() => set(tr('Text'))}>{tr('Write a fixed text')}</Button></>
+      {/^#\w+$/.test(v) ? <><span className="small" title={v}>{tr('Set by the server')}</span><Button onClick={() => set(tr('Text'))}>{tr('Use fixed text')}</Button></>
         : <RichText label={tr('Text')} area value={v} onChange={set} />}
       <div className="row" style={{ gap: '2px 8px', flexWrap: 'wrap' }}>
         <Pop width={300} button={(b) => <Button plain {...b}><Icon name="server" size={12} />{tr('Server value')}</Button>}>

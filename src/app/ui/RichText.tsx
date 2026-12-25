@@ -63,12 +63,12 @@ function Editor({ value, label, onClose, onDone }: { value: string; label: strin
         <Sample raw={raw} />
         <div className="row" style={{ gap: 2, flexWrap: 'wrap' }} {...hold}>
           <Tool icon="bold" label={tr('Bold')} keys="Ctrl B" on={at.bold} onClick={() => look({ bold: !at.bold })} />
-          <Tool icon="italic" label={tr('Slanted')} keys="Ctrl I" on={at.italic} onClick={() => look({ italic: !at.italic })} />
-          <Tool icon="shuffle" label={tr('Changing letters')} on={at.magic} onClick={() => look({ magic: !at.magic })} />
-          <Tool icon="eraser" label={tr('Take colors and formats away')} onClick={() => look(PLAIN)} />
+          <Tool icon="italic" label={tr('Italic')} keys="Ctrl I" on={at.italic} onClick={() => look({ italic: !at.italic })} />
+          <Tool icon="shuffle" label={tr('Obfuscated')} on={at.magic} onClick={() => look({ magic: !at.magic })} />
+          <Tool icon="eraser" label={tr('Clear formatting')} onClick={() => look(PLAIN)} />
         </div>
         <div className="swatches" role="group" aria-label={tr('Color')} {...hold}>
-          <button type="button" className="swatch" style={{ '--c': 'linear-gradient(135deg, #fff 44%, #c33 44% 56%, #fff 56%)' } as CSSProperties} aria-pressed={at.color === null} aria-label={tr('The color of the element')} title={tr('The color of the element')} onClick={() => look({ color: null })} />
+          <button type="button" className="swatch" style={{ '--c': 'linear-gradient(135deg, #fff 44%, #c33 44% 56%, #fff 56%)' } as CSSProperties} aria-pressed={at.color === null} aria-label={tr('Default color')} title={tr('Default color')} onClick={() => look({ color: null })} />
           {ORDER.map((c) => <button key={c} type="button" className="swatch" style={{ '--c': CODES[c] } as CSSProperties} aria-pressed={at.color === c} aria-label={`§${c}`} title={`§${c}`} onClick={() => look({ color: c })} />)}
         </div>
         <div className="colored">
@@ -102,7 +102,7 @@ function Editor({ value, label, onClose, onDone }: { value: string; label: strin
         <div className="ends">
           <span className="grow cut mono small muted" title={raw}>{raw.replaceAll('\n', '\\n')}</span>
           <Button onClick={onClose}>{tr('Cancel')}</Button>
-          <Button main onClick={() => onDone(raw)}>{tr('Use this text')}</Button>
+          <Button main onClick={() => onDone(raw)}>{tr('Apply')}</Button>
         </div>
       </Dialog>
     </div>

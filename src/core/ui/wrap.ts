@@ -1,14 +1,14 @@
 import { tr } from '../i18n.ts'
 import { nodeAt, parse, set, type Json, type JsonObject } from '../json.ts'
 import type { Pack } from '../pack/pack.ts'
-import { loose, neighbors, SPACE, tidyStacks } from './auto.ts'
+import { loose, measured, neighbors, SPACE, tidyStacks } from './auto.ts'
 import type { El } from './build.ts'
-import { entryOf, freeName, namesIn, targetOf, type Edits } from './edit.ts'
+import { entryOf, freeName, listTarget, namesIn, targetOf, type Edits } from './edit.ts'
 import { isObject, splitKey, type Library } from './library.ts'
 import type { Box } from './layout.ts'
 
 /** "reveal" is a window that opens to the right when the menu does, so that what is in it appears from the left. */
-export type Around = 'panel' | 'scroll' | 'button' | 'reveal'
+export type Around = 'group' | 'panel' | 'scroll' | 'button' | 'reveal'
 type BoxOf = (el: El) => Box | undefined
 
 /** Puts something around elements that stand beside each other. They stay where they are seen. */
@@ -49,7 +49,7 @@ export function wrapThem(pack: Pack, library: Library, els: readonly El[], boxOf
     const ns = library.namespaces.get(file), anim = freeName(new Set(Object.keys(parse(text).value as JsonObject).map((k) => splitKey(k).name)), `${name}_open`)
     body = { type: 'panel', size, ...place, controls: [{ window: { type: 'panel', clips_children: true, anchor_from: 'left_middle', anchor_to: 'left_middle', size: `@${ns}.${anim}`, controls: inside } }] }
     text = set(text, [anim], { anim_type: 'size', from: [0, '100%'], to: ['100%', '100%'], duration: 0.8, easing: 'out_cubic' })
-  } else body = { type: 'panel', size, ...place, controls: inside }
+  } else body = { type: 'panel', ...(around === 'group' ? { $grouped: true } : {}), size, ...place, controls: inside }
   const gone = new Set(all.map((a) => a.index)), last = Math.max(...gone)
   text = set(text, list, array.flatMap((c, i) => [...(gone.has(i) ? [] : [c]), ...(i === last ? [{ [key]: body }] : [])]))
   return { edits: new Map([[file, tidyStacks(text)]]), id: `${parent.id}/${name}` }
@@ -75,3 +75,32 @@ export function unwrap(pack: Pack, el: El, boxOf: BoxOf): { edits: Edits; ids: s
   return { edits: new Map([[t.file, tidyStacks(set(text, list, [...array.slice(0, at), ...out, ...array.slice(at + 1)]))]]), ids }
 }
 const valueOf = (text: string, path: readonly (string | number)[]): Json => path.reduce<Json>((v, s) => (Array.isArray(v) ? v[s as number]! : (v as JsonObject)[s]!), parse(text).value!)
+
+/**
+ * Takes elements out of where they are and puts them into another box: at their place on the screen, moved by some pixels, or at a place
+ * in the order of a stack.
+ */
+export function relocate(pack: Pack, els: readonly El[], into: El, boxOf: BoxOf, to: { dx: number; dy: number } | { index: number }): { edits: Edits; ids: string[] } {
+  const t = listTarget(pack, into), all = els.map((el) => ({ el, box: boxOf(el), at: targetOf(pack, el) })), outer = boxOf(into)
+  if (!t || t.borrowed || !outer || all.some(({ at, box }) => !at || at.borrowed || !box || !entryOf(at.path))) throw new Error(tr('The game decides about this place. Elements that you add yourself can be moved'))
+  const roots = new Map<string, JsonObject>(), touched = new Set<string>(), root = (file: string): JsonObject => { if (!roots.has(file)) roots.set(file, structuredClone(parse(pack.text(file)!).value) as JsonObject); return roots.get(file)! }
+  const at = (v: Json, path: readonly (string | number)[]): Json => path.reduce<Json>((x, s) => (Array.isArray(x) ? x[s as number]! : (x as JsonObject)[s]!), v), touch = (file: string, path: readonly (string | number)[]): void => void touched.add(JSON.stringify([file, path[0]]))
+  const box = at(root(t.file), t.path) as JsonObject, list = (Array.isArray(box.controls) ? box.controls : (box.controls = [])) as Json[], used = new Set(into.children.filter((c) => !els.some((e) => e.id === c.id)).map((c) => c.name)), ids: string[] = []
+  const old = all.map(({ el, box: b, at: place }) => {
+    const path = entryOf(place!.path)!, from = at(root(place!.file), path.slice(0, -1)) as Json[], entry = from[Number(path.at(-1))]!, [key, was] = Object.entries(entry as JsonObject)[0]!, { base } = splitKey(key), name = freeName(used, el.name)
+    used.add(name)
+    ids.push(`${into.id}/${name}`)
+    touch(place!.file, path)
+    const body = isObject(was) ? was : {}, moved = 'index' in to ? { ...measured(body, el, b!) } : loose(body, el, { ...b!, x: b!.x + to.dx, y: b!.y + to.dy }, outer)
+    if ('index' in to) for (const k of ['offset', 'anchor_from', 'anchor_to']) delete moved[k]
+    return { from, entry, next: { [name + (base === null ? '' : `@${base}`)]: moved } }
+  })
+  list.splice('index' in to ? to.index : list.length, 0, ...old.map((o) => o.next))
+  // afterwards, so that the place in the order was still right
+  for (const o of old) o.from.splice(o.from.indexOf(o.entry), 1)
+  touch(t.file, t.path)
+  const edits: Edits = new Map()
+  for (const [file, key] of [...touched].map((x) => JSON.parse(x) as [string, string])) edits.set(file, set(edits.get(file) ?? pack.text(file)!, [key], roots.get(file)![key]!))
+  for (const [file, text] of edits) edits.set(file, tidyStacks(text))
+  return { edits, ids }
+}

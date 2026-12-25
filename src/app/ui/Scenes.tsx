@@ -30,8 +30,8 @@ export function ScenePanel({ scene }: { scene: Scene }) {
         <Tool icon="trash" label={tr('Delete this example')} disabled={ws.scenes.length < 2} onClick={() => ws.changeScenes(ws.scenes.filter((_, i) => i !== ws.scene), { at: 0, label: tr('Delete this example') })} />
       </div>
       <label className="label">
-        <span>{tr('What is shown')}</span>
-        <Choice label={tr('What is shown')} value={scene.kind} options={KINDS} onChange={(kind) => put({ kind, ...(kind === 'confirm' ? { buttons: [...scene.buttons, ...[tr('Yes'), tr('No')].slice(scene.buttons.filter((b) => !b.kind).length).map((text) => ({ text, picture: '' }))] } : {}), ...(kind === 'input' && !scene.inputs ? { inputs: [rowOf('input'), rowOf('toggle')] } : {}) })} />
+        <span>{tr('Example type')}</span>
+        <Choice label={tr('Example type')} value={scene.kind} options={KINDS} onChange={(kind) => put({ kind, ...(kind === 'confirm' ? { buttons: [...scene.buttons, ...[tr('Yes'), tr('No')].slice(scene.buttons.filter((b) => !b.kind).length).map((text) => ({ text, picture: '' }))] } : {}), ...(kind === 'input' && !scene.inputs ? { inputs: [rowOf('input'), rowOf('toggle')] } : {}) })} />
       </label>
       {scene.kind === 'element' && (
         <div className="label">
@@ -64,7 +64,7 @@ export function ScenePanel({ scene }: { scene: Scene }) {
       {scene.kind === 'hud' && (
         <>
           <div className="label"><span>{tr('Subtitle')}</span><RichText label={tr('Subtitle')} value={scene.subtitle} onChange={(subtitle, more) => put({ subtitle }, more)} /></div>
-          <div className="label"><span>{tr('Line above the hotbar')}</span><RichText label={tr('Line above the hotbar')} value={scene.actionbar} onChange={(actionbar, more) => put({ actionbar }, more)} /></div>
+          <div className="label"><span>{tr('Action bar')}</span><RichText label={tr('Action bar')} value={scene.actionbar} onChange={(actionbar, more) => put({ actionbar }, more)} /></div>
           <div className="label"><span>{tr('Scoreboard title')}</span><RichText label={tr('Scoreboard title')} value={scene.sidebar.title} onChange={(title, more) => put({ sidebar: { ...scene.sidebar, title } }, more)} /></div>
           <div className="label"><span>{tr('Scoreboard lines')}</span><RichText label={tr('Scoreboard lines')} area value={scene.sidebar.lines.join('\n')} onChange={(t, more) => put({ sidebar: { ...scene.sidebar, lines: t.split('\n') } }, more)} /></div>
           <div className="label">

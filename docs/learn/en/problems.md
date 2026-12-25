@@ -2,7 +2,7 @@
 
 - Is the pack on? Look in the settings of the world or of the game.
 - Does the title begin with the mark, for example `ui:games:`? Capital letters and spaces count.
-- With the Script API: `ActionFormData`, `ModalFormData` and `MessageFormData` work. The newer `CustomForm` and `MessageBox` are drawn by another part of the game, which packs cannot change.
+- With the Script API: `ActionFormData`, `ModalFormData` and `MessageFormData` work. The newer `CustomForm` and `MessageBox` are [data-driven forms](#data-forms). The game draws them itself, so packs cannot change them.
 - Does Sponge show mistakes at the bottom left? One wrong entry can make the game ignore a whole file without a word.
 
 ## The old version is still there

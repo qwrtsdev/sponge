@@ -24,5 +24,5 @@ export function setOpening(pack: Pack, how: Opening): void {
   put(KEYS[1], how === 'none' ? [] : null)
   const left = (parse(text).value as JsonObject)[key]
   if (left && !Object.keys(left).length) text = remove(text, [key])
-  pack.editText(FILE, 'How menus open', text)
+  pack.editText(FILE, 'Opening transition', text)
 }

@@ -15,18 +15,18 @@ test('greets, shows around by doing, and stays away when asked to', async ({ pag
   await page.mouse.down()
   await page.mouse.move(bar[0], bar[1] + 40, { steps: 5 })
   await page.mouse.up()
-  await expect(tip('Set exact numbers')).toBeVisible()
+  await expect(tip('Set exact values')).toBeVisible()
   await page.getByRole('button', { name: 'Next' }).click()
-  await expect(tip('Try it like a player')).toBeVisible()
+  await expect(tip('Test as a player')).toBeVisible()
   await page.getByRole('button', { name: 'Next' }).click()
   // whoever does nothing is helped along
   await expect(tip('Open a picture')).toBeVisible()
   await page.getByRole('button', { name: 'Next' }).click()
   await expect(page.locator('.tabs')).toContainText('crown.png')
-  await expect(tip('Paint on it')).toBeVisible()
+  await expect(tip('Edit the texture')).toBeVisible()
   const s = (await page.locator('.stage').boundingBox())!
   await page.mouse.click(s.x + s.width / 2, s.y + s.height / 2)
-  await expect(tip('Take it into the game')).toBeVisible()
+  await expect(tip('Export to Minecraft')).toBeVisible()
   await page.getByRole('button', { name: 'Finish' }).click()
   await expect(page.locator('.tour')).toHaveCount(0)
   // the example was only practice: it is gone, and not in the list of packs

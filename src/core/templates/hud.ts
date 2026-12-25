@@ -53,12 +53,12 @@ const anew = (name: string): JsonObject[] => [{ [`${name}_place`]: { type: 'pane
 
 export const HUD_PIECES: HudPiece[] = [
   {
-    id: 'value', name: 'Value that stays', help: 'Coins, points or a level. Changes when the server sends a new one', words: 'coins score level counter', mark: 'coins:', value: '§e120 coins',
+    id: 'value', name: 'Persistent value', help: 'Coins, points or a level. Changes when the server sends a new one', words: 'coins score level counter', mark: 'coins:', value: '§e120 coins',
     shot: (skin) => skin.box({ size: [70, 16], controls: [{ text: label('§e120 coins') }] }),
     make: (name, mark, skin) => ({ parts: { latch: LATCH, [name]: skin.box({ size: ['100%c + 12px', 16], ...top(48), bindings: [filled(name, mark)], controls: [{ text: label('#t', said(name, mark)) }] }) }, screen: [latch(name, mark), { [`${name}@${NS}.${name}`]: {} }] }),
   },
   {
-    id: 'coins', name: 'Coins with a picture', help: 'A value that stays, with a small picture beside it', words: 'money gold icon counter', mark: 'gold:', value: '§e340',
+    id: 'coins', name: 'Coin counter', help: 'A value that stays, with a small picture beside it', words: 'money gold icon counter', mark: 'gold:', value: '§e340',
     shot: (skin) => skin.box({ size: [60, 18], controls: [pair(skin, label('§e340'))] }),
     make: (name, mark, skin) => ({ parts: { latch: LATCH, [name]: skin.box({ size: ['100%c + 12px', 18], ...top(88), bindings: [filled(name, mark)], controls: [pair(skin, label('#t', said(name, mark)))] }) }, screen: [latch(name, mark), { [`${name}@${NS}.${name}`]: {} }] }),
   },
@@ -68,12 +68,12 @@ export const HUD_PIECES: HudPiece[] = [
     make: (name, mark, skin) => ({ parts: { latch: LATCH, [name]: skin.box({ size: [120, '100%c + 10px'], anchor_from: 'left_middle', anchor_to: 'left_middle', offset: [6, -20], bindings: [filled(name, mark)], controls: [{ text: label('#t', { size: ['100% - 12px', 'default'], ...said(name, mark) }) }] }) }, screen: [latch(name, mark), { [`${name}@${NS}.${name}`]: {} }] }),
   },
   {
-    id: 'bar', name: 'Bar with a value', help: 'Fills up from 0 to 100, as the server says', words: 'health progress energy level', mark: 'bar:', value: '65',
+    id: 'bar', name: 'Value bar', help: 'Fills up from 0 to 100, as the server says', words: 'health progress energy level', mark: 'bar:', value: '65',
     shot: (skin) => ({ ...skin.bar.empty, size: [skin.bar.size[0], skin.bar.size[1]], controls: [{ fill: fill(skin, { clip_ratio: 0.35 }) }] }),
     make: (name, mark, skin) => ({ parts: { latch: LATCH, [name]: { ...skin.bar.empty, size: skin.bar.size, ...top(68), bindings: [filled(name, mark)], controls: [{ fill: fill(skin, { bindings: [from(name, `((#saved - '${mark}') - 0)`, '#n'), { binding_type: 'view', source_property_name: '((100 - #n) * .01)', target_property_name: '#clip_ratio' }] }) }] } }, screen: [latch(name, mark), { [`${name}@${NS}.${name}`]: {} }] }),
   },
   {
-    id: 'message', name: 'Message that slides in', help: 'Comes from the top, stays three seconds and leaves', words: 'notification toast popup news', mark: 'note:', value: '§aQuest done',
+    id: 'message', name: 'Slide-in notification', help: 'Comes from the top, stays three seconds and leaves', words: 'notification toast popup news', mark: 'note:', value: '§aQuest done',
     shot: (skin) => skin.box({ size: [110, 26], controls: [{ text: label('§aQuest done') }] }),
     make: (name, mark, skin) => ({
       parts: {
@@ -87,7 +87,7 @@ export const HUD_PIECES: HudPiece[] = [
     }),
   },
   {
-    id: 'timer', name: 'Time bar', help: 'Empties by itself while its title stays. The next title ends it', words: 'countdown clock seconds round', mark: 'time:', value: '§fThe round begins',
+    id: 'timer', name: 'Countdown bar', help: 'Empties by itself while its title stays. The next title ends it', words: 'countdown clock seconds round', mark: 'time:', value: '§fThe round begins',
     shot: (skin) => ({ type: 'panel', size: [skin.bar.size[0], skin.bar.size[1] + 12], controls: [{ text: label('§fThe round begins', { anchor_from: 'top_middle', anchor_to: 'top_middle' }) }, timeBar(skin, { size: ['70%', '100%'] })] }),
     make: (name, mark, skin) => ({
       parts: {
@@ -112,7 +112,8 @@ export function putHudPiece(pack: Pack, piece: HudPiece, skin: Skin): { name: st
   const marks = hudMarks(pack), n = freeNumber(pack), name = `${piece.id}${n}`, word = piece.mark.slice(0, -1)
   let mark = piece.mark
   for (let i = 2; mark && marks.includes(mark); i++) mark = `${word}${i}:`
-  const { parts, screen } = piece.make(name, mark, skin), label = 'Add to the screen'
+  const { parts, screen } = piece.make(name, mark, skin), label = 'Add to the screen', main = parts[name]
+  if (isObject(main) && main.controls) main.$grouped = true
   pack.together(label, () => {
     // its definitions
     let own = pack.text('ui/pieces.json') ?? `{\n  "namespace": "${NS}"\n}\n`

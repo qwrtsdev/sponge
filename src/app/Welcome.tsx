@@ -29,11 +29,11 @@ const PICTURE = 'textures/ui/icons/crown.png'
 const TOUR: Step[] = [
   { at: '.stage', title: tr('Click the title bar'), text: tr('This looks as it does in the game. Click the yellow bar at the top.'), done: () => ws.selected.length > 0, help: () => ws.select(['main_screen_content/menus_factory/menus_root[0]/grid/bar']) },
   { at: '.stage', title: tr('Drag it'), text: tr('Drag the bar somewhere else. Only its position changes in the file.'), done: () => ws.pack!.unsaved.has('ui/menus.json') },
-  { at: '.right', title: tr('Set exact numbers'), text: tr('Size, place, picture and color. The small arrow undoes a field.') },
-  { at: '[data-tour=try]', title: tr('Try it like a player'), text: tr('Turn this on to use the menu like a player.'), leave: () => turn('try', false) },
+  { at: '.right', title: tr('Set exact values'), text: tr('Size, place, picture and color. The small arrow undoes a field.') },
+  { at: '[data-tour=try]', title: tr('Test as a player'), text: tr('Turn this on to use the menu like a player.'), leave: () => turn('try', false) },
   { at: '.stage', title: tr('Open a picture'), text: tr('Double click the crown to draw on it. All pictures are also on the left.'), done: () => ws.active === PICTURE, help: () => ws.open(PICTURE) },
-  { at: '.stage', title: tr('Paint on it'), text: tr('Pick a color and draw. Every menu with this picture changes too.'), done: () => ws.pack!.unsaved.has(PICTURE), begin: () => drawing.set({ tool: 'pencil', color: parseHex('d8453c')! }) },
-  { at: '[data-tour=menu]', title: tr('Take it into the game'), text: tr('Click the logo to export your pack for Minecraft. This one is only practice and is not saved.') },
+  { at: '.stage', title: tr('Edit the texture'), text: tr('Pick a color and draw. Every menu with this picture changes too.'), done: () => ws.pack!.unsaved.has(PICTURE), begin: () => drawing.set({ tool: 'pencil', color: parseHex('d8453c')! }) },
+  { at: '[data-tour=menu]', title: tr('Export to Minecraft'), text: tr('Click the logo to export your pack for Minecraft. This one is only practice and is not saved.') },
 ]
 
 /** Points at one thing after the other. Everything stays usable, because people learn by doing. */

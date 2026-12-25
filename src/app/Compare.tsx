@@ -40,7 +40,7 @@ export function Compare({ onClose }: { onClose: () => void }) {
 
 function File({ path }: { path: string }) {
   const { pack: p } = useWorkspace(), pack = p!, old = pack.saved(path), now = pack.bytes(path) ?? null
-  const all = <Button icon="undo" onClick={() => pack.editTexts(tr('Take back changes'), [[path, old && isText(path) ? decoder.decode(old) : old]])}>{old ? tr('Take the whole file back') : tr('Remove the file again')}</Button>
+  const all = <Button icon="undo" onClick={() => pack.editTexts(tr('Discard changes'), [[path, old && isText(path) ? decoder.decode(old) : old]])}>{old ? tr('Discard file changes') : tr('Delete the new file')}</Button>
   let body: ReactNode
   if (isPicture(path)) body = <div className="pictures">{[[tr('Saved'), old], [tr('Now'), now]].map(([name, bytes]) => <figure key={name as string}><Picture bytes={bytes as Uint8Array | null} /><figcaption className="muted small">{name as string}</figcaption></figure>)}</div>
   else if (!isText(path)) body = <p className="muted">{tr('This file can only be undone as a whole.')}</p>
@@ -56,7 +56,7 @@ function Lines({ path, old, now }: { path: string; old: string; now: string }) {
   const line = (kind: '' | 'gone' | 'new', n: number, text: string) => <div key={`${kind}${n}`} className={kind}><span className="muted num">{n + 1}</span><span>{kind === 'gone' ? '-' : kind === 'new' ? '+' : ' '}</span><code>{text}</code></div>
   const block = (h: Hunk, i: number) => (
     <section key={i} aria-label={tr('Change {0}', i + 1)}>
-      <Button plain icon="undo" onClick={() => ws.pack!.editText(path, tr('Take back changes'), takeBack(a, b, h).join('\n'))}>{tr('Take back')}</Button>
+      <Button plain icon="undo" onClick={() => ws.pack!.editText(path, tr('Discard changes'), takeBack(a, b, h).join('\n'))}>{tr('Discard')}</Button>
       {b.slice(Math.max(0, h.c - AROUND), h.c).map((t, k) => line('', Math.max(0, h.c - AROUND) + k, t))}
       {a.slice(h.a, h.b).slice(0, MOST).map((t, k) => line('gone', h.a + k, t))}
       {b.slice(h.c, h.d).slice(0, MOST).map((t, k) => line('new', h.c + k, t))}

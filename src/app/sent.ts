@@ -28,7 +28,7 @@ export function allSent(scene: Scene, pack: Pack): Sent[] {
   if (scene.kind !== 'hud' && scene.kind !== 'input' && scene.kind !== 'chest') add('text', tr('Text'), scene.text, (s, v) => ({ ...s, text: v }))
   if (scene.kind === 'hud') {
     add('subtitle', tr('Subtitle'), scene.subtitle, (s, v) => ({ ...s, subtitle: v }))
-    add('actionbar', tr('Line above the hotbar'), scene.actionbar, (s, v) => ({ ...s, actionbar: v }))
+    add('actionbar', tr('Action bar'), scene.actionbar, (s, v) => ({ ...s, actionbar: v }))
     add('sidebar', tr('Scoreboard title'), scene.sidebar.title, (s, v) => ({ ...s, sidebar: { ...s.sidebar, title: v } }))
     scene.sidebar.lines.forEach((l, i) => add(`line${i}`, tr('Line {0}', i + 1), l, (s, v) => ({ ...s, sidebar: { ...s.sidebar, lines: s.sidebar.lines.map((x, n) => (n === i ? v : x)) } })))
     scene.chat.forEach((l, i) => add(`chat${i}`, tr('Chat'), l, (s, v) => ({ ...s, chat: s.chat.map((x, n) => (n === i ? v : x)) })))

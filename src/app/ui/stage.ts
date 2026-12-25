@@ -6,6 +6,8 @@ import { lengthOf, valueAt } from '../../core/ui/animate.ts'
 import { addPixels, listTarget, moveEl, ownValue, placeOfEl, setProps, targetOf } from '../../core/ui/edit.ts'
 import { isAuto } from '../../core/ui/auto.ts'
 import { freeButton, isFreeBody } from '../../core/ui/free.ts'
+import { belongsTo, goesInto, isWhole, pickOf, stepInto } from '../../core/ui/group.ts'
+import { relocate } from '../../core/ui/wrap.ts'
 import { inBox } from '../../core/ui/inbox.ts'
 import { Layout, stackAxis, type Box } from '../../core/ui/layout.ts'
 import { drawList, newSurface, Painter, type Item, type Surface } from '../../core/ui/paint.ts'
@@ -46,9 +48,11 @@ interface Drag {
   dy: number
   dw: number
   dh: number
-  /** Sorting in a stack: where it would land. */
+  /** Over a stack: where it would land in it. */
   into?: { parent: El; index: number; line: Box }
-  /** The press selected a whole button, so letting go does not go into it. */
+  /** Dragged out of a stack: the box that it falls into. */
+  out?: El
+  /** The press selected something new, so letting go changes nothing. */
   whole?: boolean
   /** Drawing a box with Shift: what is in it so far. */
   found?: El[]
@@ -148,18 +152,22 @@ export class Stage {
     on('wheel', (e) => this.wheel(e), { passive: false })
     on('dblclick', (e) => {
       if (this.view.play || this.drawing || this.holds || e.shiftKey) return
+      const chosen = this.chosen.at(-1), deep = this.hit(e)
+      // into a group first. Text and pictures of a button are opened at once, because that is what people want of a button
+      if (chosen && deep && deep !== chosen && goesInto(chosen) && belongsTo(deep, chosen)) return ws.select([stepInto(deep, chosen).id])
       const p = this.point(e), on = (b: { x: number; y: number; w: number; h: number }) => p.x >= b.x && p.y >= b.y && p.x < b.x + b.w && p.y < b.y + b.h
       // a text, but only where its letters are: beside them is the picture it stands on
       const words = this.items.findLast(({ el, box }) => el.type === 'label' && on(box) && this.reallyShown(el) && this.free(el) && !!box.text?.trim())
       if (words) return this.onText(words.el)
       const under = this.items.findLast(({ el, box: b }) => p.x >= b.x && p.y >= b.y && p.x < b.x + b.w && p.y < b.y + b.h && this.reallyShown(el) && this.free(el) && pictureOf(el))
-      if (under) this.onPicture(pictureOf(under.el)!)
+      if (under) return this.onPicture(pictureOf(under.el)!)
+      if (chosen && deep && deep !== chosen && belongsTo(deep, chosen)) ws.select([stepInto(deep, chosen).id])
     })
     on('contextmenu', (e) => {
       e.preventDefault()
       // a finger that stays has its own way
       if ((e as PointerEvent).pointerType === 'touch') return
-      const el = this.hit(e)
+      const el = this.picked(e)
       if (!el || this.view.play || this.holds) return
       if (!ws.selected.includes(el.id)) ws.select([el.id])
       this.onMenu(el, e.clientX, e.clientY)
@@ -460,6 +468,22 @@ export class Stage {
       pen.stroke()
     }
     const d = this.drag
+    if (d?.kind === 'sort' && d.moved) {
+      // what is taken out follows the pointer
+      const taken = this.items.filter(({ el }) => d.els.some((g) => g.el === el || isAbove(g.el, el))).map((i) => ({ ...i, box: { ...i.box, clip: null } }))
+      pen.save()
+      pen.globalAlpha = 0.75
+      pen.translate(this.pan.x + d.dx * this.zoom, this.pan.y + d.dy * this.zoom)
+      pen.scale(this.zoom, this.zoom)
+      this.painter.paint(pen, taken, s.builder)
+      pen.restore()
+      if (d.out) {
+        pen.setLineDash([4, 3])
+        pen.strokeStyle = accent
+        pen.strokeRect(...this.onScreen(this.boxOf(d.out)!))
+        pen.setLineDash([])
+      }
+    }
     if (d?.into) {
       const [x, y, w, h] = this.onScreen(d.into.line)
       pen.fillStyle = accent
@@ -518,6 +542,18 @@ export class Stage {
     let best: El | null = null
     for (const el of this.screen?.all ?? []) if (el.parent && on(this.boxOf(el)) && this.reallyShown(el) && this.free(el) && (!best || el.depth >= best.depth)) best = el
     return best
+  }
+
+  /** The picture of an element, or the one in front inside of a button or group. */
+  pictureIn(el: El): string | undefined {
+    const inner = this.items.findLast((i) => i.el.id.startsWith(`${el.id}/`) && pictureOf(i.el))?.el
+    return pictureOf(el) ?? (inner && pictureOf(inner))
+  }
+
+  /** What a click here would select. */
+  private picked(e: MouseEvent): El | null {
+    const el = this.hit(e)
+    return el && (e.ctrlKey || e.metaKey ? el : pickOf(el, this.chosen.at(-1)))
   }
 
   private handleAt(e: MouseEvent): Handle | null {
@@ -589,7 +625,7 @@ export class Stage {
   private waitForMenu(e: PointerEvent): void {
     clearTimeout(this.held)
     if (e.pointerType === 'mouse' || this.view.play || this.drawing || this.holds) return
-    const el = this.hit(e), stop = (m?: PointerEvent): void => {
+    const el = this.picked(e), stop = (m?: PointerEvent): void => {
       if (m?.type === 'pointermove' && Math.hypot(m.clientX - e.clientX, m.clientY - e.clientY) < 8) return
       clearTimeout(this.held)
       for (const n of ['pointermove', 'pointerup', 'pointercancel', 'pointerdown'] as const) removeEventListener(n, stop, true)
@@ -647,15 +683,13 @@ export class Stage {
       this.drag = { ...start, kind: 'pan' }
       return
     }
-    // a click inside the selection keeps it, so that a parent can be dragged by its children
-    const around = freeButton(el), within = this.chosen.some((c) => el === c || isAbove(c, el)) && (!around || this.chosen.some((c) => c === around || isAbove(around, c)))
-    // of a button in a free menu the whole of it is meant, and a second click goes into it
-    const whole = within ? null : around
-    if (!within) ws.select([(whole ?? el).id])
+    // a press inside the selection keeps it, so that a group can be dragged by everything in it. With Ctrl the one under the pointer is meant
+    const exact = e.ctrlKey || e.metaKey, within = !exact && this.chosen.some((c) => belongsTo(el, c))
+    if (!within) ws.select([(exact ? el : pickOf(el, this.chosen.at(-1))).id])
     const main = this.chosen.at(-1)
     if (!main) return
     const row = this.rowOf(main)
-    this.drag = { ...start, kind: row || this.inStack(main) ? 'sort' : 'move', els: this.grab(row ? [row] : this.chosen), whole: !!whole }
+    this.drag = { ...start, kind: row || this.inStack(main) ? 'sort' : 'move', els: this.grab(row ? [row] : this.chosen), whole: !within }
   }
 
   /** Rows that the server sends are sorted in the example, because the pack has only one for all of them. */
@@ -695,7 +729,7 @@ export class Stage {
     if (!d) {
       const handle = this.view.play || this.drawing || this.holds ? null : this.handleAt(e)
       this.host.style.cursor = this.holds ? 'grab' : this.drawing ? 'crosshair' : handle ? cursorOf(handle) : ''
-      this.setHover(handle || this.holds ? null : this.hit(e))
+      this.setHover(handle || this.holds ? null : this.view.play ? this.hit(e) : this.picked(e))
       return
     }
     const mx = e.clientX - d.x, my = e.clientY - d.y
@@ -715,6 +749,7 @@ export class Stage {
     if (d.kind === 'draw') return this.overlay()
     if (d.kind === 'box') {
       d.found = this.screen?.root ? inBox(this.screen.root, this.screen.layout.boxes, this.drawn(d), (el) => ws.hidden.has(el.id) || ws.locked.has(el.id)) : []
+      d.found = [...new Set(d.found.map((el) => pickOf(el, undefined)))]
       return this.overlay()
     }
     if (d.kind === 'sort') return this.sort(d, e)
@@ -726,7 +761,13 @@ export class Stage {
     this.guides = []
     if (d.kind === 'move') {
       if (e.shiftKey) Math.abs(d.dx) > Math.abs(d.dy) ? (d.dy = 0) : (d.dx = 0)
-      if (!free) this.snap(d, null)
+      const stack = this.stackAt(e, d)
+      delete d.into
+      if (stack && stack !== d.els[0]?.el.parent) {
+        this.sort(d, e)
+        d.dx = Math.round(mx / this.zoom)
+        d.dy = Math.round(my / this.zoom)
+      } else if (!free) this.snap(d, null)
       for (const g of d.els) g.el.props.offset = [addPixels(at(g.offset, 0), d.dx), addPixels(at(g.offset, 1), d.dy)]
     } else this.sizing(d, e, free)
     this.dirty.layout = true
@@ -783,10 +824,26 @@ export class Stage {
     }
   }
 
+  /** Whether all that is dragged is written in the pack, so that it can go into another box. */
+  private loose = (d: Drag): boolean => d.els.length > 0 && d.els.every(({ el }) => { const t = targetOf(ws.pack!, el); return !!t && !t.borrowed && !this.rowOf(el) && t.path.length > 2 })
+
+  /** The stack under the pointer that takes what is dragged: the one it comes from, or any auto layout. */
+  private stackAt(e: PointerEvent, d: Drag): El | null {
+    const p = this.point(e), from = d.els[0]?.el.parent, can = this.loose(d)
+    let best: El | null = null
+    for (const s of this.screen!.all) {
+      if (s.type !== 'stack_panel' || (s !== from && !(can && isAuto(s) && !targetOf(ws.pack!, s)?.borrowed)) || !this.reallyShown(s) || d.els.some(({ el }) => el === s || isAbove(el, s))) continue
+      const b = this.boxOf(s), near = s === from ? 12 : 2
+      if (b && p.x >= b.x - near && p.y >= b.y - near && p.x < b.x + b.w + near && p.y < b.y + b.h + near && (!best || s.depth > best.depth)) best = s
+    }
+    return best
+  }
+
   private sort(d: Drag, e: PointerEvent): void {
-    const el = d.els[0]?.el, parent = el?.parent
+    const el = d.els[0]?.el, from = el?.parent, parent = el && this.stackAt(e, d)
     delete d.into
-    if (el && parent) {
+    delete d.out
+    if (parent) {
       const p = this.point(e), axis = stackAxis(parent), list = parent.children.filter((c) => this.reallyShown(c)), pb = this.boxOf(parent)!
       let index = list.length
       for (let i = 0; i < list.length; i++) {
@@ -799,6 +856,13 @@ export class Stage {
       const next = list[index], b = next ? this.boxOf(next)! : null, last = list.at(-1) ? this.boxOf(list.at(-1)!)! : pb
       const line = axis === 0 ? { ...pb, x: b ? b.x : last.x + last.w, w: 0 } : { ...pb, y: b ? b.y : last.y + last.h, h: 0 }
       d.into = { parent, index: next ? parent.children.indexOf(next) : parent.children.length, line }
+    } else if (from && this.loose(d)) {
+      // out of the stack, into the box around it
+      for (let at = from.parent; at && !d.out; at = at.parent) if (at.type !== 'stack_panel' && CONTAINERS.has(at.type) && at.type !== 'image' && listTarget(ws.pack!, at)?.borrowed === false) d.out = at
+    } else if (from) {
+      // rows of the server stay in their list, wherever the pointer is
+      const p = this.point(e), pb = this.boxOf(from)!, inside = new PointerEvent('pointermove', { clientX: e.clientX + (Math.max(pb.x, Math.min(pb.x + pb.w - 1, p.x)) - p.x) * this.zoom, clientY: e.clientY + (Math.max(pb.y, Math.min(pb.y + pb.h - 1, p.y)) - p.y) * this.zoom })
+      if (this.stackAt(inside, d)) return this.sort(d, inside)
     }
     this.overlay()
   }
@@ -831,16 +895,23 @@ export class Stage {
       } else if (d.kind === 'box' && d.moved) ws.select([...new Set([...ws.selected, ...(d.found ?? []).map((x) => x.id)])])
       else if (!d.moved && e.shiftKey) {
         // adds one element or takes it away, also when the click lands on a handle
-        const el = this.hit(e)
+        const el = this.picked(e)
         if (el) ws.select(ws.selected.includes(el.id) ? ws.selected.filter((i) => i !== el.id) : [...ws.selected, el.id])
-      } else if (d.moved && d.kind === 'sort' && d.into) this.sortTo(d.els[0]!.el, d.into.parent, d.into.index)
+      } else if (d.moved && d.into && d.els[0]!.el.parent === d.into.parent) this.sortTo(d.els[0]!.el, d.into.parent, d.into.index)
+      else if (d.moved && (d.into || d.out)) {
+        // the boxes from before the drag, because a free element has moved with the pointer
+        const boxes = new Map(d.els.map((g) => [g.el, g.box])), r = relocate(ws.pack!, d.els.map((g) => g.el), d.into?.parent ?? d.out!, (el) => boxes.get(el) ?? this.boxOf(el), d.into ? { index: d.into.index } : { dx: Math.round(d.dx), dy: Math.round(d.dy) })
+        ws.apply(tr('Move'), r.edits)
+        ws.select(r.ids)
+      }
       else if (d.moved && (d.kind === 'move' || d.kind === 'size')) {
         const edits = new Map<string, string>()
         for (const g of d.els) setProps(ws.pack!, ws.library, g.el, d.kind === 'move' ? { offset: g.el.props.offset! } : { size: g.el.props.size!, ...(changed(g.el.props.offset, g.offset) ? { offset: g.el.props.offset! } : {}) }, edits)
         ws.apply(d.kind === 'move' ? tr('Move') : 'Resize', edits)
       } else if (!d.moved && !d.whole && d.kind !== 'pan' && !e.shiftKey) {
-        const el = this.hit(e)
-        if (el) ws.select([el.id])
+        // one of several, or something in a selected box. A group stays selected, only a double click goes into it
+        const el = this.hit(e), only = this.chosen.length === 1 ? this.chosen[0]! : undefined
+        if (el && !(only && isWhole(only) && belongsTo(el, only))) ws.select([pickOf(el, only).id])
       }
     } catch (error) {
       this.onPlay(error instanceof Error ? error.message : String(error))

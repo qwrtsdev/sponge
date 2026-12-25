@@ -12,7 +12,7 @@ const named = (typed: string): string => typed.normalize('NFKD').toLowerCase().r
 export function Values({ texts, own = [], onAdd }: { texts: string[]; own?: string[]; onAdd?: (sign: string) => void }) {
   const { ask } = useVoice(), scene = ws.currentScene, names = valuesIn(...texts).filter((n) => !own.includes(n))
   const add = async () => {
-    const typed = await ask({ title: tr('Add a changing value'), text: tr('Such as votes or coins. Your server puts the real one in.'), yes: tr('Add'), field: { label: tr('Name'), value: 'votes', check: (v) => (named(v) ? null : tr('Use letters from a to z')) } })
+    const typed = await ask({ title: tr('Add placeholder'), text: tr('Such as votes or coins. Your server puts the real one in.'), yes: tr('Add'), field: { label: tr('Name'), value: 'votes', check: (v) => (named(v) ? null : tr('Use letters from a to z')) } })
     if (typed === null || typed === undefined) return
     const name = named(String(typed))
     if (scene.values?.[name] === undefined) ws.changeScene((s) => ({ ...s, values: { ...s.values, [name]: '12' } }))
@@ -24,14 +24,14 @@ export function Values({ texts, own = [], onAdd }: { texts: string[]; own?: stri
         <label key={n} className="row small"><span className="mono muted cut" style={{ minWidth: 70 }}>{`{${n}}`}</span>
           <Text live label={tr('Example for {0}', n)} value={scene.values?.[n] ?? ''} placeholder={tr('Example')} onChange={(v, more) => ws.changeScene((s) => ({ ...s, values: { ...s.values, [n]: v } }), more)} /></label>
       ))}
-      {onAdd && <Button plain style={{ justifySelf: 'start' }} onClick={() => void add()}><Icon name="plus" size={12} />{tr('Changing value')}</Button>}
+      {onAdd && <Button plain style={{ justifySelf: 'start' }} onClick={() => void add()}><Icon name="plus" size={12} />{tr('Placeholder')}</Button>}
     </>
   )
 }
 
 /** Which menu a button opens. */
 export function Opens({ scene, index, label }: { scene: Scene; index: number; label: string }) {
-  return <Choice label={label} value={scene.buttons[index]?.to ?? ''} options={[['', tr('opens nothing')], ['<', tr('goes back')], ...ws.scenes.filter((s) => s !== scene && /^(form|confirm|input)$/.test(s.kind)).map((s) => [s.name, tr('opens {0}', s.name)] as const)]} onChange={(to) => ws.changeScene((s) => ({ ...s, buttons: s.buttons.map((x, n) => (n === index ? { ...x, to } : x)) }))} />
+  return <Choice label={label} value={scene.buttons[index]?.to ?? ''} options={[['', tr('No action')], ['<', tr('Previous menu')], ...ws.scenes.filter((s) => s !== scene && /^(form|confirm|input)$/.test(s.kind)).map((s) => [s.name, tr('opens {0}', s.name)] as const)]} onChange={(to) => ws.changeScene((s) => ({ ...s, buttons: s.buttons.map((x, n) => (n === index ? { ...x, to } : x)) }))} />
 }
 
 /** When a button is there, and how often. */
@@ -43,12 +43,12 @@ export function Rules({ scene, index }: { scene: Scene; index: number }) {
   return (
     <div className="rules">
       <div className="row small">
-        <label className="row grow"><input type="checkbox" className="check" checked={!!b.when} onChange={(e) => change({ when: e.target.checked ? 'is_member' : '' })} />{tr('Show only if')}</label>
-        {b.when && <div className="name"><Text mono label={tr('Name of the condition')} value={b.when} check={(v) => NAME.test(v.trim())} onChange={(v) => change({ when: v.trim() }, { flags: { ...scene.flags, [v.trim()]: scene.flags?.[b.when!] !== false } })} /></div>}
+        <label className="row grow"><input type="checkbox" className="check" checked={!!b.when} onChange={(e) => change({ when: e.target.checked ? 'is_member' : '' })} />{tr('Conditional visibility')}</label>
+        {b.when && <div className="name"><Text mono label={tr('Condition name')} value={b.when} check={(v) => NAME.test(v.trim())} onChange={(v) => change({ when: v.trim() }, { flags: { ...scene.flags, [v.trim()]: scene.flags?.[b.when!] !== false } })} /></div>}
       </div>
       <div className="row small">
-        <label className="row grow"><input type="checkbox" className="check" checked={!!b.each} onChange={(e) => (e.target.checked ? change({ each: 'friends', text: valuesIn(b.text).length ? b.text : '{name}' }, { lists: { ...scene.lists, friends: scene.lists?.friends ?? ['Alex', 'Sam', 'Robin'].map((name) => ({ name })) } }) : change({ each: '' }))} />{tr('Repeat for each')}</label>
-        {b.each && <div className="name"><Text mono label={tr('Name of the list')} value={b.each} check={(v) => NAME.test(v.trim())} onChange={(v) => change({ each: v.trim() }, { lists: { ...scene.lists, [v.trim()]: rows } })} /></div>}
+        <label className="row grow"><input type="checkbox" className="check" checked={!!b.each} onChange={(e) => (e.target.checked ? change({ each: 'friends', text: valuesIn(b.text).length ? b.text : '{name}' }, { lists: { ...scene.lists, friends: scene.lists?.friends ?? ['Alex', 'Sam', 'Robin'].map((name) => ({ name })) } }) : change({ each: '' }))} />{tr('Repeat per item')}</label>
+        {b.each && <div className="name"><Text mono label={tr('List name')} value={b.each} check={(v) => NAME.test(v.trim())} onChange={(v) => change({ each: v.trim() }, { lists: { ...scene.lists, [v.trim()]: rows } })} /></div>}
       </div>
       {b.each && (
         <div style={{ display: 'grid', gap: 5, paddingInlineStart: 24 }}>
@@ -73,7 +73,7 @@ export function Conditions({ scene }: { scene: Scene }) {
   if (!names.length || !/^(form|element)$/.test(scene.kind)) return null
   return (
     <div className="section sent">
-      <div className="title">{tr('Shown in the preview if')}</div>
+      <div className="title">{tr('Condition in the preview')}</div>
       <div className="rules">{names.map((n) => <label key={n} className="row small"><input type="checkbox" className="check" checked={scene.flags?.[n] !== false} onChange={(e) => ws.changeScene((s) => ({ ...s, flags: { ...s.flags, [n]: e.target.checked } }))} /><span className="mono">{n}</span></label>)}</div>
     </div>
   )

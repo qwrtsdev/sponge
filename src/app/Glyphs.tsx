@@ -16,7 +16,7 @@ export function NewGlyphs({ onClose }: { onClose: () => void }) {
       <Dialog title={tr('New glyph sheet')} onClose={onClose}>
         <p>{tr('Room for 256 icons or letters that you can use in any text.')}</p>
         <label className="label"><span>{tr('Begin with')}</span><Switcher label={tr('Begin with')} value={letters ? 'letters' : 'blank'} options={[['blank', tr('Blank')], ['letters', tr('Letters')]]} onChange={(v) => setLetters(v === 'letters')} /></label>
-        <label className="label"><span>{tr('Size of a field')}</span><Choice label={tr('Size of a field')} value={String(field)} options={FIELDS.map((f) => [String(f), HIGH[f]!] as const)} onChange={(f) => setField(Number(f))} /></label>
+        <label className="label"><span>{tr('Cell size')}</span><Choice label={tr('Cell size')} value={String(field)} options={FIELDS.map((f) => [String(f), HIGH[f]!] as const)} onChange={(f) => setField(Number(f))} /></label>
         <label className="label"><span>{tr('Sheet')}</span><Choice label={tr('Sheet')} value={String(page)} options={free.map((p) => [String(p), `${p.toString(16).toUpperCase()}${p < 0xe2 ? ` (${tr('replaces icons of the game')})` : ''}`] as const)} onChange={(p) => setPage(Number(p))} /></label>
         <div className="ends">
           <Button onClick={onClose}>{tr('Cancel')}</Button>

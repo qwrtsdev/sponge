@@ -42,7 +42,7 @@ test('a lesson goes on by itself, uses a pack of its own, and gets a check mark 
   // done, so it tells the reason and waits until it was read
   await expect(tip.locator('.why')).toContainText('A menu is a tree of elements')
   await tip.getByRole('button', { name: 'Next' }).click()
-  await expect(tip.locator('h3')).toHaveText('Write your own words')
+  await expect(tip.locator('h3')).toHaveText('Edit the text')
   await page.locator('.right textarea').first().fill('Kiosk')
   await expect(tip.locator('.why')).toContainText('not in the pack')
   await tip.getByRole('button', { name: 'Next' }).click()

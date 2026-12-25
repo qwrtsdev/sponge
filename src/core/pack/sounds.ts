@@ -8,12 +8,12 @@ const isObject = (v: Json | undefined): v is JsonObject => typeof v === 'object'
 /** Sounds of the game that fit menus. They play in the game, the browser has no files for them. */
 export const GAME_SOUNDS: [string, string[]][] = [
   [tr('Click'), ['random.click', 'random.wood_click', 'random.stone_click', 'random.lever_click', 'random.pop', 'random.pop2', 'note.hat', 'ui.loom.select_pattern', 'ui.hardcore_toggle_press']],
-  [tr('It worked'), ['random.levelup', 'random.toast', 'note.pling', 'note.bell', 'mob.villager.yes', 'ui.cartography_table.take_result', 'ui.stonecutter.take_result', 'ui.loom.take_result']],
-  [tr('It did not work'), ['ui.reject', 'note.bass', 'mob.villager.no', 'random.fizz', 'random.glass', 'random.break']],
+  [tr('Success'), ['random.levelup', 'random.toast', 'note.pling', 'note.bell', 'mob.villager.yes', 'ui.cartography_table.take_result', 'ui.stonecutter.take_result', 'ui.loom.take_result']],
+  [tr('Error'), ['ui.reject', 'note.bass', 'mob.villager.no', 'random.fizz', 'random.glass', 'random.break']],
   [tr('Open and close'), ['ui.drawer_open', 'ui.drawer_close', 'random.chestopen', 'random.chestclosed', 'random.enderchestopen', 'random.enderchestclosed', 'random.shulkerboxopen', 'random.shulkerboxclosed', 'random.door_open', 'random.door_close', 'item.book.page_turn', 'random.screenshot']],
-  [tr('Coins and presents'), ['random.orb', 'note.chime', 'note.iron_xylophone', 'random.potion.brewed', 'firework.twinkle', 'random.anvil_use']],
+  [tr('Coins and rewards'), ['random.orb', 'note.chime', 'note.iron_xylophone', 'random.potion.brewed', 'firework.twinkle', 'random.anvil_use']],
   [tr('Countdown and start'), ['note.harp', 'note.bit', 'note.xylophone', 'beacon.activate', 'beacon.deactivate', 'raid.horn', 'firework.launch', 'respawn_anchor.charge']],
-  [tr('Win'), ['random.totem', 'firework.blast', 'firework.large_blast', 'beacon.power', 'note.enderdragon']],
+  [tr('Victory'), ['random.totem', 'firework.blast', 'firework.large_blast', 'beacon.power', 'note.enderdragon']],
 ]
 
 export interface Sound {

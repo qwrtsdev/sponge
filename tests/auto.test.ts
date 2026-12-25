@@ -1,12 +1,13 @@
 import { expect, it } from 'vitest'
 import type { JsonObject } from '../src/core/json.ts'
 import { createPack } from '../src/core/pack/create.ts'
-import { autoOf, isAuto, setAuto, stackThem, swapEntries, tidyStacks } from '../src/core/ui/auto.ts'
+import { autoLayout, autoOf, isAuto, setAuto, stackThem, swapEntries, tidyStacks } from '../src/core/ui/auto.ts'
 import { checkPack } from '../src/core/ui/check.ts'
 import { isVanillaFile } from '../src/core/ui/data/vanilla.ts'
 import { moveEl, removeEl, type Edits } from '../src/core/ui/edit.ts'
 import { Library } from '../src/core/ui/library.ts'
-import { unwrap, wrapThem } from '../src/core/ui/wrap.ts'
+import { belongsTo, groupsOf, pickOf, roomIn, stepInto } from '../src/core/ui/group.ts'
+import { relocate, unwrap, wrapThem } from '../src/core/ui/wrap.ts'
 import { builtinLibrary, findEl, openScreen, packSources } from '../src/core/ui/screen.ts'
 
 const box = (w: number, h: number, x: number, y: number, more = {}) => ({ type: 'panel', size: [w, h], anchor_from: 'top_left', anchor_to: 'top_left', offset: [x, y], ...more })
@@ -110,4 +111,52 @@ it('something is uncovered from the left when the menu opens, and stands where i
   t.put(wrapThem(t.pack, new Library(packSources(t.pack), builtinLibrary()), [findEl(s.root, 'a')!], (e) => s.layout.boxes.get(e), 'reveal').edits)
   expect([t.at('a'), t.at('window')]).toEqual([before, before])
   expect(t.el('window').motions[0]).toMatchObject({ prop: 'size', steps: [{ from: [0, '100%'], to: ['100%', '100%'] }] })
+})
+
+it('a click picks the group, a double click goes into it, and then its elements are picked by themselves', () => {
+  const t = start([{ g: box(80, 40, 10, 10, { $grouped: true, controls: [{ pic: box(10, 10, 2, 2) }, { inner: box(40, 20, 20, 10, { $grouped: true, controls: [{ deep: box(5, 5, 1, 1) }] }) }, { frame: box(20, 20, 60, 0, { $grouped: false, controls: [{ free: box(5, 5, 1, 1) }] }) }] }) }, { alone: box(5, 5, 0, 0) }])
+  const root = t.open().root, el = (n: string) => findEl(root, n)!
+  expect(groupsOf(el('deep')).map((g) => g.name)).toEqual(['g', 'inner'])
+  expect(['pic', 'deep', 'alone', 'free', 'frame'].map((n) => pickOf(el(n), undefined).name)).toEqual(['g', 'g', 'alone', 'free', 'g'])
+  // one step after the other
+  expect([stepInto(el('deep'), el('g')).name, stepInto(el('deep'), el('inner')).name, stepInto(el('pic'), el('g')).name]).toEqual(['inner', 'deep', 'pic'])
+  // whoever is in the group picks what stands beside
+  expect([pickOf(el('deep'), el('pic')).name, pickOf(el('pic'), el('deep')).name, pickOf(el('pic'), el('alone')).name]).toEqual(['inner', 'pic', 'g'])
+  expect([belongsTo(el('deep'), el('g')), belongsTo(el('free'), el('g')), belongsTo(el('pic'), el('inner'))]).toEqual([true, false, false])
+  // new things go into its frame, or beside a group without one
+  expect([roomIn(el('g')).name, roomIn(el('inner')).name, roomIn(el('alone')).name]).toEqual(['frame', 'g', 'alone'])
+})
+
+it('auto layout takes whatever is selected', () => {
+  const layout = (t: ReturnType<typeof start>, ...names: string[]) => { const s = t.open(), r = autoLayout(t.pack, names.map((n) => findEl(s.root, n)!), (e) => s.layout.boxes.get(e), (e) => e.visible); if (r) t.put(r.edits); return r?.id }
+  // from two boxes: the boxes are arranged
+  const boxes = () => start([{ left: box(40, 40, 0, 0, { controls: [{ a: box(10, 10, 5, 5) }] }) }, { right: box(40, 40, 60, 0, { controls: [{ b: box(10, 10, 5, 5) }] }) }])
+  let t = boxes()
+  expect(layout(t, 'a', 'b')).toBe('all/stack')
+  expect([t.at('left'), t.at('right')]).toEqual([[0, 0, 40, 40], [60, 0, 40, 40]])
+  // one box: what is in it, without its background
+  t = start([{ win: box(100, 80, 10, 10, { controls: [{ back: { type: 'panel', size: ['100%', '100%'] } }, { a: box(20, 10, 5, 5) }, { b: box(20, 10, 5, 25) }] }) }])
+  expect(layout(t, 'win')).toBe('all/win/stack')
+  expect(t.el('stack').children.map((c) => c.name)).toEqual(['a', 'gap_1', 'b'])
+  // one element, and once more: only its settings
+  t = start([{ a: box(20, 10, 5, 5) }])
+  expect(layout(t, 'a')).toBe('all/stack')
+  expect(t.at('a')).toEqual([5, 5, 20, 10])
+  expect([layout(t, 'stack'), t.at('a')]).toEqual(['all/stack', [5, 5, 20, 10]])
+})
+
+it('elements are dragged out of a stack, into it, and into another one', () => {
+  const t = three()
+  t.stack('a', 'b', 'c')
+  const go = (name: string, into: string, to: Parameters<typeof relocate>[4]) => { const s = t.open(), r = relocate(t.pack, [findEl(s.root, name)!], into === 'all' ? s.root! : findEl(s.root, into)!, (e) => s.layout.boxes.get(e), to); t.put(r.edits); return r.ids }
+  const before = t.at('b')
+  expect(go('b', 'all', { dx: 50, dy: 3 })).toEqual(['all/b'])
+  expect(t.at('b')).toEqual([before[0]! + 50, before[1]! + 3, 20, 10])
+  expect(t.el('stack').children.map((c) => c.name)).toEqual(['a', 'gap_1', 'c'])
+  // and back, to the first place
+  expect(go('b', 'stack', { index: 0 })).toEqual(['all/stack/b'])
+  expect(t.el('stack').children.map((c) => c.name)).toEqual(['b', 'gap_1', 'a', 'gap_2', 'c'])
+  expect(go('b', 'stack', { index: 5 })).toEqual(['all/stack/b'])
+  expect(t.el('stack').children.map((c) => c.name)).toEqual(['a', 'gap_1', 'c', 'gap_2', 'b'])
+  expect(checkPack(t.pack, new Library(packSources(t.pack), builtinLibrary()), isVanillaFile, false).filter((f) => f.level !== 'info')).toEqual([])
 })

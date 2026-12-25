@@ -19,7 +19,7 @@ test('settings open from the start page and with the keyboard, and work at once'
   await box.getByRole('button', { name: 'Editors' }).click()
   await box.getByLabel('Outlines').check()
   await box.getByLabel('Screen size').selectOption('phone')
-  await box.getByLabel('Kind of server').selectOption('js')
+  await box.getByLabel('Server software').selectOption('js')
   await page.keyboard.press('Escape')
   await expect(box).toHaveCount(0)
   // the toolbar shows the same choices
@@ -97,7 +97,7 @@ test('saves by itself when asked to, and does not try again and again when it fa
   await expect(state).toContainText('1 file not saved')
   await page.keyboard.press('Control+,')
   await page.getByRole('dialog').getByRole('button', { name: 'Storage' }).click()
-  await page.getByRole('dialog').getByLabel('Save by itself').check()
+  await page.getByRole('dialog').getByLabel('Autosave').check()
   await page.keyboard.press('Escape')
   await expect(state).toContainText('Everything is saved')
   // a store that refuses is asked once, until there is something new

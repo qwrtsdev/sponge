@@ -2,16 +2,22 @@ The preview in the middle shows the menu as the game draws it. Everything you ch
 
 ## Select
 
-- A click selects what lies in front, the next click what is inside it. The list **Elements** on the left shows all of them.
+- A click selects the button or group in front, a double click goes into it. `Ctrl` and a click take exactly what is under the pointer. The list **Elements** on the left shows all of them.
 - `Shift` and a box select several. `Esc` goes to the element around the selected one.
 - `L` locks an element, so that clicks go through it. `Shift` and `H` hides one while you work.
 
 ## Change
 
 - Drag moves, the handles change the size. Percentages stay percentages.
-- The panel on the right has every property of the element, with a short help. **In it** lists its texts and pictures.
+- The panel on the right has every property of the element, with a short help. **Contents** lists its texts and pictures.
 - A double click on a picture opens it in the pixel editor.
 - The colored sign beside a text opens an editor for colors, bold and your own icons.
+
+## Group and arrange
+
+- `Ctrl G` makes a group of what is selected, and `Ctrl Shift G` takes it apart. A group moves as one. What you add from the library is a group from the start.
+- **Auto layout** (`Shift A`) puts elements in a row or column with the same gap. It works on one element, on several, and on a whole box.
+- Dragging moves the whole auto layout. After a double click you can sort one of its elements, drag it out to any place, or into another auto layout.
 
 ## Add
 

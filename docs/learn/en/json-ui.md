@@ -42,7 +42,7 @@ A name with `$` is a value that you can choose anew at each use:
 
 ## What it cannot do
 
-JSON UI only shows things. It has no loops and no memory, and it cannot ask the server. Newer screens of the game are made in another way, called Ore UI, and packs cannot change those.
+JSON UI only shows things. It has no loops and no memory, and it cannot ask the server. Newer screens of the game are made in another way, called Ore UI, and packs cannot change those. For servers there is one kind of them that can be filled freely: [data-driven forms](#data-forms).
 
 {{support pack}}
 

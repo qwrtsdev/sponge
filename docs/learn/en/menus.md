@@ -26,7 +26,7 @@ Each menu has a mark for the title. Some have a fixed number of places, and the 
 
 - Drag one to move it, pull its corners to change its size. `Ctrl D` copies it, `Del` takes it away.
 - `B` draws another one.
-- **Look of the button** in the panel on the right puts the picture above, beside or behind the text.
+- **Button layout** in the panel on the right puts the picture above, beside or behind the text.
 
 A server knows buttons only by their number. Sponge counts them after every change and keeps your texts at the right buttons, so **Code for the server** always fits the menu. Copy the code again after you added or took away a button.
 
