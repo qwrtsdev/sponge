@@ -187,7 +187,7 @@ const FILMS: Record<string, (f: Film, say: (s: string) => string) => Promise<voi
     await p.waitForTimeout(300)
     await f.wait(0.5)
     const s = (await p.locator('.stage').boundingBox())!, k = Math.floor(Math.min((s.width - 48) / 32, (s.height - 48) / 32)), px = (x: number, y: number): Spot => ({ x: s.x + Math.round((s.width - 32 * k) / 2) + (x + 0.5) * k, y: s.y + Math.round((s.height - 32 * k) / 2) + (y + 0.5) * k })
-    const swatch = (n: number) => f.middle(p.locator('.swatches .swatch').nth(n))
+    const swatch = (n: number) => f.middle(p.locator('.swatches:not([role]) .swatch').nth(n))
     f.look({ x: 760, y: 400 }, 1.35)
     await f.click(await swatch(26)) // light blue: gold becomes diamond
     await f.click(await f.middle(p.getByRole('button', { name: say('Fill'), exact: true })))
