@@ -442,6 +442,9 @@ const pocket = {
   ] },
   'small_chest_panel@pocket_containers.panel': {},
 }
+/** Only what a pack takes hold of. The dialog itself is built anew. */
+const npcInteract = { namespace: 'npc_interact', npc_screen_contents: { type: 'panel', controls: [{ student: { type: 'panel', size: [320, 180] } }] } }
+
 export const BUILTIN: SourceFile[] = [
   file('ui_common', common),
   file('ui_template_buttons', commonButtons),
@@ -451,6 +454,7 @@ export const BUILTIN: SourceFile[] = [
   file('hud_screen', hud),
   file('scoreboards', scoreboard),
   file('toast_screen', toast),
+  file('npc_interact_screen', npcInteract),
   file('chest_screen', chest),
   file('pocket_containers', pocket),
 ]

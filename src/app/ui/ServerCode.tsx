@@ -1,5 +1,6 @@
 import { tr } from '../../core/i18n.ts'
 import { chestCode } from '../../core/templates/chests.ts'
+import { npcCode } from '../../core/templates/npc.ts'
 import { screenCode, toastCode } from '../../core/templates/screens.ts'
 import { askCode, ENGINES, formCode, serverCode, type Engine } from '../../core/templates/servers.ts'
 import { flowCode, needsFlow, reached, withValues } from '../../core/templates/flow.ts'
@@ -16,6 +17,7 @@ function plainCode(s: Scene, engine: Engine): string {
   if (s.kind === 'hud') return screenCode({ ...s, boss: { ...s.boss, color: Math.max(0, BOSS_COLORS.findIndex(([c]) => c === s.boss.color)) } }, engine)
   if (s.kind === 'chest') return chestCode(s.title, s.buttons, engine)
   if (s.kind === 'toast') return toastCode(s.title, s.text, engine)
+  if (s.kind === 'npc') return npcCode(s, engine)
   if (s.kind === 'input') return formCode(s.title, s.inputs ?? [], engine)
   return s.kind === 'confirm' ? askCode(s.title, s.text, answersOf(s), engine) : serverCode(s, engine)
 }

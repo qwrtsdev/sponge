@@ -18,7 +18,7 @@ import { safeOf, type Safe } from '../../core/ui/safe.ts'
 import { guiSize, type Screen } from '../../core/ui/screen.ts'
 import { Choice, Edge, Floating, Button, MenuList, Pop, Tool, useNarrow, useVoice, type MenuItem } from '../kit.tsx'
 import { addMenuTo } from '../addMenu.ts'
-import { HUD, TOAST } from '../kits.ts'
+import { HUD, LOADING, NPC, TOAST } from '../kits.ts'
 import { theStage } from '../lessons.ts'
 import { Flow } from './Flow.tsx'
 import { Conditions } from './Rules.tsx'
@@ -351,7 +351,7 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
             </>
           )}
           <span className="grow" />
-          {scene.kind !== 'element' && <Tool data-tour="code" icon="server" className={o.mode === 'code' ? '' : 'hide-phone'} label={tr('Code for the server')} onClick={() => setCoding(true)} />}
+          {scene.kind !== 'element' && scene.kind !== 'loading' && <Tool data-tour="code" icon="server" className={o.mode === 'code' ? '' : 'hide-phone'} label={tr('Code for the server')} onClick={() => setCoding(true)} />}
           <div className={`group ${o.mode === 'code' ? '' : 'hide-phone'}`} data-tour="modes" role="group" aria-label={tr('View')}>
             {MODES.map(([m, icon, label]) => <Tool key={m} icon={icon} label={label} on={o.mode === m} onClick={() => show(m)} />)}
           </div>
@@ -514,8 +514,9 @@ function actions(get: () => Stage | null, attempt: Attempt, say: (text: string) 
     part: (part: GamePart) => void attempt(() => {
       putPart(ws.pack!, part, general.get().style)
       ws.open(part.file)
-      const shows = (s: Scene): boolean => (part.id === 'toast' ? s.kind === 'toast' : s.kind === 'hud' && Boolean({ sidebar: s.sidebar.title, sidebar_logo: s.sidebar.title, actionbar: s.actionbar, boss: s.boss.text, chat: s.chat.length }[part.id]))
-      if (!ws.scenes.some(shows)) ws.setScenes([...ws.scenes, structuredClone(part.id === 'toast' ? TOAST : HUD)], ws.scenes.length)
+      const alone = { toast: TOAST, npc: NPC, loading: LOADING }[part.id as 'toast']
+      const shows = (s: Scene): boolean => (alone ? s.kind === part.id : s.kind === 'hud' && Boolean({ sidebar: s.sidebar.title, sidebar_logo: s.sidebar.title, actionbar: s.actionbar, boss: s.boss.text, chat: s.chat.length }[part.id as 'chat']))
+      if (!ws.scenes.some(shows)) ws.setScenes([...ws.scenes, structuredClone(alone ?? HUD)], ws.scenes.length)
       else if (!shows(ws.currentScene)) ws.setScenes(ws.scenes, ws.scenes.findIndex(shows))
       say(tr('{0} looks like this everywhere now', tr(part.name)))
     }),

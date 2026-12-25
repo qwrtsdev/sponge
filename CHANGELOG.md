@@ -21,6 +21,7 @@ The number has three parts. The last one goes up when mistakes are fixed, the mi
 - The small characters of the game, such as the heart and the buttons of controllers, can be put into every text and show in the preview
 - Sounds of the game in groups, such as click, success, error, open and close, and countdown
 - **Wrap in** a panel, a scroll area or a button, and **Unwrap**, in the menu of an element
+- NPC dialog and loading screen in a design of your own, among the vanilla styles in the Add library. The code for the dialog is there for the Script API, PowerNukkitX, Nukkit-MOT and Dragonfly
 - Scoreboard with a logo, among the parts of the game in the Add library
 
 ## 1.4.0 (2026-12-25)

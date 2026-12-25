@@ -10,7 +10,7 @@ import type { Library } from '../core/ui/library.ts'
 /** What the preview pretends the server has sent. */
 export interface Scene extends Known {
   name: string
-  kind: 'form' | 'confirm' | 'input' | 'chest' | 'hud' | 'toast' | 'element'
+  kind: 'form' | 'confirm' | 'input' | 'chest' | 'hud' | 'toast' | 'npc' | 'loading' | 'element'
   /** Only for "element": which one, such as "menu.tile". Empty: the one that is selected. */
   element?: string
   title: string
@@ -105,7 +105,7 @@ export function sampleOf(raw: Scene, vars: Sample['vars'], others: readonly Scen
   const chest = s.kind === 'chest', things = chest ? lying(s.buttons) : [], pocket = vars?.['$pocket_screen'] === true, asks = s.kind === 'confirm', [left, right] = answersOf(s)
   const sample: Sample = {
     // hearts and hunger are in the corners on phones, and above the hotbar elsewhere
-    values: { ...texts, '#objective_background_opacity': 0.4, '#scoreboard_objective_background_opacity': 0.4, '#hud_visible_centered': !pocket, '#hud_visible_centered_gui_elements': !pocket, '#hud_visible_not_centered': pocket, '#boss_hud_touch_padding': pocket, ...(asks ? { '#modal_title_text': s.title, '#modal_label_text': s.text, '#modal_left_button_text': left, '#modal_rightcancel_button_text': right, '#close_button_visible': false } : {}), '#submit_text': tr('Send'), '#submit_button_visible': true, '#custom_form_length': s.inputs?.length ?? 0, ...Object.fromEntries(Object.entries(s.extra).map(([k, v]) => [k, v === 'true' ? true : v === 'false' ? false : /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v])) },
+    values: { ...texts, '#dialogtext': s.text, '#student_view_visible': true, '#progress_text': s.text, '#loading_bar_visible': true, '#loading_bar_percentage': 0.35, '#cancel_visible': false, '#cancel_button_text': 'Cancel', '#objective_background_opacity': 0.4, '#scoreboard_objective_background_opacity': 0.4, '#hud_visible_centered': !pocket, '#hud_visible_centered_gui_elements': !pocket, '#hud_visible_not_centered': pocket, '#boss_hud_touch_padding': pocket, ...(asks ? { '#modal_title_text': s.title, '#modal_label_text': s.text, '#modal_left_button_text': left, '#modal_rightcancel_button_text': right, '#close_button_visible': false } : {}), '#submit_text': tr('Send'), '#submit_button_visible': true, '#custom_form_length': s.inputs?.length ?? 0, ...Object.fromEntries(Object.entries(s.extra).map(([k, v]) => [k, v === 'true' ? true : v === 'false' ? false : /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v])) },
     collections: {
       form_buttons: s.buttons.map((b) => ({ '#form_button_text': b.text, '#form_button_texture': b.picture, '#form_button_texture_file_system': 'InUserPackage', '#control': b.kind ?? 'button' })),
       custom_form: (s.inputs ?? []).map(rowOf),
@@ -113,6 +113,7 @@ export function sampleOf(raw: Scene, vars: Sample['vars'], others: readonly Scen
       scoreboard_scores: lines,
       boss_bars: s.boss.text ? [{ '#bossName': s.boss.text, '#progress_percentage': 1 - s.boss.fill / 100, '#bar_color': s.boss.color, '#bar_visible': true }] : [],
       hotbar_items: Array.from({ length: 9 }, () => (chest ? EMPTY_SLOT : {})),
+      ...(s.kind === 'npc' ? { student_buttons_collection: s.buttons.slice(0, 6).map((b) => ({ '#student_button_text': b.text, '#student_button_visible': b.text !== '' })) } : {}),
       ...(chest ? { inventory_items: Array.from({ length: 27 }, () => EMPTY_SLOT), container_items: Array.from({ length: 27 }, (_, i) => { const x = things.find((t) => t.slot === i); return x ? { '#item_renderer_data': x.item, '#inventory_stack_count': x.count > 1 ? String(x.count) : '', '#hover_text': x.name } : EMPTY_SLOT }) } : {}),
     },
     factories: {
@@ -124,8 +125,8 @@ export function sampleOf(raw: Scene, vars: Sample['vars'], others: readonly Scen
       hud_actionbar_text_factory: s.actionbar ? [{ control: 'hud_actionbar_text', vars: { $actionbar_text: s.actionbar, $actionbar_text_background_alpha: 0.6 } }] : [],
     },
     ...(vars || asks || chest ? { vars: { ...vars, ...(asks ? TWO_BUTTONS : {}), ...(chest ? { $container_title: s.title, $localize_title: false } : {}) } } : {}),
-    hideUnknown: chest || s.kind === 'hud' || s.kind === 'toast' || s.kind === 'element',
+    hideUnknown: chest || s.kind === 'npc' || s.kind === 'loading' || s.kind === 'hud' || s.kind === 'toast' || s.kind === 'element',
     kept: [s, ...others.map(played)].filter((x) => x.kind === 'hud').map((x) => x.title),
   }
-  return { sample, root: chest ? (pocket ? 'pocket_containers.small_chest_panel' : 'chest.small_chest_panel') : asks ? 'popup_dialog.modal_dialog_popup' : s.kind === 'form' || s.kind === 'input' ? 'server_form.main_screen_content' : s.kind === 'hud' ? 'hud.root_panel' : s.kind === 'toast' ? 'toast_screen.toast_screen_content' : (s.element ?? '') }
+  return { sample, root: s.kind === 'npc' ? 'pieces.npc' : s.kind === 'loading' ? 'pieces.loading' : chest ? (pocket ? 'pocket_containers.small_chest_panel' : 'chest.small_chest_panel') : asks ? 'popup_dialog.modal_dialog_popup' : s.kind === 'form' || s.kind === 'input' ? 'server_form.main_screen_content' : s.kind === 'hud' ? 'hud.root_panel' : s.kind === 'toast' ? 'toast_screen.toast_screen_content' : (s.element ?? '') }
 }

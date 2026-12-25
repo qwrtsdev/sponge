@@ -1895,4 +1895,8 @@ export const TH: Record<string, string> = {
   'The game does not show this screen any more': 'เกมไม่แสดงหน้าจอนี้แล้ว',
   'It has a new one there that packs cannot change': 'เกมใช้หน้าจอใหม่ที่แพ็กเปลี่ยนไม่ได้',
   'A text cannot be divided. This can freeze the game': 'ข้อความหารไม่ได้ และอาจทำให้เกมค้าง',
+  'NPC dialog': 'บทสนทนา NPC',
+  'What an NPC says, with its figure and up to six buttons': 'คำพูดของ NPC พร้อมตัวละครและปุ่มสูงสุดหกปุ่ม',
+  'Loading screen': 'หน้าจอโหลด',
+  'With your logo, while the world or another dimension loads': 'พร้อมโลโก้ของคุณ ขณะโหลดโลกหรือมิติอื่น',
 }

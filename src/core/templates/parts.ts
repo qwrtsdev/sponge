@@ -1,5 +1,7 @@
 import { nodeAt, parse, set, type Json, type JsonObject } from '../json.ts'
 import type { Pack } from '../pack/pack.ts'
+import { listFile } from './menus.ts'
+import { loadingParts, npcParts } from './npc.ts'
 import { filesFor } from './pieces.ts'
 import { SKINS, type Skin, type SkinId } from './skins.ts'
 
@@ -7,14 +9,17 @@ import { SKINS, type Skin, type SkinId } from './skins.ts'
  * Parts of the game that every server fills: scoreboard, line above the hotbar, boss bar, chat and toasts. A pack can only have one
  * look for each, and it counts everywhere. Only what is different is written, so the rest follows the next versions of the game.
  */
+const SPACES = { 'ui/scoreboards.json': 'scoreboard', 'ui/hud_screen.json': 'hud', 'ui/toast_screen.json': 'toast_screen', 'ui/npc_interact_screen.json': 'npc_interact', 'ui/progress_screen.json': 'progress' } as const
 export interface GamePart {
-  id: 'sidebar' | 'sidebar_logo' | 'actionbar' | 'boss' | 'chat' | 'toast'
+  id: 'sidebar' | 'sidebar_logo' | 'actionbar' | 'boss' | 'chat' | 'toast' | 'npc' | 'loading'
   name: string
   help: string
   words: string
   /** The part by itself, for its picture in the library. */
   shot: (skin: Skin) => JsonObject
-  file: 'ui/scoreboards.json' | 'ui/hud_screen.json' | 'ui/toast_screen.json'
+  file: keyof typeof SPACES
+  /** Definitions of its own, for a part that is built anew instead of changed. */
+  own?: (skin: Skin) => Record<string, Json>
   changes: (skin: Skin) => Record<string, JsonObject>
 }
 
@@ -87,12 +92,22 @@ export const GAME_PARTS: GamePart[] = [
     shot: (skin) => skin.box({ size: [120, 30], controls: [{ title: label('§eQuest done', place('top_left', 7, 5)) }, { text: label('You get 50 coins', place('top_left', 7, 15)) }] }),
     changes: (skin) => ({ 'popup/background': boxed(skin), 'text_stack_panel/title': { color: [0.96, 0.82, 0.35] } }),
   },
+  {
+    id: 'npc', name: 'NPC dialog', help: 'What an NPC says, with its figure and up to six buttons', words: 'dialogue talk villager quest', file: 'ui/npc_interact_screen.json', own: npcParts,
+    shot: (skin) => npcParts(skin).npc as JsonObject,
+    changes: () => ({ 'npc_screen_contents/student': { ignored: true }, npc_screen_contents: { modifications: [{ array_name: 'controls', operation: 'insert_back', value: [{ 'own_npc@pieces.npc': { bindings: [{ binding_name: '#student_view_visible', binding_name_override: '#visible' }] } }] }] } }),
+  },
+  {
+    id: 'loading', name: 'Loading screen', help: 'With your logo, while the world or another dimension loads', words: 'progress wait logo transfer', file: 'ui/progress_screen.json', own: loadingParts,
+    shot: (skin) => ({ ...(loadingParts(skin).loading as JsonObject), size: [220, 180] }),
+    changes: () => ({ world_loading_progress_screen: { $screen_content: 'pieces.loading' } }),
+  },
 ]
 
 /** Gives a part of the game our look. What a pack says about the same things already is replaced. */
 export const putPart = (pack: Pack, part: GamePart, style: SkinId): void => pack.together('Change a part of the game', () => {
   const label = 'Change a part of the game', all = part.changes(SKINS[style])
-  let text = pack.text(part.file) ?? `{\n  "namespace": "${{ 'ui/scoreboards.json': 'scoreboard', 'ui/hud_screen.json': 'hud', 'ui/toast_screen.json': 'toast_screen' }[part.file]}"\n}\n`
+  let text = pack.text(part.file) ?? `{\n  "namespace": "${SPACES[part.file]}"\n}\n`
   for (const [k, v] of Object.entries(all)) {
     const old = nodeAt(parse(text).root, [k])
     // other settings of the same element stay
@@ -100,8 +115,15 @@ export const putPart = (pack: Pack, part: GamePart, style: SkinId): void => pack
     else text = set(text, [k], v)
   }
   pack.editText(part.file, label, text)
-  for (const [path, bytes] of filesFor(all as Json)) if (!pack.has(path)) pack.editTexts(label, [[path, path.endsWith('.json') ? new TextDecoder().decode(bytes) : bytes]])
+  const own = part.own?.(SKINS[style])
+  if (own) {
+    let defs = pack.text('ui/pieces.json') ?? '{\n  "namespace": "pieces"\n}\n'
+    for (const [k, v] of Object.entries(own)) defs = set(defs, [k], v)
+    pack.editText('ui/pieces.json', label, defs)
+    listFile(pack, 'ui/pieces.json', label)
+  }
+  for (const [path, bytes] of filesFor([all, own ?? {}] as Json)) if (!pack.has(path)) pack.editTexts(label, [[path, path.endsWith('.json') ? new TextDecoder().decode(bytes) : bytes]])
 })
 
 /** All of them at once, for a new pack. */
-export const addHud = (pack: Pack, style: SkinId = 'sponge'): void => pack.together('Add screen texts', () => { for (const p of GAME_PARTS) if (p.id !== 'sidebar_logo') putPart(pack, p, style) })
+export const addHud = (pack: Pack, style: SkinId = 'sponge'): void => pack.together('Add screen texts', () => { for (const p of GAME_PARTS) if (!['sidebar_logo', 'npc', 'loading'].includes(p.id)) putPart(pack, p, style) })

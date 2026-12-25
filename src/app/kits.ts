@@ -46,6 +46,8 @@ const SCENES: Record<LayoutId, Scene> = {
   input: newScene({ name: tr('Form with fields'), kind: 'input', title: `${markOf('input')}Settings`, inputs: [{ kind: 'label', text: '§7What you change here counts in every game.' }, { kind: 'input', text: 'Nickname', value: 'Your name' }, { kind: 'toggle', text: 'Show other players', value: 'true' }, { kind: 'toggle', text: 'Invitations from friends', value: '' }, { kind: 'slider', text: 'Players in a team', value: '4', options: ['1', '8'] }, { kind: 'dropdown', text: 'Language', value: 'English', options: ['English', 'ไทย'] }] }),
 }
 export const HUD = newScene({ ...DEFAULT_SCENES[1]! }), TOAST = newScene({ name: tr('Toast'), kind: 'toast', title: 'Quest done', text: 'You get 50 coins' })
+export const NPC = newScene({ name: tr('NPC dialog'), kind: 'npc', title: 'Mira the smith', text: 'Good to see you, {player}! Bring me five iron ingots, and I will make a sword for you.', buttons: ['Here they are', 'What do you sell?', 'See you later'].map((text) => ({ text, picture: '' })), values: { player: 'Alex' } })
+export const LOADING = newScene({ name: tr('Loading screen'), kind: 'loading', title: 'Joining the lobby', text: 'Building terrain' })
 export const LAYOUT_NAMES: Record<LayoutId, string> = {
   grid: tr('Tiles'),
   games: tr('Game selector'),

@@ -3,6 +3,7 @@ import { newScene, sampleOf } from '../src/app/scenes.ts'
 import { createPack } from '../src/core/pack/create.ts'
 import type { Pack } from '../src/core/pack/pack.ts'
 import { HUD_PIECES, hudMarks, putHudPiece } from '../src/core/templates/hud.ts'
+import { npcCode } from '../src/core/templates/npc.ts'
 import { addHud, GAME_PARTS, putPart } from '../src/core/templates/parts.ts'
 import { SKINS } from '../src/core/templates/skins.ts'
 import { checkPack } from '../src/core/ui/check.ts'
@@ -83,7 +84,7 @@ describe('parts of the game', () => {
     const pack = createPack('A', '')
     pack.editText('ui/scoreboards.json', 'x', '{ "namespace": "scoreboard", "scoreboard_sidebar/main": { "layer": 7 }, "mine": { "type": "panel" } }')
     const before = pack.history.done
-    const parts = GAME_PARTS.filter((p) => p.id !== 'sidebar_logo')
+    const parts = GAME_PARTS.filter((p) => !['sidebar_logo', 'npc', 'loading'].includes(p.id))
     for (const p of [...parts, ...parts]) putPart(pack, p, skin.id)
     // the second time changes nothing
     expect(pack.history.done).toBe(before + parts.length)
@@ -108,6 +109,27 @@ describe('parts of the game', () => {
     const t = draw(pack)
     expect(findEl(t.root, 'displayed_objective_background')?.props.ignored ?? true).toBe(true)
     expect(t.layout.boxes.get(findEl(t.root, 'main')!)!.h).toBe(frame.h - 38)
+  })
+  it.each(Object.values(SKINS))('an NPC speaks and the world loads in our look: $id', (skin) => {
+    const pack = createPack('A', ''), part = (id: string) => putPart(pack, GAME_PARTS.find((p) => p.id === id)!, skin.id)
+    part('npc')
+    part('loading')
+    expect(checkPack(pack, library(pack), isVanillaFile, false).filter((f) => f.level !== 'info').map((f) => f.message)).toEqual([])
+    const s = draw(pack, newScene({ kind: 'npc', title: 'Mira', text: 'Hello', buttons: ['One', 'Two', 'Three'].map((text) => ({ text, picture: '' })) }))
+    expect(s.notes).toEqual([])
+    expect(seen(s).sort()).toEqual(['Hello', 'Mira', 'One', 'Three', 'Two'])
+    const at = (n: string) => s.layout.boxes.get(findEl(s.root, n)!)!, inside = (_: string, p: { x: number; y: number; w: number; h: number }, q: typeof p) => p.x >= q.x && p.y >= q.y && p.x + p.w <= q.x + q.w && p.y + p.h <= q.y + q.h
+    const npc = s.layout.boxes.get(s.root!)!
+    expect(['answer0', 'answer2', 'figure', 'words'].map((n) => inside(n, at(n), npc))).toEqual([true, true, true, true])
+    expect([at('answer1').y, at('answer2').x, at('answer1').x > at('answer0').x + at('answer0').w]).toEqual([at('answer0').y, at('answer0').x, true])
+    const l = draw(pack, newScene({ kind: 'loading', title: 'Joining', text: 'Building terrain' }))
+    expect([l.notes, seen(l).sort()]).toEqual([[], ['Building terrain', 'Joining']])
+  })
+  it('code for the dialog of an NPC, or a menu where there is none', () => {
+    const s = { title: 'Mira', text: 'Hello', buttons: [{ text: '§aYes', picture: '' }, { text: 'No', picture: '' }] }
+    expect(npcCode(s, 'js')).toMatch(/dialogue open[^]*\['Yes', 'No'\]/)
+    expect(npcCode(s, 'java')).toContain('new FormWindowDialog("Mira", "Hello", npc)')
+    for (const e of ['php', 'python', 'lse', 'geyser'] as const) expect(npcCode(s, e)).toMatch(/no call for the dialog[^]*Mira/)
   })
   it('hearts of phones are in the corner, others above the hotbar', () => {
     const { sample } = sampleOf(example, { $pocket_screen: true }), { sample: desktop } = sampleOf(example, {})

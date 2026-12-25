@@ -12,7 +12,7 @@ import { TexturePicker } from './TexturePicker.tsx'
 import { Slots } from './Slots.tsx'
 import { Opens, Rules, Values } from './Rules.tsx'
 
-const KINDS = [['form', tr('Server menu')], ['confirm', tr('Yes or no')], ['input', tr('Form with fields')], ['chest', tr('Chest with real items')], ['hud', tr('Screen texts and scoreboard')], ['toast', tr('Toast')], ['element', tr('One element or screen')]] as const
+const KINDS = [['form', tr('Server menu')], ['confirm', tr('Yes or no')], ['input', tr('Form with fields')], ['chest', tr('Chest with real items')], ['hud', tr('Screen texts and scoreboard')], ['toast', tr('Toast')], ['npc', tr('NPC dialog')], ['loading', tr('Loading screen')], ['element', tr('One element or screen')]] as const
 
 /** Lets the user decide what the server "sends", so that menus can be tried without a server. */
 export function ScenePanel({ scene }: { scene: Scene }) {
