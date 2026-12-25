@@ -11,6 +11,7 @@ Each menu has a mark for the title. Some have a fixed number of places, and the 
 | `ui:rewards:` | Seven days | 7 |
 | `ui:chest:` | Chest with 27 places | 27 |
 | `ui:large_chest:` | Large chest | 54 |
+| `ui:real_chest:` | A real chest with items | 27 |
 | `ui:list:` | List with a text beside it | Any number |
 | `ui:wide:` | Friends, party and other wide rows | Any number |
 | `ui:quests:` | Rows with a bar | Any number |
@@ -50,6 +51,14 @@ The chest looks like one of the game, but the server sends an ordinary form with
 How many there are stands in front of the text, in the same way as the bar of a quest: `§0§6§4§rWool` shows 64.
 
 Nothing can be taken out or put in, because there are no real items. Touch screens have no pointer. The notes did show on an iPad, but do not rely on them: what counts must be clear from the picture.
+
+## A chest with real items
+
+This one is not a form. The server opens a chest, and what lies in it are real items: players can take them out or put some in, if the server lets them. Its window has the same look as your menus, for every chest whose name begins with `ui:real_chest:`. All other chests stay as they are.
+
+Click a place in the preview to choose the item, its name and how many there are. The game has one chest screen for computers and one for phones, and the pack changes both.
+
+{{support chest}}
 
 ## Two looks
 

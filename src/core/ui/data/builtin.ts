@@ -7,6 +7,23 @@ import type { SourceFile } from '../library.ts'
 const common = {
   namespace: 'common',
   empty_panel: { type: 'panel', size: [0, 0] },
+  root_panel: { type: 'input_panel', size: [176, 166], layer: 1 },
+  inventory_take_progress_icon_button: { type: 'panel', size: [0, 0] },
+  flying_item_renderer: { type: 'panel', size: [0, 0] },
+  inventory_selected_icon_button: { type: 'panel', size: [0, 0] },
+  gamepad_cursor_button: { type: 'panel', size: [0, 0] },
+  cell_image_panel: { type: 'image', texture: 'textures/ui/cell_image', size: [18, 18] },
+  container_item: {
+    type: 'input_panel',
+    size: [18, 18],
+    layer: 1,
+    '$background_images|default': 'common.cell_image_panel',
+    controls: [
+      { 'bg@$background_images': { layer: 1 } },
+      { item: { type: 'custom', renderer: 'inventory_item_renderer', size: [16, 16], layer: 7, bindings: [{ binding_name: '#item_renderer_data', binding_type: 'collection', binding_collection_name: '$item_collection_name' }] } },
+      { count: { type: 'label', text: '#inventory_stack_count', color: [1, 1, 1], shadow: true, layer: 27, anchor_from: 'bottom_right', anchor_to: 'bottom_right', offset: [0, 1], bindings: [{ binding_name: '#inventory_stack_count', binding_type: 'collection', binding_collection_name: '$item_collection_name' }] } },
+    ],
+  },
   button: {
     type: 'button',
     '$pressed_button_name|default': 'button.menu_select',
@@ -394,6 +411,27 @@ const scoreboard = {
 
 const file = (name: string, content: object): SourceFile => ({ path: `ui/${name}.json`, text: JSON.stringify(content), origin: 'builtin' })
 
+const cells = (list: string, rows: number, y: number) => ({ [list]: { type: 'grid', size: [162, rows * 18], grid_dimensions: [9, rows], grid_item_template: `chest.${list}_slot`, collection_name: list, layer: 2, anchor_from: 'top_middle', anchor_to: 'top_middle', offset: [0, y] } })
+const chest = {
+  namespace: 'chest',
+  ...Object.fromEntries(['container_items', 'inventory_items', 'hotbar_items'].map((l) => [`${l}_slot@common.container_item`, { $item_collection_name: l }])),
+  small_chest_panel: { type: 'panel', size: ['100%', '100%'], controls: [{ 'root_panel@common.root_panel': { controls: [
+    { back: { type: 'image', texture: 'textures/ui/dialog_background_opaque' } }, { name: { type: 'label', text: '$container_title', color: [0.3, 0.3, 0.3], layer: 2, anchor_from: 'top_left', anchor_to: 'top_left', offset: [7, 5] } },
+    cells('container_items', 3, 16), cells('inventory_items', 3, 82), cells('hotbar_items', 1, 140),
+  ] } }] },
+}
+/** On phones: what the player has on the left, the chest on the right. */
+const pocket = {
+  namespace: 'pocket_containers',
+  half: { type: 'image', texture: 'textures/ui/dialog_background_opaque', size: ['50% - 4px', '100% - 30px'], layer: 2 },
+  panel: { type: 'panel', size: ['100%', '100%'], controls: [
+    { header: { type: 'panel', size: ['100%', 24], anchor_from: 'top_middle', anchor_to: 'top_middle', controls: [{ name: { type: 'label', text: '$container_title', color: [1, 1, 1], layer: 3 } }] } },
+    { bg: { type: 'image', texture: 'textures/ui/Black', alpha: 0.6, keep_ratio: false, size: ['100%', '100%'] } },
+    { 'inventory@pocket_containers.half': { anchor_from: 'bottom_left', anchor_to: 'bottom_left', offset: [3, -3] } },
+    { 'container@pocket_containers.half': { anchor_from: 'bottom_right', anchor_to: 'bottom_right', offset: [-3, -3], controls: [cells('container_items', 3, 10)] } },
+  ] },
+  'small_chest_panel@pocket_containers.panel': {},
+}
 export const BUILTIN: SourceFile[] = [
   file('ui_common', common),
   file('ui_template_buttons', commonButtons),
@@ -403,4 +441,6 @@ export const BUILTIN: SourceFile[] = [
   file('hud_screen', hud),
   file('scoreboards', scoreboard),
   file('toast_screen', toast),
+  file('chest_screen', chest),
+  file('pocket_containers', pocket),
 ]

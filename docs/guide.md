@@ -48,6 +48,7 @@ Bedrock servers can only send plain forms. A pack can draw a form differently wh
 | `ui:shop:` | Five categories, a line of text, twelve wares | 17 |
 | `ui:rewards:` | Seven days, the last one is wider | 7 |
 | `ui:chest:` | A chest with three rows. The text is the note at the pointer | 27 |
+| `ui:real_chest:` | A real chest with items. The name of the chest chooses it | 27 |
 | `ui:large_chest:` | A chest with six rows | 54 |
 | `ui:list:` | Scrolling list with a text beside it | Any number |
 | `ui:wide:` | Wide rows with a framed picture, and a line of text above them | Any number |
@@ -57,7 +58,7 @@ Bedrock servers can only send plain forms. A pack can draw a form differently wh
 | `ui:confirm:` | A question with two buttons | None, it is a question form |
 | `ui:input:` | Text fields, switches, sliders and lists | None, it is a form with fields |
 
-Layouts with a fixed number of places need that many buttons. Fill up with empty ones, which stay invisible. **Code for the server** writes this for Geyser (Java servers), the Script API, PocketMine, PowerNukkitX, Endstone, Nukkit, LeviLamina or Dragonfly, with the title and buttons of the preview. Players without the pack see an ordinary form that still works.
+Layouts with a fixed number of places need that many buttons. Fill up with empty ones, which stay invisible. **Code for the server** writes this for PowerNukkitX, the Script API, PocketMine, Nukkit, Endstone, LeviLamina, Dragonfly or Geyser (Bedrock players on Java servers), with the title and buttons of the preview. Players without the pack see an ordinary form that still works.
 
 The pictures of the games and maps in the examples are our own, 64 x 64 and 96 x 54 pixels. Replace them, or name others in the example. Bigger ones work too; those with the shape of their place are not stretched.
 

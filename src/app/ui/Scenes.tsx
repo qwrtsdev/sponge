@@ -9,9 +9,10 @@ import { BOSS_COLORS, newScene, titleMarks, type Scene } from '../scenes.ts'
 import { ws } from '../workspace.ts'
 import { RichText } from './RichText.tsx'
 import { TexturePicker } from './TexturePicker.tsx'
+import { Slots } from './Slots.tsx'
 import { Opens, Rules, Values } from './Rules.tsx'
 
-const KINDS = [['form', tr('Server menu')], ['confirm', tr('Yes or no')], ['input', tr('Form with fields')], ['hud', tr('Screen texts and scoreboard')], ['toast', tr('Toast')], ['element', tr('One element or screen')]] as const
+const KINDS = [['form', tr('Server menu')], ['confirm', tr('Yes or no')], ['input', tr('Form with fields')], ['chest', tr('Chest with real items')], ['hud', tr('Screen texts and scoreboard')], ['toast', tr('Toast')], ['element', tr('One element or screen')]] as const
 
 /** Lets the user decide what the server "sends", so that menus can be tried without a server. */
 export function ScenePanel({ scene }: { scene: Scene }) {
@@ -44,7 +45,7 @@ export function ScenePanel({ scene }: { scene: Scene }) {
         <span>{tr('Title')}</span>
         <RichText label={tr('Title')} value={scene.title} onChange={(title, more) => put({ title }, more)} />
       </div>
-      {marks.length > 0 && /^(form|confirm|input)$/.test(scene.kind) && (
+      {marks.length > 0 && /^(form|confirm|input|chest)$/.test(scene.kind) && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
           {marks.map((m) => (
             <button key={m} type="button" className="btn mono small" style={{ minHeight: 26, padding: '1px 8px 3px' }} title={tr('This pack looks for it in the title')} onClick={() => put({ title: scene.title.includes(m) ? scene.title.replace(m, '') : m + scene.title })}>
@@ -53,7 +54,8 @@ export function ScenePanel({ scene }: { scene: Scene }) {
           ))}
         </div>
       )}
-      {scene.kind !== 'input' && scene.kind !== 'hud' && (
+      {scene.kind === 'chest' && <Slots scene={scene} />}
+      {scene.kind !== 'input' && scene.kind !== 'hud' && scene.kind !== 'chest' && (
         <div className="label">
           <span>{tr('Text')}</span>
           <RichText label={tr('Text')} area value={scene.text} onChange={(text, more) => put({ text }, more)} />

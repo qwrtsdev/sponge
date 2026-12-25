@@ -21,7 +21,7 @@ describe('templates', () => {
       for (const id of some) addMenu(pack, id)
       addHud(pack)
       expect(checkPack(pack, new Library(packSources(pack), builtinLibrary()), isVanillaFile, false).filter((f) => f.level !== 'info')).toEqual([])
-      for (const id of some.filter((o) => o !== 'confirm')) {
+      for (const id of some.filter((o) => o !== 'confirm' && o !== 'real_chest')) {
         const s = show(pack, `${markOf(id)}Hello`, PLACES[id] || 12)
         expect(s.notes).toEqual([])
         expect(some.filter((o) => findEl(s.root, o)?.visible)).toEqual([id])
@@ -90,7 +90,7 @@ describe('templates', () => {
     for (const e of ['js', 'lse'] as const) expect(() => new Function(all[e]!.replace(/^import.*$/m, '').replace('export ', ''))).not.toThrow()
   })
   // every menu, in both looks, on every screen, also with texts that are far too long
-  it.each((['sponge', 'minecraft'] as const).flatMap((style) => (Object.keys(PLACES) as LayoutId[]).map((id) => [id, style] as const)))('nothing is cut off or covered: %s as %s', (id, style) => {
+  it.each((['sponge', 'minecraft'] as const).flatMap((style) => (Object.keys(PLACES) as LayoutId[]).filter((id) => id !== 'real_chest').map((id) => [id, style] as const)))('nothing is cut off or covered: %s as %s', (id, style) => {
     const pack = createPack('T', '')
     addMenu(pack, id, style)
     const library = new Library(packSources(pack), builtinLibrary()), bad: string[] = []

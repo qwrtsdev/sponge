@@ -673,6 +673,31 @@ test('in a free menu buttons are drawn, copied and deleted, and keep their words
   await expect(page.getByRole('dialog').locator('pre')).toContainText('Button 6')
 })
 
+test('a real chest: click a place, choose the item, see the code', async ({ page }) => {
+  await page.goto('/app/')
+  await starter(page, 'Shops and chests', 'Chest with real items')
+  const seen = () => page.evaluate(() => { const s = window.stage, b = s.screen.builder; return s.items.filter((i: Any) => i.el.props.renderer === 'inventory_item_renderer').map((i: Any) => b.value(i.el, '#item_renderer_data')).filter(Boolean).join() })
+  await expect.poll(seen).toBe('stone_sword,bread,iron_pickaxe,ender_pearl,arrow')
+  const at = await page.evaluate(() => { const s = window.stage, b = s.items.find((i: Any) => i.el.props.renderer === 'inventory_item_renderer' && s.screen.builder.indexOf(i.el, 'container_items') === 11).box, r = document.querySelector('.stage')!.getBoundingClientRect(); return [r.x + s.pan.x + (b.x + 8) * s.zoom, r.y + s.pan.y + (b.y + 8) * s.zoom] as [number, number] })
+  await page.mouse.click(...at)
+  await expect(page.getByLabel('Item in place 11')).toHaveValue('bread')
+  await page.getByLabel('Item in place 11').fill('apple')
+  await page.getByLabel('How many').fill('5')
+  await expect.poll(seen).toContain('stone_sword,apple')
+  // an empty place, from the small picture of the chest
+  await page.getByRole('button', { name: 'Place 0, empty' }).click()
+  await page.getByLabel('Item in place 0').fill('diamond')
+  await expect.poll(seen).toContain('diamond,stone_sword')
+  // the window for phones is there, too
+  await page.locator('.bar').getByRole('button', { name: 'View', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Screen size', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Phone, 2400 x 1080' }).click()
+  await expect.poll(() => page.evaluate(() => window.stage.screen.all.some((e: Any) => e.id.includes('pocket') || e.id.includes('small_chest_panel/sponge/gate/window')))).toBe(true)
+  await page.locator('.bar').getByRole('button', { name: 'Code for the server' }).click()
+  await page.getByRole('dialog').getByLabel('Kind of server').selectOption('PowerNukkitX')
+  await expect(page.getByRole('dialog').locator('pre')).toContainText('chest.setItem(11, Item.get("minecraft:apple", 0, 5))')
+})
+
 test('auto layout keeps elements apart, and dragging changes their order', async ({ page }) => {
   await page.evaluate((id) => {
     const { ws } = window, box = (x: number, y: number) => ({ type: 'image', texture: 'textures/ui/menus/bar', size: [40, 20], anchor_from: 'top_left', anchor_to: 'top_left', offset: [x, y], layer: 30 })

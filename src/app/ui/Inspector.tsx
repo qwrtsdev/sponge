@@ -21,6 +21,7 @@ import { freeButton } from '../../core/ui/free.ts'
 import { autoOf, isAuto, setAuto, type Auto } from '../../core/ui/auto.ts'
 import { sentTo, type Sent } from '../sent.ts'
 import { fieldsOf } from '../../core/templates/flow.ts'
+import { Slots } from './Slots.tsx'
 import { Conditions, Opens, Rules, Values } from './Rules.tsx'
 import { TexturePicker } from './TexturePicker.tsx'
 
@@ -269,6 +270,11 @@ function Face({ el, change }: { el: El; change: Change }) {
 
 /** What the server fills in, right where it is seen. It changes the example, because the pack does not hold these words. */
 function FromServer({ el, stage }: { el: El; stage: Stage }) {
+  const slot = ws.currentScene.kind === 'chest' ? stage.screen?.builder.indexOf(el, 'container_items') : undefined
+  if (slot !== undefined) return <div className="section sent"><div className="title">{tr('Your example')}</div><Slots key={slot} scene={ws.currentScene} start={slot} /></div>
+  return <Sentences el={el} stage={stage} />
+}
+function Sentences({ el, stage }: { el: El; stage: Stage }) {
   const { scenes, scene } = ws, { root, width, height, sample } = stage.view
   // the element stays the same while its text is typed, and so do the fields
   const found = useMemo(() => sentTo(el, scenes[scene]!, scenes, ws.pack!, ws.library, { root, width, height, vars: sample.vars }).slice(0, 12), [ws.version, el, scenes, scene])

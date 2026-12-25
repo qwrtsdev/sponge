@@ -44,9 +44,17 @@ const listing = (file: string): Fix => ({ label: tr('Add it to {0}', DEFS), safe
 /** Names of files in the game itself. Known without Mojang's files, so that "is this listed?" can be answered. */
 export type IsVanilla = (path: string) => boolean
 
+const CHESTS = ['ui/chest_screen.json', 'ui/pocket_containers.json']
+/** Computers and phones have a chest screen each. Whoever changes only one leaves half of the players with the old one. */
+function halfChest(pack: Pack): Finding[] {
+  const [there, missing] = CHESTS.map((f) => pack.has(f))[0] ? CHESTS : [...CHESTS].reverse()
+  if (!pack.has(there!) || pack.has(missing!) || !/"modifications"|"ignored"|"controls"/.test(pack.text(there!)!)) return []
+  return [{ level: 'warning', message: missing === CHESTS[1] ? tr('This chest looks like that only on computers') : tr('This chest looks like that only on phones'), hint: tr('The other ones use {0}', missing!), file: there!, path: [] }]
+}
+
 /** Looks for everything the game would silently ignore or fail on. */
 export function checkPack(pack: Pack, library: Library, isVanilla: IsVanilla, vanillaLoaded: boolean): Finding[] {
-  const out: Finding[] = [], ui = pack.paths().filter((p) => kindOf(p) === 'ui')
+  const out: Finding[] = halfChest(pack), ui = pack.paths().filter((p) => kindOf(p) === 'ui')
   const listed = new Set<string>(), defs = pack.json('ui/_ui_defs.json')
   if (isObject(defs) && Array.isArray(defs.ui_defs)) {
     defs.ui_defs.forEach((d, i) => {

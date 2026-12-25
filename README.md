@@ -112,7 +112,7 @@ const form = new ActionFormData()
   .button('') // this layout has three places, empty ones stay hidden
 ```
 
-You do not have to write this yourself. **Code for the server** makes it from your menu, for Geyser, the Script API, PocketMine, PowerNukkitX, Endstone, Nukkit, LeviLamina and Dragonfly.
+You do not have to write this yourself. **Code for the server** makes it from your menu, for PowerNukkitX, the Script API, PocketMine, Nukkit, Endstone, LeviLamina, Dragonfly and Geyser.
 
 | Mark | Layout | Buttons to send |
 | :--- | :--- | :--- |

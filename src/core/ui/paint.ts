@@ -136,7 +136,7 @@ export class Painter {
       pen.globalAlpha = alpha
       if (kind === 'image') this.image(pen, el, box, builder)
       else if (kind === 'label') this.label(pen, el, box, builder)
-      else this.custom(pen, el, box)
+      else this.custom(pen, el, box, builder)
     }
     pen.restore()
     pen.globalAlpha = 1
@@ -318,7 +318,7 @@ export class Painter {
   }
 
   /** Things the game draws with its own code, such as the player or an item: a hatched box with the name. */
-  private custom(pen: Pen, el: El, box: Box): void {
+  private custom(pen: Pen, el: El, box: Box, builder: Builder): void {
     const renderer = String(el.props.renderer ?? '')
     const row = ROWS[renderer]
     if (row) {
@@ -336,8 +336,12 @@ export class Painter {
       pen.fillStyle = g
       return pen.fillRect(box.x, box.y, box.w, box.h)
     }
+    // such a bar is only there with a value, for example on a used tool
+    if (renderer === 'progress_bar_renderer' && !(isTrue(el.props.property_bag, '#progress_bar_visible') || builder.value(el, '#progress_bar_visible') === true)) return
     if (renderer === 'inventory_item_renderer') {
-      const bag = el.props.property_bag, name = typeof bag === 'object' && bag && !Array.isArray(bag) ? String(bag['#item_name'] ?? '').replace(/^minecraft:/, '') : ''
+      const bag = el.props.property_bag, lies = builder.value(el, '#item_renderer_data'), own = typeof bag === 'object' && bag && !Array.isArray(bag) ? bag['#item_name'] : undefined, name = String(own ?? lies ?? '').replace(/^minecraft:/, '')
+      // an empty place, or the item that somebody carries at the moment
+      if (!name && (lies === '' || (Array.isArray(el.props.bindings) && el.props.bindings.length > 0))) return
       const t = name && [`textures/items/${name}`, `textures/blocks/${name}`].map((n) => this.pictures.texture(n)).find(Boolean)
       if (t) return pen.drawImage(t.image, 0, 0, t.width, Math.min(t.width, t.height), box.x, box.y, box.w, box.h)
       return this.figure(pen, box, GEM)
@@ -383,7 +387,8 @@ const GEM: Figure = { w: 16, h: 16, parts: [['#17150f', 4, 2, 8, 12], ['#17150f'
 const PERSON: Figure = { w: 16, h: 32, parts: [['#d9a87c', 4, 0, 8, 8], ['#4b3524', 4, 0, 8, 2], ['#2b2118', 5, 4, 1, 1], ['#2b2118', 10, 4, 1, 1], ['#6f9c5a', 4, 8, 8, 12], ['#5f8a4c', 0, 8, 4, 12], ['#5f8a4c', 12, 8, 4, 12], ['#d9a87c', 0, 17, 4, 3], ['#d9a87c', 12, 17, 4, 3], ['#55608a', 4, 20, 4, 12], ['#4a547a', 8, 20, 4, 12]] }
 
 const ROWS: Record<string, { picture: string; left?: boolean }> = { heart_renderer: { picture: 'textures/ui/heart' }, hunger_renderer: { picture: 'textures/ui/hunger_full', left: true }, armor_renderer: { picture: 'textures/ui/armor_full' } }
-const WHOLE_SCREEN = new Set(['vignette_renderer', 'progress_indicator_renderer', 'cursor_renderer', 'camera_renderer', 'debug_screen_renderer', 'debug_overlay_renderer', 'splash_text_renderer', 'panorama_renderer', 'dirtscreen_renderer', 'mob_effects_renderer'])
+const isTrue = (bag: Json | undefined, key: string): boolean => typeof bag === 'object' && bag !== null && !Array.isArray(bag) && bag[key] === true
+const WHOLE_SCREEN = new Set(['flying_item_renderer', 'vignette_renderer', 'progress_indicator_renderer', 'cursor_renderer', 'camera_renderer', 'debug_screen_renderer', 'debug_overlay_renderer', 'splash_text_renderer', 'panorama_renderer', 'dirtscreen_renderer', 'mob_effects_renderer'])
 
 const ORDER = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~’‘“”–—·•✔✘×→←']
 

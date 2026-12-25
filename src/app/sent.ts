@@ -25,7 +25,7 @@ export function allSent(scene: Scene, pack: Pack): Sent[] {
   const out: Sent[] = [], add = (id: string, label: string, value: string, put: Sent['put'], kind: Sent['kind'] = 'text', button?: number) => void (value && out.push({ id, label, kind, value, put, ...(button === undefined ? {} : { button }) }))
   const mark = [...titleMarks(pack), ...hudMarks(pack)].filter((m) => m && scene.title.startsWith(m)).sort((a, b) => b.length - a.length)[0] ?? ''
   add('title', tr('Title'), scene.title.slice(mark.length), (s, v) => ({ ...s, title: mark + v }))
-  if (scene.kind !== 'hud' && scene.kind !== 'input') add('text', tr('Text'), scene.text, (s, v) => ({ ...s, text: v }))
+  if (scene.kind !== 'hud' && scene.kind !== 'input' && scene.kind !== 'chest') add('text', tr('Text'), scene.text, (s, v) => ({ ...s, text: v }))
   if (scene.kind === 'hud') {
     add('subtitle', tr('Subtitle'), scene.subtitle, (s, v) => ({ ...s, subtitle: v }))
     add('actionbar', tr('Line above the hotbar'), scene.actionbar, (s, v) => ({ ...s, actionbar: v }))
@@ -34,7 +34,8 @@ export function allSent(scene: Scene, pack: Pack): Sent[] {
     scene.chat.forEach((l, i) => add(`chat${i}`, tr('Chat'), l, (s, v) => ({ ...s, chat: s.chat.map((x, n) => (n === i ? v : x)) })))
     add('boss', tr('Boss bar'), scene.boss.text, (s, v) => ({ ...s, boss: { ...s.boss, text: v } }))
   } else if (scene.kind === 'input') scene.inputs?.forEach((r, i) => add(`input${i}`, tr('Row {0}', i + 1), r.text, (s, v) => ({ ...s, inputs: s.inputs!.map((x, n) => (n === i ? { ...x, text: v } : x)) })))
-  else {
+  // the items of a chest have fields of their own
+  else if (scene.kind !== 'chest') {
     scene.buttons.forEach((b, i) => {
       const change = (s: Scene, more: Partial<typeof b>): Scene => ({ ...s, buttons: s.buttons.map((x, n) => (n === i ? { ...x, ...more } : x)) }), bar = progressOf(b.text)
       add(`button${i}`, b.kind === 'header' ? tr('Heading') : b.kind ? tr('Text') : tr('Button'), withoutProgress(b.text), (s, v) => change(s, { text: bar === undefined ? v : withProgress(v, bar) }), 'text', i)

@@ -1,5 +1,6 @@
 import { tr } from '../core/i18n.ts'
 import type { Pack } from '../core/pack/pack.ts'
+import { lying } from '../core/templates/chests.ts'
 import { markOf } from '../core/templates/menus.ts'
 import { expand, fillIn, type FlowButton, type Known } from '../core/templates/flow.ts'
 import type { Input } from '../core/templates/servers.ts'
@@ -9,7 +10,7 @@ import type { Library } from '../core/ui/library.ts'
 /** What the preview pretends the server has sent. */
 export interface Scene extends Known {
   name: string
-  kind: 'form' | 'confirm' | 'input' | 'hud' | 'toast' | 'element'
+  kind: 'form' | 'confirm' | 'input' | 'chest' | 'hud' | 'toast' | 'element'
   /** Only for "element": which one, such as "menu.tile". Empty: the one that is selected. */
   element?: string
   title: string
@@ -58,6 +59,8 @@ export function titleMarks(pack: Pack): string[] {
     // … or in a variable that is taken away from the title
     for (const v of text.matchAll(/#(?:modal_)?title_text\s*-\s*(\$[\w]+)/g)) for (const m of text.matchAll(new RegExp(`"\\${v[1]!}(?:\\|default)?"\\s*:\\s*"([^"]+)"`, 'g'))) found.add(m[1]!)
   }
+  // a real chest has a name instead of a title
+  if (pack.text('ui/chests.json')?.includes(markOf('real_chest'))) found.add(markOf('real_chest'))
   return [...found]
 }
 
@@ -85,6 +88,8 @@ export function played(s: Scene): Scene {
   return { ...s, title: put(s.title), text: put(s.text), subtitle: put(s.subtitle), actionbar: put(s.actionbar), sidebar: { title: put(s.sidebar.title), lines: s.sidebar.lines.map(put) }, chat: s.chat.map(put), boss: { ...s.boss, text: put(s.boss.text) }, buttons: expand(s).map((x) => x.button), ...(s.inputs ? { inputs: s.inputs.map((r) => ({ ...r, text: put(r.text) })) } : {}) }
 }
 
+const EMPTY_SLOT = { '#item_renderer_data': '', '#inventory_stack_count': '', '#hover_text': '' }
+
 /** The two answers of a question. Headings are only for menus. */
 export const answersOf = (s: Scene): [string, string] => {
   const [a, b] = s.buttons.filter((x) => !x.kind)
@@ -97,7 +102,7 @@ export function sampleOf(raw: Scene, vars: Sample['vars'], others: readonly Scen
   const s = played(raw)
   const texts = { '#title_text': s.title, '#form_text': s.text, '#hud_title_text_string': s.title, '#hud_subtitle_text_string': s.subtitle, '#objective_sidebar_name': s.sidebar.title, '#scoreboard_sidebar_size': s.sidebar.lines.length, '#hud_visible': true, '#editor_chat_visible': true, '#toast_title': s.title, '#toast_subtitle': s.text, '#toast_subtitle_visible': true, '#boss_grid_dimension': '1,1', '#hud_alpha': 1, '#submit_text': 'Submit', '#objective_sidebar_name_visible': true, '#scoreboard_visible': true, '#hotbar_visible': true, '#show_survival_ui': true, '#hotbar_elements_visible': true, '#scoreboard_sidebar_visible': true, '#hotbar_with_xp_bar': true, '#hotbar_grid_dimensions': '9,1', '#hotbar_grid_resolution': '9,1', '#exp_progress': 0.4, '#actionbar_visible': true }
   const lines = s.sidebar.lines.map((l, i) => ({ '#player_name_sidebar': l, '#player_score_sidebar': String(s.sidebar.lines.length - i) }))
-  const pocket = vars?.['$pocket_screen'] === true, asks = s.kind === 'confirm', [left, right] = answersOf(s)
+  const chest = s.kind === 'chest', things = chest ? lying(s.buttons) : [], pocket = vars?.['$pocket_screen'] === true, asks = s.kind === 'confirm', [left, right] = answersOf(s)
   const sample: Sample = {
     // hearts and hunger are in the corners on phones, and above the hotbar elsewhere
     values: { ...texts, '#objective_background_opacity': 0.4, '#scoreboard_objective_background_opacity': 0.4, '#hud_visible_centered': !pocket, '#hud_visible_centered_gui_elements': !pocket, '#hud_visible_not_centered': pocket, '#boss_hud_touch_padding': pocket, ...(asks ? { '#modal_title_text': s.title, '#modal_label_text': s.text, '#modal_left_button_text': left, '#modal_rightcancel_button_text': right, '#close_button_visible': false } : {}), '#submit_text': tr('Send'), '#submit_button_visible': true, '#custom_form_length': s.inputs?.length ?? 0, ...Object.fromEntries(Object.entries(s.extra).map(([k, v]) => [k, v === 'true' ? true : v === 'false' ? false : /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v])) },
@@ -107,7 +112,8 @@ export function sampleOf(raw: Scene, vars: Sample['vars'], others: readonly Scen
       scoreboard_players: lines,
       scoreboard_scores: lines,
       boss_bars: s.boss.text ? [{ '#bossName': s.boss.text, '#progress_percentage': 1 - s.boss.fill / 100, '#bar_color': s.boss.color, '#bar_visible': true }] : [],
-      hotbar_items: Array.from({ length: 9 }, () => ({})),
+      hotbar_items: Array.from({ length: 9 }, () => (chest ? EMPTY_SLOT : {})),
+      ...(chest ? { inventory_items: Array.from({ length: 27 }, () => EMPTY_SLOT), container_items: Array.from({ length: 27 }, (_, i) => { const x = things.find((t) => t.slot === i); return x ? { '#item_renderer_data': x.item, '#inventory_stack_count': x.count > 1 ? String(x.count) : '', '#hover_text': x.name } : EMPTY_SLOT }) } : {}),
     },
     factories: {
       server_form_factory: [{ control: s.kind === 'input' ? 'custom_form' : 'long_form' }],
@@ -117,9 +123,9 @@ export function sampleOf(raw: Scene, vars: Sample['vars'], others: readonly Scen
       toast_factory: [{ control: 'popup', vars: { $popup_size: [160, 32], $popup_distance_from: [0, 0], $popup_distance_to: [0, 32], $transition_time: 0.3 } }],
       hud_actionbar_text_factory: s.actionbar ? [{ control: 'hud_actionbar_text', vars: { $actionbar_text: s.actionbar, $actionbar_text_background_alpha: 0.6 } }] : [],
     },
-    ...(vars || asks ? { vars: { ...vars, ...(asks ? TWO_BUTTONS : {}) } } : {}),
-    hideUnknown: s.kind === 'hud' || s.kind === 'toast' || s.kind === 'element',
+    ...(vars || asks || chest ? { vars: { ...vars, ...(asks ? TWO_BUTTONS : {}), ...(chest ? { $container_title: s.title, $localize_title: false } : {}) } } : {}),
+    hideUnknown: chest || s.kind === 'hud' || s.kind === 'toast' || s.kind === 'element',
     kept: [s, ...others.map(played)].filter((x) => x.kind === 'hud').map((x) => x.title),
   }
-  return { sample, root: asks ? 'popup_dialog.modal_dialog_popup' : s.kind === 'form' || s.kind === 'input' ? 'server_form.main_screen_content' : s.kind === 'hud' ? 'hud.root_panel' : s.kind === 'toast' ? 'toast_screen.toast_screen_content' : (s.element ?? '') }
+  return { sample, root: chest ? (pocket ? 'pocket_containers.small_chest_panel' : 'chest.small_chest_panel') : asks ? 'popup_dialog.modal_dialog_popup' : s.kind === 'form' || s.kind === 'input' ? 'server_form.main_screen_content' : s.kind === 'hud' ? 'hud.root_panel' : s.kind === 'toast' ? 'toast_screen.toast_screen_content' : (s.element ?? '') }
 }

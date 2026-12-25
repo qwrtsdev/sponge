@@ -9,6 +9,7 @@ The number has three parts. The last one goes up when mistakes are fixed, the mi
 - Undo and redo count for the examples too
 - With nothing selected, the panel shows the steps to a menu that works in the game
 - Free menu: put buttons anywhere, copy, draw and delete them. They are counted for you, and every text stays at its button. A new pack begins with one
+- Chest with real items: a window of your own for real chests, on computers and phones, with the code for Paper with Geyser, PowerNukkitX, PocketMine and the Script API. The checks say when a chest is changed only for one kind of device
 - Flow: all menus on one table. Drag from a button to the menu that it opens, and try the way from any of them. The code for the server opens all of them, for all eight kinds of servers
 - Texts with values that change, such as `{votes} players voted this`, buttons that are only there under a condition, and buttons that repeat for every entry of a list
 - Auto layout: elements in a row or column with gap, padding and alignment. They are sorted by dragging, and the others make room. Two elements can swap places

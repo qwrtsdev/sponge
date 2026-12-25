@@ -1,3 +1,4 @@
+import { addChest } from './chests.ts'
 import { insert, nodeAt, parse, set, stringify, type Json, type JsonObject } from '../json.ts'
 import type { Pack } from '../pack/pack.ts'
 import { createBitmap, parseHex, type Bitmap } from '../pixel/image.ts'
@@ -8,12 +9,12 @@ import { ART, SKINS, type Skin, type SkinId } from './skins.ts'
  * of its own layouts for it and hides the game's form. Forms without a marker stay as they are, and players without the pack still
  * get a form that works.
  */
-export type LayoutId = 'grid' | 'games' | 'maps' | 'overview' | 'shop' | 'rewards' | 'chest' | 'large_chest' | 'list' | 'wide' | 'quests' | 'profile' | 'question' | 'confirm' | 'input' | 'free'
+export type LayoutId = 'grid' | 'games' | 'maps' | 'overview' | 'shop' | 'rewards' | 'chest' | 'large_chest' | 'list' | 'wide' | 'quests' | 'profile' | 'question' | 'confirm' | 'input' | 'free' | 'real_chest'
 export const MARK = 'ui:'
 export const markOf = (id: LayoutId): string => `${MARK}${id}:`
 
 /** How many buttons each layout always needs; the server fills up with empty ones. 0: any number. */
-export const PLACES: Record<LayoutId, number> = { grid: 9, games: 12, maps: 4, overview: 4, shop: 17, rewards: 7, chest: 27, large_chest: 54, list: 0, wide: 0, quests: 0, profile: 0, question: 3, confirm: 2, input: 0, free: 0 }
+export const PLACES: Record<LayoutId, number> = { grid: 9, games: 12, maps: 4, overview: 4, shop: 17, rewards: 7, chest: 27, large_chest: 54, list: 0, wide: 0, quests: 0, profile: 0, question: 3, confirm: 2, input: 0, free: 0, real_chest: 27 }
 
 /** The layout that a title asks for. */
 export const layoutOf = (title: string): LayoutId | undefined => (/^ui:free\d*:/.test(title) ? 'free' : (Object.keys(PLACES) as LayoutId[]).find((id) => title.startsWith(markOf(id))))
@@ -115,7 +116,7 @@ const shared = (skin: Skin): JsonObject => ({
   tab_face: { type: 'panel', controls: [{ [`text@${NS}.button_text`]: lines(1) }] },
 })
 
-const partsOf = (skin: Skin): Record<Exclude<LayoutId, 'input' | 'confirm'>, { window: JsonObject; elements: JsonObject }> => ({
+const partsOf = (skin: Skin): Record<Exclude<LayoutId, 'input' | 'confirm' | 'real_chest'>, { window: JsonObject; elements: JsonObject }> => ({
   grid: {
     window: {},
     elements: {
@@ -356,7 +357,7 @@ export function addMenu(pack: Pack, id: LayoutId, style: SkinId = 'sponge'): str
   let mark = markOf(id)
   // there can be many free ones, each with a title of its own
   for (let n = 2; id === 'free' && (pack.text(FILE) ?? '').includes(`"${mark}"`); n++) mark = `${MARK}free${n}:`
-  pack.together('Add menu', () => putMenu(pack, id, SKINS[style], mark))
+  pack.together('Add menu', () => (id === 'real_chest' ? addChest(pack, style) : putMenu(pack, id, SKINS[style], mark)))
   return mark
 }
 
@@ -365,7 +366,7 @@ const renamed = (v: Json, skin: Skin): Json => (skin.id === 'sponge' ? v : (JSON
 
 function putMenu(pack: Pack, layout: LayoutId, skin: Skin, mark: string): void {
   const id = mark.slice(MARK.length, -1)
-  const label = 'Add menu', { window, elements } = id === 'input' ? inputParts(skin) : id === 'confirm' ? confirmParts(skin) : partsOf(skin)[layout as Exclude<LayoutId, 'input' | 'confirm'>], mc = skin.id === 'sponge' ? '' : 'mc_'
+  const label = 'Add menu', { window, elements } = id === 'input' ? inputParts(skin) : id === 'confirm' ? confirmParts(skin) : partsOf(skin)[layout as Exclude<LayoutId, 'input' | 'confirm' | 'real_chest'>], mc = skin.id === 'sponge' ? '' : 'mc_'
   let text = pack.text(FILE) ?? `{\n  // Menus for forms whose title begins with "${MARK}". Made with Sponge, change what you like.\n  "namespace": "${NS}"\n}\n`
   if (id !== 'confirm' && !nodeAt(parse(text).root, ['menus_root'])) text = set(text, ['menus_root'], { type: 'panel', bindings: [{ binding_name: '#title_text' }], controls: [] })
   // a form with fields is another form of the game with a place of its own. The window looks for the title in "menus_root"
@@ -379,8 +380,12 @@ function putMenu(pack: Pack, layout: LayoutId, skin: Skin, mark: string): void {
   if (id === 'confirm') hookPopup(pack, label)
   else hookForms(pack, label)
   if (id === 'input') hookInputs(pack, label)
-  const art: typeof MENU_ART = { ...MENU_ART, ...(id === 'input' ? SWITCH_ART : {}) }
-  if (skin.id === 'sponge') for (const name of Object.keys(art)) {
+  if (skin.id === 'sponge') putArt(pack, label, { ...MENU_ART, ...(id === 'input' ? SWITCH_ART : {}) })
+}
+
+/** The pictures of our look, as far as the pack does not have them yet. */
+export function putArt(pack: Pack, label: string, art: typeof MENU_ART = MENU_ART): void {
+  for (const name of Object.keys(art)) {
     if (pack.has(`${ART}${name}.png`)) continue
     const { bitmap, slices } = pictureOf(art[name]!)
     pack.writeBitmap(`${ART}${name}.png`, bitmap)

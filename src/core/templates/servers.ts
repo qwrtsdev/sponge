@@ -544,8 +544,8 @@ const ASKS: Record<keyof typeof WRITERS, (title: string, text: string, yes: stri
 }
 
 export type Engine = keyof typeof WRITERS
-/** By how many servers use them. */
-export const ENGINES: readonly (readonly [Engine, string])[] = [['geyser', 'Geyser (Java servers)'], ['js', 'Script API'], ['php', 'PocketMine'], ['java', 'PowerNukkitX'], ['python', 'Endstone'], ['nukkit', 'Nukkit'], ['lse', 'LeviLamina'], ['go', 'Dragonfly']]
+/** Servers for Bedrock by how many use them. Geyser is last: it lets Bedrock players join servers of Java Edition. */
+export const ENGINES: readonly (readonly [Engine, string])[] = [['java', 'PowerNukkitX'], ['js', 'Script API'], ['php', 'PocketMine'], ['nukkit', 'Nukkit'], ['python', 'Endstone'], ['lse', 'LeviLamina'], ['go', 'Dragonfly'], ['geyser', 'Geyser (Java servers)']]
 
 export const formCode = (title: string, inputs: Input[], engine: Engine): string => `${FORMS[engine](title, rowsOf(inputs)).join('\n')}\n`
 
