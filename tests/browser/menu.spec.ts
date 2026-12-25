@@ -110,14 +110,14 @@ test('the preview fits itself again beside the code, unless it was zoomed by han
 
 test('a list scrolls with the wheel, its bar and the selection, and is cut only at its window', async ({ page }) => {
   await page.evaluate(() => {
-    const s = structuredClone(window.ws.scenes[1])
+    const s = structuredClone(window.ws.scenes.find((s: Any) => s.name === 'List with a text'))
     s.buttons = Array.from({ length: 12 }, (_, i) => ({ text: `Line ${i}`, picture: '' }))
     window.ws.setScenes([s], 0)
   })
   const b = (await page.locator('.stage').boundingBox())!, z = 1.75, at = (x: number, y: number) => [b.x + (b.width - 480 * z) / 2 + x * z, b.y + (b.height - 270 * z) / 2 + y * z] as const
   /** Where a line and the window of the list are, and what is left of the line after cutting. */
   const line = (n: number) => page.evaluate((n) => {
-    const s = window.stage, all = s.screen.all.filter((e: Any) => e.name === 'press' && e.id.includes('/list/')), box = s.boxOf(all[n]), c = box.clip
+    const s = window.stage, all = s.screen.all.filter((e: Any) => e.name === 'press' && e.id.includes(']/list/body/')), box = s.boxOf(all[n]), c = box.clip
     return { id: all[n].id as string, end: Math.round(c.y + c.h), seen: Math.round(Math.min(box.y + box.h, c.y + c.h) - Math.max(box.y, c.y)) }
   }, n)
   const { end } = await line(0)
@@ -144,7 +144,7 @@ test('a list scrolls with the wheel, its bar and the selection, and is cut only 
 })
 
 test('deep elements can be seen: the list scrolls sideways and the panel can be pulled wider', async ({ page }) => {
-  await page.evaluate(() => window.ws.setScenes(window.ws.scenes, 1))
+  await page.evaluate(() => window.ws.setScenes(window.ws.scenes, window.ws.scenes.findIndex((s: Any) => s.name === 'List with a text')))
   await page.waitForTimeout(300)
   const id = await page.evaluate(() => window.stage.screen.all.findLast((e: Any) => e.name === 'text' && e.id.includes('list_line') && window.stage.reallyShown(e)).id as string)
   await page.evaluate((id) => window.ws.select([id]), id)
@@ -261,7 +261,7 @@ test('a double click on a picture opens it in the pixel editor', async ({ page }
 
   // a picture of the game: an own one can take its place
   await back()
-  await page.evaluate(() => window.ws.setScenes(window.ws.scenes, 2))
+  await page.evaluate(() => window.ws.setScenes(window.ws.scenes, window.ws.scenes.findIndex((s: Any) => s.name === 'Shop')))
   await page.waitForTimeout(300)
   await page.mouse.dblclick(...(await at(206, 98)))
   await page.getByRole('dialog', { name: 'Draw your own stone_sword?' }).getByRole('button', { name: 'Create picture' }).click()
@@ -578,7 +578,7 @@ test('in Try it, a button can open another menu and lead back', async ({ page })
   await page.getByRole('button', { name: 'Back to editing' }).click()
   await expect.poll(scene).toBe('Choose a game')
   // a new name does not cut the way
-  await page.evaluate(() => window.ws.setScenes(window.ws.scenes, 2))
+  await page.evaluate(() => window.ws.setScenes(window.ws.scenes, window.ws.scenes.findIndex((s: Any) => s.name === 'Shop')))
   await page.locator('.bar').getByRole('button', { name: 'Shop' }).click()
   await page.getByLabel('Name of this example').fill('My shop')
   await page.getByLabel('Name of this example').press('Enter')
@@ -613,6 +613,7 @@ test('an element can be saved as my own component and put into another pack', as
 
 test('forms are read from the code of a server', async ({ page }) => {
   await page.evaluate(() => window.ws.setScenes(window.ws.scenes, 0))
+  const count = await page.evaluate(() => window.ws.scenes.length as number)
   await page.locator('.bar').getByRole('button', { name: /Choose a game/ }).click()
   await page.getByRole('button', { name: 'From server code…' }).click()
   const box = page.getByRole('dialog', { name: 'Examples from server code' })
@@ -622,7 +623,7 @@ test('forms are read from the code of a server', async ({ page }) => {
   await expect(box.getByText('2 forms found: ui:grid:Games (1), Bye (0)')).toBeVisible()
   await box.getByRole('button', { name: 'Add as examples' }).click()
   await expect(box).toHaveCount(0)
-  expect(await page.evaluate(() => { const { ws } = window; return [ws.scenes.length, ws.currentScene.name, ws.currentScene.buttons] })).toEqual([8, 'Games', [{ text: '§lSky\nwars', picture: 'textures/ui/icons/crown' }]])
+  expect(await page.evaluate(() => { const { ws } = window; return [ws.scenes.length, ws.currentScene.name, ws.currentScene.buttons] })).toEqual([count + 2, 'Games', [{ text: '§lSky\nwars', picture: 'textures/ui/icons/crown' }]])
 })
 
 test('a sound is added, set on a button and heard in Try it', async ({ page }) => {
@@ -763,7 +764,7 @@ test('menus can look like the game, and a picture of the game becomes my own', a
   await page.getByRole('button', { name: 'Create pack' }).click()
   await expect(page.locator('.tree').nth(1)).toContainText('menus_factory')
   // made of the game's pictures by their name, none is copied
-  const before = await text(page), pictures = () => page.evaluate(() => window.ws.pack.paths().filter((p: string) => p.startsWith('textures/ui/') && !p.includes('/icons/')) as string[])
+  const before = await text(page), pictures = () => page.evaluate(() => window.ws.pack.paths().filter((p: string) => p.startsWith('textures/ui/') && !/\/(icons|art)\//.test(p)) as string[])
   expect(before).toContain('textures/ui/dialog_background_hollow_3')
   expect(before).not.toContain('textures/ui/menus/')
   expect(await pictures()).toEqual([])
@@ -882,6 +883,66 @@ test('the rows of a form with fields can be changed, and the code follows them',
   await page.getByRole('button', { name: 'Code for the server' }).click()
   await page.getByLabel('Kind of server').selectOption('php')
   await expect(page.locator('.log')).toContainText('["type" => "dropdown", "text" => "Arena", "options" => ["Desert", "Forest"], "default" => 1]')
+})
+
+test('the progress of a quest is set in the example and hidden in its text', async ({ page }) => {
+  await page.goto('/app/')
+  await page.getByText('Quests', { exact: true }).first().click()
+  await page.getByRole('button', { name: 'Create pack', exact: true }).click()
+  await expect.poll(() => page.evaluate(() => window.ws.scenes.length)).toBe(1)
+  await page.locator('.example').click()
+  const first = () => page.evaluate(() => window.ws.currentScene.buttons[0].text as string)
+  await expect(page.getByLabel('Text of button 0', { exact: true })).toHaveValue(/^§lWin 3 matches/)
+  await page.getByLabel('Progress of button 0').fill('25')
+  expect(await first()).toMatch(/^§0§2§5§r§lWin/)
+  await expect.poll(() => page.evaluate(() => { const s = window.stage.screen; return s.builder.value(s.all.find((e: Any) => e.name === 'fill'), '#clip_ratio') })).toBeCloseTo(0.75)
+  await page.getByLabel('Bar', { exact: true }).first().uncheck()
+  expect(await first()).toMatch(/^§lWin/)
+  // the pictures of an example come with it, and no others
+  expect(await page.evaluate(() => window.ws.pack.paths().filter((p: string) => /ui\/(icons|art)\//.test(p)).sort())).toEqual(['archer', 'bedwars', 'profile', 'sumo'].map((n) => `textures/ui/icons/${n}.png`))
+})
+
+test('packs stand in rows of three, and the whole card lights up', async ({ page }) => {
+  await page.setViewportSize({ width: 1700, height: 900 })
+  for (let i = 0; i < 4; i++) {
+    await page.goto('/app/')
+    await page.getByText('Empty pack').first().click()
+    await page.getByRole('button', { name: 'Create pack', exact: true }).click()
+    await expect(page.locator('.tree').first()).toContainText('manifest.json')
+  }
+  await page.goto('/app/')
+  const cards = page.locator('.recent > div'), at = async (i: number) => (await cards.nth(i).boundingBox())!
+  await expect(cards).toHaveCount(5)
+  const [a, b, c, d] = [await at(0), await at(1), await at(2), await at(3)]
+  expect([b.y - a.y, c.y - a.y, d.x - a.x]).toEqual([0, 0, 0])
+  expect(d.y).toBeGreaterThan(a.y + a.height)
+  const color = (what: string) => cards.first().locator(what).evaluate((e) => getComputedStyle(e).backgroundColor), whole = () => cards.first().evaluate((e) => getComputedStyle(e).backgroundColor), quiet = await whole()
+  await cards.first().locator('.item').hover()
+  await expect.poll(whole).not.toBe(quiet)
+  expect(await color('.item')).toBe('rgba(0, 0, 0, 0)')
+  // the trash sign has its own, and the card stays quiet
+  await cards.first().getByRole('button', { name: /^Remove/ }).hover()
+  await expect.poll(whole).toBe(quiet)
+  expect(await color('.tool')).not.toBe('rgba(0, 0, 0, 0)')
+})
+
+test('only the right side of the start screen scrolls', async ({ page }) => {
+  await page.setViewportSize({ width: 1300, height: 760 })
+  await page.goto('/app/')
+  const top = (name: string | RegExp) => page.getByText(name).first().boundingBox().then((b) => Math.round(b!.y)), before = [await top('Sponge'), await top('New pack'), await top('qwrtsdev')], card = await top('Game selector')
+  expect(before[2]).toBeLessThan(760)
+  await page.mouse.move(900, 500)
+  await page.mouse.wheel(0, 400)
+  await expect.poll(() => top('Game selector')).toBeLessThan(card - 100)
+  expect([await top('Sponge'), await top('New pack'), await top('qwrtsdev')]).toEqual(before)
+  expect(await page.evaluate(() => document.scrollingElement!.scrollTop)).toBe(0)
+  // the last card can be reached
+  await page.mouse.wheel(0, 9999)
+  await expect.poll(async () => (await top('Empty pack')) < 740).toBe(true)
+  // on a phone it is one page
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.mouse.wheel(0, 500)
+  await expect.poll(() => page.evaluate(() => document.scrollingElement!.scrollTop)).toBeGreaterThan(100)
 })
 
 test('a question with two buttons has its own window, answers and code', async ({ page }) => {

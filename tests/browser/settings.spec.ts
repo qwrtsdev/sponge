@@ -124,7 +124,7 @@ test('a pack opens where one left it: tabs, zoom and selection', async ({ page }
     ws.open('manifest.json')
     ws.open('textures/ui/icons/crown.png')
     ws.open('ui/menus.json')
-    ws.setScenes(ws.scenes, 2)
+    ws.setScenes(ws.scenes, ws.scenes.findIndex((s: { name: string }) => s.name === 'Shop'))
     ws.select(['main_screen_content/menus_factory/menus_root[0]/shop/bar'])
     void stage
   })

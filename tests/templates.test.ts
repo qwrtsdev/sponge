@@ -1,7 +1,7 @@
 import type { El } from '../src/core/ui/build.ts'
 import { describe, expect, it } from 'vitest'
 import { createPack } from '../src/core/pack/create.ts'
-import { addMenu, markOf, PLACES, type LayoutId } from '../src/core/templates/menus.ts'
+import { addMenu, markOf, PLACES, progressOf, withoutProgress, withProgress, type LayoutId } from '../src/core/templates/menus.ts'
 import { addHud } from '../src/core/templates/parts.ts'
 import { askCode, ENGINES, formCode, serverCode, type Input } from '../src/core/templates/servers.ts'
 import { newScene, sampleOf, titleMarks } from '../src/app/scenes.ts'
@@ -10,7 +10,7 @@ import { isVanillaFile } from '../src/core/ui/data/vanilla.ts'
 import { Library } from '../src/core/ui/library.ts'
 import { builtinLibrary, findEl, guiSize, openScreen, packSources } from '../src/core/ui/screen.ts'
 
-const ALL: LayoutId[] = ['grid', 'list', 'shop', 'question', 'confirm']
+const ALL = (Object.keys(PLACES) as LayoutId[]).filter((id) => id !== 'input')
 const show = (pack: ReturnType<typeof createPack>, title: string, count: number, w = 480, h = 270) =>
   openScreen(new Library(packSources(pack), builtinLibrary()), 'server_form.main_screen_content', { width: w, height: h, sample: { values: { '#title_text': title, '#form_text': 'Text' }, collections: { form_buttons: Array.from({ length: count }, (_, i) => ({ '#form_button_text': `Button\n${i}`, '#form_button_texture': 'textures/a' })) }, factories: { server_form_factory: [{ control: 'long_form' }] } } })
 
@@ -31,11 +31,12 @@ describe('templates', () => {
         // every button is there and stays inside the window
         const buttons = s.all.filter((e) => e.name === 'press' && s.layout.boxes.has(e) && findEl(e.parent, 'press') === e && s.builder.value(e, '#visible') !== false).map((e) => s.layout.boxes.get(e)!)
         expect(s.all.filter((e) => e.name === 'press' && findEl(e.parent, 'press') === e).map((e) => s.builder.indexOf(e, 'form_buttons'))).toContain(1)
-        for (const b of id === 'list' ? [] : buttons) expect([b.w > 20, b.x >= window.x, b.x + b.w <= window.x + window.w, b.y >= window.y, b.y + b.h <= window.y + window.h]).toEqual([true, true, true, true, true])
+        for (const b of ['list', 'wide', 'quests', 'profile', 'games'].includes(id) ? [] : buttons) expect([b.w > 20, b.x >= window.x, b.x + b.w <= window.x + window.w, b.y >= window.y, b.y + b.h <= window.y + window.h]).toEqual([true, true, true, true, true])
         // two lines of text do not cover the picture
         for (const e of s.all.filter((e) => e.name === 'icon' && s.layout.boxes.has(e))) {
-          const i = s.layout.boxes.get(e)!, t = e.parent!.children.find((c) => c.name === 'text')!, b = s.layout.boxes.get(t)!
-          if (b.x < i.x + i.w) expect(b.y + b.h - 20).toBeGreaterThanOrEqual(i.y + i.h)
+          const i = s.layout.boxes.get(e)!, t = e.parent!.children.find((c) => c.name === 'text'), b = t && s.layout.boxes.get(t)!
+          // one in a frame of its own has no text beside it
+          if (b && b.x < i.x + i.w) expect(b.y + b.h - 20).toBeGreaterThanOrEqual(i.y + i.h)
         }
         // fits on the smallest phone
         expect(window.w <= 320 && window.h <= 215).toBe(true)
@@ -115,6 +116,22 @@ describe('templates', () => {
     expect([...new Set(bad)]).toEqual([])
   })
 
+  it('hide the progress of a quest in color codes, and draw it as a bar', () => {
+    expect([withProgress('Win', 65), withProgress('§0§6§5§rWin', 100), withProgress('Win', 7.4), withProgress('x', -3)]).toEqual(['§0§6§5§rWin', '§1§0§0§rWin', '§0§0§7§rWin', '§0§0§0§rx'])
+    expect([progressOf('§0§6§5§rWin'), progressOf('§1§0§0§r'), progressOf('Win'), progressOf('§0Black')]).toEqual([65, 100, undefined, undefined])
+    expect([withoutProgress('§0§6§5§r§lWin'), withoutProgress('§lWin')]).toEqual(['§lWin', '§lWin'])
+    const pack = createPack('T', ''), texts = [withProgress('Half', 50), withProgress('Done', 100), withProgress('None', 0), 'Without a bar', '§aGreen'], { sample, root } = sampleOf(newScene({ title: 'ui:quests:Q', buttons: texts.map((text) => ({ text, picture: '' })) }), {})
+    addMenu(pack, 'quests')
+    const s = openScreen(new Library(packSources(pack), builtinLibrary()), root, { width: 480, height: 270, sample }), bars = s.all.filter((e) => e.name === 'bar' && e.parent?.name === 'face' && !e.parent.parent?.offState)
+    expect(bars.map((e) => (e.visible ? s.builder.value(findEl(e, 'fill')!, '#clip_ratio') : null))).toEqual([0.5, 0, 1, null, null])
+    for (const [e] of ENGINES) expect(serverCode({ title: 'ui:quests:Q', text: '', buttons: [{ text: texts[0]!, picture: '' }] }, e), e).toMatch(/^(<\?php\n)?(\/\/|#) .*\n(\/\/|#) "§0§5§0§r" in front of a text is its bar: 50 percent/)
+  })
+  it('rows of games are only there when they are filled', () => {
+    const pack = createPack('T', '')
+    addMenu(pack, 'games')
+    const rows = (count: number) => { const { sample, root } = sampleOf(newScene({ title: 'ui:games:G', buttons: Array.from({ length: 12 }, (_, i) => ({ text: i < count ? `Game ${i}` : '', picture: 'textures/a' })) }), {}), s = openScreen(new Library(packSources(pack), builtinLibrary()), root, { width: 480, height: 270, sample }); return ['row0', 'row1', 'row2'].map((n) => findEl(s.root, n)!.visible) }
+    expect([rows(3), rows(5), rows(12)]).toEqual([[true, false, false], [true, true, false], [true, true, true]])
+  })
   it('ask with two buttons in the window of the game, and leave its own questions alone', () => {
     for (const style of ['sponge', 'minecraft'] as const) {
       const pack = createPack('T', '')

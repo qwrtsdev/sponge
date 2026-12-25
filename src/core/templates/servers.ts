@@ -1,4 +1,4 @@
-import { layoutOf, PLACES } from './menus.ts'
+import { layoutOf, PLACES, progressOf } from './menus.ts'
 
 /** The code that opens a menu, for every server software. Written so that it can be pasted and then filled with life. */
 export interface FormSample {
@@ -559,5 +559,8 @@ export function serverCode(f: Omit<FormSample, 'kind'>, engine: Engine): string 
   let nth = 0
   // empty ones at the end are filled up by a loop
   const buttons = all.slice(0, all.findLastIndex((b) => b.text || b.picture || b.kind) + 1).map((b) => ({ ...b, nth: b.kind ? -1 : nth++ }))
-  return `${WRITERS[engine]({ title: f.title, text: f.text, buttons, places }).join('\n')}\n`
+  const code = WRITERS[engine]({ title: f.title, text: f.text, buttons, places }), some = buttons.find((b) => progressOf(b.text) !== undefined)
+  // after the first line, which is a comment in every language ("<?php" stands before it)
+  if (some) code.splice(code.findIndex((l) => /^(\/\/|#)/.test(l)) + 1, 0, `${engine === 'python' ? '#' : '//'} "${some.text.slice(0, 8)}" in front of a text is its bar: ${progressOf(some.text)} percent. Players without the pack do not see it`)
+  return `${code.join('\n')}\n`
 }

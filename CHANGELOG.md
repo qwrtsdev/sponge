@@ -4,8 +4,11 @@ The number has three parts. The last one goes up when mistakes are fixed, the mi
 
 ## 1.1.0 (2026-12-25)
 
-- Form with fields: a fifth menu with text fields, switches, sliders and lists, in both looks. Its rows can be changed in the example, and the code for the server is written for all eight kinds
-- Yes or no: a sixth menu for questions with two buttons, in both looks, with the code for all eight kinds of servers. Such questions are also read from code
+- Form with fields: a menu with text fields, switches, sliders and lists, in both looks. Its rows can be changed in the example, and the code for the server is written for all eight kinds
+- Seven more menus: game selector, map vote, overview, daily rewards, friends, quests with bars, and profile, with example pictures of our own
+- On the start screen only the right side scrolls, and packs stand in rows of three
+- Links to the page show a picture, a title and a text in chats
+- Yes or no: a menu for questions with two buttons, in both looks, with the code for all eight kinds of servers. Such questions are also read from code
 - Boss bar, chat and toasts in the preview, and a new look for them, the scoreboard and the line above the hotbar
 - Code for the server for the whole screen: title, line above the hotbar, scoreboard, boss bar and toasts
 - Four more pieces for the screen while playing: coins with a picture, quest, time bar and logo. A value that stays is hidden until it is sent, and goes away when the server sends only its mark

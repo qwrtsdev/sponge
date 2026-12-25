@@ -9,7 +9,7 @@ Sponge edits Minecraft Bedrock resource packs in the browser: menus (JSON UI), t
 
 Vite prints the address. `/` is the landing page (`/th/` in Thai), the editor is at `/app/`.
 
-To put it online, build once with `npm run build` and serve the folder `dist/` from any web server, also from a subfolder of a site. Nothing has to run on the server. After the first visit the editor also opens without a network.
+To put it online, build once with `npm run build` and serve the folder `dist/` from any web server, also from a subfolder of a site. Links to the page show a picture in chats when the build knows the address: Cloudflare Pages and Vercel tell it by themselves, for a domain of your own set `SITE_URL=https://example.com` for the build. Nothing has to run on the server. After the first visit the editor also opens without a network.
 
 ## Three ways to open a pack
 
@@ -34,20 +34,31 @@ Minecraft downloads a pack again only when its version is higher. If a build scr
 
 ## Menus
 
-Bedrock servers can only send plain forms. A pack can draw a form differently when its title begins with a mark. Sponge brings six layouts that work this way:
+Bedrock servers can only send plain forms. A pack can draw a form differently when its title begins with a mark. Sponge brings 13 layouts that work this way:
 
 | Title begins with | Layout | Buttons to send |
 |---|---|---|
 | `ui:grid:` | Tiles with pictures | 9 |
-| `ui:list:` | Scrolling list with a text beside it | Any number |
+| `ui:games:` | Big pictures from edge to edge, four in a row | 12 |
+| `ui:maps:` | Four wide pictures, for a vote | 4 |
+| `ui:overview:` | One big, one wide and two small pictures | 4 |
 | `ui:shop:` | Five categories, a line of text, twelve wares | 17 |
+| `ui:rewards:` | Seven days, the last one is wider | 7 |
+| `ui:list:` | Scrolling list with a text beside it | Any number |
+| `ui:wide:` | Wide rows with a framed picture, and a line of text above them | Any number |
+| `ui:quests:` | Rows with a bar for the progress | Any number |
+| `ui:profile:` | The model of the player with a text, and a list of buttons | Any number |
 | `ui:question:` | A text and up to three answers | 3 |
 | `ui:confirm:` | A question with two buttons | None, it is a question form |
 | `ui:input:` | Text fields, switches, sliders and lists | None, it is a form with fields |
 
 Layouts with a fixed number of places need that many buttons. Fill up with empty ones, which stay invisible. **Code for the server** writes this for Geyser (Java servers), the Script API, PocketMine, PowerNukkitX, Endstone, Nukkit, LeviLamina or Dragonfly, with the title and buttons of the preview. Players without the pack see an ordinary form that still works.
 
-In `ui:list:`, and in forms without a mark, headings, texts and lines can stand between the buttons. Servers do not count them, so the first button is always number 0. Geyser cannot send them. A list menu made with an older version of Sponge does not know them yet: delete `list_content` in `ui/menus.json` and add the menu again.
+The pictures of the games and maps in the examples are our own, 64 x 64 and 96 x 54 pixels. Replace them, or name others in the example. Bigger ones work too; those with the shape of their place are not stretched.
+
+In `ui:quests:` the progress stands in front of the text, as color codes that nobody sees: `§0§6§5§r` is 65 percent, `§1§0§0§r` is all of it. Without them there is no bar. In the example you set it with **Bar** below the text.
+
+In `ui:list:`, `ui:wide:`, `ui:quests:`, `ui:profile:`, and in forms without a mark, headings, texts and lines can stand between the buttons. Servers do not count them, so the first button is always number 0. Geyser cannot send them. A list menu made with an older version of Sponge does not know them yet: delete `list_content` in `ui/menus.json` and add the menu again.
 
 For `ui:input:` the server sends a form with fields (custom form, or modal form in the Script API). The rows are the game's own, because only they can send answers back; the window around them and, in the Sponge look, the switches are drawn by the pack. Choose, order and fill the rows in the examples above the preview; **Code for the server** then writes the form and reads every answer.
 

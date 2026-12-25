@@ -8,12 +8,12 @@ import { ART, SKINS, type Skin, type SkinId } from './skins.ts'
  * of its own layouts for it and hides the game's form. Forms without a marker stay as they are, and players without the pack still
  * get a form that works.
  */
-export type LayoutId = 'grid' | 'list' | 'shop' | 'question' | 'confirm' | 'input'
+export type LayoutId = 'grid' | 'games' | 'maps' | 'overview' | 'shop' | 'rewards' | 'list' | 'wide' | 'quests' | 'profile' | 'question' | 'confirm' | 'input'
 export const MARK = 'ui:'
 export const markOf = (id: LayoutId): string => `${MARK}${id}:`
 
 /** How many buttons each layout always needs; the server fills up with empty ones. 0: any number. */
-export const PLACES: Record<LayoutId, number> = { grid: 9, list: 0, shop: 17, question: 3, confirm: 2, input: 0 }
+export const PLACES: Record<LayoutId, number> = { grid: 9, games: 12, maps: 4, overview: 4, shop: 17, rewards: 7, list: 0, wide: 0, quests: 0, profile: 0, question: 3, confirm: 2, input: 0 }
 
 /** The layout that a title asks for. */
 export const layoutOf = (title: string): LayoutId | undefined => (Object.keys(PLACES) as LayoutId[]).find((id) => title.startsWith(markOf(id)))
@@ -28,6 +28,34 @@ const place = (at: string, x = 0, y = 0): JsonObject => ({ anchor_from: at, anch
 /** No more lines than there is room for. The game cuts the rest off with dots, as on its own buttons. */
 const lines = (n: number): JsonObject => ({ max_size: ['100% - 6px', n * 10] })
 const row = (from: number, count: number, height: number, kind: string): JsonObject => ({ type: 'stack_panel', orientation: 'horizontal', size: ['100%', height], collection_name: 'form_buttons', controls: Array.from({ length: count }, (_, i) => ({ [`${kind}${i}@${NS}.${kind}`]: { collection_index: from + i } })) })
+
+/**
+ * How far something is, hidden in front of a text as color codes: "§0§6§5§r" is 65 percent. Players without the pack see nothing of
+ * it, because the last code takes the colors away again.
+ */
+export const progressOf = (text: string): number | undefined => { const m = /^§([01])§(\d)§(\d)§r/.exec(text); return m ? Number(m[1]! + m[2] + m[3]) : undefined }
+export const withoutProgress = (text: string): string => text.replace(/^§[01]§\d§\d§r/, '')
+export const withProgress = (text: string, percent: number): string => [...String(Math.max(0, Math.min(100, Math.round(percent)))).padStart(3, '0')].map((d) => `§${d}`).join('') + '§r' + withoutProgress(text)
+/** The three codes are nine bytes. */
+const CODES = "('%.9s' * #form_button_text)", FIRST = "('%.3s' * #form_button_text)"
+
+const PICTURE: JsonObject[] = [
+  { binding_name: '#form_button_texture', binding_name_override: '#texture', ...own },
+  { binding_name: '#form_button_texture_file_system', binding_name_override: '#texture_file_system', ...own },
+  { binding_type: 'view', source_property_name: "(not ((#texture = '') or (#texture = 'loading')))", target_property_name: '#visible' },
+]
+/** A picture from edge to edge. The name stands on it at the bottom, where it becomes darker. */
+const ART_FACE: JsonObject = { type: 'panel', controls: [
+  { picture: { type: 'image', size: ['100% - 4px', '100% - 4px'], keep_ratio: false, layer: 1, bindings: PICTURE } },
+  { fade: { type: 'custom', renderer: 'gradient_renderer', size: ['100% - 4px', '60%'], ...place('bottom_middle', 0, -2), layer: 2, color1: [0, 0, 0, 0], color2: [0, 0, 0, 0.85], gradient_direction: 'vertical' } },
+  { [`text@${NS}.button_text`]: { size: ['100% - 12px', 'default'], max_size: ['100% - 12px', 20], ...place('bottom_left', 6, -5), text_alignment: 'left', color: [1, 1, 1], shadow: true, layer: 3 } },
+] }
+/** A place that is filled by one button. */
+const placed = (size: Json, face: string, gap = 3): JsonObject => ({ type: 'panel', size, bindings: HIDE_EMPTY, controls: [{ [`press@${NS}.button`]: { size: [`100% - ${gap}px`, `100% - ${gap}px`], $face: `${NS}.${face}` } }] })
+const scrolled = (content: string, more: JsonObject = {}): JsonObject => ({ 'list@common.scrolling_panel': { size: ['100%', '100%'], ...place('bottom_middle'), $show_background: false, $scrolling_content: `${NS}.${content}`, $scroll_size: [5, '100% - 2px'], $scrolling_pane_size: ['100% - 8px', '100%'], ...more } })
+/** A list as long as the server likes. */
+const endless = (line: string): JsonObject => ({ type: 'stack_panel', size: ['100%', '100%c'], ...place('top_left'), factory: { name: 'buttons', control_ids: { button: `@${NS}.${line}`, label: '@server_form.dynamic_label', header: '@server_form.dynamic_header', divider: `@${ROWS.divider}` } }, collection_name: 'form_buttons', bindings: [{ binding_name: '#form_button_contents', binding_name_override: '#collection_length' }] })
+const pressLine = (height: number, face: string): JsonObject => ({ type: 'panel', size: ['100%', height], controls: [{ [`press@${NS}.button`]: { size: ['100%', height - 2], $face: `${NS}.${face}` } }] })
 
 const shared = (skin: Skin): JsonObject => ({
   /** The outer size must be fixed, because the element around it in the game's file has the size zero. */
@@ -54,11 +82,7 @@ const shared = (skin: Skin): JsonObject => ({
   icon: {
     type: 'image',
     size: [24, 24],
-    bindings: [
-      { binding_name: '#form_button_texture', binding_name_override: '#texture', ...own },
-      { binding_name: '#form_button_texture_file_system', binding_name_override: '#texture_file_system', ...own },
-      { binding_type: 'view', source_property_name: "(not ((#texture = '') or (#texture = 'loading')))", target_property_name: '#visible' },
-    ],
+    bindings: PICTURE,
   },
   button_text: { type: 'label', text: '#form_button_text', color: skin.id === 'sponge' ? [1, 1, 1] : '$ink', ...skin.onButton, layer: 1, size: ['100% - 6px', 'default'], text_alignment: 'center', bindings: [TEXT] },
   form_text: { type: 'label', text: '#form_text', ...skin.onWindow, size: ['100%', 'default'], bindings: [{ binding_name: '#form_text' }] },
@@ -89,8 +113,90 @@ const partsOf = (skin: Skin): Record<Exclude<LayoutId, 'input' | 'confirm'>, { w
           { side: skin.box({ size: ['38%', '100%'], ...place('right_middle'), controls: [{ [`text@${NS}.form_text`]: { size: ['100% - 12px', 'default'], max_size: ['100% - 12px', '100% - 10px'], layer: 1, ...place('top_middle', 0, 6) } }] }) },
         ],
       },
-      list_content: { type: 'stack_panel', size: ['100%', '100%c'], ...place('top_left'), factory: { name: 'buttons', control_ids: { button: `@${NS}.list_line`, label: '@server_form.dynamic_label', header: '@server_form.dynamic_header', divider: `@${ROWS.divider}` } }, collection_name: 'form_buttons', bindings: [{ binding_name: '#form_button_contents', binding_name_override: '#collection_length' }] },
-      list_line: { type: 'panel', size: ['100%', 31], controls: [{ [`press@${NS}.button`]: { size: ['100%', 29], $face: `${NS}.line_face` } }] },
+      list_content: endless('list_line'),
+      list_line: pressLine(31, 'line_face'),
+    },
+  },
+  games: {
+    window: { $size: [312, 206] },
+    elements: {
+      games_body: { type: 'panel', controls: [scrolled('games_rows')] },
+      // a row is gone when its first place is empty, so that nobody scrolls through nothing
+      games_rows: { type: 'stack_panel', size: ['100%', '100%c'], ...place('top_left'), collection_name: 'form_buttons', controls: [0, 4, 8].map((from, i) => ({ [`row${i}`]: { type: 'panel', size: ['100%', 74], collection_index: from, bindings: HIDE_EMPTY, controls: [{ tiles: row(from, 4, 74, 'game') }] } })) },
+      game: placed(['25%', 74], 'art_face'),
+      art_face: ART_FACE,
+    },
+  },
+  maps: {
+    window: { $size: [300, 192] },
+    elements: {
+      maps_body: { type: 'panel', controls: [{ rows: { type: 'stack_panel', orientation: 'vertical', controls: [0, 2].map((from, i) => ({ [`row${i}`]: row(from, 2, 79, 'map') })) } }] },
+      map: placed(['50%', 79], 'art_face', 4),
+      art_face: ART_FACE,
+    },
+  },
+  overview: {
+    window: { $size: [312, 206] },
+    elements: {
+      overview_body: { type: 'panel', controls: [{ parts: { type: 'stack_panel', orientation: 'horizontal', size: ['100%', '100%'], controls: [
+        { big: { ...row(0, 1, 172, 'over'), size: ['50%', '100%'] } },
+        { right: { type: 'stack_panel', orientation: 'vertical', size: ['50%', '100%'], controls: [{ upper: { ...row(1, 1, 86, 'over'), size: ['100%', '50%'] } }, { lower: { ...row(2, 2, 86, 'over_half'), size: ['100%', '50%'] } }] } },
+      ] } }] },
+      over: placed(['100%', '100%'], 'art_face', 4),
+      over_half: placed(['50%', '100%'], 'art_face', 4),
+      art_face: ART_FACE,
+    },
+  },
+  rewards: {
+    window: { $size: [300, 192] },
+    elements: {
+      rewards_body: { type: 'panel', controls: [{ rows: { type: 'stack_panel', orientation: 'vertical', controls: [
+        { row0: row(0, 4, 79, 'day') },
+        { row1: { ...row(4, 2, 79, 'day'), controls: [...(row(4, 2, 79, 'day').controls as Json[]), { [`last@${NS}.last_day`]: { collection_index: 6 } }] } },
+      ] } }] },
+      day: placed(['25%', 79], 'day_face'),
+      last_day: placed(['50%', 79], 'day_face'),
+      day_face: { type: 'panel', controls: [{ [`icon@${NS}.icon`]: { size: [32, 32], ...place('top_middle', 0, 9) } }, { [`text@${NS}.button_text`]: { ...place('bottom_middle', 0, -7), ...lines(2) } }] },
+    },
+  },
+  wide: {
+    window: { $size: [264, 198] },
+    elements: {
+      wide_body: { type: 'panel', controls: [
+        { state: skin.box({ size: ['100%', 20], ...place('top_middle'), controls: [{ [`text@${NS}.form_text`]: { size: ['100% - 12px', 'default'], max_size: ['100% - 12px', 10], text_alignment: 'center', layer: 1 } }] }) },
+        scrolled('wide_lines', { size: ['100%', '100% - 24px'] }),
+      ] },
+      wide_lines: endless('wide_line'),
+      wide_line: pressLine(37, 'framed_face'),
+      framed_face: { type: 'panel', controls: [{ frame: skin.box({ size: [28, 28], ...place('left_middle', 4), layer: 1, controls: [{ [`icon@${NS}.icon`]: { size: [24, 24], layer: 1 } }] }) }, { [`text@${NS}.button_text`]: { size: ['100% - 46px', 'default'], max_size: ['100% - 46px', 20], text_alignment: 'left', ...place('left_middle', 40) } }] },
+    },
+  },
+  quests: {
+    window: { $size: [280, 198] },
+    elements: {
+      quests_body: { type: 'panel', controls: [scrolled('quest_lines')] },
+      quest_lines: endless('quest_line'),
+      quest_line: pressLine(44, 'quest_face'),
+      quest_face: { type: 'panel', controls: [
+        { [`icon@${NS}.icon`]: { size: [20, 20], ...place('left_middle', 7) } },
+        { [`text@${NS}.button_text`]: { size: ['100% - 42px', 'default'], max_size: ['100% - 42px', 20], text_alignment: 'left', ...place('top_left', 34, 6) } },
+        // only with a progress in front of the text, see progressOf
+        { bar: { ...skin.bar.empty, size: ['100% - 42px', 7], ...place('bottom_left', 34, -6), layer: 1, bindings: [TEXT, { binding_type: 'view', source_property_name: `((${FIRST} = '§0') or (${FIRST} = '§1'))`, target_property_name: '#visible' }], controls: [{ fill: { ...skin.bar.full, size: ['100% - 2px', '100% - 2px'], layer: 1, clip_direction: 'left', bindings: [TEXT, { binding_type: 'view', source_property_name: `((${CODES} - '§') - 0)`, target_property_name: '#n' }, { binding_type: 'view', source_property_name: '((100 - #n) * .01)', target_property_name: '#clip_ratio' }] } }] } },
+      ] },
+    },
+  },
+  profile: {
+    window: { $size: [300, 200] },
+    elements: {
+      profile_body: { type: 'panel', controls: [
+        { who: skin.box({ size: ['38%', '100%'], ...place('left_middle'), controls: [
+          { player: { type: 'custom', renderer: 'live_player_renderer', size: [44, 78], ...place('top_middle', 0, 10), layer: 5, property_bag: { '#look_at_cursor': true } } },
+          { [`text@${NS}.form_text`]: { size: ['100% - 12px', 'default'], max_size: ['100% - 12px', 60], text_alignment: 'center', layer: 1, ...place('top_middle', 0, 98) } },
+        ] }) },
+        scrolled('list_content', { size: ['60%', '100%'], ...place('right_middle'), $scrolling_pane_size: ['100% - 4px', '100%'] }),
+      ] },
+      list_content: endless('list_line'),
+      list_line: pressLine(31, 'line_face'),
     },
   },
   shop: {

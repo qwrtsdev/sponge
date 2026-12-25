@@ -35,18 +35,20 @@ interface Test {
   fresh?: boolean
 }
 const tests: Test[] = [], NAME = `Sponge test ${process.argv[3] ?? ''}`.trim(), pack = createPack(NAME, 'Every menu and piece of Sponge')
-for (const f of readdirSync('public/kits')) pack.editTexts('x', [[`textures/ui/icons/${f}`, new Uint8Array(readFileSync(`public/kits/${f}`))]])
+for (const [from, to] of [['public/kits', 'icons'], ['public/kits/art', 'art']] as const) for (const f of readdirSync(from).filter((x) => x.endsWith('.png'))) pack.editTexts('x', [[`textures/ui/${to}/${f}`, new Uint8Array(readFileSync(`${from}/${f}`))]])
 
 // ---- the menus ----
 
 /** The form with fields and the question are sent in another way, see below. */
 const SIMPLE = (Object.keys(PLACES) as LayoutId[]).filter((id) => id !== 'input' && id !== 'confirm')
-const LOOK: Partial<Record<LayoutId, string>> = { grid: 'Nine tiles with pictures. A tile gets a yellow edge under the finger or mouse.', list: 'Lines on the left that scroll, a text on the right.', shop: 'Five categories, the money, twelve wares.', question: 'A text and two answers.' }
+const LOOK: Partial<Record<LayoutId, string>> = { grid: 'Nine tiles with pictures. A tile gets a yellow edge under the finger or mouse.', list: 'Lines on the left that scroll, a text on the right.', shop: 'Five categories, the money, twelve wares.', question: 'A text and two answers.',
+  games: 'Four pictures in a row, six in all, the name at the bottom of each on a dark fade. No empty places below.', maps: 'Four wide landscapes with names and votes.', overview: 'One big picture on the left, a wide one and two small ones on the right.', rewards: 'Four days in the first row, two and a wide one in the second.',
+  wide: 'A line in a frame, below it wide rows with faces in dark frames. They scroll.', quests: 'Rows with a bar each: about two thirds, less than half, full, empty. No strange signs in front of the texts.', profile: 'Your own model on the left with a text below it, five buttons on the right.' }
 for (const id of SIMPLE) {
   addMenu(pack, id)
   const s = sceneFor(id), buttons = s.buttons.map(({ text, picture }) => ({ text, picture }))
   while (buttons.length < PLACES[id]) buttons.push({ text: '', picture: '' })
-  tests.push({ name: `Menu: ${id}`, look: LOOK[id]!, kind: 'ui', title: s.title, text: s.text, buttons })
+  tests.push({ name: `Menu: ${id}`, look: LOOK[id]!, kind: 'ui', title: s.title, text: s.text, buttons, ...(/^(games|maps|overview|rewards|wide|quests|profile)$/.test(id) ? { fresh: true } : {}) })
 }
 
 // ---- the pieces, each in a window of its own ----

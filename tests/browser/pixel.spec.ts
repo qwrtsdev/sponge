@@ -165,7 +165,7 @@ test('a whole folder is recolored at once, also what is open, and undo brings it
   expect(await doc(page, 'd.layers.length')).toBe(2)
   expect(before).toHaveLength(12)
   // a deleted file comes back too
-  await page.locator('.node', { hasText: 'archer.png' }).click({ button: 'right' })
+  await page.locator('.node', { hasText: 'archer.png' }).last().click({ button: 'right' })
   await page.getByRole('menuitem', { name: 'Delete' }).click()
   await page.getByRole('button', { name: 'Delete file' }).click()
   await expect.poll(async () => (await all()).length).toBe(11)

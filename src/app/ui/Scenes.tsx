@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { tr } from '../../core/i18n.ts'
 import { readForms } from '../../core/templates/read.ts'
-import { layoutOf, PLACES } from '../../core/templates/menus.ts'
+import { layoutOf, PLACES, progressOf, withoutProgress, withProgress } from '../../core/templates/menus.ts'
 import type { Between, Input } from '../../core/templates/servers.ts'
 import { Button, Choice, Dialog, Icon, MenuList, Picker, Pop, Text, Tool } from '../kit.tsx'
 import { BOSS_COLORS, newScene, titleMarks, type Scene } from '../scenes.ts'
@@ -88,7 +88,7 @@ export function ScenePanel({ scene }: { scene: Scene }) {
           </div>
           <div style={{ display: 'grid', gap: 6 }}>
             {scene.buttons.map((b, at) => {
-              const set = (more: Partial<typeof b>) => put({ buttons: scene.buttons.map((x, n) => (n === at ? { ...x, ...more } : x)) }), i = b.kind ? -1 : count++
+              const progress = progressOf(b.text), set = (more: Partial<typeof b>) => put({ buttons: scene.buttons.map((x, n) => (n === at ? { ...x, ...more } : x)) }), i = b.kind ? -1 : count++
               const remove = () => put({ buttons: scene.buttons.filter((_, n) => n !== at) }), up = <Tool tiny icon="arrow-up" label={tr('Move row {0} up', at)} disabled={at === 0} onClick={() => put({ buttons: scene.buttons.map((x, n) => (n === at - 1 ? b : n === at ? scene.buttons[at - 1]! : x)) })} />
               // the question has two buttons without pictures. The other ones stay for when it becomes a menu again
               if (asks && (b.kind || i > 1)) return null
@@ -103,7 +103,14 @@ export function ScenePanel({ scene }: { scene: Scene }) {
                 <div key={at} className="row" style={{ gap: 5, alignItems: 'start' }}>
                   <span className="muted small num" style={{ width: 14, paddingTop: 5 }}>{i}</span>
                   <div className="grow" style={{ display: 'grid', gap: 4 }}>
-                    <RichText label={tr('Text of button {0}', i)} value={b.text} placeholder={tr('no text')} onChange={(text) => set({ text })} />
+                    <RichText label={tr('Text of button {0}', i)} value={withoutProgress(b.text)} placeholder={tr('no text')} onChange={(text) => set({ text: progress === undefined ? text : withProgress(text, progress) })} />
+                    {layout === 'quests' && (
+                      <div className="row small nowrap">
+                        <label className="row"><input type="checkbox" className="check" checked={progress !== undefined} onChange={(e) => set({ text: e.target.checked ? withProgress(b.text, 50) : withoutProgress(b.text) })} />
+                        {tr('Bar')}</label>
+                        {progress !== undefined && <><input type="range" className="grow" min={0} max={100} aria-label={tr('Progress of button {0}', i)} value={progress} onChange={(e) => set({ text: withProgress(b.text, Number(e.target.value)) })} /><span className="muted num" style={{ width: 26 }}>{progress}</span></>}
+                      </div>
+                    )}
                     {!asks && <TexturePicker value={b.picture} onChange={(picture) => set({ picture })} />}
                     {ws.scenes.length > 1 && <Choice label={tr('Button {0} opens in Try it', i)} value={b.to ?? ''} options={[['', tr('opens nothing')], ['<', tr('goes back')], ...ws.scenes.filter((s) => s !== scene).map((s) => [s.name, tr('opens {0}', s.name)] as const)]} onChange={(to) => set({ to })} />}
                   </div>
