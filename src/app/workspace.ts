@@ -200,7 +200,8 @@ class Workspace {
     this.stopWatching = store.watch?.((changes) => this.takeOver(changes)) ?? null
     this.scenes = loadScenes(project.id, pack, this.library)
     this.scene = 0
-    const first = pack.paths().find((p) => kindOf(p) === 'ui' && !p.endsWith('_ui_defs.json') && !p.endsWith('server_form.json')) ?? pack.paths().find((p) => kindOf(p) === 'ui' && !p.endsWith('_ui_defs.json')) ?? pack.paths().find((p) => p.startsWith('textures/') && p.endsWith('.png'))
+    // the menus somebody made, and not the files that only bring them into the screens of the game
+    const ui = pack.paths().filter((p) => kindOf(p) === 'ui' && !p.endsWith('_ui_defs.json')), first = ui.find((p) => p === 'ui/menus.json') ?? ui.find((p) => !/\/(server_form|popup_dialog|chest_screen|pocket_containers)\.json$/.test(p)) ?? ui[0] ?? pack.paths().find((p) => p.startsWith('textures/') && p.endsWith('.png'))
     if (!this.restorePlace(project.id, pack) && first) this.open(first)
     // looked at when everything else is there
     void db.get<Blob>('art', [project.id, REFERENCE]).then(async (kept) => {

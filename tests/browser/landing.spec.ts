@@ -148,7 +148,7 @@ test('the wiki shows one page at a time, finds words and keeps the page in the o
   await page.getByRole('navigation').getByRole('link', { name: 'Learn' }).click()
   const one = () => expect(page.locator('article:visible')).toHaveCount(1) // all are there until the styles have arrived
   await one()
-  await expect(page.locator('h1:visible')).toHaveText('Your first pack')
+  await expect(page.locator('h1:visible')).toHaveText('Lessons to try')
   await page.getByLabel('Find in all pages').fill('toast boss')
   await expect(page.getByRole('link', { name: 'On the screen while playing' }).first()).toBeVisible()
   await expect(page.locator('#topics a', { hasText: 'Sounds' })).toBeHidden()

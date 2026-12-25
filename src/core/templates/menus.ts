@@ -128,7 +128,7 @@ const partsOf = (skin: Skin): Record<Exclude<LayoutId, 'input' | 'confirm' | 're
   free: {
     window: { $size: [280, 190] },
     elements: {
-      free_body: { type: 'collection_panel', size: ['100%', '100%'], collection_name: 'form_buttons', $free: markOf('free'), controls: ([[0, 0, 128, 98, 'tile_face'], [134, 0, 128, 46, 'line_face'], [134, 52, 128, 46, 'line_face'], [0, 104, 128, 46, 'line_face'], [134, 104, 128, 46, 'line_face']] as const).map(([x, y, w, h, face], i) => ({ [`button${i + 1}@${NS}.free_button`]: { collection_index: i, size: [w, h], ...place('top_left'), offset: [x, y], $face: `${NS}.${face}` } })) },
+      free_body: { type: 'collection_panel', size: ['100%', '100%'], collection_name: 'form_buttons', $free: markOf('free'), controls: ([['play', 0, 0, 128, 98, 'tile_face'], ['shop', 134, 0, 128, 46, 'line_face'], ['friends', 134, 52, 128, 46, 'line_face'], ['rewards', 0, 104, 128, 46, 'line_face'], ['settings', 134, 104, 128, 46, 'line_face']] as const).map(([name, x, y, w, h, face], i) => ({ [`${name}@${NS}.free_button`]: { collection_index: i, size: [w, h], ...place('top_left'), offset: [x, y], $face: `${NS}.${face}` } })) },
       free_button: { type: 'panel', '$face|default': `${NS}.tile_face`, size: [84, 48], bindings: HIDE_EMPTY, controls: [{ [`press@${NS}.button`]: { size: ['100%', '100%'] } }] },
       art_face: ART_FACE,
     },

@@ -195,7 +195,7 @@ tests.push(
 {
   const mark = addMenu(pack, 'free'), scene = sceneFor('free'), title = scene.title.replace(/^ui:free:/, mark), { sample, root } = sampleOf({ ...scene, title }, {})
   const shown = openScreen(library(), root, { width: 480, height: 270, sample }), body = shown.all.find((e) => isFreeBody(e) && e.children.some((c) => shown.layout.boxes.has(c)) && e.chain.some((c) => c.body.$free === mark))!
-  const r = stackThem(pack, body.children.filter((c) => /^button[45]$/.test(c.name)), (e) => shown.layout.boxes.get(e), 'stack')!
+  const r = stackThem(pack, body.children.filter((c) => /^(rewards|settings)$/.test(c.name)), (e) => shown.layout.boxes.get(e), 'stack')!
   for (const [f, text] of r.edits) pack.editText(f, 'x', renumber(tidyStacks(text.replace(/"\$gap": \d+/, '"$gap": 20').replace(/"\$padding": 0/, '"$padding": 4')), pack.text(f)).text)
   tests.push({ name: 'Free menu with a stack', look: 'Play is big, Shop and Friends on the right. Rewards and Settings below stand further apart than the others, and Settings reaches over the edge a little. Press Settings: the chat must say button 4.', kind: 'ui', title, text: '', buttons: scene.buttons.map(({ text, picture }) => ({ text, picture })) })
 }

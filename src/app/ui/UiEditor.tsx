@@ -258,7 +258,8 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
   })
   const show = (mode: Mode) => option({ mode, ...(mode === 'split' || mode === 'below' ? { code: mode } : {}) }), both = o.mode === 'split' || o.mode === 'below'
   const more: (MenuItem | null)[] = [
-    ...(narrow && scene.kind !== 'element' ? [{ label: tr('Code for the server'), icon: 'server', run: () => setCoding(true) }, null] : []),
+    ...(narrow && scene.kind !== 'element' ? [{ label: tr('Code for the server'), icon: 'server', run: () => setCoding(true) }] : []),
+    ...(narrow ? [{ label: tr('Flow'), icon: 'git-branch', run: () => setFlow(true) }, null] : []),
     { label: tr('Reference picture…'), icon: 'layers', run: () => {
       const i = document.createElement('input')
       i.type = 'file'
@@ -324,7 +325,7 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
               </Pop>
               {screen?.all.some((e) => e.motions.length > 0) && <Tool data-tour="play" icon="sparkles" label={tr('Play animations')} disabled={play} onClick={() => stage.current?.playAnimations()} />}
               <Pop menu button={(b) => <Button plain className="word less" icon="more-vertical" {...b}>{tr('More')}</Button>}>{(close) => <MenuList close={close} items={more} />}</Pop>
-              <Button plain data-tour="flow" className="word" icon="git-branch" disabled={play} onClick={() => setFlow(true)}>{tr('Flow')}</Button>
+              <Button plain data-tour="flow" className="word hide-phone" icon="git-branch" disabled={play} onClick={() => setFlow(true)}>{tr('Flow')}</Button>
               <Button data-tour="try" className="word" icon={play ? 'pause' : 'play'} title={`${play ? tr('Back to editing') : tr('Try it')} (P)`} aria-pressed={play} onClick={() => setPlay(!play)}>{play ? tr('Back to editing') : tr('Try it')}</Button>
             </>
           )}

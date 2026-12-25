@@ -648,7 +648,7 @@ test('in a free menu buttons are drawn, copied and deleted, and keep their words
   await expect.poll(names).toBe('Play,Shop,Friends,Rewards,Settings')
   // one click takes the whole button
   await page.mouse.click(...(await at('Shop')))
-  await expect.poll(() => page.evaluate(() => window.ws.selected[0].split('/').pop())).toBe('button2')
+  await expect.poll(() => page.evaluate(() => window.ws.selected[0].split('/').pop())).toBe('shop')
   await key(page, 'Control+d')
   await expect.poll(names).toBe('Play,Shop,Friends,Rewards,Settings,Shop')
   await key(page, 'Delete')
@@ -696,6 +696,18 @@ test('a real chest: click a place, choose the item, see the code', async ({ page
   await page.locator('.bar').getByRole('button', { name: 'Code for the server' }).click()
   await page.getByRole('dialog').getByLabel('Kind of server').selectOption('PowerNukkitX')
   await expect(page.getByRole('dialog').locator('pre')).toContainText('chest.setItem(11, Item.get("minecraft:apple", 0, 5))')
+})
+
+test('a pack is opened at its menus, and one without any at its first picture', async ({ page }) => {
+  const opened = (files: string[]) => page.evaluate(async (names) => {
+    const { ws } = window, bytes = new TextEncoder(), png = ws.pack.bytes('pack_icon.png')
+    await ws.import('x', new Map([['manifest.json', ws.pack.bytes('manifest.json')], ...names.map((n: string): [string, Uint8Array] => [n, n.endsWith('.png') ? png : bytes.encode('{"namespace": "x"}')])]))
+    return ws.active as string
+  }, files)
+  expect(await opened(['ui/chest_screen.json', 'ui/menus.json', 'ui/server_form.json'])).toBe('ui/menus.json')
+  expect(await opened(['ui/chest_screen.json', 'ui/other.json'])).toBe('ui/other.json')
+  expect(await opened(['ui/chest_screen.json'])).toBe('ui/chest_screen.json')
+  expect(await opened(['textures/items/apple.png'])).toBe('textures/items/apple.png')
 })
 
 test('auto layout keeps elements apart, and dragging changes their order', async ({ page }) => {

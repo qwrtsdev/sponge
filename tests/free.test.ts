@@ -27,7 +27,7 @@ it('shows every button at its place, and what is sent for it', () => {
   const t = start()
   expect([t.mark, layoutOf('ui:free3:X'), placesOf('ui:free:X', 5)]).toEqual(['ui:free:', 'free', 5])
   expect(t.seen()).toEqual(expect.arrayContaining(['My menu', '§lPlay\n§r§e54 online', 'Shop', 'Friends', 'Rewards', 'Settings']))
-  expect(freeButton(t.open().all.find((e) => e.type === 'label' && e.id.includes('button3'))!)?.name).toBe('button3')
+  expect(freeButton(t.open().all.find((e) => e.type === 'label' && e.id.includes('friends'))!)?.name).toBe('friends')
   expect(checkPack(t.pack, new Library(packSources(t.pack), builtinLibrary()), isVanillaFile, false).filter((f) => f.level !== 'info')).toEqual([])
 })
 
@@ -36,10 +36,10 @@ it('counts the buttons again when one is copied or taken away', () => {
   const apply = (text: string) => { const r = renumber(text, t.pack.text(FILE)); t.pack.editText(FILE, 'x', r.text); return r.moves }
   expect(renumber(before, before)).toEqual({ text: before, moves: [] })
   // the copy of the second one comes last and has its words
-  expect(apply(duplicateEl(t.pack, findEl(t.open().root, 'button2')!).edits.get(FILE)!)).toEqual([{ mark: 'ui:free:', from: [0, 1, 2, 3, 4, 1] }])
+  expect(apply(duplicateEl(t.pack, findEl(t.open().root, 'shop')!).edits.get(FILE)!)).toEqual([{ mark: 'ui:free:', from: [0, 1, 2, 3, 4, 1] }])
   expect(new Set(t.indexes())).toEqual(new Set([0, 1, 2, 3, 4, 5]))
   // without the first one all others move up
-  expect(apply(removeEl(t.pack, lib(), findEl(t.open().root, 'button1')!).get(FILE)!)).toEqual([{ mark: 'ui:free:', from: [1, 2, 3, 4, 5] }])
+  expect(apply(removeEl(t.pack, lib(), findEl(t.open().root, 'play')!).get(FILE)!)).toEqual([{ mark: 'ui:free:', from: [1, 2, 3, 4, 5] }])
   // without the last one nothing gets another number, but the example has one less
   const last = t.open().all.find((e) => e.props.collection_index === 4)!
   expect(apply(removeEl(t.pack, lib(), last).get(FILE)!)).toEqual([{ mark: 'ui:free:', from: [0, 1, 2, 3] }])
@@ -59,14 +59,14 @@ it('a hidden button keeps its number, in the preview and in the code', () => {
 })
 
 it('its buttons can stand in a stack or a panel, and the server still knows them', () => {
-  const t = start(), s = t.open(), r = stackThem(t.pack, ['button4', 'button5'].map((n) => findEl(s.root, n)!), (e) => s.layout.boxes.get(e), 'stack')!
+  const t = start(), s = t.open(), r = stackThem(t.pack, ['rewards', 'settings'].map((n) => findEl(s.root, n)!), (e) => s.layout.boxes.get(e), 'stack')!
   for (const [k, v] of r.edits) t.pack.editText(k, 'x', renumber(tidyStacks(v), t.pack.text(k)).text)
   const o = t.open(), stack = o.all.find((e) => e.name === 'stack')!
   expect(stack.props.collection_name).toBe('form_buttons')
-  expect(o.builder.indexOf(findEl(o.root, 'button5')!, 'form_buttons')).toBe(4)
+  expect(o.builder.indexOf(findEl(o.root, 'settings')!, 'form_buttons')).toBe(4)
   expect(t.seen()).toEqual(expect.arrayContaining(['Shop', 'Rewards', 'Settings']))
-  expect(freeButton(findEl(o.root, 'button5')!)?.name).toBe('button5')
+  expect(freeButton(findEl(o.root, 'settings')!)?.name).toBe('settings')
   // a copy in the stack is counted, too
-  const more = renumber(tidyStacks(duplicateEl(t.pack, findEl(o.root, 'button5')!).edits.get(FILE)!), t.pack.text(FILE))
+  const more = renumber(tidyStacks(duplicateEl(t.pack, findEl(o.root, 'settings')!).edits.get(FILE)!), t.pack.text(FILE))
   expect(more.moves).toEqual([{ mark: 'ui:free:', from: [0, 1, 2, 3, 4, 4] }])
 })
