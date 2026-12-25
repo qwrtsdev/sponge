@@ -1,6 +1,8 @@
 A pack can also change the screens that the game has already: the hearts, the scoreboard, the pause menu. The files are the same as in the game, in the same place, but only with your changes.
 
-Load the files of the game first: **Settings**, **Storage**. Sponge then shows them in the preview, and marks which elements come from the game.
+Sponge asks once whether it may load the files of the game. They come from Mojang’s own page and stay on your device. With them the preview is built from the real menus and pictures, and shows which elements come from the game. You can load or remove them later in **Settings**, **Storage**.
+
+The usual parts are ready in **Add**, **Vanilla HUD styles**: scoreboard, boss bar, chat, toast, NPC dialog and loading screen.
 
 ## Change a property
 
@@ -26,6 +28,10 @@ Lists such as `controls` would be replaced as a whole. To only add an entry, use
   ]
 }
 ```
+
+## Be ready for the next version
+
+**Settings**, **Storage** has the choice between the stable game and the preview, which becomes the next version. **Settings**, **Pack**, **Compare** lists what your pack changes and Mojang has changed too.
 
 ## Be careful
 

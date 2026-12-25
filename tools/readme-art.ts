@@ -24,7 +24,7 @@ const webp = (png: string): void => {
 }
 const open = async (scheme: 'dark' | 'light', w: number, h: number, scale: number, lang = 'en'): Promise<Page> => {
   const p = await browser.newPage({ viewport: { width: w, height: h }, colorScheme: scheme, deviceScaleFactor: scale, reducedMotion: 'reduce' })
-  await p.addInitScript((lang) => localStorage.setItem('sponge:general', JSON.stringify({ welcome: false, lang })), lang)
+  await p.addInitScript((lang) => { localStorage.setItem('sponge:general', JSON.stringify({ welcome: false, lang })); localStorage.setItem('sponge:game-files', 'no') }, lang)
   return p
 }
 

@@ -209,7 +209,7 @@ const [only, language] = process.argv.slice(2)
 const browser = await chromium.launch(process.env.BROWSER ? { executablePath: process.env.BROWSER } : {})
 for (const name of Object.keys(FILMS).filter((n) => !only || n === only)) for (const lang of ['en', 'th'].filter((l) => !language || l === language)) {
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 2, colorScheme: 'dark' }), studio = await browser.newPage()
-  await page.addInitScript((lang) => localStorage.setItem('sponge:general', JSON.stringify({ welcome: false, lang })), lang)
+  await page.addInitScript((lang) => { localStorage.setItem('sponge:general', JSON.stringify({ welcome: false, lang })); localStorage.setItem('sponge:game-files', 'no') }, lang)
   await page.goto(`${SITE}/app/`)
   await studio.goto(`${SITE}/app/`)
   await studio.evaluate(STUDIO, { w: OUT.w, h: OUT.h, inner: OUT.window, W, H })
