@@ -52,7 +52,7 @@ async function mistake(e: Page, file: string, lang: 'en' | 'th'): Promise<void> 
   await e.locator('.stage').waitFor()
   await e.waitForTimeout(900)
   await e.getByRole('button', { name: say('Files'), exact: true }).click()
-  await e.getByRole('button', { name: say('Preview and code'), exact: true }).click()
+  await e.getByRole('button', { name: say('Code beside the preview'), exact: true }).click()
   await e.locator('.cm-content').waitFor()
   await e.evaluate(() => {
     const ws = (window as any).ws

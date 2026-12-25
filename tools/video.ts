@@ -137,7 +137,7 @@ const FILMS: Record<string, (f: Film, say: (s: string) => string) => Promise<voi
   async menus(f, say) {
     const p = f.page, button = (name: string) => p.getByRole('button', { name: say(name), exact: true })
     await button('Files').click()
-    await button('Preview and code').click()
+    await button('Code beside the preview').click()
     await p.locator('.cm-content').waitFor()
     await p.waitForTimeout(400)
     const b = (await p.locator('.stage').boundingBox())!, fit = Math.min((b.width - 28) / 480, (b.height - 28) / 270), z = fit > 1 ? Math.floor(fit * 4) / 4 : fit
