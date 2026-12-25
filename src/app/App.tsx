@@ -170,7 +170,7 @@ export function App({ settings }: { settings: () => void }) {
         {w.game.state === 'loading' && <span className="num">{tr('Loading the game’s files, {0}%', Math.round((w.game.done / w.game.all) * 100))}</span>}
         {w.game.state === 'failed' && <button type="button" className="bad" onClick={() => void ws.loadGame()}>{tr('The game’s files did not load. Try again')}</button>}
         <span className="grow" />
-        {unsaved ? <button type="button" className="hide-small" title={tr('Show the changes')} onClick={() => setComparing(true)}>{tr(unsaved === 1 ? tr('{0} file not saved') : tr('{0} files not saved'), unsaved)}</button> : <span className="cut hide-small">{tr('Everything is saved')}</span>}
+        {unsaved && w.kept ? <button type="button" className="hide-small" title={tr('Show the changes')} onClick={() => setComparing(true)}>{tr(unsaved === 1 ? tr('{0} file not saved') : tr('{0} files not saved'), unsaved)}</button> : w.kept && <span className="cut hide-small">{tr('Everything is saved')}</span>}
         <span className="cut hide-small">{!w.kept ? tr('Practice, not saved') : w.store?.kind === 'browser' ? tr('in this browser') : tr('in the folder {0}', w.store?.name)}</span>
       </footer>
 

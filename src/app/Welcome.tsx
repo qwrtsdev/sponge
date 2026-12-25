@@ -47,6 +47,8 @@ export async function prepareTour(): Promise<void> {
 /** Points at one thing after the other. Everything stays usable, because people learn by doing. */
 export function Tour({ steps: STEPS = TOUR, lesson, onClose }: { steps?: Step[]; lesson?: string; onClose: () => void }) {
   const [at, setAt] = useState(0), [box, setBox] = useState<DOMRect | null>(null), tip = useRef<HTMLDivElement>(null), { tell } = useVoice(), step = STEPS[at]!, last = at === STEPS.length - 1
+  // a step that has to be done tells its reason afterwards, all others at once
+  const [told, setTold] = useState(false), tells = !!step.why && (told || !step.done)
   const end = () => {
     step.leave?.()
     if (lesson && last) finished(lesson)
@@ -58,10 +60,12 @@ export function Tour({ steps: STEPS = TOUR, lesson, onClose }: { steps?: Step[];
   const next = () => {
     if (last) return end()
     step.leave?.()
+    setTold(false)
     setAt(at + 1)
   }
-  const latest = useRef(next), was_ = useRef(nowIs())
-  latest.current = next
+  const latest = useRef(next), was_ = useRef(nowIs()), telling = useRef(tells)
+  telling.current = tells
+  latest.current = step.why && !tells ? () => setTold(true) : next
 
   // follows its target, which may move, and notices when the step is done
   useEffect(() => {
@@ -74,7 +78,11 @@ export function Tour({ steps: STEPS = TOUR, lesson, onClose }: { steps?: Step[];
       if (key !== old) setBox(r)
       old = key
       if (step.done?.(was)) doneSince ||= now
-      if (doneSince && now - doneSince > 700) return latest.current()
+      // a reason stays until it was read
+      if (doneSince && now - doneSince > 700 && !telling.current) {
+        latest.current()
+        if (!step.why) return
+      }
       frame = requestAnimationFrame(look)
     }
     frame = requestAnimationFrame(look)
@@ -89,18 +97,19 @@ export function Tour({ steps: STEPS = TOUR, lesson, onClose }: { steps?: Step[];
     const spots: [number, number][] = [[middleX, b.bottom + gap], [b.right + gap, middleY], [b.x - w - gap, middleY], [middleX, b.y - h - gap]]
     const fits = spots.find(([x, y]) => (x === middleX || (x >= gap && x + w <= innerWidth - gap)) && (y === middleY || (y >= gap && y + h <= innerHeight - gap))) ?? [middleX, b.bottom - h - gap]
     el.style.translate = `${Math.round(Math.max(gap, Math.min(innerWidth - w - gap, fits[0])))}px ${Math.round(Math.max(gap, Math.min(innerHeight - h - gap, fits[1])))}px`
-  }, [box, at])
+  }, [box, at, tells])
 
   return (
     <div className="tour">
       {box && <div className="spot" style={{ translate: `${box.x}px ${box.y}px`, width: box.width, height: box.height }} />}
       <div ref={tip} key={at} className="tip" role="dialog" aria-label={step.title} aria-live="polite">
         <h3>{step.title}</h3>
-        <p>{step.text}</p>
+        <p className={tells && step.done ? 'muted' : ''}>{step.text}</p>
+        {tells && <p className="why"><strong>{tr('Why?')}</strong> {step.why}</p>}
         <div className="row">
           <span className="grow muted small num">{tr('{0} of {1}', at + 1, STEPS.length)}</span>
           {!last && <Button plain onClick={end}>{lesson ? tr('End lesson') : tr('End tour')}</Button>}
-          <Button main onClick={() => (step.done?.(was_.current) || step.help?.(), next())}>{last ? tr('Finish') : tr('Next')}</Button>
+          <Button main onClick={() => { if (!tells) step.done?.(was_.current) || step.help?.(); latest.current() }}>{last && (tells || !step.why) ? tr('Finish') : tr('Next')}</Button>
         </div>
       </div>
     </div>

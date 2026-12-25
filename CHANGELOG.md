@@ -8,7 +8,7 @@ The number has three parts. The last one goes up when mistakes are fixed, the mi
 - Rows that the server sends are sorted by dragging
 - Undo and redo count for the examples too
 - With nothing selected, the panel shows the steps to a menu that works in the game
-- Lessons: 17 short ones that are done in the editor itself, with a pack for practice that is not saved. A card says what to do and goes on when it is done. They are the first page of Learn
+- Lessons: 17 short ones that are done in the editor itself, with a pack for practice that is not saved. A card says what to do, and then why Minecraft works that way. They are the first page of Learn
 - Free menu: put buttons anywhere, copy, draw and delete them. They are counted for you, and every text stays at its button. A new pack begins with one
 - Chest with real items: a window of your own for real chests, on computers and phones, with the code for Paper with Geyser, PowerNukkitX, PocketMine and the Script API. The checks say when a chest is changed only for one kind of device
 - Flow: all menus on one table. Drag from a button to the menu that it opens, and try the way from any of them. The code for the server opens all of them, for all eight kinds of servers

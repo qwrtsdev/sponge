@@ -395,6 +395,7 @@ input.swatch-in-text { width: 14px; min-width: 0; height: 14px; min-height: 0; m
 .tip { position: absolute; width: min(330px, calc(100vw - 24px)); padding: 16px 18px; border-radius: 6px; background: var(--raised); box-shadow: 0 0 0 1px var(--line), var(--shadow); pointer-events: auto; }
 .tip h3 { font-size: 16px; }
 .tip p { margin: 6px 0 14px; }
+.tip .why { margin-top: -2px; padding-top: 11px; border-top: 1px solid var(--line); }
 @media (prefers-reduced-motion: no-preference) { .tip { animation: tip var(--normal) var(--ease-out); } }
 @keyframes tip { from { opacity: 0; scale: 0.95; } }
 
