@@ -6,6 +6,7 @@ import { checkPack } from '../src/core/ui/check.ts'
 import { isVanillaFile } from '../src/core/ui/data/vanilla.ts'
 import { moveEl, removeEl, type Edits } from '../src/core/ui/edit.ts'
 import { Library } from '../src/core/ui/library.ts'
+import { unwrap, wrapThem } from '../src/core/ui/wrap.ts'
 import { builtinLibrary, findEl, openScreen, packSources } from '../src/core/ui/screen.ts'
 
 const box = (w: number, h: number, x: number, y: number, more = {}) => ({ type: 'panel', size: [w, h], anchor_from: 'top_left', anchor_to: 'top_left', offset: [x, y], ...more })
@@ -74,4 +75,32 @@ it('a part of the room becomes a fixed size, and a full width leaves room for th
 it('says no to elements that are not beside each other', () => {
   const t = start([{ a: box(20, 10, 0, 0, { controls: [{ c: box(5, 5, 0, 0) }] }) }, { b: box(20, 10, 30, 0) }]), s = t.open()
   expect(stackThem(t.pack, ['b', 'c'].map((n) => findEl(s.root, n)!), (e) => s.layout.boxes.get(e), 'stack')).toBeNull()
+})
+
+it.each(['panel', 'scroll', 'button'] as const)('elements go into a %s and out again, and nothing moves', (around) => {
+  const t = three(), before = ['a', 'b', 'c'].map(t.at), names = t.body().map((c) => Object.keys(c)[0]), lib = () => new Library(packSources(t.pack), builtinLibrary())
+  const wrap = (...els: string[]) => { const s = t.open(), r = wrapThem(t.pack, lib(), els.map((n) => findEl(s.root, n)!), (e) => s.layout.boxes.get(e), around); t.put(r.edits); return r }
+  expect(wrap('a', 'b', 'c').id).toBe(`all/${around}`)
+  expect(['a', 'b', 'c'].map(t.at)).toEqual(before)
+  expect(checkPack(t.pack, lib(), isVanillaFile, false).filter((f) => f.level !== 'info')).toEqual([])
+  if (around !== 'panel') return
+  const s = t.open(), r = unwrap(t.pack, findEl(s.root, 'panel')!, (e) => s.layout.boxes.get(e))
+  t.put(r.edits)
+  expect(r.ids).toEqual(['all/a', 'all/c', 'all/b'])
+  expect(['a', 'b', 'c'].map(t.at)).toEqual(before)
+  expect(t.body().map((c) => Object.keys(c)[0]).sort()).toEqual(names.sort())
+})
+
+it('a single element gives its place to the box, and a stack loses its gaps when it is taken apart', () => {
+  const t = start([{ a: { type: 'panel', size: ['50%', 10], anchor_from: 'bottom_right', anchor_to: 'bottom_right', layer: 3 } }, { b: box(20, 10, 10, 20) }, { c: box(20, 10, 10, 36) }]), was = t.at('a'), lib = new Library(packSources(t.pack), builtinLibrary())
+  let s = t.open()
+  t.put(wrapThem(t.pack, lib, [findEl(s.root, 'a')!], (e) => s.layout.boxes.get(e), 'panel').edits)
+  expect([t.at('a'), t.at('panel')]).toEqual([was, was])
+  expect(Object.values(t.body()[0]!)[0]).toMatchObject({ size: ['50%', 10], anchor_from: 'bottom_right', layer: 3 })
+  const before = [t.at('b'), t.at('c')]
+  t.stack('b', 'c')
+  s = t.open()
+  t.put(unwrap(t.pack, findEl(s.root, 'stack')!, (e) => s.layout.boxes.get(e)).edits)
+  expect([t.at('b'), t.at('c')]).toEqual(before)
+  expect(t.body().map((c) => Object.keys(c)[0])).toEqual(['panel', 'b', 'c'])
 })

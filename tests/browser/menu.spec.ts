@@ -37,7 +37,8 @@ const ACTIONS: [string, (p: Page) => Promise<void>, (p: Page) => Promise<boolean
   ['duplicate', (p) => key(p, 'Control+d'), async (p) => (await controls(p)).some((c) => c.bar2)],
   ['delete', (p) => key(p, 'Delete'), async (p) => !(await bar(p))],
   ['arrow keys', async (p) => (await key(p, 'ArrowDown'), key(p, 'Shift+ArrowRight')), async (p) => JSON.stringify((await bar(p)).offset) === '[10,5]'],
-  ['put into a panel', (p) => menu(p, 'Wrap in a panel'), async (p) => (await controls(p)).some((c) => c.panel?.controls?.[0].bar)],
+  ['put into a panel', (p) => menu(p, 'Box', 'Put into a panel'), async (p) => (await controls(p)).some((c) => c.panel?.controls?.[0].bar)],
+  ['made into a button', (p) => menu(p, 'Box', 'Make it a button'), async (p) => (await controls(p)).some((c) => c['button@common.button']?.controls?.[0].content.controls[0].bar)],
   ['make it reusable', (p) => menu(p, 'Reuse', 'Make reusable'), async (p) => (await controls(p)).some((c) => c['bar@menus.bar'])],
   ['in front', (p) => menu(p, 'Order', 'To front'), async (p) => (await bar(p)).layer === 7],
 ]

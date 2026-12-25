@@ -18,7 +18,7 @@ export interface Auto {
   align: 'start' | 'middle' | 'end'
 }
 
-const SPACE = /^(gap|pad)_\d+$/
+export const SPACE = /^(gap|pad)_\d+$/
 const ANCHOR = { vertical: { start: 'top_left', middle: 'top_middle', end: 'top_right' }, horizontal: { start: 'top_left', middle: 'left_middle', end: 'bottom_left' } } as const
 const number = (v: Json | undefined): number => (typeof v === 'number' && v > 0 ? Math.round(v) : 0)
 
@@ -76,15 +76,34 @@ function wrong(v: Json, path: Path): { path: Path; body: JsonObject; now: JsonOb
   return null
 }
 
+/** Elements of one list of the pack, with their place in it. Null: they are not in one list, or belong to the game. */
+export function neighbors(pack: Pack, els: readonly El[], boxOf: (el: El) => Box | undefined) {
+  const parent = els[0]?.parent, outer = parent && boxOf(parent), found = els.map((el) => ({ el, box: boxOf(el)!, at: targetOf(pack, el) }))
+  if (!parent || !outer || found.some(({ el, box, at }) => !box || !at || at.borrowed || !entryOf(at.path) || el.parent !== parent)) return null
+  const file = found[0]!.at!.file, list = entryOf(found[0]!.at!.path)!.slice(0, -1)
+  if (found.some(({ at }) => at!.file !== file || JSON.stringify(entryOf(at!.path)!.slice(0, -1)) !== JSON.stringify(list))) return null
+  const root = parse(pack.text(file)!).value as Json, all = found.map(({ el, box, at }) => {
+    const was = path(root, at!.path)
+    return { el, box, key: String(at!.path.at(-1)), index: Number(entryOf(at!.path)!.at(-1)), body: { ...(isObject(was) ? was : {}) } as JsonObject }
+  }).sort((a, b) => a.index - b.index)
+  return { parent, outer, file, list, array: path(root, list) as Json[], all }
+}
+/** Parts of what was around it mean something else in another box, so such a size becomes what is seen. */
+function measured(body: JsonObject, el: El, box: Box): JsonObject {
+  const size = body.size ?? el.props.size
+  return Array.isArray(size) && size.some((s) => /%(?![cxys])|fill/.test(String(s))) ? { ...body, size: size.map((s, i) => (/%(?![cxys])|fill/.test(String(s)) ? Math.round(i ? box.h : box.w) : s)) } : body
+}
+/** The same element at the same place on the screen, in a box that begins at {@link from}. */
+export const loose = (body: JsonObject, el: El, box: Box, from: { x: number; y: number }): JsonObject => ({ ...measured(body, el, box), anchor_from: 'top_left', anchor_to: 'top_left', offset: [Math.round(box.x - from.x), Math.round(box.y - from.y)] })
+
 /**
  * Puts elements that stand beside each other into a new stack, in the order they are seen, as far apart as they are now.
  * Null: they are not in one list of the pack.
  */
 export function stackThem(pack: Pack, els: readonly El[], boxOf: (el: El) => Box | undefined, name: string): { edits: Edits; id: string } | null {
-  const parent = els[0]?.parent, outer = parent && boxOf(parent), all = els.map((el) => ({ el, box: boxOf(el)!, at: targetOf(pack, el) }))
-  if (!parent || !outer || els.length < 2 || all.some(({ el, box, at }) => !box || !at || at.borrowed || !entryOf(at.path) || el.parent !== parent)) return null
-  const file = all[0]!.at!.file, list = entryOf(all[0]!.at!.path)!.slice(0, -1)
-  if (all.some(({ at }) => at!.file !== file || JSON.stringify(entryOf(at!.path)!.slice(0, -1)) !== JSON.stringify(list))) return null
+  const found = els.length < 2 ? null : neighbors(pack, els, boxOf)
+  if (!found) return null
+  const { parent, outer, file, list, array, all } = found
   const middle = (b: Box, n: 0 | 1): number => (n ? b.y + b.h / 2 : b.x + b.w / 2), range = (f: (b: Box) => number): number => Math.max(...all.map(({ box }) => f(box))) - Math.min(...all.map(({ box }) => f(box)))
   const vertical = range((b) => middle(b, 1)) >= range((b) => middle(b, 0)), n = vertical ? 1 : 0, across = vertical ? 0 : 1
   const start = (b: Box, k: number): number => (k ? b.y : b.x), long = (b: Box, k: number): number => (k ? b.h : b.w)
@@ -92,14 +111,8 @@ export function stackThem(pack: Pack, els: readonly El[], boxOf: (el: El) => Box
   const gaps = all.slice(1).map(({ box }, i) => start(box, n) - start(all[i]!.box, n) - long(all[i]!.box, n)).sort((a, b) => a - b)
   const same = (f: (b: Box) => number): boolean => range(f) < 1.5
   const align = same((b) => middle(b, across)) ? 'middle' : same((b) => start(b, across) + long(b, across)) ? 'end' : 'start'
-  const text = pack.text(file)!, old = parse(text).value as Json, array = path(old, list) as Json[]
-  const controls = all.map(({ at, el, box }) => {
-    const key = String(at!.path.at(-1)), was = path(old, at!.path), body: JsonObject = { ...(isObject(was) ? was : {}) }, size = body.size ?? el.props.size
-    // parts of what was around it mean something else in the stack
-    if (Array.isArray(size) && size.some((s) => /%(?![cxys])|fill/.test(String(s)))) body.size = size.map((s, i) => (/%(?![cxys])|fill/.test(String(s)) ? Math.round(long(box, i)) : s))
-    return { [key]: body }
-  })
-  const x = Math.min(...all.map(({ box }) => box.x)), y = Math.min(...all.map(({ box }) => box.y)), gone = new Set(all.map(({ at }) => Number(entryOf(at!.path)!.at(-1)))), last = Math.max(...gone)
+  const text = pack.text(file)!, controls = all.map(({ key, el, box, body }) => ({ [key]: measured(body, el, box) }))
+  const x = Math.min(...all.map(({ box }) => box.x)), y = Math.min(...all.map(({ box }) => box.y)), gone = new Set(all.map((a) => a.index)), last = Math.max(...gone)
   const stack: JsonObject = { type: 'stack_panel', ...autoBody({ direction: vertical ? 'vertical' : 'horizontal', gap: Math.max(0, Math.round(gaps[Math.floor((gaps.length - 1) / 2)]!)), padding: 0, align }), size: ['100%c', '100%c'], anchor_from: 'top_left', anchor_to: 'top_left', offset: [Math.round(x - outer.x), Math.round(y - outer.y)], controls }
   const next = array.flatMap((c, i) => [...(gone.has(i) ? [] : [c]), ...(i === last ? [{ [name]: stack }] : [])])
   return { edits: new Map([[file, tidyStacks(set(text, list, next))]]), id: `${parent.id}/${name}` }

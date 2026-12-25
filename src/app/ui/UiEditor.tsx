@@ -8,6 +8,7 @@ import { addChild, addPixels, duplicateEl, freeName, listTarget, nodeValue, ownV
 import { putComponent, takeComponent, type Component } from '../../core/ui/components.ts'
 import { isFreeBody } from '../../core/ui/free.ts'
 import { stackThem, swapEntries } from '../../core/ui/auto.ts'
+import { unwrap, wrapThem, type Around } from '../../core/ui/wrap.ts'
 import { rowOf, swapRows } from '../sent.ts'
 import { expand } from '../../core/templates/flow.ts'
 import { stackAxis } from '../../core/ui/layout.ts'
@@ -208,6 +209,14 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
     await keepComponent(c)
     tell(tr('Saved in “My components”'))
   })
+  const boxing = (off: boolean, empty: boolean): MenuItem => ({ label: tr('Box'), icon: 'frame', off, items: [
+    { label: tr('Put into a panel'), icon: 'frame', run: () => act.wrap('panel') },
+    { label: tr('Put into a stack'), icon: 'layout', keys: 'Shift A', run: act.auto },
+    { label: tr('Put into a scroll area'), icon: 'scroll-vertical', run: () => act.wrap('scroll') },
+    { label: tr('Make it a button'), icon: 'button', run: () => act.wrap('button') },
+    null,
+    { label: tr('Take out of the box'), icon: 'arrow-up', off: empty, run: act.unwrap },
+  ] })
   const items = (el: El): (MenuItem | null)[] => [
     { label: tr('Select parent'), icon: 'arrow-up', keys: 'Esc', off: !el.parent, run: act.parent },
     { label: tr('Show code'), icon: 'code', run: act.code },
@@ -218,7 +227,7 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
     { label: tr('Duplicate'), icon: 'images', keys: 'Ctrl D', run: act.duplicate },
     { label: tr('Auto layout'), icon: 'layout', keys: 'Shift A', run: act.auto },
     ...(ws.selected.length === 2 ? [{ label: tr('Swap places'), icon: 'repeat', keys: 'Shift X', run: act.swap }] : []),
-    { label: tr('Wrap in a panel'), icon: 'frame', run: act.wrap },
+    boxing(false, !el.children.length),
     { label: tr('Reuse'), icon: 'repeat', items: [
       { label: tr('Make reusable'), icon: 'repeat', run: act.extract },
       { label: tr('Save as component…'), icon: 'blocks', run: () => void saveComponent(el) },
@@ -243,7 +252,7 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
     { label: tr('Align'), icon: 'align-start-vertical', off: none, items: ARRANGE.filter(([how]) => !how.endsWith('spread')).map((a) => align(...a)) },
     { label: tr('Spread evenly'), icon: 'align-horizontal-space-between', off: some < 3, items: ARRANGE.filter(([how]) => how.endsWith('spread')).map((a) => align(...a)) },
     { label: tr('Order'), icon: 'layers', off: none, items: [{ label: tr('To front'), icon: 'arrow-up', run: () => act.layer(1) }, { label: tr('To back'), icon: 'arrow-down', run: () => act.layer(-1) }] },
-    { label: tr('Wrap in a panel'), icon: 'frame', off: none, run: act.wrap },
+    boxing(none, !w.selected.length),
     null,
     { label: tr('Lock'), icon: 'lock', keys: 'L', off: none, run: () => ws.toggleMark('locked', ws.selected) },
     { label: tr('Hide'), icon: 'eye-off', keys: 'Shift H', off: none, run: () => ws.toggleMark('hidden', ws.selected) },
@@ -534,17 +543,17 @@ function actions(get: () => Stage | null, attempt: Attempt, say: (text: string) 
       for (const [e, k] of [[a, 1], [b, -1]] as const) { const now = ownValue(ws.pack!, e, 'offset') ?? e.props.offset, o = Array.isArray(now) ? now : []; setProps(ws.pack!, ws.library, e, { offset: [addPixels(o[0], k * dx), addPixels(o[1], k * dy)] }, edits) }
       ws.apply(tr('Swap places'), edits)
     }),
-    /** Puts a panel around the element that takes over its place. */
-    wrap: () => run((el) => {
-      const t = targetOf(ws.pack!, el)
-      if (!t || t.borrowed || t.path.length < 3) throw new Error(tr('Only works inside your own elements'))
-      const body = valueAt(t.file, t.path) as JsonObject, outer: JsonObject = { type: 'panel', size: body.size ?? el.props.size ?? ['100%', '100%'] }, inner: JsonObject = { ...body, size: ['100%', '100%'] }
-      for (const k of ['anchor_from', 'anchor_to', 'offset', 'layer']) if (body[k] !== undefined) (outer[k] = body[k]!), delete inner[k]
-      const name = freeName(new Set(el.parent!.children.map((c) => c.name)), 'panel')
-      const r = addChild(ws.pack!, ws.library, el.parent!, name, { ...outer, controls: [{ [String(t.path.at(-1))]: inner }] }, el.parent!.children.indexOf(el) + 1)
-      ws.apply('Wrap in a panel', r.edits)
-      ws.apply('Wrap in a panel', removeEl(ws.pack!, ws.library, el), true)
-      ws.select([`${el.parent!.id}/${name}`])
+    /** Puts something around the chosen elements. */
+    wrap: (around: Around) => run((_, s) => {
+      const r = wrapThem(ws.pack!, ws.library, s.chosen, s.boxOf, around)
+      ws.apply(tr('Put into a box'), r.edits)
+      ws.select([r.id])
+      if (around === 'scroll') say(tr('Make it lower now. What does not fit is scrolled'))
+    }),
+    unwrap: () => run((el, s) => {
+      const r = unwrap(ws.pack!, el, s.boxOf)
+      ws.apply(tr('Take out of the box'), r.edits)
+      ws.select(r.ids)
     }),
     /** Moves the element to the top of the file, so that others can be based on it. */
     extract: () => run((el) => {

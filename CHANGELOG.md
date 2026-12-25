@@ -2,8 +2,9 @@
 
 The number has three parts. The last one goes up when mistakes are fixed, the middle one when something new is added, and the first one when old packs or habits stop working. It is set in `package.json`, and Sponge shows it in the settings under **Help**.
 
-## 1.5.0
+## 1.5.0 (2026-12-25)
 
+- **Box** in the menu of an element: put what is selected into a panel, a stack or a scroll area, make it a button, or take it out again
 - Scoreboard with a logo, among the parts of the game in the Add library
 
 ## 1.4.0 (2026-12-25)
