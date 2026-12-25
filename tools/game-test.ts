@@ -31,8 +31,6 @@ interface Test {
   title: string
   text?: string
   buttons?: { text: string; picture: string; kind?: Between }[]
-  /** Not seen in the game yet. These come first. */
-  fresh?: boolean
 }
 const tests: Test[] = [], NAME = `Sponge test ${process.argv[3] ?? ''}`.trim(), pack = createPack(NAME, 'Every menu and piece of Sponge')
 for (const [from, to] of [['public/kits', 'icons'], ['public/kits/art', 'art']] as const) for (const f of readdirSync(from).filter((x) => x.endsWith('.png'))) pack.editTexts('x', [[`textures/ui/${to}/${f}`, new Uint8Array(readFileSync(`${from}/${f}`))]])
@@ -49,7 +47,7 @@ for (const id of SIMPLE) {
   addMenu(pack, id)
   const s = sceneFor(id), buttons = s.buttons.map(({ text, picture }) => ({ text, picture }))
   while (buttons.length < PLACES[id]) buttons.push({ text: '', picture: '' })
-  tests.push({ name: `Menu: ${id}`, look: LOOK[id]!, kind: 'ui', title: s.title, text: s.text, buttons, ...(/^(games|maps|overview|rewards|wide|quests|profile|chest|large_chest)$/.test(id) ? { fresh: true } : {}) })
+  tests.push({ name: `Menu: ${id}`, look: LOOK[id]!, kind: 'ui', title: s.title, text: s.text, buttons })
 }
 
 // ---- the pieces, each in a window of its own ----
@@ -158,8 +156,8 @@ const SEEN: Record<string, string> = {
   value: 'Top right: 120 coins, and no big title. Above it is a star, the logo, which is there all the time.',
   coins: 'Below the bar on the right: a small coin and 340.',
   quest: 'On the left: a box with three lines, a yellow heading, white and gray.',
-  bar: 'Below the coins: a bar that is about two thirds yellow. The coins are still there.',
-  message: 'Comes from the top, stays a moment, leaves again. Coins, quest and bar are still there.',
+  bar: 'On the right, below the logo: a bar that is about two thirds yellow.',
+  message: 'Comes from the top and stays a moment below the three buttons of a phone or tablet, then leaves. Coins, quest and bar are still there.',
   timer: 'At the top: a text with a yellow bar below it, which becomes empty within four seconds. Then both are gone.',
 }
 for (const p of HUD_PIECES) {
@@ -168,8 +166,8 @@ for (const p of HUD_PIECES) {
 }
 addHud(pack)
 tests.push(
-  { name: 'Scoreboard, chat and line', look: 'Right: a dark frame with a yellow heading and three lines, no red numbers. Above the hotbar: a yellow text in a frame. In the chat every message has a frame of its own.', kind: 'parts', title: '', fresh: true },
-  { name: 'Boss bar', look: 'At the top: a dark frame with Round 2 of 3 and a bar in it that is a bit more than half full. It goes away after eight seconds.', kind: 'boss', title: '', fresh: true },
+  { name: 'Scoreboard, chat and line', look: 'Right: a dark frame with a yellow heading and three lines, no red numbers. Above the hotbar: a yellow text in a frame. In the chat every message has a frame of its own.', kind: 'parts', title: '' },
+  { name: 'Boss bar', look: 'At the top: a dark frame with Round 2 of 3 and a bar in it that is a bit more than half full. It goes away after eight seconds.', kind: 'boss', title: '' },
 )
 tests.push({ name: 'A value goes away', look: 'The box with 120 coins is gone. Everything else is still there.', kind: 'title', title: 'coins:' })
 
@@ -180,8 +178,6 @@ tests.push(
   { name: 'Normal title', look: 'A big title as always.', kind: 'title', title: '§bNormal title' },
 )
 
-tests.sort((a, b) => Number(!!b.fresh) - Number(!!a.fresh))
-for (const t of tests) if (t.fresh) t.name = `New: ${t.name}`
 
 // ---- an experiment: a real chest with a window of its own, chosen by its name. Not in the editor yet ----
 {
@@ -212,12 +208,16 @@ for (const t of tests) if (t.fresh) t.name = `New: ${t.name}`
   pack.editTexts('x', [['ui/_ui_defs.json', `${stringify({ ui_defs: [...defs.ui_defs, 'ui/chests.json'] })}\n`]])
   const how = 'A minecart with a chest stands in front of you for 40 seconds. Open it.'
   tests.push(
-    { name: 'Real chest', look: `${how} You should see a yellow title bar with Real chest, three rows with a sword, apples, torches and gold, and your own items below. Move an item, and close it with the X.`, kind: 'chest', title: `${MARK}Real chest`, fresh: true },
-    { name: 'Chest of the game', look: `${how} It must look as always.`, kind: 'chest', title: 'Chest of the game', fresh: true },
+    { name: 'Real chest', look: `${how} You should see a yellow title bar with Real chest, three rows with a sword, apples, torches and gold, and your own items below. Move an item, and close it with the X.`, kind: 'chest', title: `${MARK}Real chest` },
+    { name: 'Chest of the game', look: `${how} It must look as always.`, kind: 'chest', title: 'Chest of the game' },
   )
 }
-tests.sort((a, b) => Number(!!b.fresh && !b.name.startsWith('New')) - Number(!!a.fresh && !a.name.startsWith('New')))
-for (const t of tests) if (t.fresh && !t.name.startsWith('New')) t.name = `New: ${t.name}`
+/** Not seen right in the game yet, in this order. These come first. */
+const FRESH = ['Bar with a value', 'Boss bar', 'Menu: quests', 'Minecraft look: quests', 'Minecraft look: Progress bar', 'Time bar', 'Message that slides in', 'Real chest', 'Chest of the game']
+for (const name of FRESH) if (!tests.some((t) => t.name === name)) throw new Error(`There is no test "${name}"`)
+const turn = (t: Test): number => (FRESH.indexOf(t.name) + 1 || FRESH.length + 1)
+tests.sort((a, b) => turn(a) - turn(b))
+for (const t of tests) if (FRESH.includes(t.name)) t.name = `New: ${t.name}`
 
 // ---- the pack with the script ----
 
