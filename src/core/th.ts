@@ -1385,7 +1385,6 @@ export const TH: Record<string, string> = {
   'Message that slides in': 'ข้อความเลื่อนเข้า',
   'Comes from the top, stays three seconds and leaves': 'เลื่อนลงจากด้านบน ค้างสามวินาทีแล้วหายไป',
   'Titles that begin with {0} show it now': 'ไตเติลที่ขึ้นต้นด้วย {0} จะแสดงชิ้นนี้',
-  'Sends the title of “{0}”.': 'ส่งไตเติลของ “{0}”',
   'Add to the screen': 'เพิ่มบนจอ',
   'What is new': 'มีอะไรใหม่',
   'Size of the panel': 'ขนาดแผง',
@@ -1452,4 +1451,5 @@ export const TH: Record<string, string> = {
   'Yellow': 'เหลือง',
   'Purple': 'ม่วง',
   'White': 'ขาว',
+  'Shows “{0}” as in the preview.': 'แสดง “{0}” แบบเดียวกับในตัวอย่าง',
 }

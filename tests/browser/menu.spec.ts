@@ -940,6 +940,10 @@ test('scoreboard, boss bar, chat and toasts are in the preview and get a design'
   await expect.poll(drawn).toBe('Quest done|You get 50 coins')
   await look('Add boss bar')
   expect(await page.evaluate(() => [window.ws.active, window.ws.currentScene.kind, window.ws.currentScene.boss.text])).toEqual(['ui/hud_screen.json', 'hud', 'Round 2 of 3'])
+  // the code sends all of it
+  await page.getByRole('button', { name: 'Code for the server' }).click()
+  await page.getByLabel('Kind of server').selectOption('java')
+  for (const part of ['player.sendTitle("§aVICTORY"', 'player.sendActionBar(', 'new Scoreboard("side"', 'BossBarColor.RED']) await expect(page.locator('.log')).toContainText(part)
 })
 
 test('headings, texts and lines can stand between the buttons of a list', async ({ page }) => {

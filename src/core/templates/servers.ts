@@ -30,10 +30,10 @@ interface Menu {
 
 const escaped = (s: string): string => s.replaceAll('\\', '\\\\').replaceAll('\n', '\\n')
 /** Java, Python and Go write texts alike. */
-const q = (s: string): string => `"${escaped(s).replaceAll('"', '\\"')}"`
-const js = (s: string): string => `'${escaped(s).replaceAll("'", "\\'")}'`
+export const q = (s: string): string => `"${escaped(s).replaceAll('"', '\\"')}"`
+export const js = (s: string): string => `'${escaped(s).replaceAll("'", "\\'")}'`
 /** In double quotes, because PHP knows \n only there. A $ would begin a variable. */
-const php = (s: string): string => `"${escaped(s).replaceAll('"', '\\"').replaceAll('$', '\\$')}"`
+export const php = (s: string): string => `"${escaped(s).replaceAll('"', '\\"').replaceAll('$', '\\$')}"`
 
 const fill = (m: Menu, line: (from: number, to: number) => string): string[] => (m.places > m.buttons.length ? [line(m.buttons.length, m.places)] : [])
 const says = (b: Menu['buttons'][number]): string => `You chose ${b.text.replace(/§./g, '').split('\n')[0] || `button ${b.nth}`}`
@@ -542,19 +542,6 @@ const ASKS: Record<keyof typeof WRITERS, (title: string, text: string, yes: stri
     '}',
   ],
 }
-
-/** Sends a title: 4 seconds, without fading, because a piece on the screen reads it at once. */
-const TITLES: Record<keyof typeof WRITERS, (t: string, sub: string) => string[]> = {
-  geyser: (t, s) => ['// Paper. Geyser passes titles on to Bedrock players', 'import org.bukkit.entity.Player;', '', 'void show(Player player) {', `    player.sendTitle(${q(t)}, ${q(s)}, 0, 80, 0);`, '}'],
-  js: (t, s) => ['// Script API', 'export function show(player) {', `  player.onScreenDisplay.setTitle(${js(t)}, { ${s ? `subtitle: ${js(s)}, ` : ''}fadeInDuration: 0, stayDuration: 80, fadeOutDuration: 0 })`, '}'],
-  php: (t, s) => ['<?php', '// PocketMine-MP and Axolotl-PM', 'use pocketmine\\player\\Player;', '', 'function show(Player $player) : void{', `\t$player->sendTitle(${php(t)}, ${php(s)}, 0, 80, 0);`, '}'],
-  java: (t, s) => ['// PowerNukkitX', 'import org.powernukkitx.Player;', '', 'void show(Player player) {', `    player.sendTitle(${q(t)}, ${q(s)}, 0, 80, 0);`, '}'],
-  python: (t, s) => ['# Endstone', 'from endstone import Player', '', '', 'def show(player: Player) -> None:', `    player.send_title(${q(t)}, ${q(s)}, 0, 80, 0)`],
-  nukkit: (t, s) => ['// Nukkit and Nukkit-MOT', 'import cn.nukkit.Player;', '', 'void show(Player player) {', `    player.sendTitle(${q(t)}, ${q(s)}, 0, 80, 0);`, '}'],
-  lse: (t, s) => ['// LeviLamina with LegacyScriptEngine. 2 is a title, 3 the line below it', 'function show(player) {', ...(s ? [`  player.setTitle(${js(s)}, 3, 0, 80, 0)`] : []), `  player.setTitle(${js(t)}, 2, 0, 80, 0)`, '}'],
-  go: (t, s) => ['// Dragonfly', 'package menus', '', 'import (', '\t"time"', '', '\t"github.com/df-mc/dragonfly/server/player"', '\t"github.com/df-mc/dragonfly/server/player/title"', ')', '', 'func Show(p *player.Player) {', `\tp.SendTitle(title.New(${q(t)})${s ? `.WithSubtitle(${q(s)})` : ''}.WithFadeInDuration(0).WithDuration(4 * time.Second).WithFadeOutDuration(0))`, '}'],
-}
-export const titleCode = (title: string, subtitle: string, engine: Engine): string => `${TITLES[engine](title, subtitle).join('\n')}\n`
 
 export type Engine = keyof typeof WRITERS
 /** By how many servers use them. */

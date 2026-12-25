@@ -1,15 +1,23 @@
 import { tr } from '../../core/i18n.ts'
-import { askCode, ENGINES, formCode, serverCode, titleCode } from '../../core/templates/servers.ts'
+import { screenCode, toastCode } from '../../core/templates/screens.ts'
+import { askCode, ENGINES, formCode, serverCode, type Engine } from '../../core/templates/servers.ts'
 import { Button, Choice, Dialog, useVoice } from '../kit.tsx'
 import { general } from '../prefs.ts'
-import { answersOf, type Scene } from '../scenes.ts'
+import { answersOf, BOSS_COLORS, type Scene } from '../scenes.ts'
+
+function codeOf(s: Scene, engine: Engine): string {
+  if (s.kind === 'hud') return screenCode({ ...s, boss: { ...s.boss, color: Math.max(0, BOSS_COLORS.findIndex(([c]) => c === s.boss.color)) } }, engine)
+  if (s.kind === 'toast') return toastCode(s.title, s.text, engine)
+  if (s.kind === 'input') return formCode(s.title, s.inputs ?? [], engine)
+  return s.kind === 'confirm' ? askCode(s.title, s.text, answersOf(s), engine) : serverCode(s, engine)
+}
 
 /** The other half of a menu: what the server has to send. */
 export function ServerCode({ scene, onClose }: { scene: Scene; onClose: () => void }) {
-  const { language } = general.use(), { tell, attempt } = useVoice(), code = scene.kind === 'hud' ? titleCode(scene.title, scene.subtitle, language) : scene.kind === 'input' ? formCode(scene.title, scene.inputs ?? [], language) : scene.kind === 'confirm' ? askCode(scene.title, scene.text, answersOf(scene), language) : serverCode(scene, language)
+  const { language } = general.use(), { tell, attempt } = useVoice(), code = codeOf(scene, language)
   return (
     <Dialog title={tr('Code for the server')} className="wide" onClose={onClose}>
-      <p>{scene.kind === 'hud' ? tr('Sends the title of “{0}”.', scene.name) : tr('Opens “{0}” as in the preview.', scene.name)}</p>
+      <p>{scene.kind === 'hud' || scene.kind === 'toast' ? tr('Shows “{0}” as in the preview.', scene.name) : tr('Opens “{0}” as in the preview.', scene.name)}</p>
       <Choice label={tr('Kind of server')} value={language} options={ENGINES} onChange={(l) => general.set({ language: l })} />
       <pre className="log scroll">{code}</pre>
       <div className="ends"><Button onClick={onClose}>{tr('Close')}</Button><Button main icon="copy" onClick={() => void attempt(async () => (await navigator.clipboard.writeText(code), tell(tr('Code copied'))))}>{tr('Copy code')}</Button></div>
