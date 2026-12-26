@@ -228,11 +228,26 @@ export class Pack {
     }
   }
 
-  /** Makes one step of everything that {@link work} does. */
+  /** Makes one step of everything that {@link work} does. If it fails, nothing of it stays. */
   together(label: string, work: () => void): void {
-    const from = this.done
-    work()
-    const made = this.steps.splice(Math.min(from, this.steps.length)), files: TextStep['files'] = new Map()
+    const last = this.steps[this.done - 1], done = this.done
+    // nothing happened: steps that were taken back can still be done again
+    const idle = (): boolean => this.done === done && this.steps[this.done - 1] === last
+    try {
+      work()
+    } catch (e) {
+      if (!idle()) {
+        this.merge(label, last)
+        this.undo()
+        this.steps.length = this.done
+      }
+      throw e
+    }
+    if (!idle()) this.merge(label, last)
+  }
+  /** Everything after the step {@link last} becomes one. The oldest steps may be gone meanwhile. */
+  private merge(label: string, last: TextStep | undefined): void {
+    const made = this.steps.splice(last ? this.steps.indexOf(last) + 1 : 0), files: TextStep['files'] = new Map()
     for (const s of made) for (const [path, f] of s.files) files.set(path, { before: files.has(path) ? files.get(path)!.before : f.before, after: f.after })
     const side = made.flatMap((s) => s.beside ?? []), beside: Beside = { undo: () => side.toReversed().forEach((b) => b.undo()), redo: () => side.forEach((b) => b.redo()) }
     if (files.size || side.length) this.steps.push({ label, at: Date.now(), files, mark: made[0]!.mark, ...(side.length ? { beside } : {}) })

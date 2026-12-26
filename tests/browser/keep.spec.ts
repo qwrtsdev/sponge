@@ -111,3 +111,22 @@ test('a picture keeps its layers under a new name', async ({ page }) => {
   await page.evaluate((p) => { const { ws } = window; ws.flush(p); ws.pack.rename(p, 'textures/ui/icons/king.png'); ws.renamed(p, 'textures/ui/icons/king.png') }, crown)
   expect(await layers('textures/ui/icons/king.png')).toBe(2)
 })
+
+test('an error while drawing leaves the pack and a way out, and no empty page', async ({ page }) => {
+  await pack(page)
+  await page.evaluate(() => { Object.defineProperty(window.ws, 'findings', { configurable: true, get() { throw new Error('for the test') } }); window.ws.changed() })
+  await expect(page.getByRole('heading', { name: 'Sponge has stumbled' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Export .mcpack' })).toBeVisible()
+  await page.evaluate(() => { delete window.ws.findings })
+  await page.getByRole('button', { name: 'All packs' }).click()
+  await expect(page.locator('.kits .card').first()).toBeVisible()
+})
+
+test('a text with an object where a number belongs breaks nothing', async ({ page }) => {
+  const wrong: string[] = []
+  page.on('pageerror', (e) => wrong.push(e.message))
+  await pack(page)
+  await page.evaluate(() => { const { ws } = window; ws.pack.editText('ui/menus.json', 'x', ws.pack.text('ui/menus.json').replace(/"size": \[/, '"size": [{}, ')) })
+  await expect(page.locator('footer')).not.toContainText('No mistakes found')
+  expect(wrong).toEqual([])
+})

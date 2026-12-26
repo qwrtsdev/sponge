@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App.tsx'
 import { useVoice, Voices } from './kit.tsx'
+import { Net } from './Net.tsx'
 import { general, setTheme } from './prefs.ts'
 import { AskGameFiles } from './start/GameFiles.tsx'
 import { Settings } from './Settings.tsx'
@@ -99,6 +100,8 @@ function Root() {
 
 createRoot(document.getElementById('app')!).render(
   <Voices>
-    <Root />
+    <Net>
+      <Root />
+    </Net>
   </Voices>,
 )

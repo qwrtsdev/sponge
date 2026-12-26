@@ -49,11 +49,15 @@ const MESSAGES: Record<string, string> = {
   InvalidCharacter: tr('This character is not allowed in text'),
 }
 
-/** jsonc-parser's own version gives objects a prototype; a key such as "__proto__" in a downloaded pack must be harmless. */
+/** Written like JSON when it stands where a text belongs, as in "size": [{}, 10]. Without this, JavaScript would throw there. */
+const WRITTEN = Object.freeze(Object.create(null, { [Symbol.toPrimitive]: { value(this: Json) { return JSON.stringify(this) } } }) as object)
+/** An empty object without the names that JavaScript gives to all others: a key such as "__proto__" in a downloaded pack must be harmless. */
+export const bare = (): JsonObject => Object.create(WRITTEN) as JsonObject
+/** jsonc-parser's own version gives objects a prototype. */
 function valueOf(node: Node): Json {
   if (node.type === 'array') return (node.children ?? []).map(valueOf)
   if (node.type !== 'object') return node.value as Json
-  const out: JsonObject = Object.create(null) as JsonObject
+  const out = bare()
   for (const p of node.children ?? []) if (p.children?.[1]) out[p.children[0]!.value as string] = valueOf(p.children[1])
   return out
 }
@@ -180,8 +184,10 @@ function endOfLine(text: string, from: number): number {
 
 /** Position of the comma behind an item, or -1. Skips comments. */
 function commaAfter(text: string, from: number): number {
-  const m = /^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*,/.exec(text.slice(from))
-  return m ? from + m[0].length - 1 : -1
+  // step by step: one pattern for all of it would let a comment end at the "*" + "/" of a later one, with everything in between
+  const skip = /\s+|\/\/[^\n]*|\/\*[\s\S]*?\*\//y
+  for (skip.lastIndex = from; skip.test(text); from = skip.lastIndex);
+  return text[from] === ',' ? from : -1
 }
 
 export function remove(text: string, path: Path): string {

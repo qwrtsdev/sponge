@@ -1,5 +1,5 @@
 import { tr } from '../i18n.ts'
-import type { Json, JsonObject, Path } from '../json.ts'
+import { bare, type Json, type JsonObject, type Path } from '../json.ts'
 import { atRest, motionsIn, type Motion } from './animate.ts'
 import { evaluate, ExprError, parseExpr, str, truthy, type Value } from './expr.ts'
 import { copiedFrom, isObject, mergeParts, splitKey, type Def, type Library, type Part } from './library.ts'
@@ -133,7 +133,7 @@ export class Scope {
     if (typeof v === 'string') return this.fillText(v)
     if (Array.isArray(v)) return v.map((i) => this.fill(i) ?? null)
     if (!isObject(v)) return v
-    const out: JsonObject = Object.create(null) as JsonObject
+    const out = bare()
     for (const [k, i] of Object.entries(v)) {
       const f = this.fill(i)
       if (f !== undefined) out[k] = f
@@ -266,7 +266,7 @@ export class Builder {
     const levels = [...found.levels, ...own]
     this.addVariables(scope, levels)
 
-    const raw: JsonObject = Object.create(null) as JsonObject
+    const raw = bare()
     let controlsOf = namespace, controlsWhere = where
     for (const l of levels) {
       for (const [k, v] of Object.entries(l.body)) {
@@ -284,7 +284,7 @@ export class Builder {
       if (truthy(asValue(this.calculated(from.fill(raw.ignored), where)))) return null
     }
 
-    const props: JsonObject = Object.create(null) as JsonObject
+    const props = bare()
     for (const [k, v] of Object.entries(raw)) {
       if (k === 'controls' || k === 'variables' || k === 'ignored') continue
       const f = scope.fill(v)

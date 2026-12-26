@@ -87,3 +87,10 @@ describe('json with comments', () => {
     expect(stringify(0.1 + 0.2)).toBe('0.3')
   })
 })
+
+it('a comment ends at its own end, and not at that of a later one', () => {
+  const text = '{ "a": [1, 2 /* two */ ] /* list */ , "b": 3 }'
+  expect(parse(remove(text, ['a', 1])).value).toEqual({ a: [1], b: 3 })
+  expect(parse(insert(text, ['a'], 2, 9)).value).toEqual({ a: [1, 2, 9], b: 3 })
+  expect(parse(move(text, ['a', 1], ['a'], 0)).value).toEqual({ a: [2, 1], b: 3 })
+})

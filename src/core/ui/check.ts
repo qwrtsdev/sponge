@@ -1,5 +1,5 @@
 import { tr } from '../i18n.ts'
-import { parse, remove, rename, set, stringify, type Json, type JsonObject, type Path } from '../json.ts'
+import { bare, parse, remove, rename, set, stringify, type Json, type JsonObject, type Path } from '../json.ts'
 import { kindOf, type Pack } from '../pack/pack.ts'
 import { ExprError, parseExpr } from './expr.ts'
 import { freeName } from './edit.ts'
@@ -113,7 +113,7 @@ function copiedIn(library: Library): Set<string> {
 
 /** Position of a comma that is followed by } or ], or -1. The game's reader does not allow it. */
 function trailingComma(text: string): number {
-  const m = /("(?:\\.|[^"\\])*"|\/\/[^\n]*|\/\*[\s\S]*?\*\/)|,(?=(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*[}\]])/g
+  const m = /("(?:\\.|[^"\\])*"|\/\/[^\n]*|\/\*[\s\S]*?\*\/)|,(?=(?:\s|\/\/[^\n]*\n|\/\*(?:[^*]|\*(?!\/))*\*\/)*[}\]])/g
   for (let r = m.exec(text); r; r = m.exec(text)) if (!r[1]) return r.index
   return -1
 }
@@ -151,7 +151,7 @@ class Checker {
 
   /** Everything the element has, with what it inherits. Null if a part of it is not known. */
   private inherited(base: string | null, body: JsonObject): { props: JsonObject; whole: boolean } {
-    const props: JsonObject = Object.create(null) as JsonObject, chain: JsonObject[] = [body], seen = new Set<string>()
+    const props = bare(), chain: JsonObject[] = [body], seen = new Set<string>()
     let whole = true
     for (let at = base, ns = this.namespace; at; ) {
       if (at.startsWith('$')) {
@@ -463,7 +463,7 @@ class Checker {
         // for "window/body", inside() has looked already
         if (this.vanillaLoaded && !name.includes('/')) this.say('error', tr('The game has no element "{0}.{1}" to change', this.namespace, name), here, drops)
       } else if (vanilla.some((p) => p.origin === ('vanilla' satisfies Origin))) {
-        const copy: JsonObject = Object.assign(Object.create(null) as JsonObject, ...vanilla.map((p) => p.body))
+        const copy: JsonObject = Object.assign(bare(), ...vanilla.map((p) => p.body))
         if (!modify(copy, m)) this.say('error', tr('"{0}" is not in the game’s list', String(m.control_name ?? JSON.stringify(m.where ?? ''))), here, drops)
       }
       for (const v of Array.isArray(m.value) ? m.value : [m.value]) {

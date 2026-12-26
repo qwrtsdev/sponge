@@ -1,4 +1,4 @@
-import { parse, type Json, type JsonObject, type Path } from '../json.ts'
+import { bare, parse, type Json, type JsonObject, type Path } from '../json.ts'
 
 export type Origin = 'builtin' | 'vanilla' | 'pack'
 
@@ -47,7 +47,7 @@ export class Library {
   /** {@link base} holds the game's own files. It is never changed, so it is read once and used for every edit of the pack. */
   constructor(files: Iterable<SourceFile>, base?: Library) {
     this.defs = new Map(base?.defs)
-    this.globals = Object.assign(Object.create(null) as JsonObject, base?.globals)
+    this.globals = Object.assign(bare(), base?.globals)
     this.namespaces = new Map(base?.namespaces)
     this.borrowed = base?.defs ?? null
     for (const f of files) this.add(f)
@@ -92,7 +92,7 @@ export class Library {
 /** Puts later parts over earlier ones. Lists such as "controls" are replaced, except where "modifications" says how to change them. */
 export function mergeParts(parts: Part[]): JsonObject {
   if (parts.length === 1 && !parts[0]!.body.modifications) return parts[0]!.body
-  const out: JsonObject = Object.create(null) as JsonObject
+  const out = bare()
   for (const p of parts) {
     if (p.inside) {
       changeInside(out, p.inside, p.body)
@@ -114,7 +114,7 @@ function changeInside(out: JsonObject, [name, ...rest]: string[], body: JsonObje
     if (!isObject(c)) return c
     const key = Object.keys(c)[0] ?? '', old = c[key]
     if (splitKey(key).name !== name || !isObject(old)) return c
-    const copy: JsonObject = Object.assign(Object.create(null) as JsonObject, old)
+    const copy: JsonObject = Object.assign(bare(), old)
     if (rest.length) changeInside(copy, rest, body)
     else {
       for (const [k, v] of Object.entries(body)) if (k !== 'modifications') copy[k] = v

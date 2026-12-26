@@ -162,3 +162,28 @@ it('a change beside the files is a step like any other', () => {
   p.undo()
   expect([now, p.has('ui/y.json')]).toEqual(['d', false])
 })
+
+describe('one step of several', () => {
+  const small = () => new Pack([['a.txt', new TextEncoder().encode('0')]])
+  it('stays one step when the history is full', () => {
+    const p = small()
+    for (let i = 1; i <= 600; i++) p.editText('a.txt', 'Edit', String(i))
+    p.together('Both', () => (p.editText('a.txt', 'Edit', 'x'), p.editText('b.txt', 'Edit', 'y')))
+    p.undo()
+    expect([p.text('a.txt'), p.has('b.txt')]).toEqual(['600', false])
+  })
+  it('that does nothing keeps what can be done again', () => {
+    const p = small()
+    p.editText('a.txt', 'Edit', '1')
+    p.undo()
+    p.together('Nothing', () => {})
+    expect([p.history.done, p.canRedo, p.text('a.txt')]).toEqual([0, true, '0'])
+    p.redo()
+    expect(p.text('a.txt')).toBe('1')
+  })
+  it('that fails in the middle leaves nothing behind', () => {
+    const p = small()
+    expect(() => p.together('Both', () => { p.editText('a.txt', 'Edit', '1'); throw new Error('no') })).toThrow('no')
+    expect([p.text('a.txt'), p.history.steps.length]).toEqual(['0', 0])
+  })
+})

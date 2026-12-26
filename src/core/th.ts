@@ -2157,4 +2157,6 @@ export const TH: Record<string, string> = {
   'One forward, one backward': 'ไปข้างหน้าหรือข้างหลังหนึ่งขั้น',
   'Your changes are not kept': 'การเปลี่ยนแปลงของคุณไม่ถูกเก็บไว้',
   'Export the pack now, or the changes are gone when you close this tab. Deleting old packs on the start page makes room.': 'ส่งออกแพ็กตอนนี้ ไม่อย่างนั้นการเปลี่ยนแปลงจะหายไปเมื่อปิดแท็บ การลบแพ็กเก่าในหน้าแรกช่วยเพิ่มพื้นที่',
+  'Sponge has stumbled': 'Sponge สะดุด',
+  'Your pack is still here, with all changes. Export it to be safe, or go back and open it again.': 'แพ็กของคุณยังอยู่พร้อมการเปลี่ยนแปลงทั้งหมด ส่งออกไว้เพื่อความปลอดภัย หรือกลับไปแล้วเปิดใหม่',
 }
