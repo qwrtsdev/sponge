@@ -4,6 +4,7 @@ import type { Component } from '../ui/components.ts'
 import { artFiles, CARD_ART, filesFor } from './art.ts'
 import { cardElements } from './cards.ts'
 import type { Skin } from './skins.ts'
+import { alike, choice, closer, overlay, place, solid, toggle } from './blocks.ts'
 
 /**
  * Things to add with one click, each a complete structure that works in the game by itself. They have their own pictures and use as
@@ -27,7 +28,6 @@ const NS = 'pieces'
 
 // ---- building blocks ----
 
-const place = (at: string, x = 0, y = 0): JsonObject => ({ anchor_from: at, anchor_to: at, ...(x || y ? { offset: [x, y] } : {}) })
 const label = (text: string, more: JsonObject = {}): JsonObject => ({ type: 'label', text, color: [1, 1, 1], shadow: true, ...more })
 const make = (name: string, base: string, body: JsonObject, parts: Record<string, Json> = {}): Component => ({ name, key: base ? `${name}@${base}` : name, body: whole(base, body), parts: Object.keys(parts).length ? { [NS]: parts } : {}, files: filesFor([body, parts]) })
 
@@ -36,16 +36,6 @@ const whole = (base: string, body: JsonObject): JsonObject => (body.type === 'to
 /** Room for other things, which can be picked by themselves. */
 const FRAME: JsonObject = { $grouped: false }
 
-const PRESS: Json = [
-  { from_button_id: 'button.menu_select', to_button_id: 'button.menu_select', mapping_type: 'pressed' },
-  { from_button_id: 'button.menu_ok', to_button_id: 'button.menu_ok', mapping_type: 'focused' },
-]
-/** All eight looks of a toggle. The game shows nothing for one that is missing. */
-const LOOKS: JsonObject = {
-  checked_control: 'on', checked_hover_control: 'on_over', checked_locked_control: 'on', checked_locked_hover_control: 'on',
-  unchecked_control: 'off', unchecked_hover_control: 'off_over', unchecked_locked_control: 'off', unchecked_locked_hover_control: 'off',
-}
-const toggle = (name: string, more: JsonObject): JsonObject => ({ type: 'toggle', toggle_name: name, sound_name: 'random.click', button_mappings: PRESS, ...LOOKS, ...more })
 const words = (text: string, ink: Json, skin: Skin): JsonObject => ({ type: 'label', text, color: ink, ...skin.onButton, layer: 1 })
 const button = (n: number, size: Json, controls: JsonObject[]): Component => make(`button${n}`, 'common.button', { size, $pressed_button_name: 'button.form_button_click', controls })
 
@@ -62,39 +52,25 @@ export const PIECES: Piece[] = [
   }) },
   // two switches of which one is always on: "open" shows the window, and "close" in the window takes its place
   { id: 'popup', group: 'box', name: 'Popup', help: 'A button that opens a small window over the menu, without the server', words: 'dialog modal window open more', make: (n, skin) => {
-    const [plain, over] = skin.press((ink) => ({ face: words('Open', ink, skin) })) as [JsonObject, JsonObject], cross = (name: string): JsonObject => ({ type: 'panel', controls: [{ cross: { type: 'image', texture: `textures/ui/close_button_${name}${skin.id === 'sponge' ? '_light' : ''}`, size: [15, 15] } }] })
-    const choice = (index: number, more: JsonObject): JsonObject => toggle(`popup${n}`, { radio_toggle_group: true, toggle_group_forced_index: index, toggle_group_default_selected: 0, ...more })
-    return make(`popup${n}`, '', { type: 'panel', size: [90, 26], controls: [
-      { [`popup${n}_open`]: choice(1, { controls: [{ on: plain.default! }, { off: plain.default! }, { on_over: over.hover! }, { off_over: over.hover! }] }) },
-      { [`popup${n}_window`]: {
-        type: 'input_panel', modal: true, size: [170, 100], layer: 20,
-        // nothing behind it can be clicked. The back key closes the whole menu, as without it
-        button_mappings: [{ from_button_id: 'button.menu_cancel', to_button_id: 'button.menu_exit', mapping_type: 'global' }],
-        bindings: [{ binding_type: 'view', source_control_name: `popup${n}_open`, source_property_name: '#toggle_state', target_property_name: '#visible' }],
-        controls: [
-          // solid, or the menu would shine through
-          ...skin.window({ text: 'Title' }).map((p): JsonObject => (p.inside ? { inside: { ...(p.inside as JsonObject), alpha: 1 } } : p)),
-          { [`popup${n}_close`]: choice(0, { size: [21, 21], ...place('top_right', -3, 3), layer: 6, controls: [{ on: cross('default') }, { off: cross('default') }, { on_over: cross('hover') }, { off_over: cross('hover') }] }) },
-          { content: { type: 'panel', ...FRAME, size: ['100% - 16px', '100% - 34px'], ...place('bottom_middle', 0, -8), layer: 3, controls: [{ text: label('Text', { ...skin.onWindow, ...place('top_left', 2, 2) }) }] } },
-        ],
-      } },
+    const [plain, over] = skin.press((ink) => ({ face: words('Open', ink, skin) })) as [JsonObject, JsonObject], group = `popup${n}`
+    return make(group, '', { type: 'panel', size: [90, 26], controls: [
+      { [`${group}_open`]: choice(group, 1, { controls: alike(plain.default as JsonObject, over.hover as JsonObject) }) },
+      { [`${group}_window`]: { ...overlay(`${group}_open`, 'button.menu_exit'), size: [170, 100], layer: 20, controls: [
+        ...solid(skin.window({ text: 'Title' })),
+        { [`${group}_close`]: closer(group, skin) },
+        { content: { type: 'panel', ...FRAME, size: ['100% - 16px', '100% - 34px'], ...place('bottom_middle', 0, -8), layer: 3, controls: [{ text: label('Text', { ...skin.onWindow, ...place('top_left', 2, 2) }) }] } },
+      ] } },
     ] })
   } },
   { id: 'drawer', group: 'box', name: 'Side drawer', help: 'A button that opens a panel at the left edge, without the server', words: 'hamburger sidebar menu slide navigation', make: (n, skin) => {
-    const [plain, over] = skin.press((ink) => ({ sign: { type: 'image', texture: 'textures/ui/menus/menu', color: ink, size: [10, 10], layer: 1 } })) as [JsonObject, JsonObject], cross = (name: string): JsonObject => ({ type: 'panel', controls: [{ cross: { type: 'image', texture: `textures/ui/close_button_${name}${skin.id === 'sponge' ? '_light' : ''}`, size: [15, 15] } }] })
-    const choice = (index: number, more: JsonObject): JsonObject => toggle(`drawer${n}`, { radio_toggle_group: true, toggle_group_forced_index: index, toggle_group_default_selected: 0, ...more })
-    return make(`drawer${n}`, '', { type: 'panel', size: [24, 24], controls: [
-      { [`drawer${n}_open`]: choice(1, { controls: [{ on: plain.default! }, { off: plain.default! }, { on_over: over.hover! }, { off_over: over.hover! }] }) },
-      { [`drawer${n}_panel`]: {
-        type: 'input_panel', modal: true, size: [130, 170], ...place('top_left', -4, -4), layer: 25,
-        button_mappings: [{ from_button_id: 'button.menu_cancel', to_button_id: 'button.menu_exit', mapping_type: 'global' }],
-        bindings: [{ binding_type: 'view', source_control_name: `drawer${n}_open`, source_property_name: '#toggle_state', target_property_name: '#visible' }],
-        controls: [
-          ...skin.window({ text: 'Menu' }).map((p): JsonObject => (p.inside ? { inside: { ...(p.inside as JsonObject), alpha: 1 } } : p)),
-          { [`drawer${n}_close`]: choice(0, { size: [21, 21], ...place('top_right', -3, 3), layer: 6, controls: [{ on: cross('default') }, { off: cross('default') }, { on_over: cross('hover') }, { off_over: cross('hover') }] }) },
-          { content: { type: 'stack_panel', ...FRAME, size: ['100% - 16px', '100% - 34px'], ...place('bottom_middle', 0, -8), layer: 3, controls: [{ text: label('Text', skin.onWindow) }] } },
-        ],
-      } },
+    const [plain, over] = skin.press((ink) => ({ sign: { type: 'image', texture: 'textures/ui/menus/menu', color: ink, size: [10, 10], layer: 1 } })) as [JsonObject, JsonObject], group = `drawer${n}`
+    return make(group, '', { type: 'panel', size: [24, 24], controls: [
+      { [`${group}_open`]: choice(group, 1, { controls: alike(plain.default as JsonObject, over.hover as JsonObject) }) },
+      { [`${group}_panel`]: { ...overlay(`${group}_open`, 'button.menu_exit'), size: [130, 170], ...place('top_left', -4, -4), layer: 25, controls: [
+        ...solid(skin.window({ text: 'Menu' })),
+        { [`${group}_close`]: closer(group, skin) },
+        { content: { type: 'stack_panel', ...FRAME, size: ['100% - 16px', '100% - 34px'], ...place('bottom_middle', 0, -8), layer: 3, controls: [{ text: label('Text', skin.onWindow) }] } },
+      ] } },
     ] })
   } },
   { id: 'scroll', group: 'box', name: 'Scroll area', help: 'What does not fit can be scrolled', words: 'list', make: (n) => make(`scroll${n}`, 'common.scrolling_panel', {

@@ -4,6 +4,7 @@ import type { Pack } from '../pack/pack.ts'
 import { artFiles, CARD_ART, filesFor, MENU_ART, putFiles, skinOf, SWITCH_ART } from './art.ts'
 import { cardShapes, type CardLayout, type Shape } from './full.ts'
 import type { Skin, SkinId } from './skins.ts'
+import { HIDE_EMPTY, OF_BUTTONS, place, TEXT } from './blocks.ts'
 
 /**
  * Ready-made server menus. The server sends an ordinary form whose title begins with a marker such as "ui:grid:". The pack shows one
@@ -34,11 +35,6 @@ export const placesOf = (title: string, buttons: number): number => { const id =
 
 const NS = 'menus', FILE = 'ui/menus.json'
 
-const own = { binding_type: 'collection', binding_collection_name: 'form_buttons' }
-const TEXT: JsonObject = { binding_name: '#form_button_text', ...own }
-/** An element without text belongs to a button the server does not use. */
-const HIDE_EMPTY: JsonObject[] = [TEXT, { binding_type: 'view', source_property_name: "(not (#form_button_text = ''))", target_property_name: '#visible' }, { binding_type: 'view', source_property_name: '(#visible)', target_property_name: '#enabled' }]
-const place = (at: string, x = 0, y = 0): JsonObject => ({ anchor_from: at, anchor_to: at, ...(x || y ? { offset: [x, y] } : {}) })
 /** No more lines than there is room for. The game cuts the rest off with dots, as on its own buttons. */
 const lines = (n: number): JsonObject => ({ max_size: ['100% - 6px', n * 10] })
 const row = (from: number, count: number, height: number, kind: string): JsonObject => ({ type: 'stack_panel', orientation: 'horizontal', size: ['100%', height], collection_name: 'form_buttons', controls: Array.from({ length: count }, (_, i) => ({ [`${kind}${i}@${NS}.${kind}`]: { collection_index: from + i } })) })
@@ -73,8 +69,8 @@ const SLOT_FACE: JsonObject[] = [
 ]
 
 const PICTURE: JsonObject[] = [
-  { binding_name: '#form_button_texture', binding_name_override: '#texture', ...own },
-  { binding_name: '#form_button_texture_file_system', binding_name_override: '#texture_file_system', ...own },
+  { binding_name: '#form_button_texture', binding_name_override: '#texture', ...OF_BUTTONS },
+  { binding_name: '#form_button_texture_file_system', binding_name_override: '#texture_file_system', ...OF_BUTTONS },
   { binding_type: 'view', source_property_name: "(not ((#texture = '') or (#texture = 'loading')))", target_property_name: '#visible' },
 ]
 /** A picture from edge to edge. The name stands on it at the bottom, where it becomes darker. */

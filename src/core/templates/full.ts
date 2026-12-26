@@ -1,6 +1,7 @@
 import type { Json, JsonObject } from '../json.ts'
 import { cardElements, text } from './cards.ts'
 import { ART, type Skin } from './skins.ts'
+import { HIDE_EMPTY, place, view } from './blocks.ts'
 
 /** Menus made of cards, see cards.ts. Most of them fill the whole screen, as big servers do it. */
 export type CardLayout = 'lobby' | 'store' | 'pass' | 'featured' | 'news' | 'stats' | 'reward' | 'sections' | 'map'
@@ -12,11 +13,6 @@ export interface Shape {
 }
 
 const NS = 'menus'
-const own = { binding_type: 'collection', binding_collection_name: 'form_buttons' }
-const TEXT: JsonObject = { binding_name: '#form_button_text', ...own }
-const view = (source: string, target: string): JsonObject => ({ binding_type: 'view', source_property_name: source, target_property_name: target })
-const HIDE_EMPTY: JsonObject[] = [TEXT, view("(not (#form_button_text = ''))", '#visible'), view('(#visible)', '#enabled')]
-const place = (at: string, x = 0, y = 0): JsonObject => ({ anchor_from: at, anchor_to: at, ...(x || y ? { offset: [x, y] } : {}) })
 const stack = (way: 'vertical' | 'horizontal', size: Json, controls: JsonObject[], more: JsonObject = {}): JsonObject => ({ type: 'stack_panel', orientation: way, size, ...more, controls })
 /** Places for the server's buttons, one beside or below the other. */
 const run = (way: 'vertical' | 'horizontal', size: Json, from: number, count: number, kind: string): JsonObject => stack(way, size, Array.from({ length: count }, (_, i) => ({ [`p${from + i}@${NS}.${kind}`]: { collection_index: from + i } })), { collection_name: 'form_buttons' })

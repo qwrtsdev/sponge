@@ -3,12 +3,12 @@ import { createBitmap, parseHex } from '../pixel/image.ts'
 import { encodePng } from '../pixel/png.ts'
 import { qrCode } from '../pixel/qr.ts'
 import { ART, brand, type Skin } from './skins.ts'
+import { alike, choice, closer, overlay, place, solid } from './blocks.ts'
 
 /**
  * The menu that comes with Esc: a logo, buttons in our look, and a button for the Discord of the server. A pack cannot open a web
  * address, because the game only follows links of its own list. So the button opens a small window with the address and a QR code.
  */
-const place = (at: string, x = 0, y = 0): JsonObject => ({ anchor_from: at, anchor_to: at, ...(x || y ? { offset: [x, y] } : {}) })
 const label = (text: string, more: JsonObject = {}): JsonObject => ({ type: 'label', text, color: [1, 1, 1], shadow: true, localize: false, layer: 3, ...more })
 const QR = `${ART}qr`
 
@@ -37,28 +37,17 @@ export const pauseChanges = (skin: Skin): Record<string, JsonObject> => {
 }
 
 export function pauseParts(skin: Skin, address: string): Record<string, Json> {
-  const PRESS: Json = [{ from_button_id: 'button.menu_select', to_button_id: 'button.menu_select', mapping_type: 'pressed' }, { from_button_id: 'button.menu_ok', to_button_id: 'button.menu_ok', mapping_type: 'focused' }]
-  // two switches of which one is always on: one opens the window, the other in the window closes it
-  const choice = (index: number, more: JsonObject): JsonObject => ({
-    type: 'toggle', toggle_name: 'pause_links', radio_toggle_group: true, toggle_group_forced_index: index, toggle_group_default_selected: 0, sound_name: 'random.click', button_mappings: PRESS,
-    checked_control: 'on', checked_hover_control: 'on_over', checked_locked_control: 'on', checked_locked_hover_control: 'on', unchecked_control: 'off', unchecked_hover_control: 'off_over', unchecked_locked_control: 'off', unchecked_locked_hover_control: 'off', ...more,
-  })
-  const four = (plain: JsonObject, over: JsonObject): JsonObject[] => [{ on: plain }, { off: plain }, { on_over: over }, { off_over: over }]
   const face = (picture: string): JsonObject => ({ type: 'image', texture: ART + picture, controls: [
     { bubble: { type: 'image', texture: `${ART}bubble`, size: [14, 12], ...place('left_middle', 6), layer: 1 } },
     { words: label('Join our Discord', { ...place('left_middle', 26), max_size: ['100% - 30px', 10] }) },
   ] })
-  const cross = (name: string): JsonObject => ({ type: 'image', texture: `textures/ui/close_button_${name}${skin.id === 'sponge' ? '_light' : ''}`, size: [15, 15] })
   return {
     pause_links: { type: 'panel', size: ['100%', '100%'], layer: 30, controls: [
-      { links_open: choice(1, { size: [118, 24], ...place('top_left', 6, 6), controls: four(face('button'), face('button_hover')) }) },
-      { links_window: {
-        type: 'input_panel', modal: true, size: [214, 126], layer: 20,
-        button_mappings: [{ from_button_id: 'button.menu_cancel', to_button_id: 'button.menu_continue', mapping_type: 'global' }],
-        bindings: [{ binding_type: 'view', source_control_name: 'links_open', source_property_name: '#toggle_state', target_property_name: '#visible' }],
+      { links_open: choice('pause_links', 1, { size: [118, 24], ...place('top_left', 6, 6), controls: alike(face('button'), face('button_hover')) }) },
+      { links_window: { ...overlay('links_open', 'button.menu_continue'), size: [214, 126], layer: 20,
         controls: [
-          ...skin.window({ text: 'Discord' }).map((p): JsonObject => (p.inside ? { inside: { ...(p.inside as JsonObject), alpha: 1 } } : p)),
-          { links_close: choice(0, { size: [21, 21], ...place('top_right', -3, 3), layer: 6, controls: four(cross('default'), cross('hover')) }) },
+          ...solid(skin.window({ text: 'Discord' })),
+          { links_close: closer('pause_links', skin) },
           { code: { type: 'image', texture: QR, size: [82, 82], ...place('bottom_left', 12, -12), layer: 3 } },
           { address: label(shortAddress(address), { size: [100, 'default'], ...place('top_right', -10, 38), color: [1, 0.85, 0.4] }) },
           { how: label('Scan the code, or type this address in your browser.', { size: [100, 'default'], ...place('top_right', -10, 66), color: skin.id === 'sponge' ? [0.86, 0.85, 0.8] : [1, 1, 1] }) },

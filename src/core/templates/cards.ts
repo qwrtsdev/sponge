@@ -1,5 +1,6 @@
 import type { Json, JsonObject } from '../json.ts'
 import { ART, type Skin } from './skins.ts'
+import { place, TEXT, view } from './blocks.ts'
 
 /**
  * Several values in one button. A server can only send one text for each, so it puts all of them into that text, each with a fixed
@@ -43,14 +44,11 @@ export const cardText = (name: string, card: Card): string => codesOf(card) + fi
 // ---- the elements ----
 
 const NS = 'menus'
-const TEXT: JsonObject = { binding_name: '#form_button_text', binding_type: 'collection', binding_collection_name: 'form_buttons' }
-const place = (at: string, x = 0, y = 0): JsonObject => ({ anchor_from: at, anchor_to: at, ...(x || y ? { offset: [x, y] } : {}) })
 const first = (n: number): string => `('%.${n}s' * #form_button_text)`
 const begin = (f: Field): number => CODES + FIELDS.slice(0, FIELDS.indexOf(f)).reduce((n, x) => n + WIDTHS[x], 0)
 const END = CODES + FIELDS.reduce((n, f) => n + WIDTHS[f], 0)
 /** A field without the spaces it was filled with. */
 export const fieldOf = (f: Field): string => `((${first(begin(f) + WIDTHS[f])} - ${first(begin(f))}) - '  ')`
-const view = (source: string, target: string): JsonObject => ({ binding_type: 'view', source_property_name: source, target_property_name: target })
 const isState = (s: State): string => `(not ((${first(CODES)} - '§${6 + STATES.indexOf(s)}') = ${first(CODES)}))`
 const shown = (test: string): { bindings: JsonObject[] } => ({ bindings: [TEXT, view(test, '#visible')] })
 const own = (name: string, more: JsonObject = {}): JsonObject => ({ type: 'image', texture: ART + name, ...more })

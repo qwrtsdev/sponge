@@ -1,9 +1,9 @@
 import type { Json, JsonObject } from '../json.ts'
 import { js, q, serverCode, type Engine } from './servers.ts'
 import { brand, type Skin } from './skins.ts'
+import { place } from './blocks.ts'
 
 const NS = 'pieces', LIST = 'student_buttons_collection'
-const place = (at: string, x = 0, y = 0): JsonObject => ({ anchor_from: at, anchor_to: at, ...(x || y ? { offset: [x, y] } : {}) })
 const told = (name: string): JsonObject => ({ text: name, bindings: [{ binding_name: name }] })
 const text = (skin: Skin, more: JsonObject): JsonObject => ({ type: 'label', color: [1, 1, 1], ...skin.onWindow, layer: 5, ...more })
 

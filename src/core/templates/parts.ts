@@ -5,6 +5,7 @@ import { loadingParts, npcParts } from './npc.ts'
 import { filesFor, putFiles, skinOf } from './art.ts'
 import { pauseChanges, pauseParts, qrFile } from './pause.ts'
 import { brand, type Skin, type SkinId } from './skins.ts'
+import { place } from './blocks.ts'
 
 /**
  * Parts of the game that every server fills: scoreboard, line above the hotbar, boss bar, chat and toasts. A pack can only have one
@@ -27,7 +28,6 @@ export interface GamePart {
   changes: (skin: Skin) => Record<string, JsonObject>
 }
 
-const place = (at: string, x = 0, y = 0): JsonObject => ({ anchor_from: at, anchor_to: at, ...(x || y ? { offset: [x, y] } : {}) })
 const label = (text: string, more: JsonObject = {}): JsonObject => ({ type: 'label', text, color: [1, 1, 1], shadow: true, layer: 2, ...more })
 const ofBoss = (name: string, to?: string): JsonObject => ({ binding_name: name, ...(to ? { binding_name_override: to } : {}), binding_type: 'collection', binding_collection_name: 'boss_bars' })
 /** Texture and transparency of a box, for something that is a picture already. */

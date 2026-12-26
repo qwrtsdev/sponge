@@ -1,4 +1,5 @@
 import type { Json, JsonObject } from '../json.ts'
+import { place } from './blocks.ts'
 
 /**
  * How menus and pieces look. "sponge" has pictures of its own, which go into the pack. "minecraft" is the normal look of the game to
@@ -50,7 +51,6 @@ export function logoAt(window: JsonObject[], logo: [number, number] | null): Jso
   const [w, h] = fit(logo, [70, 15])
   return window.flatMap((c): JsonObject[] => ('title' in c ? [{ title: { ...(c.title as JsonObject), max_size: [`100% - ${46 + w}px`, (c.title as { max_size: number[] }).max_size[1]!] } }, { logo: { type: 'image', texture: `${ART}logo`, size: [w, h], ...place('top_right', -24, 5 + Math.floor((15 - h) / 2)), layer: 3 } }] : [c]))
 }
-const place = (at: string, x = 0, y = 0): JsonObject => ({ anchor_from: at, anchor_to: at, ...(x || y ? { offset: [x, y] } : {}) })
 const own = (name: string, more: JsonObject = {}): JsonObject => ({ type: 'image', texture: ART + name, ...more })
 const game = (name: string, more: JsonObject = {}): JsonObject => ({ type: 'image', texture: `textures/ui/${name}`, ...more })
 const list = (...all: JsonObject[]): JsonObject[] => all
