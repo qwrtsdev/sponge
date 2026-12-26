@@ -1,10 +1,10 @@
 import { lazy, Suspense, useDeferredValue, useMemo, useState } from 'react'
-import { tr } from '../core/i18n.ts'
-import { LANGUAGES } from '../core/pack/check.ts'
-import { langFile, putText, readTable, withLanguage } from '../core/pack/lang.ts'
-import { Button, Picker, Pop, Switcher, Text, Tool, useVoice } from './kit.tsx'
-import { viewing } from './prefs.ts'
-import { useWorkspace } from './workspace.ts'
+import { tr } from '../../core/i18n.ts'
+import { LANGUAGES } from '../../core/pack/check.ts'
+import { langFile, putText, readTable, withLanguage } from '../../core/pack/lang.ts'
+import { Button, Picker, Pop, Switcher, Text, Tool, useVoice } from '../kit.tsx'
+import { viewing } from '../prefs.ts'
+import { useWorkspace } from '../workspace.ts'
 
 /** Languages the game does not have. It takes them when a file names them. */
 const MORE = ['th_TH', 'vi_VN', 'ms_MY', 'ar_SA', 'he_IL', 'hi_IN', 'fil_PH', 'ro_RO']

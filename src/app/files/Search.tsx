@@ -1,10 +1,10 @@
 import { useDeferredValue, useMemo, useRef, useState } from 'react'
-import { tr } from '../core/i18n.ts'
-import { replaceIn, searcher, searchPack, type Hit, type SearchOptions } from '../core/search.ts'
+import { tr } from '../../core/i18n.ts'
+import { replaceIn, searcher, searchPack, type Hit, type SearchOptions } from '../../core/search.ts'
 import { fileIcon } from './Files.tsx'
-import { Button, Icon, Tool, useVoice } from './kit.tsx'
-import { viewing } from './prefs.ts'
-import { useWorkspace, ws } from './workspace.ts'
+import { Button, Icon, Tool, useVoice } from '../kit.tsx'
+import { viewing } from '../prefs.ts'
+import { useWorkspace, ws } from '../workspace.ts'
 
 // stays while the panel is closed
 let last = { find: '', by: '', options: { exact: false, word: false, pattern: false } as SearchOptions }

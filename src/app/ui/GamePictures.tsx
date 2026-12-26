@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { tr } from '../../core/i18n.ts'
 import { GAME_PICTURES } from '../../core/ui/data/gamePictures.ts'
-import { GameFiles } from '../GameFiles.tsx'
+import { GameFiles } from '../start/GameFiles.tsx'
 import { Choice } from '../kit.tsx'
 import { useWorkspace } from '../workspace.ts'
 import { Thumb } from './TexturePicker.tsx'

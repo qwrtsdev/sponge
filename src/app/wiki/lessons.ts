@@ -1,12 +1,12 @@
-import { tr } from '../core/i18n.ts'
-import { LESSONS } from '../learn/lessons.ts'
-import { freeButton } from '../core/ui/free.ts'
-import type { El } from '../core/ui/build.ts'
-import { fillKit, FREE, KITS, type Kit } from './kits.ts'
-import { viewing } from './prefs.ts'
-import type { Scene } from './scenes.ts'
-import type { Stage } from './ui/stage.ts'
-import { ws } from './workspace.ts'
+import { tr } from '../../core/i18n.ts'
+import { LESSONS } from '../../learn/lessons.ts'
+import { freeButton } from '../../core/ui/free.ts'
+import type { El } from '../../core/ui/build.ts'
+import { fillKit, FREE, KITS, type Kit } from '../start/kits.ts'
+import { viewing } from '../prefs.ts'
+import type { Scene } from '../ui/scenes.ts'
+import type { Stage } from '../ui/stage.ts'
+import { ws } from '../workspace.ts'
 
 /** How things were when a step began. */
 export interface Was { version: number; scenes: string; buttons: number; langs: number }

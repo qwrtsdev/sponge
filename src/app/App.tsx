@@ -4,21 +4,21 @@ import { allFormsCode } from '../core/forms/code.ts'
 import { formsOf } from '../core/forms/form.ts'
 import type { JsonObject } from '../core/json.ts'
 import { kindOf, manifestOf } from '../core/pack/pack.ts'
-import { Compare } from './Compare.tsx'
-import { fileIcon, Files } from './Files.tsx'
-import { History } from './History.tsx'
-import { Languages } from './Languages.tsx'
+import { Compare } from './files/Compare.tsx'
+import { fileIcon, Files } from './files/Files.tsx'
+import { History } from './files/History.tsx'
+import { Languages } from './files/Languages.tsx'
 import { Button, Dialog, Edge, Icon, MenuList, middle, Picker, Pop, Tool, useVoice, type MenuItem } from './kit.tsx'
-import { learnItems } from './learn.ts'
+import { learnItems } from './wiki/learn.ts'
 import { general, viewing } from './prefs.ts'
-import { Search } from './Search.tsx'
+import { Search } from './files/Search.tsx'
 import { SITE } from './site.ts'
-import { SoundFile } from './Sounds.tsx'
+import { SoundFile } from './files/Sounds.tsx'
 import { UiEditor } from './ui/UiEditor.tsx'
-import { Wiki } from './Wiki.tsx'
+import { Wiki } from './wiki/Wiki.tsx'
 import { useWorkspace, ws } from './workspace.ts'
 
-const Assistant = lazy(() => import('./Assistant.tsx')), Code = lazy(() => import('./Code.tsx')), PixelEditor = lazy(() => import('./pixel/PixelEditor.tsx')), FormEditor = lazy(() => import('./forms/FormEditor.tsx'))
+const Assistant = lazy(() => import('./assistant/Assistant.tsx')), Code = lazy(() => import('./files/Code.tsx')), PixelEditor = lazy(() => import('./pixel/PixelEditor.tsx')), FormEditor = lazy(() => import('./forms/FormEditor.tsx'))
 
 export function download(name: string, bytes: Uint8Array<ArrayBuffer> | Blob): void {
   const a = document.createElement('a')

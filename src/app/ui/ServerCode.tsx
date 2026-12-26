@@ -7,7 +7,7 @@ import { flowCode, needsFlow, reached, withValues } from '../../core/templates/f
 import { Button, Choice, Dialog, useVoice } from '../kit.tsx'
 import { general } from '../prefs.ts'
 import { ws } from '../workspace.ts'
-import { answersOf, BOSS_COLORS, type Scene } from '../scenes.ts'
+import { answersOf, BOSS_COLORS, type Scene } from './scenes.ts'
 
 export function codeOf(s: Scene, engine: Engine): string {
   if (needsFlow(ws.scenes, s)) return flowCode(ws.scenes, s, engine)

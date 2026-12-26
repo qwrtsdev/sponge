@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { tr } from '../core/i18n.ts'
-import { parseHex } from '../core/pixel/image.ts'
-import { Button, Dialog, useVoice } from './kit.tsx'
-import { drawing, general } from './prefs.ts'
-import { finished, nowIs, turn, type Step } from './lessons.ts'
-import { ws } from './workspace.ts'
+import { tr } from '../../core/i18n.ts'
+import { parseHex } from '../../core/pixel/image.ts'
+import { Button, Dialog, useVoice } from '../kit.tsx'
+import { drawing, general } from '../prefs.ts'
+import { finished, nowIs, turn, type Step } from '../wiki/lessons.ts'
+import { ws } from '../workspace.ts'
 
 /** Greets whoever opens the editor, until they say that once is enough. */
 export function Welcome({ onClose, onTour }: { onClose: () => void; onTour: () => void }) {

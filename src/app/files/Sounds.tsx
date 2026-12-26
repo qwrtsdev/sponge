@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { tr } from '../core/i18n.ts'
-import { addSound, GAME_SOUNDS, soundsOf } from '../core/pack/sounds.ts'
-import { Button, Picker, Pop, Text, Tool, useVoice } from './kit.tsx'
-import { useWorkspace, ws } from './workspace.ts'
+import { tr } from '../../core/i18n.ts'
+import { addSound, GAME_SOUNDS, soundsOf } from '../../core/pack/sounds.ts'
+import { Button, Picker, Pop, Text, Tool, useVoice } from '../kit.tsx'
+import { useWorkspace, ws } from '../workspace.ts'
 
 const TYPES: Record<string, string> = { ogg: 'audio/ogg', wav: 'audio/wav', mp3: 'audio/mpeg' }
 const typeOf = (path: string): string | undefined => TYPES[path.split('.').pop()!.toLowerCase()]

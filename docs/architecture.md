@@ -7,17 +7,25 @@ React and Vite for the page, plain TypeScript for everything else, no state libr
       pack/           a pack in memory with undo, zip, new packs, manifest
       pixel/          bitmaps, PNG, shapes, layers and history
       ui/             the engine for JSON UI, see below
+      forms/          data-driven forms and their code
       templates/      ready-made menus and the code for the server
+      assistant/      builds the prompt and reads the answer
     src/storage/    IndexedDB, folders, the bridge, the game's files
     index.html      the landing page, with src/site/. Its menu is drawn by the same engine, without React
       world.ts        the landscape (three.js), cave.ts the rock below it, blocks.ts the textures of both
     app/index.html  the editor
     src/app/        the editor's code
-    learn/, th/learn/  the wiki, with src/learn/. Its texts are docs/learn/<language>/<page>.md, put in while the page is built
+      App.tsx         the frame around all editors, kit.tsx the controls that they share
       workspace.ts    the open pack and everything derived from it, one object
       prefs.ts        choices of the person, shared by toolbar and settings
-      ui/             menu editor: stage (canvas), tree, inspector, scenes
-      pixel/          pixel editor
+      start/          the start page, new packs, ready-made examples (kits.ts)
+      files/          the list of files, the code editor, search, history, languages, sounds
+      ui/             menu editor: stage (canvas), tree, inspector, scenes, flow
+      forms/          editor for data-driven forms
+      pixel/          pixel editor, glyph sheets, recoloring
+      assistant/      the prompt for an AI, and its answer
+      wiki/           the wiki inside the editor, and the lessons
+    learn/, th/learn/  the wiki as pages, with src/learn/. Its texts are docs/learn/<language>/<page>.md, put in while the page is built
     tools/          video.ts and readme-art.ts make the videos and pictures of the landing page and the README
     bridge/         small local server for folders and deploying
     tests/          Vitest for core and bridge, tests/browser for Playwright

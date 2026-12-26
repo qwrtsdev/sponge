@@ -1,9 +1,9 @@
-import type { Pack } from '../core/pack/pack.ts'
-import { Library } from '../core/ui/library.ts'
-import { drawList, Painter, type Item, type Texture } from '../core/ui/paint.ts'
-import { builtinLibrary, openScreen, packSources, type Screen } from '../core/ui/screen.ts'
+import type { Pack } from '../../core/pack/pack.ts'
+import { Library } from '../../core/ui/library.ts'
+import { drawList, Painter, type Item, type Texture } from '../../core/ui/paint.ts'
+import { builtinLibrary, openScreen, packSources, type Screen } from '../../core/ui/screen.ts'
 import { sampleOf, type Scene } from './scenes.ts'
-import { findTexture } from './textures.ts'
+import { findTexture } from '../textures.ts'
 
 export interface Drawn {
   screen: Screen

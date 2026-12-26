@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-import { sceneFor } from '../src/app/kits.ts'
-import { played, sampleOf } from '../src/app/scenes.ts'
+import { sceneFor } from '../src/app/start/kits.ts'
+import { played, sampleOf } from '../src/app/ui/scenes.ts'
 import type { JsonObject } from '../src/core/json.ts'
 import { createPack } from '../src/core/pack/create.ts'
 import { flowCode } from '../src/core/templates/flow.ts'

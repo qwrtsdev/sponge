@@ -1,8 +1,8 @@
-import type { LayoutId } from '../core/templates/menus.ts'
-import { fillKit, sceneFor } from './kits.ts'
-import { general } from './prefs.ts'
+import type { LayoutId } from '../../core/templates/menus.ts'
+import { fillKit, sceneFor } from '../start/kits.ts'
+import { general } from '../prefs.ts'
 import { titleMarks } from './scenes.ts'
-import { ws } from './workspace.ts'
+import { ws } from '../workspace.ts'
 
 /** One more menu for the pack that is open, with its example. */
 export async function addMenuTo(id: LayoutId): Promise<void> {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { newScene, sampleOf } from '../src/app/scenes.ts'
+import { newScene, sampleOf } from '../src/app/ui/scenes.ts'
 import { createPack } from '../src/core/pack/create.ts'
 import type { Pack } from '../src/core/pack/pack.ts'
 import { HUD_PIECES, hudMarks, putHudPiece } from '../src/core/templates/hud.ts'

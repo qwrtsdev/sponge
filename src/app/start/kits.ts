@@ -1,11 +1,11 @@
-import { tr } from '../core/i18n.ts'
-import type { Pack } from '../core/pack/pack.ts'
-import { addMenu, markOf, PLACES, withProgress, type LayoutId } from '../core/templates/menus.ts'
-import { addHud } from '../core/templates/parts.ts'
-import type { SkinId } from '../core/templates/skins.ts'
-import { addSamples } from '../core/forms/samples.ts'
-import { DEFAULT_SCENES, newScene, type Scene } from './scenes.ts'
-import { SITE } from './site.ts'
+import { tr } from '../../core/i18n.ts'
+import type { Pack } from '../../core/pack/pack.ts'
+import { addMenu, markOf, PLACES, withProgress, type LayoutId } from '../../core/templates/menus.ts'
+import { addHud } from '../../core/templates/parts.ts'
+import type { SkinId } from '../../core/templates/skins.ts'
+import { addSamples } from '../../core/forms/samples.ts'
+import { DEFAULT_SCENES, newScene, type Scene } from '../ui/scenes.ts'
+import { SITE } from '../site.ts'
 
 export interface Kit {
   id: string

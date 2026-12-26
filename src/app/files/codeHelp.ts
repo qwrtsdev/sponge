@@ -1,11 +1,11 @@
 import { forceLinting, linter, lintGutter, lintKeymap, type Diagnostic } from '@codemirror/lint'
 import { RangeSetBuilder, StateEffect, StateField, type Extension } from '@codemirror/state'
 import { Decoration, EditorView, hoverTooltip, keymap, MatchDecorator, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view'
-import { tr } from '../core/i18n.ts'
-import { nodeAt, parse, pathAt, stringify } from '../core/json.ts'
-import { ANIMATIONS, BINDINGS, propertyOf, TYPES } from '../core/ui/data/schema.ts'
-import type { Def } from '../core/ui/library.ts'
-import { ws } from './workspace.ts'
+import { tr } from '../../core/i18n.ts'
+import { nodeAt, parse, pathAt, stringify } from '../../core/json.ts'
+import { ANIMATIONS, BINDINGS, propertyOf, TYPES } from '../../core/ui/data/schema.ts'
+import type { Def } from '../../core/ui/library.ts'
+import { ws } from '../workspace.ts'
 
 /** Colors the lines of the element that is selected in the preview. */
 export const markChosen = StateEffect.define<{ from: number; to: number } | null>()

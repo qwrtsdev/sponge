@@ -1,11 +1,11 @@
-import { tr } from '../core/i18n.ts'
-import type { Pack } from '../core/pack/pack.ts'
-import { lying } from '../core/templates/chests.ts'
-import { markOf } from '../core/templates/menus.ts'
-import { expand, fillIn, type FlowButton, type Known } from '../core/templates/flow.ts'
-import type { Input } from '../core/templates/servers.ts'
-import type { Sample } from '../core/ui/build.ts'
-import type { Library } from '../core/ui/library.ts'
+import { tr } from '../../core/i18n.ts'
+import type { Pack } from '../../core/pack/pack.ts'
+import { lying } from '../../core/templates/chests.ts'
+import { markOf } from '../../core/templates/menus.ts'
+import { expand, fillIn, type FlowButton, type Known } from '../../core/templates/flow.ts'
+import type { Input } from '../../core/templates/servers.ts'
+import type { Sample } from '../../core/ui/build.ts'
+import type { Library } from '../../core/ui/library.ts'
 
 /** What the preview pretends the server has sent. */
 export interface Scene extends Known {

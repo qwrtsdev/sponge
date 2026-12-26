@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { tr } from '../core/i18n.ts'
-import { FIELDS, newSheet, PAGES, sheetPath } from '../core/pixel/glyphs.ts'
-import { encodePng } from '../core/pixel/png.ts'
-import { Button, Choice, Dialog, Switcher, useVoice } from './kit.tsx'
-import { ws } from './workspace.ts'
+import { tr } from '../../core/i18n.ts'
+import { FIELDS, newSheet, PAGES, sheetPath } from '../../core/pixel/glyphs.ts'
+import { encodePng } from '../../core/pixel/png.ts'
+import { Button, Choice, Dialog, Switcher, useVoice } from '../kit.tsx'
+import { ws } from '../workspace.ts'
 
 const HIGH: Record<number, string> = { 8: tr('8 pixels, as high as a letter'), 16: tr('16 pixels, twice as high'), 32: tr('32 pixels, 4 times as high'), 64: tr('64 pixels, 8 times as high') }
 

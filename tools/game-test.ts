@@ -6,10 +6,10 @@
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { zipSync, type Zippable } from 'fflate'
-import { sceneFor } from '../src/app/kits.ts'
+import { sceneFor } from '../src/app/start/kits.ts'
 import { stringify, type Json, type JsonObject } from '../src/core/json.ts'
 import { createPack, spongeIcon } from '../src/core/pack/create.ts'
-import { sampleOf } from '../src/app/scenes.ts'
+import { sampleOf } from '../src/app/ui/scenes.ts'
 import { stackThem, tidyStacks } from '../src/core/ui/auto.ts'
 import { isFreeBody, renumber } from '../src/core/ui/free.ts'
 import { addMenu, listFile, PLACES, type LayoutId } from '../src/core/templates/menus.ts'

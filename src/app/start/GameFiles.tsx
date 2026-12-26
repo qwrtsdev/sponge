@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { tr } from '../core/i18n.ts'
-import { allowGameFiles, GAME_VERSIONS, gameFilesAsked, gameVersion } from '../storage/vanilla.ts'
-import { Button, Dialog, mix } from './kit.tsx'
-import { useWorkspace, ws } from './workspace.ts'
+import { tr } from '../../core/i18n.ts'
+import { allowGameFiles, GAME_VERSIONS, gameFilesAsked, gameVersion } from '../../storage/vanilla.ts'
+import { Button, Dialog, mix } from '../kit.tsx'
+import { useWorkspace, ws } from '../workspace.ts'
 
 const LEGAL = mix('These files belong to Mojang. They load from Mojang’s GitHub page, stay on this device and never go into your pack. Loading them means you accept the {0}.', <a href="https://www.minecraft.net/eula" target="_blank" rel="noreferrer">Minecraft End User License Agreement</a>)
 

@@ -1,7 +1,7 @@
 import { tr } from '../../core/i18n.ts'
 import { fieldsOf, valuesIn, type FlowButton } from '../../core/templates/flow.ts'
 import { Button, Choice, Icon, Text, Tool, useVoice } from '../kit.tsx'
-import type { Scene } from '../scenes.ts'
+import type { Scene } from './scenes.ts'
 import { ws } from '../workspace.ts'
 
 const NAME = /^[a-z]\w*$/i

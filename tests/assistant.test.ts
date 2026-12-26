@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { factsOf } from '../src/app/facts.ts'
-import { HUD, sceneFor } from '../src/app/kits.ts'
+import { factsOf } from '../src/app/assistant/facts.ts'
+import { HUD, sceneFor } from '../src/app/start/kits.ts'
 import { blocksIn, complain, planAnswer } from '../src/core/assistant/answer.ts'
 import { buildPrompt, requestIn, withRequest } from '../src/core/assistant/prompt.ts'
 import { addSamples } from '../src/core/forms/samples.ts'

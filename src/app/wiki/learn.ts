@@ -1,7 +1,7 @@
-import { language } from '../core/i18n.ts'
-import { learnAt, TOPICS } from '../learn/topics.ts'
-import type { MenuItem } from './kit.tsx'
-import { SITE } from './site.ts'
+import { language } from '../../core/i18n.ts'
+import { learnAt, TOPICS } from '../../learn/topics.ts'
+import type { MenuItem } from '../kit.tsx'
+import { SITE } from '../site.ts'
 
 export const learnUrl = (slug = ''): string => SITE + learnAt(language, slug)
 /** The topics of the wiki, grouped as in its own list. */

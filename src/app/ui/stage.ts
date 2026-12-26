@@ -16,7 +16,7 @@ import { openScreen, type Screen } from '../../core/ui/screen.ts'
 import type { Pack } from '../../core/pack/pack.ts'
 import type { Sample } from '../../core/ui/build.ts'
 import { onPinch } from '../pinch.ts'
-import { rowOf, sortRow } from '../sent.ts'
+import { rowOf, sortRow } from './sent.ts'
 import { ws } from '../workspace.ts'
 import { drawWorld } from './world.ts'
 

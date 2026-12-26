@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
-import { tr } from '../core/i18n.ts'
-import type { Path } from '../core/json.ts'
-import { suggest } from '../core/suggest.ts'
-import { Tool } from './kit.tsx'
-import { viewing } from './prefs.ts'
-import { useWorkspace, ws } from './workspace.ts'
+import { tr } from '../../core/i18n.ts'
+import type { Path } from '../../core/json.ts'
+import { suggest } from '../../core/suggest.ts'
+import { Tool } from '../kit.tsx'
+import { viewing } from '../prefs.ts'
+import { useWorkspace, ws } from '../workspace.ts'
 
 const FEW = 14
 

@@ -143,7 +143,7 @@ test('with the editor in Thai, what goes into a pack is English', async ({ page 
   // everything that is ready to be added
   const ready = await page.evaluate(async () => {
     const load = (path: string): Promise<Any> => import(/* @vite-ignore */ path)
-    const [pieces, hud, skins, kits, parts, form] = (await Promise.all(['templates/pieces', 'templates/hud', 'templates/skins', '../app/kits', 'templates/parts', 'forms/form'].map((n) => load(new URL(`/src/core/${n}.ts`, location.href).pathname)))) as [Any, Any, Any, Any, Any, Any]
+    const [pieces, hud, skins, kits, parts, form] = (await Promise.all(['templates/pieces', 'templates/hud', 'templates/skins', '../app/start/kits', 'templates/parts', 'forms/form'].map((n) => load(new URL(`/src/core/${n}.ts`, location.href).pathname)))) as [Any, Any, Any, Any, Any, Any]
     const skin = skins.SKINS.sponge
     return { pieces: pieces.PIECES.map((p: Any) => JSON.stringify(p.make(1, skin))), hud: hud.HUD_PIECES.map((p: Any) => String(p.value)), kits: kits.KITS.flatMap((k: Any) => k.scenes.map((s: Any) => JSON.stringify(s))), alone: [kits.HUD, kits.TOAST, kits.NPC, kits.LOADING].map((s: Any) => JSON.stringify(s)), parts: parts.GAME_PARTS.map((p: Any) => JSON.stringify([p.changes(skin), p.own?.(skin)])), rows: ['header', 'label', 'button', 'buttons', 'toggle', 'slider', 'dropdown', 'textField'].map((k) => JSON.stringify(form.newRow(k, { rows: [] }))), empty: [JSON.stringify(form.EMPTY_FORM)] }
   })

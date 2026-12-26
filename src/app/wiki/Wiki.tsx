@@ -1,6 +1,6 @@
 import { useRef, type PointerEvent } from 'react'
-import { tr } from '../core/i18n.ts'
-import { Tool } from './kit.tsx'
+import { tr } from '../../core/i18n.ts'
+import { Tool } from '../kit.tsx'
 import { learnUrl } from './learn.ts'
 
 /** The wiki in a window that lies over the editor and blocks nothing, so that one can read and work at the same time. */

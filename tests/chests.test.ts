@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { sceneFor } from '../src/app/kits.ts'
-import { sampleOf, titleMarks } from '../src/app/scenes.ts'
+import { sceneFor } from '../src/app/start/kits.ts'
+import { sampleOf, titleMarks } from '../src/app/ui/scenes.ts'
 import { createPack } from '../src/core/pack/create.ts'
 import { chestCode, lying } from '../src/core/templates/chests.ts'
 import { addMenu } from '../src/core/templates/menus.ts'

@@ -21,7 +21,7 @@ import { bridgeProject, browserStore, changesOf, dropDrafts, keepDrafts, loadDra
 import { mayWrite } from '../storage/folder.ts'
 import type { Store } from '../storage/store.ts'
 import { gameFilesAllowed, gameSidecar, gameTexture, loadGameUi, loadGameWords } from '../storage/vanilla.ts'
-import { loadScenes, type Scene } from './scenes.ts'
+import { loadScenes, type Scene } from './ui/scenes.ts'
 import { standIn } from '../core/ui/data/pictures.ts'
 import { placeholder, textureOf } from './textures.ts'
 

@@ -5,7 +5,7 @@ import { layoutOf, placesOf, progressOf, withoutProgress, withProgress } from '.
 import { fieldsOf } from '../../core/templates/flow.ts'
 import type { Between, Input } from '../../core/templates/servers.ts'
 import { Button, Choice, Dialog, Icon, MenuList, Picker, Pop, Text, Tool } from '../kit.tsx'
-import { BOSS_COLORS, newScene, titleMarks, type Scene } from '../scenes.ts'
+import { BOSS_COLORS, newScene, titleMarks, type Scene } from './scenes.ts'
 import { ws } from '../workspace.ts'
 import { RichText } from './RichText.tsx'
 import { TexturePicker } from './TexturePicker.tsx'

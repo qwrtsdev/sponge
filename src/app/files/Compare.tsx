@@ -1,12 +1,12 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { tr } from '../core/i18n.ts'
-import { diffLines, takeBack, type Hunk } from '../core/diff.ts'
-import { kindOf } from '../core/pack/pack.ts'
-import { bytesOf } from '../core/pixel/image.ts'
-import { decodePng, isPng } from '../core/pixel/png.ts'
+import { tr } from '../../core/i18n.ts'
+import { diffLines, takeBack, type Hunk } from '../../core/diff.ts'
+import { kindOf } from '../../core/pack/pack.ts'
+import { bytesOf } from '../../core/pixel/image.ts'
+import { decodePng, isPng } from '../../core/pixel/png.ts'
 import { fileIcon } from './Files.tsx'
-import { Button, Dialog, Icon } from './kit.tsx'
-import { useWorkspace, ws } from './workspace.ts'
+import { Button, Dialog, Icon } from '../kit.tsx'
+import { useWorkspace, ws } from '../workspace.ts'
 
 const decoder = new TextDecoder()
 

@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { tr } from '../core/i18n.ts'
-import { createBitmap } from '../core/pixel/image.ts'
-import { encodePng } from '../core/pixel/png.ts'
-import { gameSidecar, gameTexture } from '../storage/vanilla.ts'
-import { Button, Dialog, Switcher, useVoice } from './kit.tsx'
-import { ws } from './workspace.ts'
+import { tr } from '../../core/i18n.ts'
+import { createBitmap } from '../../core/pixel/image.ts'
+import { encodePng } from '../../core/pixel/png.ts'
+import { gameSidecar, gameTexture } from '../../storage/vanilla.ts'
+import { Button, Dialog, Switcher, useVoice } from '../kit.tsx'
+import { ws } from '../workspace.ts'
 
 /**
  * Makes a picture of the game editable: as a copy that only the pack's own menus use, or under its own name, which changes it in the

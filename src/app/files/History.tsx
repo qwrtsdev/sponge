@@ -1,8 +1,8 @@
 import { useReducer } from 'react'
-import { tr } from '../core/i18n.ts'
-import type { PastStep } from '../core/pack/pack.ts'
-import { Icon, middle, Pop, Tool } from './kit.tsx'
-import { useWorkspace, ws } from './workspace.ts'
+import { tr } from '../../core/i18n.ts'
+import type { PastStep } from '../../core/pack/pack.ts'
+import { Icon, middle, Pop, Tool } from '../kit.tsx'
+import { useWorkspace, ws } from '../workspace.ts'
 
 const clock = (at: number): string => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 

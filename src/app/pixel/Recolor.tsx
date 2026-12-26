@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { tr } from '../core/i18n.ts'
-import { kindOf } from '../core/pack/pack.ts'
-import { alpha, bytesOf, createBitmap, parseHex, toHex, toHsv, type Bitmap } from '../core/pixel/image.ts'
-import { recolor } from '../core/pixel/palette.ts'
-import { encodePng } from '../core/pixel/png.ts'
-import { Button, Dialog, Icon, useVoice } from './kit.tsx'
-import { ws } from './workspace.ts'
+import { tr } from '../../core/i18n.ts'
+import { kindOf } from '../../core/pack/pack.ts'
+import { alpha, bytesOf, createBitmap, parseHex, toHex, toHsv, type Bitmap } from '../../core/pixel/image.ts'
+import { recolor } from '../../core/pixel/palette.ts'
+import { encodePng } from '../../core/pixel/png.ts'
+import { Button, Dialog, Icon, useVoice } from '../kit.tsx'
+import { ws } from '../workspace.ts'
 
 const TO = ['55dcd3', 'f2cb4e', 'c8c8c8', '3fbf5c', 'd2322d', '8a4fd0', '3a6fd8', 'e58a2f', 'a3672b', 'f29ec4'].map((c) => parseHex(c)!)
 

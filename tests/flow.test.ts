@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { newScene, nextScene, played, type Scene } from '../src/app/scenes.ts'
-import { sortRow } from '../src/app/sent.ts'
+import { newScene, nextScene, played, type Scene } from '../src/app/ui/scenes.ts'
+import { sortRow } from '../src/app/ui/sent.ts'
 import { expand, flowCode, needsFlow, reached, valuesIn, withValues } from '../src/core/templates/flow.ts'
 import { ENGINES, serverCode } from '../src/core/templates/servers.ts'
 
