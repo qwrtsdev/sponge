@@ -880,7 +880,9 @@ export class Stage {
       const b = this.pressed
       this.pressed = this.slide = null
       if (b) {
-        if (b === this.buttonOf(this.hit(e)) || b.id === this.buttonOf(this.hit(e))?.id) this.report(b)
+        // the press has drawn the menu anew, so its element is another one by now, with the same id
+        const now = this.buttonOf(this.hit(e))
+        if (now && b.id === now.id) this.report(now)
         this.rebuild()
       }
       return

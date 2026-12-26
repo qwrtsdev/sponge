@@ -1463,3 +1463,14 @@ test('a prompt for an AI is copied in English or Thai, and its answer comes back
   await key(page, 'Control+z')
   await expect.poll(() => text(page)).toBe(before)
 })
+
+test('a press in Try it counts, also after other buttons were pointed at', async ({ page }) => {
+  await page.locator('[data-tour=try]').click()
+  const at = (n: number) => page.evaluate((n) => { const s = window.stage, i = s.items.find((i: Any) => { let e = i.el; while (e && e.type !== 'button') e = e.parent; return e && s.screen.builder.indexOf(e, 'form_buttons') === n }), b = i.box, r = document.querySelector('.stage')!.getBoundingClientRect(); return [r.x + s.pan.x + (b.x + b.w / 2) * s.zoom, r.y + s.pan.y + (b.y + b.h / 2) * s.zoom] as [number, number] }, n)
+  for (const n of [1, 4, 0]) await page.mouse.move(...(await at(n)), { steps: 5 })
+  await page.mouse.down()
+  await page.mouse.move(...(await at(0)))
+  await page.waitForTimeout(80)
+  await page.mouse.up()
+  await expect.poll(() => page.evaluate(() => window.ws.currentScene.name)).toBe('List with a text')
+})
