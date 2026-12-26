@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { Marked } from 'marked'
 import { ANIMATION, BINDING, FIELDS } from '../core/suggest.ts'
+import { KEYS } from '../core/keys.ts'
 import { TH } from '../core/th.ts'
 import { ANIMATIONS, BINDINGS, EASINGS, PROPERTIES, TYPES } from '../core/ui/data/schema.ts'
 import { CODES } from '../core/ui/text.ts'
@@ -28,6 +29,7 @@ export function tables(language: 'en' | 'th'): Record<string, string> {
     names: table([name, does], Object.entries(BINDINGS).map(([n, help]) => [code(n), tr(help)])),
     animations: table([code('anim_type'), does], Object.entries(ANIMATIONS).map(([n, help]) => [code(n), tr(help)])) + table([name, does], ANIMATION.filter(([n]) => n !== 'anim_type').map(([n, help]) => [code(n), tr(help)])),
     easings: `<p class="names">${EASINGS.map(code).join(' ')}</p>`,
+    shortcuts: KEYS.map(([group, keys], i) => { const title = i ? tr(group) : th ? 'ทุกที่' : 'Everywhere'; return `<h2 id="@/keys-${i + 1}">${title}</h2>${table([th ? 'ปุ่ม' : 'Keys', does], keys.map(([what, key]) => [tr(key).split(', ').map((k) => (keyed(k) || /^[^a-zก-๙]+$/.test(k) ? `<kbd>${k.split(' ').join('</kbd> <kbd>')}</kbd>` : k)).join(th ? ' หรือ ' : ', '), tr(what)]))}` }).join(''),
     colors: `<div class="codes">${Object.entries(CODES).map(([c, hex]) => `<div><i style="background:${hex}"></i>${code(`§${c}`)}<span class="muted">${hex}</span></div>`).join('')}</div>`,
     sounds: fields(/^sounds\/sound_definitions\.json$/, [['One sound', 'เสียงหนึ่งเสียง'], ['One file of it', 'ไฟล์หนึ่งไฟล์ของเสียงนั้น']]),
     manifest: fields(/^manifest\.json$/, [['The file', 'ตัวไฟล์'], ['header', 'header'], ['modules', 'modules'], ['metadata', 'metadata']]),
@@ -97,6 +99,16 @@ const logo = (name: Logo): string => (name === 'script' ? icon('script') : `<img
 const icon = (name: IconName): string => `<i class="ic" style="--i:${ICON_NAMES.indexOf(name)}"></i>`
 const lessonLink = (l: Lesson, at: 0 | 1): string => `<a href="${at ? '../' : ''}../app/?lesson=${l.slug}" data-lesson="${l.slug}">`
 
+const SEEN: Record<string, readonly [string, string]> = {
+  workspace: ['The editor with an open menu. Five numbers mark its parts', 'ตัวแก้ไขที่เปิดเมนูอยู่ มีตัวเลขห้าตัวบอกส่วนต่าง ๆ'], library: ['The library with ready elements', 'คลังชิ้นสำเร็จรูป'], flow: ['Three menus, connected with arrows', 'สามเมนูที่เชื่อมกันด้วยลูกศร'], forms: ['The editor for data-driven forms', 'ตัวแก้ไขฟอร์มแบบ data-driven'], pixels: ['The pixel editor with a crown', 'ตัวแก้ไขพิกเซลกับรูปมงกุฎ'], code: ['Preview and code beside each other', 'พรีวิวและโค้ดเคียงข้างกัน'], mistakes: ['The list of mistakes, with a button that repairs each', 'รายการข้อผิดพลาด แต่ละข้อมีปุ่มซ่อม'], screens: ['One menu on seven screens', 'เมนูเดียวบนเจ็ดจอ'], servercode: ['The window with the code for the server', 'หน้าต่างโค้ดสำหรับเซิร์ฟเวอร์'], assistant: ['The window with the prompt for an AI', 'หน้าต่างพรอมป์ต์สำหรับ AI'], languages: ['A language file as a table', 'ไฟล์ภาษาในรูปตาราง'],
+  autolayout: ['Two buttons become an auto layout and move together', 'สองปุ่มกลายเป็นชุดจัดเรียงอัตโนมัติและขยับไปด้วยกัน'], connect: ['An arrow is dragged from a button to a menu', 'ลากลูกศรจากปุ่มไปยังเมนู'], tryit: ['The menu is used as in the game', 'ใช้เมนูเหมือนในเกม'], menus: ['A menu is changed in the preview, then used', 'แก้เมนูในพรีวิวแล้วลองใช้'], textures: ['An icon is painted, and the menu shows it', 'ระบายไอคอนแล้วเมนูแสดงผล'],
+}
+const seen = (name: string, at: 0 | 1): string => { const s = SEEN[name]; if (!s) throw new Error(`There is no picture "${name}"`); return s[at] }
+/** A picture of the editor, in the language and theme of the page. Made by tools/learn-media.ts. */
+const shot = (name: string, at: 0 | 1): string => { const src = (theme: string): string => `/learn/${name}-${at ? 'th' : 'en'}-${theme}.webp`; return `<figure class="shot"><picture><source media="(prefers-color-scheme: dark)" srcset="${src('dark')}" /><img src="${src('light')}" width="1280" height="${name === 'screens' ? 809 : 800}" alt="${escaped(seen(name, at))}" loading="lazy" /></picture></figure>` }
+/** A short film without sound. It runs while it is seen, and stops at a click. */
+const clip = (name: string, at: 0 | 1): string => { const big = name === 'menus' || name === 'textures', src = `/${big ? 'landing' : 'learn'}/${name}-${at ? 'th' : 'en'}`; return `<figure class="shot film"><video src="${src}.mp4" poster="${src}.webp" width="${big ? 1440 : 1120}" height="${big ? 900 : 700}" muted loop playsinline preload="none" aria-label="${escaped(seen(name, at))}"></video><button type="button" class="hold" aria-label="${at ? 'หยุดหรือเล่น' : 'Pause or play'}"></button></figure>` }
+
 /** The first page: ways for a goal, the lessons, and everything there is. */
 function home(at: 0 | 1): string {
   const titleOf = (slug: string): string => { const t = ALL.find((x) => x.slug === slug); if (!t) throw new Error(`There is no page "${slug}"`); return t.title[at] }, lessons = LESSONS.flatMap((g) => g.lessons)
@@ -128,6 +140,9 @@ export function learnPage(language: 'en' | 'th', read: (language: 'en' | 'th', s
       .replace(/<!--\{\{support ?([\w ]*)\}\}-->/g, (_, list: string) => support(language, list.split(' ').filter(Boolean)))
       .replace(/<!--\{\{code (\w+) ?(\w*)\}\}-->/g, (_, what: string, engine: string) => samples(what, engine, at))
       .replace(/<!--\{\{file ([\w./-]+)\}\}-->/g, (_, path: string) => box(readFileSync(`docs/learn/code/${path}`, 'utf8').trimEnd(), ENDINGS[path.split('.').pop()!] ?? '', path.slice(path.indexOf('/') + 1), at))
+      .replace(/<!--\{\{shot ([\w-]+)\}\}-->/g, (_, name: string) => shot(name, at))
+      .replace(/<!--\{\{clip ([\w/-]+)\}\}-->/g, (_, name: string) => clip(name, at))
+      .replace(/<!--\{\{live (\w+)\}\}-->/g, (_, name: string) => `<div class="live" data-live="${name}"></div>`)
       .replace(/<!--\{\{(\w+)\}\}-->/g, (_, n: string) => { if (!ready[n as keyof typeof ready]) throw new Error(`${t.slug}: there is no table "${n}"`); return ready[n as keyof typeof ready] })
       .replace(/:(\w+):(?= )/g, (all, name: Logo) => (LOGOS.includes(name) ? logo(name) : all))
       .replaceAll('id="@/', `id="${t.slug}/`)

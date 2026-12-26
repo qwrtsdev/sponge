@@ -25,6 +25,8 @@ Drag a row to sort it. A click shows its fields on the right. **Try it** lets yo
 
 A **message box** is the small one for a question, with two or three buttons.
 
+{{shot forms}}
+
 ## Texts that change by themselves
 
 Every input has a name, such as `volume`. Write `{volume}` into a text, and it shows the value while the player drags the slider. All other names in braces are placeholders for your server, such as `{coins}`.

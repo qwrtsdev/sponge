@@ -1,5 +1,7 @@
 Open a picture with a click in the files, or with a double click in a menu. A new one comes from the plus above the files.
 
+{{clip textures}}
+
 ## Tools
 
 | Tool | Key | Good to know |

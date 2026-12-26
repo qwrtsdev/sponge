@@ -20,6 +20,8 @@ Never forget the unit. In `"100% - 8"` the game ignores the 8.
 
 In a **stack** the elements follow each other, and `offset` and anchors do nothing. Put an element into a panel to move it.
 
+{{live anchor}}
+
 ## Layer
 
 A higher `layer` lies in front. The number is added to the one of the element around it, so small numbers are enough.

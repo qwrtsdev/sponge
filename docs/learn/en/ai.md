@@ -1,5 +1,7 @@
 An assistant such as ChatGPT, Gemini or Claude can write the server side of your menus, if it knows your project. **Connect with AI**, in the menu of the logo, writes that explanation for you.
 
+{{shot assistant}}
+
 ## What the prompt says
 
 - Which files the pack has and what each one does

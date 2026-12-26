@@ -18,6 +18,8 @@ A window or button should not blur when it grows. Give its picture **borders**: 
 { "nineslice_size": 4, "base_size": [12, 12] }
 ```
 
+{{live slice}}
+
 ## A picture of the game
 
 Double click it in the preview. Sponge asks whether your version is only for your menus or for the whole game. For the whole game, it gets the same path as the original.

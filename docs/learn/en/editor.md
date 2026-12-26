@@ -1,5 +1,7 @@
 The preview in the middle shows the menu as the game draws it. Everything you change there is written into the files of the pack, and only the lines that change.
 
+{{clip menus}}
+
 ## Select
 
 - A click selects the button or group in front, a double click goes into it. `Ctrl` and a click take exactly what is under the pointer. The list **Elements** on the left shows all of them.
@@ -24,6 +26,8 @@ The preview in the middle shows the menu as the game draws it. Everything you ch
 **Add** has the library: windows, scroll areas, popups, tabs, switches, buttons, bars, items and more. Click a piece, or drag it onto the preview. Save your own with a right click, **Reuse**, **Save as component**. It is then there in every pack.
 
 A menu often shows one element many times, such as the button of a list. Change it once, and all of them change. Sponge tells you when that happens.
+
+{{shot library}}
 
 ## Look closely
 

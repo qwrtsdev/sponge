@@ -1,0 +1,42 @@
+Sponge runs in your browser. There is no account and no upload: what you make stays on your device until you export it.
+
+## Begin
+
+| On the start page | Gives you |
+|---|---|
+| **Server menus** and the other cards | A pack with examples that work, ready to change |
+| **New pack** | Asks for the type: menus, [data-driven forms](#data-forms), or blank |
+| **Open .mcpack or .zip** | A pack from a file. Sponge works on a copy |
+| **Open pack folder** | A folder on your computer. **Save** writes into it. Chrome and Edge can do that |
+
+You can open packs of others too, and look how they are made. Only pass them on if their license allows it.
+
+## Saved, and really saved
+
+- Sponge remembers every change by itself. Close the tab, come back, and everything is there, also the open files and the zoom.
+- **Save** is the point you can go back to. The number at the bottom right shows which files differ from it, line by line.
+- In **Settings**, **Storage**, **Autosave** does it for you.
+
+> The browser keeps your packs. If you clear the data of the page, or use a private window, they are gone. So export now and then: an `.mcpack` is a complete backup, and you can open it again.
+
+## Several packs
+
+**Your packs** on the start page has all of them, the latest first. A right click, or the three dots, offers a copy, another name, and deleting.
+
+## Out of Sponge
+
+In the menu of the logo:
+
+- **Export .mcpack** gives you the file, as it is.
+- **Export new version** first makes the version higher. Minecraft only loads a pack again if the number has grown, so take this one after the first time.
+
+[How to turn it on in the game, and where it goes on a server](#install)
+
+## Without the internet
+
+After the first visit, the editor also opens offline. Only what comes from outside is missing then, such as the game's own pictures the first time.
+
+## References
+
+- [Your first pack](#first-pack)
+- [Name and version](#manifest)

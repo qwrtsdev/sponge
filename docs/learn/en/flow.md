@@ -1,5 +1,7 @@
 A real menu is more than one window: a button opens the next one, numbers change, and some players see more than others. All of that is decided by the server. In Sponge you try it out, and then copy the code.
 
+{{clip connect}}
+
 ## One menu opens another
 
 Press **Flow** above the preview. Every menu lies on the table as a picture, with its buttons below.
@@ -9,6 +11,8 @@ Press **Flow** above the preview. Every menu lies on the table as a picture, wit
 - A click on the picture leads back to editing.
 
 **Code for the server** then opens all of these menus, not only the first one.
+
+{{shot flow}}
 
 ## Numbers that change
 

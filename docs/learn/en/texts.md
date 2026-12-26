@@ -15,6 +15,8 @@ shop.buy=Buy
 
 A language file opens as a table with one column for each language. Missing texts are marked, and **Language** adds another one.
 
+{{shot languages}}
+
 ## Good to know
 
 - Texts from the server are not translated by the pack. The server sends each player their language itself.

@@ -1,0 +1,11 @@
+{
+  "format_version": "1.21.0",
+  "minecraft:recipe_shaped": {
+    "description": { "identifier": "my:ruby_block" },
+    "tags": ["crafting_table"],
+    "pattern": ["###", "###", "###"],
+    "key": { "#": { "item": "my:ruby" } },
+    "unlock": [{ "item": "my:ruby" }],
+    "result": { "item": "my:ruby_block" }
+  }
+}

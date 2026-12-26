@@ -44,6 +44,8 @@ You do not have to know the calls. The button with the server sign above the pre
 
 **The other way round** works too: **From server code** below an example reads code that you have already, and fills the example with what it sends. The code is only read, never run.
 
+{{shot servercode}}
+
 ## References
 
 - [Geyser](https://geysermc.org/wiki/geyser/) and its [limits](https://geysermc.org/wiki/geyser/current-limitations/)

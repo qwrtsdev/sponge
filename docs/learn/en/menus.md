@@ -20,6 +20,8 @@ Each menu has a mark for the title. Some have a fixed number of places, and the 
 | `ui:confirm:` | Yes or no | Form with two buttons |
 | `ui:input:` | Text fields, switches, sliders, lists | Form with fields |
 
+{{live gallery}}
+
 ## A menu of your own
 
 **New pack** begins with a free menu. Its buttons stand anywhere:

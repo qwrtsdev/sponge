@@ -235,3 +235,37 @@ test('code in the wiki explains itself, and a step shows its lines', async ({ pa
   await page.goto('/learn/#home')
   await expect(page.locator('.routes li[data-read]').filter({ hasText: 'How a server menu works' }).first()).toBeVisible()
 })
+
+test('the wiki has menus to play with, drawn by the engine of the editor', async ({ page }) => {
+  const wrong: string[] = []
+  page.on('pageerror', (e) => wrong.push(e.message))
+  await page.setViewportSize({ width: 1300, height: 900 })
+  await page.goto('/learn/#forms')
+  const live = page.locator('article:visible .live')
+  await live.scrollIntoViewIfNeeded()
+  await expect(live.getByRole('status')).toContainText('The pack knows this mark')
+  // the first button of the nine
+  const c = (await live.locator('canvas').boundingBox())!
+  await page.mouse.click(c.x + c.width * 0.25, c.y + c.height * 0.35)
+  await expect(live.getByRole('status')).toHaveText('The server hears: button 0')
+  await live.getByLabel('Title that the server sends').fill('Games')
+  await expect(live.getByRole('status')).toContainText('No mark')
+  for (const [slug, some] of [['menus', 17], ['layout', 1], ['colors', 1], ['pictures', 1], ['screen', 1]] as const) {
+    await page.goto(`/learn/#${slug}`)
+    const l = page.locator('article:visible .live')
+    await l.scrollIntoViewIfNeeded()
+    await expect(l).toHaveClass(/ready/)
+    await expect(l.locator('canvas')).toHaveCount(some)
+  }
+  await page.goto('/learn/#layout')
+  await page.locator('article:visible .live').getByRole('button', { name: 'bottom_right' }).click()
+  await expect(page.locator('article:visible .live pre')).toContainText('"anchor_from": "bottom_right"')
+  // a film runs while it is seen, and stops at a click
+  await page.goto('/learn/#flow')
+  const film = page.locator('article:visible .film')
+  await film.scrollIntoViewIfNeeded()
+  await expect(film).toHaveAttribute('data-on', '')
+  await film.locator('video').click()
+  await expect(film).not.toHaveAttribute('data-on', '')
+  expect(wrong).toEqual([])
+})

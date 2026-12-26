@@ -44,6 +44,8 @@
 
 **กลับกันก็ได้** **จากโค้ดเซิร์ฟเวอร์** ใต้ตัวอย่างอ่านโค้ดที่คุณมีอยู่แล้ว และเติมตัวอย่างตามสิ่งที่โค้ดนั้นส่ง โค้ดถูกอ่านเท่านั้น ไม่ถูกรัน
 
+{{shot servercode}}
+
 ## อ้างอิง
 
 - [Geyser](https://geysermc.org/wiki/geyser/) และ[ข้อจำกัด](https://geysermc.org/wiki/geyser/current-limitations/)

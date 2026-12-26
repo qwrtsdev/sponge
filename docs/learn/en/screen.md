@@ -24,6 +24,8 @@ Send only the mark, such as `coins:`, and the box goes away.
 
 **The limits.** The game shows one title at a time. Two titles in the same moment: only the last one arrives, so wait a moment between them. A new title also ends a message or a time bar.
 
+{{live piece}}
+
 ## Room for fingers
 
 On phones and tablets the game has buttons of its own above everything: for walking at the bottom left, for jumping at the bottom right, three at the top in the middle, and the hotbar. **View**, **Safe areas** shows them, and one that covers something of yours turns red. The game also moves everything in from the edges a little.

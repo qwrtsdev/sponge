@@ -8,6 +8,8 @@ ui:games:Choose a game
 
 `ui:games:` chooses the menu. The rest is the title that players see. Forms without a mark stay as they are, and players without the pack see an ordinary form that still works.
 
+{{live menu}}
+
 ## What happens when somebody opens a menu
 
 1. A player does something: a command, a click with an item, a word in the chat.

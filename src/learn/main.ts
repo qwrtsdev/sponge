@@ -196,3 +196,18 @@ find.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && first && !found.hidden) location.hash = first.hash
   if (e.key === 'Escape' && find.value) { e.preventDefault(); find.value = ''; find.dispatchEvent(new Event('input')) }
 })
+
+// ---- films and parts to play with, only while they are seen ----
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+for (const film of $$('.film')) {
+  const v = film.querySelector('video')!, b = film.querySelector<HTMLElement>('.hold')!
+  let wanted = !calm
+  const run = (on: boolean): void => void (on ? v.play().catch(() => {}) : v.pause()), turn = (): void => { wanted = v.paused; run(wanted) }
+  v.addEventListener('play', () => (film.dataset.on = ''))
+  v.addEventListener('pause', () => delete film.dataset.on)
+  v.addEventListener('click', turn)
+  b.addEventListener('click', turn)
+  new IntersectionObserver((all) => run(wanted && all.at(-1)!.isIntersecting), { threshold: 0.4 }).observe(v)
+}
+const waiting = new IntersectionObserver((all) => { for (const e of all) if (e.isIntersecting) { waiting.unobserve(e.target); void import('./live.ts').then((m) => m.play(e.target as HTMLElement)) } }, { rootMargin: '300px' })
+for (const e of $$('.live')) waiting.observe(e)

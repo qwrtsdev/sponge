@@ -1179,7 +1179,7 @@ test('the wiki opens in a window beside the work, moves and closes', async ({ pa
   await starter(page, 'Lists', 'Quests')
   await expect(page.locator('.tabs')).toContainText('menus.json')
   await page.getByRole('button', { name: 'Learn', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Server menus' }).click()
+  await page.getByRole('menuitem', { name: 'Server software' }).click()
   await page.getByRole('menuitem', { name: 'What your server can send' }).click()
   const box = page.getByRole('dialog', { name: 'Learn' }), inside = page.frameLocator('.wiki iframe')
   await expect(inside.getByRole('heading', { level: 1, name: 'What your server can send' })).toBeVisible()

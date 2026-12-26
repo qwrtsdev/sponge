@@ -13,6 +13,8 @@ Texts of the game take their color from codes: the sign `§` and one more charac
 §l§6Gold shop§r §7open
 ```
 
+{{live colors}}
+
 ## Good to know
 
 - A code counts until the next color, `§r` or the end of the text.

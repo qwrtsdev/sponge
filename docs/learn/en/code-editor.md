@@ -1,5 +1,7 @@
 Every file of a pack is text, and Sponge can show it: **Code** instead of the preview, beside it or below it. What you change in one place appears in the other at once.
 
+{{shot code}}
+
 ## Help while you write
 
 - **Fits here**, below the code, shows what can be written on this line. A click writes it.
