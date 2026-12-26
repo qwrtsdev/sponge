@@ -2,14 +2,16 @@
  * Makes an addon that shows every menu and every piece of Sponge in the real game, one after the other. No server is needed: open the
  * file with Minecraft, make a world with both packs, and use the compass.
  *
- *   node tools/game-test.ts [out.mcaddon] [number that is added to its name]
+ *   node tools/game-test.ts [out.mcaddon] [number that is added to its name] [new: only what was not seen in the game yet]
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { zipSync, type Zippable } from 'fflate'
 import { sceneFor } from '../src/app/start/kits.ts'
 import { stringify, type Json, type JsonObject } from '../src/core/json.ts'
 import { createPack, spongeIcon } from '../src/core/pack/create.ts'
-import { sampleOf } from '../src/app/ui/scenes.ts'
+import { played, sampleOf, type Scene } from '../src/app/ui/scenes.ts'
+import { cardText } from '../src/core/templates/cards.ts'
+import { addTag, tagBitmap } from '../src/core/pixel/tags.ts'
 import { stackThem, tidyStacks } from '../src/core/ui/auto.ts'
 import { isFreeBody, renumber } from '../src/core/ui/free.ts'
 import { addMenu, listFile, PLACES, type LayoutId } from '../src/core/templates/menus.ts'
@@ -46,9 +48,17 @@ const LOOK: Partial<Record<LayoutId, string>> = { free: 'One big button and four
   games: 'Four pictures in a row, six in all, the name at the bottom of each on a dark fade. No empty places below.', maps: 'Four wide landscapes with names and votes.', overview: 'One big picture on the left, a wide one and two small ones on the right.', rewards: 'Four days in the first row, two and a wide one in the second.',
   wide: 'A line in a frame, below it wide rows with faces in dark frames. They scroll.', quests: 'Rows with a bar each: about two thirds, less than half, full, empty. No strange signs in front of the texts.', profile: 'Your own model on the left with a text below it, five buttons on the right.',
   chest: 'Three rows of nine places with a few items, 64 and 16 at two of them. With a mouse, a note beside the pointer. Empty places cannot be pressed. Press the wool: the chat must say button 11.', large_chest: 'Six rows of nine places. Nothing sticks out of the window.' }
+/** With the values of the cards in their texts, and the title that this menu listens to. */
+const sent = (id: LayoutId, style: 'sponge' | 'minecraft', mark: string): Scene => { const s = played(sceneFor(id, style)); return { ...s, title: s.title.replace(/^ui:\w+:/, mark) } }
+Object.assign(LOOK, {
+  lobby: 'The whole screen: five tabs, a card with swords on the left, you in the middle, a big yellow button Play, three cards on the right. Nothing is cut off at the edges of the screen, and nothing lies under the notch of a phone. Press Play: the chat must say button 8.',
+  store: 'The whole screen: icons at the left edge, cards with a colored frame, names in the middle, prices at the bottom right. Golden stats is dark with a lock: pressing it does nothing. Hold a finger or the mouse on Gold crown: a note with three lines. Press Hunter bow: the chat must say button 10.',
+  pass: 'The whole screen: five steps with numbers on top, the first with a green tick, the last three dark with a lock, below them a bar that is two thirds full.',
+  featured: 'A wide picture with Islands, below it cards in rows of two that scroll, a line at the bottom.', news: 'A picture of snow, a text, a yellow button and a dark one.', stats: 'You on the left, two tabs, numbers in two columns.',
+  reward: 'The whole screen: a short white flash, a crown that grows and stays, light rays behind it that slowly grow and shrink.', sections: 'Two headings, three pictures, two wide cards with 1 / 4 and 3 / 4 at the right.', map: 'A map with five icons. Hold a finger or the mouse on one: a note with its name.',
+})
 for (const id of SIMPLE) {
-  addMenu(pack, id)
-  const s = sceneFor(id), buttons = s.buttons.map(({ text, picture }) => ({ text, picture }))
+  const s = sent(id, 'sponge', addMenu(pack, id)), buttons = s.buttons.map(({ text, picture }) => ({ text, picture }))
   while (buttons.length < PLACES[id]) buttons.push({ text: '', picture: '' })
   tests.push({ name: `Menu: ${id}`, look: LOOK[id]!, kind: 'ui', title: s.title, text: s.text, buttons })
 }
@@ -90,7 +100,7 @@ for (const id of SIMPLE) {
   const mine = pack.json('ui/menus.json') as JsonObject
   pack.editTexts('x', [['ui/menus.json', `${stringify({ ...mine, ...Object.fromEntries(Object.entries(all).filter(([k]) => k.startsWith('mc_'))) })}\n`]])
   menus({ [`mc${key}`]: { ...(body as JsonObject), $mark: `ui:mc${id}:` } })
-  const s = sceneFor(id, 'minecraft'), buttons = s.buttons.map(({ text, picture }) => ({ text, picture }))
+  const s = sent(id, 'minecraft', `ui:${id}:`), buttons = s.buttons.map(({ text, picture }) => ({ text, picture }))
   while (buttons.length < PLACES[id]) buttons.push({ text: '', picture: '' })
   tests.push({ name: `Minecraft look: ${id}`, look: 'Gray like the normal menus of the game, dark inside. Buttons get a white edge and white text under the finger or mouse.', kind: 'ui', title: s.title.replace(/^ui:/, 'ui:mc'), text: s.text, buttons })
 }
@@ -163,9 +173,14 @@ const SEEN: Record<string, string> = {
   message: 'Comes from the top and stays a moment below the three buttons of a phone or tablet, then leaves. Coins, quest and bar are still there.',
   timer: 'At the top: a text with a yellow bar below it, which becomes empty within four seconds. Then both are gone.',
 }
+Object.assign(SEEN, {
+  status: 'At the top in the middle: a box with Duels and a second line. It stays.', row: 'At the top left: a coin and 10K.', tap: 'Above the hotbar: a box with Tap here, and a yellow arrow that moves up and down.',
+  map: 'On the right: a small map with a red dot a bit right of its middle, and Forest below it.', alert: 'A box slides in from the right with a star and two lines, stays three seconds and leaves.',
+})
 for (const p of HUD_PIECES) {
-  const { mark } = putHudPiece(pack, p, SKINS.sponge)
+  const { mark, also } = putHudPiece(pack, p, SKINS.sponge)
   if (mark) tests.push({ name: p.name, look: SEEN[p.id] ?? p.help, kind: 'title', title: mark + p.value })
+  also.forEach((m, i) => tests.push({ name: `${p.name}, ${m.slice(0, -1)}`, look: `The row at the top left has one more value, ${p.also![i]![1].replace(/§./g, '')}. The others are still there.`, kind: 'title', title: m + p.also![i]![1] }))
 }
 addHud(pack)
 tests.push(
@@ -200,7 +215,7 @@ tests.push(
   tests.push({ name: 'Free menu with a stack', look: 'Play is big, Shop and Friends on the right. Rewards and Settings below stand further apart than the others, and Settings reaches over the edge a little. Press Settings: the chat must say button 4.', kind: 'ui', title, text: '', buttons: scene.buttons.map(({ text, picture }) => ({ text, picture })) })
 }
 // ---- parts of the game that are built anew, and the scoreboard with a picture ----
-for (const id of ['npc', 'loading', 'sidebar_logo']) putPart(pack, GAME_PARTS.find((p) => p.id === id)!, 'sponge')
+for (const id of ['npc', 'loading', 'sidebar_logo', 'pause']) putPart(pack, GAME_PARTS.find((p) => p.id === id)!, 'sponge')
 const NPC = { title: 'Mira the smith', text: 'Good to see you! Bring me five iron ingots, and I will make a sword for you.', buttons: ['Here they are', 'What do you sell?', 'See you later'].map((text) => ({ text, picture: '' })) }
 tests.push(
   { name: 'NPC dialog', look: 'Our window with a yellow title bar: the figure on the left, its words on the right, three buttons below. Press the second: the chat must say button 1.', kind: 'npc', ...NPC },
@@ -216,11 +231,34 @@ tests.find((t) => t.name === 'Scoreboard, chat and line')!.look += ' A yellow st
   tests.push({ name: 'Letters', look: 'The same words in five rows, each on a red field. Please take a screenshot of this one.', kind: 'ui', title: 'ui:t_letters:Letters', text: '', buttons: [{ text: 'one', picture: '' }] })
 }
 
+// ---- what is written in no document: Thai in a card, a rank as one character, addresses, and names in the slots of the hotbar ----
+{
+  const names = [['ดาบไฟแห่งขุนเขา', 'อาวุธ', '§e1080'], ['มงกุฎทอง', 'หมวก', '042'], ['A', 'One letter', '7'], ['Ab', 'Two letters', '#1']] as const
+  const buttons = [...Array.from({ length: 8 }, () => ({ text: '', picture: '' })), ...names.map(([n, second, price], i) => ({ text: cardText(n, { second, price, rarity: i + 1 }), picture: 'textures/ui/icons/crown' }))]
+  while (buttons.length < PLACES.store) buttons.push({ text: '', picture: '' })
+  tests.push({ name: 'Thai in cards', look: 'Four cards: two with Thai names, then A and Ab. Every name stands in the middle of its card, and the prices are 1080, 042, 7 and #1. Please take a screenshot of this one.', kind: 'ui', title: 'ui:store:Thai', text: '', buttons })
+  const tag = (text: string, fill: string, end: string | null = null): string => addTag(pack, tagBitmap({ text, fill, end, ink: '#ffffff', capitals: true })!)!
+  const [owner, vip, legend] = [tag('Owner', '#c8102e'), tag('VIP', '#c08a10'), tag('Legend', '#7a3fc0', '#c2409b')]
+  tests.push({ name: 'Rank tags', look: `Here in the chat: ${owner} Alex, ${vip} Sam, ${legend} Robin. And in the window. Each tag is as high as the letters and stands on the same line. Please take a screenshot of this one.`, kind: 'game', title: `${legend} Rank tags`, text: `${owner} Alex\n${vip} Sam\n${legend} Robin\n\nNormal text`, buttons: [{ text: `${vip} In a button`, picture: '' }] })
+  // the wikis say that only addresses of Microsoft open. This one is asked for on purpose
+  const all = pack.json('ui/pieces.json') as Record<string, { controls: Record<string, JsonObject>[] }>, window = all.pause_links!.controls[1]!.links_window as unknown as { controls: JsonObject[] }
+  window.controls.push({ 'web@common_buttons.hyperlink_button': { size: [94, 20], anchor_from: 'bottom_right', anchor_to: 'bottom_right', offset: [-12, -12], layer: 5, $button_text: 'Open (test)', property_bag: { '#hyperlink': 'https://discord.gg/minecraft' } } })
+  pack.editTexts('x', [['ui/pieces.json', `${stringify(all as unknown as Json)}\n`]])
+  tests.push({ name: 'Pause menu', look: 'Close this and open the pause menu. A yellow star stands above, the buttons are dark, Store is yellow. At the top left: Join our Discord. Press it: a window with a code. Does the camera of a phone read the code? Does "Open (test)" open a web page?', kind: 'game', title: 'Pause menu', text: 'Close this window, then open the pause menu.', buttons: [{ text: 'OK', picture: '' }] })
+  // the slots of the hotbar with the names of their items, only for this title
+  const hud = pack.json('ui/hud_screen.json') as { root_panel: { modifications: { value: Json[] }[] } }
+  hud.root_panel.modifications[0]!.value.push({ slot_names: { type: 'stack_panel', orientation: 'horizontal', size: [270, 24], anchor_from: 'bottom_middle', anchor_to: 'bottom_middle', offset: [0, -66], layer: 50, collection_name: 'hotbar_items', bindings: [{ binding_name: '#hud_title_text_string' }, { binding_type: 'view', source_property_name: "(('%.4s' * #hud_title_text_string) = 'hot:')", target_property_name: '#visible' }],
+    controls: Array.from({ length: 9 }, (_, i) => ({ [`slot${i}`]: { type: 'image', texture: 'textures/ui/menus/slot', size: [30, 24], collection_index: i, controls: [{ name: { type: 'label', text: '#n', size: [28, 'default'], font_scale_factor: 0.6, color: [1, 1, 1], layer: 2, bindings: [{ binding_name: '#hover_text', binding_name_override: '#n', binding_type: 'collection', binding_collection_name: 'hotbar_items' }] } }] } })) } })
+  pack.editTexts('x', [['ui/hud_screen.json', `${stringify(hud as unknown as Json)}\n`]])
+  tests.push({ name: 'Names of the hotbar', look: 'Put some items into the hotbar first. Nine boxes stand above it for some seconds. Do they have the names of your items in them?', kind: 'title', title: 'hot:x' })
+}
+
 /** Not seen right in the game yet, in this order. These come first. */
-const FRESH = ['Letters', 'NPC dialog', 'Loading screen', 'Scoreboard, chat and line', 'Real chest', ...PIECES.filter((p) => p.group === 'move').map((p) => `Piece: ${p.name}`)]
+const FRESH = ['Menu: store', 'Thai in cards', 'Menu: lobby', 'Menu: pass', 'Menu: reward', 'Menu: featured', 'Menu: news', 'Menu: stats', 'Menu: sections', 'Menu: map', 'Minecraft look: lobby', 'Rank tags', 'Pause menu', 'Status box', 'Row of values', 'Row of values, gems', 'Row of values, kills', 'Small map', 'Pointing arrow', 'Side notification', 'Names of the hotbar', 'Piece: Side drawer', 'Piece: Moving arrow', 'Piece: Light rays', 'Piece: Speech bubble', 'Piece: Ribbon', 'Letters', 'Loading screen', 'Real chest']
 for (const name of FRESH) if (!tests.some((t) => t.name === name)) throw new Error(`There is no test "${name}"`)
 const turn = (t: Test): number => (FRESH.indexOf(t.name) + 1 || FRESH.length + 1)
 tests.sort((a, b) => turn(a) - turn(b))
+if (process.argv[4] === 'new') tests.splice(FRESH.length)
 for (const t of tests) if (FRESH.includes(t.name)) t.name = `New: ${t.name}`
 
 // ---- the pack with the script ----
