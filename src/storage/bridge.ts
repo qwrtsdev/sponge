@@ -8,6 +8,9 @@ export interface BridgeInfo {
   deploy: string | null
 }
 
+/** The bridge says that there is no such file. Everything else that goes wrong tells nothing about the file. */
+class Missing extends Error {}
+
 /** The other side of bridge/bridge.ts. {@link address} is "port.secret" from the page's address. */
 export async function openBridge(address: string): Promise<Store & { info: BridgeInfo }> {
   const dot = address.indexOf('.'), port = Number(address.slice(0, dot)), token = address.slice(dot + 1)
@@ -20,6 +23,7 @@ export async function openBridge(address: string): Promise<Store & { info: Bridg
       throw new Error(tr('The bridge does not answer. Is it still running?'))
     })
     if (response.status === 401) throw new Error(tr('The bridge restarted. Open its new address.'))
+    if (response.status === 404) throw new Missing(await response.text())
     if (!response.ok) throw new Error((await response.text()) || tr('The bridge answered {0}', response.status))
     return response
   }
@@ -46,8 +50,12 @@ export async function openBridge(address: string): Promise<Store & { info: Bridg
         waiting.clear()
         const changes: Change[] = []
         for (const path of paths) {
-          const bytes = await call('GET', file(path)).then(async (r) => new Uint8Array(await r.arrayBuffer()), () => null)
-          changes.push({ path, bytes })
+          try {
+            changes.push({ path, bytes: new Uint8Array(await (await call('GET', file(path))).arrayBuffer()) })
+          } catch (e) {
+            if (e instanceof Missing) changes.push({ path, bytes: null })
+            else waiting.add(path) // asked again with the next change
+          }
         }
         if (changes.length) onChange(changes)
       }

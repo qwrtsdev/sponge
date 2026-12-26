@@ -1,5 +1,5 @@
 import type { Json, JsonObject, Path } from '../json.ts'
-import { isObject, type Library } from './library.ts'
+import { type Library } from './library.ts'
 import { parseLength } from './size.ts'
 
 /** One animation as it is written, with its variables filled in. */

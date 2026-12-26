@@ -75,7 +75,12 @@ export async function createBridge(o: Options): Promise<{ server: Server; token:
       return void response.writeHead(200, { 'content-type': 'application/zip' }).end(Object.keys(all).length ? zipSync(all) : undefined)
     }
     if (what === 'GET /bridge/file') {
-      const bytes = await readFile(await place(url.searchParams.get('path')))
+      const bytes = await readFile(await place(url.searchParams.get('path'))).catch((e: NodeJS.ErrnoException) => {
+        if (['ENOENT', 'EISDIR', 'ENOTDIR'].includes(e.code ?? '')) return null
+        throw e
+      })
+      // the page takes this for a deleted file, and nothing else
+      if (!bytes) return void response.writeHead(404, { 'content-type': 'text/plain' }).end('There is no such file')
       return void response.writeHead(200, { 'content-type': 'application/octet-stream' }).end(bytes)
     }
     if (what === 'PUT /bridge/file') {

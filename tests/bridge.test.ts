@@ -46,7 +46,9 @@ it('reads, writes and deletes in the folder', async () => {
   const files = await unzip(new Uint8Array((await call('GET', '/bridge/pack')).body))
   expect([...files.keys()].sort()).toEqual(['manifest.json', 'ui/new/a.json'])
   expect((await call('DELETE', '/bridge/file?path=ui/new/a.json')).status).toBe(200)
-  expect((await call('GET', '/bridge/file?path=ui/new/a.json')).status).toBe(400)
+  // the page only believes this one, and not a bridge that does not answer
+  expect((await call('GET', '/bridge/file?path=ui/new/a.json')).status).toBe(404)
+  expect((await call('GET', '/bridge/file?path=ui/new')).status).toBe(404)
 })
 it('needs the secret', async () => {
   for (const authorization of ['', 'Bearer wrong!', 'Bearer secre']) expect((await call('GET', '/bridge/info', { authorization })).status).toBe(401)

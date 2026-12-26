@@ -2162,4 +2162,7 @@ export const TH: Record<string, string> = {
   '"{0}" is a state of "{1}", which needs it. Move what is inside it instead': '"{0}" คือสถานะหนึ่งของ "{1}" ซึ่งต้องใช้มัน ให้ย้ายสิ่งที่อยู่ข้างในแทน',
   '"{0}" is a state of "{1}" and only shown at times, so it cannot be in one box with others': '"{0}" คือสถานะหนึ่งของ "{1}" และแสดงแค่บางครั้ง จึงอยู่ในกล่องเดียวกับชิ้นอื่นไม่ได้',
   'Something has moved: the part is used in several places, or the order in a stack is another one now': 'มีบางอย่างขยับ: ส่วนนี้ถูกใช้หลายที่ หรือลำดับใน stack เปลี่ยนไป',
+  'Open in another tab': 'เปิดอยู่ในแท็บอื่น',
+  'This pack is open in another tab too. What is saved last replaces the other. Close one of them.': 'แพ็กนี้เปิดอยู่ในแท็บอื่นด้วย อันที่บันทึกทีหลังจะทับอีกอัน ปิดไปหนึ่งแท็บ',
+  'Continue here': 'ทำต่อที่นี่',
 }

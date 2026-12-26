@@ -200,6 +200,12 @@ export function App({ settings }: { settings: () => void }) {
       {tagging && <TagMaker onClose={() => setTagging(false)} />}
       {asking && <Suspense fallback={null}><Assistant onClose={() => setAsking(false)} /></Suspense>}
       {deploying && <Deploy onClose={() => setDeploying(false)} />}
+      {w.twice && (
+        <Dialog title={tr('Open in another tab')} onClose={() => ws.knowsTwice()}>
+          <p>{tr('This pack is open in another tab too. What is saved last replaces the other. Close one of them.')}</p>
+          <div className="ends"><Button onClick={() => ws.knowsTwice()}>{tr('Continue here')}</Button><Button main onClick={() => ws.close()}>{tr('All packs')}</Button></div>
+        </Dialog>
+      )}
       {w.lost && !knows && (
         <Dialog title={tr('Your changes are not kept')} onClose={() => setKnows(true)}>
           <p>{w.lost}</p>

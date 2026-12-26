@@ -224,6 +224,7 @@ class Workspace {
       this.reference = { image: await createImageBitmap(kept), opacity: 0.5, shown: false, compare: false }
       this.changed()
     }).catch(() => {})
+    if (this.kept) this.hold(project.id)
     if (this.kept) await rememberProject({ ...project, opened: Date.now() })
     if (store.kind === 'browser') void protectStorage()
     if (gameFilesAllowed()) void this.loadGame()
@@ -330,6 +331,9 @@ class Workspace {
     this.reference = null
     clearTimeout(this.checkTimer)
     this.unkept.clear()
+    this.release?.()
+    this.release = null
+    this.twice = false
     this.conflicts = []
     this.lost = null
     this.tabs = []
@@ -344,7 +348,9 @@ class Workspace {
   conflicts: string[] = []
   private takeOver(changes: { path: string; bytes: Uint8Array | null }[]): void {
     const pack = this.pack!
-    for (const c of changes) {
+    // a folder that is gone takes along what was in it
+    const all = changes.flatMap((c) => (c.bytes || pack.has(c.path) ? [c] : pack.paths().filter((p) => p.startsWith(`${c.path}/`)).map((path) => ({ path, bytes: null }))))
+    for (const c of all) {
       const mine = pack.bytes(c.path)
       if (mine && sameBytes(mine, c.bytes)) continue
       if (pack.unsaved.has(c.path)) {
@@ -354,6 +360,24 @@ class Workspace {
       this.docs.delete(c.path)
       pack.takeOver(c.path, c.bytes)
     }
+    this.changed()
+  }
+  /** The same pack is open in another tab. What is saved last would win there, without a word. */
+  twice = false
+  private release: (() => void) | null = null
+  /** Holds the pack until it is closed. Only browsers without this know nothing of other tabs. */
+  private hold(id: string, last = false): void {
+    void navigator.locks?.request(`sponge:${id}`, { ifAvailable: true }, (lock) => {
+      if (this.project?.id !== id) return
+      if (lock) return new Promise<void>((done) => (this.release = done))
+      // a page that is loaded again can still be closing
+      if (!last) return void setTimeout(() => this.hold(id, true), 1_500)
+      this.twice = true
+      this.changed()
+    }).catch(() => {})
+  }
+  knowsTwice(): void {
+    this.twice = false
     this.changed()
   }
   forgetConflicts(): void {
