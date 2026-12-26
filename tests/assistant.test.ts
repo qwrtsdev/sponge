@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { factsOf } from '../src/app/facts.ts'
 import { HUD, sceneFor } from '../src/app/kits.ts'
 import { blocksIn, complain, planAnswer } from '../src/core/assistant/answer.ts'
-import { buildPrompt } from '../src/core/assistant/prompt.ts'
+import { buildPrompt, requestIn, withRequest } from '../src/core/assistant/prompt.ts'
 import { addSamples } from '../src/core/forms/samples.ts'
 import { readForm } from '../src/core/forms/form.ts'
 import { parse } from '../src/core/json.ts'
 import { createPack } from '../src/core/pack/create.ts'
 import type { Pack } from '../src/core/pack/pack.ts'
+import { addSound } from '../src/core/pack/sounds.ts'
+import { newSheet } from '../src/core/pixel/glyphs.ts'
+import { encodePng } from '../src/core/pixel/png.ts'
 import { addMenu, type LayoutId } from '../src/core/templates/menus.ts'
 import { checkPack } from '../src/core/ui/check.ts'
 import { isVanillaFile } from '../src/core/ui/data/vanilla.ts'
@@ -19,7 +22,7 @@ const start = (): Pack => { const p = createPack('My pack', ''); for (const id o
 const library = (p: Pack): Library => new Library(packSources(p), builtinLibrary())
 const prompt = (open: { menu?: number; form?: string } | null, code = false, request = '', language: 'en' | 'th' = 'en'): string => {
   const pack = start(), lib = library(pack)
-  return buildPrompt({ language, request, pack: { name: 'My pack', description: 'For my lobby', version: '1.0.2', id: 'aaaa-bbbb' }, ...factsOf(pack, lib, scenes, open && { scenes: open.menu === undefined ? [] : [scenes[open.menu]!], form: open.form ?? null }, code ? { findings: checkPack(pack, lib, isVanillaFile, false) } : null) })
+  return buildPrompt({ language, request, pack: { name: 'My pack', description: 'For my lobby', version: '1.0.2', id: 'aaaa-bbbb' }, ...factsOf(pack, lib, scenes, code ? { findings: checkPack(pack, lib, isVanillaFile, false), open: open && { scenes: open.menu === undefined ? [] : [scenes[open.menu]!], form: open.form ?? null } } : null) })
 }
 
 describe('a prompt for an assistant', () => {
@@ -42,24 +45,46 @@ describe('a prompt for an assistant', () => {
       { ...sceneFor('grid'), name: 'Lobby', buttons: [b('§lShop\n§rCheap', { to: 'Wares' }), b('Staff', { to: 'Tools', when: 'is_admin' }), b('{friend}', { each: 'friends' }), b('News', { kind: 'header' }), b('Rules')] },
       { ...sceneFor('shop'), name: 'Wares', buttons: [b('Back', { to: '<' })] }, { ...sceneFor('shop'), name: 'Alone', buttons: [b('x')] },
     ]
-    const make = (open: Parameters<typeof factsOf>[3], language: 'en' | 'th' = 'en') => buildPrompt({ language, request: '', pack: { name: 'A', description: '', version: '1', id: 'i' }, ...factsOf(pack, library(pack), all, open, null) })
-    const p = make(null)
+    const make = (language: 'en' | 'th' = 'en') => buildPrompt({ language, request: '', pack: { name: 'A', description: '', version: '1', id: 'i' }, ...factsOf(pack, library(pack), all, null) })
+    const p = make()
     for (const line of [
       'No button leads here, so a command, an item or an NPC opens it.\n- Button 0 shows `§lShop\\n§rCheap`. Pressing it opens `Wares`.', '- Button 1 shows `Staff`. Pressing it should open `Tools`, but the pack does not have that. It is only there if `is_admin` is true.',
       '- Button 2 shows `{friend}`. There is one for every entry of `friends`.', '- `News` stands between the buttons. It cannot be pressed and has no number.', '- Button 3 shows `Rules`.', '- What buttons 2, 3 should do is not decided yet.',
       'It is opened by button 0 `Shop` in `Lobby`.\n- Button 0 shows `Back`. Pressing it brings back the menu before.',
     ]) expect(p).toContain(line)
-    // for one menu also what leads to it, and not the others
-    const one = make({ scenes: [all[1]!], form: null })
-    expect(one).toContain('It is opened by button 0 `Shop` in `Lobby`.')
-    expect(one).not.toMatch(/Alone|Staff/)
-    expect(make(null, 'th')).toContain('- ปุ่ม 0 แสดง `§lShop\\n§rCheap` กดแล้วเปิด `Wares`')
+    // the same as a tree, from what opens from outside
+    expect(p).toContain('- `Lobby`\n  - `Shop` opens `Wares`\n    - `Back` goes back to the menu before\n  - `Staff` should open `Tools`, which is missing\n- `Alone`')
+    expect(make('th')).toContain('- ปุ่ม 0 แสดง `§lShop\\n§rCheap` กดแล้วเปิด `Wares`')
   })
-  it('is shorter for one menu or form', () => {
-    expect(prompt(null).length).toBeLessThan(16000)
-    expect(prompt({ menu: 1 }).length).toBeLessThan(7500)
-    expect(prompt({ menu: 1 })).not.toContain('# What each data-driven form does')
-    expect(prompt({ form: 'shop' })).not.toMatch(/ui:shop:Item|Form `settings`/)
+  it('is about the whole project, also with the code of one menu or form', () => {
+    for (const p of [prompt(null), prompt({ menu: 1 }, true), prompt({ form: 'shop' }, true)]) for (const part of ['- Menus and texts on the screen: `', '- Data-driven forms: `confirm`, `settings`, `shop`', '## Menu `Shop`', '## Form `settings`']) expect(p).toContain(part)
+    expect(prompt({ form: 'shop' }, true)).toContain('`forms/shop.json`:')
+    expect(prompt({ form: 'shop' }, true)).not.toContain('`forms/settings.json`:')
+    // forms that all lead to each other begin with the first one, and end
+    expect(prompt(null)).toMatch(/- `confirm`\n {2}- `Buy` opens `shop`\n {4}- `Buy` opens `confirm`, told above/)
+  })
+  it('names what the server can use: sounds, own characters, effects, and translations', () => {
+    const pack = start(), bytes = new Uint8Array(8)
+    addSound(pack, 'Win.ogg', bytes)
+    const sheet = newSheet(16, false)
+    sheet.px[1 * 16 + 3] = 0xffffffff
+    pack.editTexts('x', [['font/glyph_E2.png', encodePng(sheet)], ['font/glyph_E3.png', encodePng(newSheet(8, true))], ['texts/en_US.lang', 'pack.name=A\nshop.title=Shop\n'], ['texts/th_TH.lang', 'shop.title=ร้าน\n'], ['particles/spark.json', '{ "particle_effect": { "description": { "identifier": "my:spark" } } }']])
+    const p = buildPrompt({ language: 'en', request: '', pack: { name: 'A', description: '', version: '1', id: 'i' }, ...factsOf(pack, library(pack), scenes, null) })
+    for (const part of ['Sounds: `ui.win`.', 'any text can show: `\\uE201`.', 'so `\\uE341` is A', 'Translations into `en_US`, `th_TH`.', '`shop.title` is `Shop`', 'Effects: `my:spark`.']) expect(p).toContain(part)
+    expect(p).not.toContain('`pack.name`')
+  })
+  it('takes another request, and leaves alone what somebody wrote into it', () => {
+    for (const language of ['en', 'th'] as const) {
+      const p = prompt(null, false, '', language), own = p.replace('My pack', 'Our pack')
+      expect(requestIn(p)).toBe('')
+      const asked = withRequest(own, 'Make it blue')
+      expect(asked).toContain('Our pack')
+      expect(requestIn(asked)).toBe('Make it blue')
+      expect(withRequest(asked, '')).toBe(own)
+      expect(asked).toBe(prompt(null, false, 'Make it blue', language).replace('My pack', 'Our pack'))
+      // also if the last part was taken out
+      expect(withRequest(asked.slice(0, asked.lastIndexOf('\n# ')), 'Red')).toBe(withRequest(own, 'Red'))
+    }
   })
   it('names server software only in the links, and the request comes last', () => {
     const p = prompt(null, true, 'Make it blue')
@@ -77,7 +102,7 @@ describe('a prompt for an assistant', () => {
     const p = prompt(null, true, '', 'th'), en = prompt(null, true), lines = (t: string) => t.slice(0, t.indexOf(t === p ? '# โค้ดของแพ็ก' : '# Code of the pack')).split('\n').filter((l) => /^(# |## |- |\d\. )/.test(l))
     expect(lines(p)).toHaveLength(lines(en).length)
     // without what stands in quotes there is no English sentence left
-    expect(lines(p).filter((l) => !/[\u0E00-\u0E7F]/.test(l.replace(/`[^`]*`/g, '')) && !/^- `?textures|^- id: /.test(l))).toEqual([])
+    expect(lines(p).filter((l) => !/[\u0E00-\u0E7F]/.test(l.replace(/`[^`]*`/g, '')) && !/^- `?textures|^- id: |^- `[^`]*`$/.test(l))).toEqual([])
     expect(p).toContain('`ui:shop:Item shop`')
     expect(p).toContain('ตอบเป็นภาษาไทย')
   })
@@ -88,7 +113,7 @@ describe('a prompt for an assistant', () => {
     expect(p).toMatch(/Other menus use these entries too: [^\n]*`window`/)
     expect(p).toMatch(/you can build on `common\.button`/)
     expect(p).toContain('# How to change the pack')
-    expect(prompt({ menu: 1 })).not.toContain('"shop_body": {')
+    expect(prompt(null)).not.toContain('"shop_body": {')
   })
 })
 

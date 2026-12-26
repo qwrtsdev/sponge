@@ -1,6 +1,6 @@
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useMemo, useReducer, useState, type CSSProperties } from 'react'
 import { complain, planAnswer } from '../core/assistant/answer.ts'
-import { buildPrompt, tokensOf } from '../core/assistant/prompt.ts'
+import { buildPrompt, requestIn, withRequest } from '../core/assistant/prompt.ts'
 import { formName, isFormFile } from '../core/forms/form.ts'
 import { language, tr, type Language } from '../core/i18n.ts'
 import type { JsonObject } from '../core/json.ts'
@@ -13,6 +13,9 @@ import { useWorkspace, ws } from './workspace.ts'
 
 const CHATS = [['ChatGPT', 'chatgpt', 'https://chatgpt.com/'], ['Gemini', 'gemini', 'https://gemini.google.com/app'], ['Claude', 'claude', 'https://claude.ai/new']] as const
 
+/** What somebody wrote stays when the popup is closed. An edited prompt belongs to the one that Sponge wrote, so it is gone when the pack is another one. */
+const kept = { request: '', edits: new Map<string, string>() }
+
 /** Explains the pack to an AI assistant, and takes its answer back. Nothing is sent from here: the person copies and pastes. */
 export default function Assistant({ onClose }: { onClose: () => void }) {
   const [answering, setAnswering] = useState(false)
@@ -20,27 +23,32 @@ export default function Assistant({ onClose }: { onClose: () => void }) {
 }
 
 function Ask({ onClose, onAnswer }: { onClose: () => void; onAnswer: () => void }) {
-  const { pack, active, version } = useWorkspace(), { tell, attempt } = useVoice(), [request, setRequest] = useState(''), [code, setCode] = useState(false), [tongue, setTongue] = useState<Language>(language)
-  const form = active && isFormFile(active) ? formName(active) : null, scene = form || !active?.startsWith('ui/') ? null : ws.currentScene, single = form !== null || scene !== null, [whole, setWhole] = useState(true)
-  const facts = useMemo(() => factsOf(pack!, ws.library, ws.scenes, whole ? null : { scenes: scene ? [scene] : [], form }, code ? { findings: ws.findings } : null), [pack, version, whole, form, scene, code])
-  const text = useMemo(() => {
+  const { pack, active, version } = useWorkspace(), { tell, attempt } = useVoice(), [code, setCode] = useState<'none' | 'one' | 'all'>('none'), [tongue, setTongue] = useState<Language>(language), [, redraw] = useReducer((n: number) => n + 1, 0)
+  const form = active && isFormFile(active) ? formName(active) : null, scene = form || !active?.startsWith('ui/') ? null : ws.currentScene, open = form ?? scene?.name
+  const written = useMemo(() => {
     const m = manifestOf(pack!), header = (pack!.json('manifest.json') as JsonObject | undefined)?.header as JsonObject | undefined
-    return buildPrompt({ language: tongue, request, pack: { name: m?.name ?? '', description: m?.description ?? '', version: m?.version ?? '', id: String(header?.uuid ?? '') }, ...facts })
-  }, [facts, request, tongue, pack, version])
+    return buildPrompt({ language: tongue, request: '', pack: { name: m?.name ?? '', description: m?.description ?? '', version: m?.version ?? '', id: String(header?.uuid ?? '') }, ...factsOf(pack!, ws.library, ws.scenes, code === 'none' ? null : { findings: ws.findings, open: code === 'one' ? { scenes: scene ? [scene] : [], form } : null }) })
+  }, [pack, version, form, scene, code, tongue])
+  const edited = kept.edits.get(written), text = edited ?? withRequest(written, kept.request)
+  const ask = (request: string): void => { for (const [k, t] of kept.edits) kept.edits.set(k, withRequest(t, request)); kept.request = request; redraw() }
+  const edit = (t: string): void => { const request = requestIn(t); if (request !== kept.request.trim()) ask(request); kept.edits.set(written, t); redraw() }
   const copy = (): void => void attempt(async () => (await navigator.clipboard.writeText(text), tell(tr('Copied. Paste it into the chat'))))
   return (
-    <Dialog className="assistant" onClose={onClose} title={<>{tr('Explain your pack to')} <span className="chats">{CHATS.map(([name, file, url]) => <a key={file} href={url} target="_blank" rel="noreferrer" title={tr('Copy and open {0}', name)} onClick={copy}><span role="img" aria-label={name} data-of={file} style={{ '--logo': `url(${SITE}logos/${file}.svg)` } as CSSProperties} /></a>)}</span></>}>
-      <div className="tongue"><Switcher label={tr('Language of the prompt')} value={tongue} options={[['en', 'EN'], ['th', 'TH']]} onChange={setTongue} /></div>
-      <p className="muted lead">{tr('It connects your menus with the code of your server. Paste it into a chat, or into a coding tool that can open your files.')}</p>
-      <label className="label"><span>{tr('Your request')}</span><textarea className="field" rows={3} data-first aria-label={tr('Your request')} placeholder={tr('Such as: the button Shop takes 10 coins and gives wool')} value={request} onChange={(e) => setRequest(e.target.value)} /></label>
-      {single && <label className="label"><span>{tr('About')}</span><Choice label={tr('About')} value={whole ? 'all' : 'one'} options={[['all', tr('The whole pack')], ['one', form ?? scene!.name]]} onChange={(v) => setWhole(v === 'all')} /></label>}
-      <label className="row"><input type="checkbox" className="check" checked={code} onChange={(e) => (setCode(e.target.checked), e.target.checked && setWhole(!single))} />{tr('With the code, so that it can change the design')}</label>
-      <Button main className="copy-all" icon="copy" onClick={copy}>{tr('Copy prompt')}</Button>
-      <details><summary className="muted small">{tr('Show the prompt, about {0} tokens', tokensOf(text).toLocaleString('en'))}</summary><pre className="log scroll">{text}</pre></details>
+    <Dialog className="assistant ask" onClose={onClose} title={<>{tr('Connect your pack with')} <span className="chats">{CHATS.map(([name, file, url]) => <a key={file} href={url} target="_blank" rel="noreferrer" title={tr('Copy and open {0}', name)} onClick={copy}><span role="img" aria-label={name} data-of={file} style={{ '--logo': `url(${SITE}logos/${file}.svg)` } as CSSProperties} /></a>)}</span></>}>
+      <p className="muted lead">{tr('The prompt explains your whole project. Paste it into a chat, or into a coding tool that can open your files.')}</p>
+      <div className="wants">
+        <label className="label"><span>{tr('Your request')}</span><textarea className="field" data-first aria-label={tr('Your request')} placeholder={tr('Such as: the button Shop takes 10 coins and gives wool')} value={kept.request} onChange={(e) => ask(e.target.value)} /></label>
+        <label className="label"><span>{tr('What the AI may change')}</span><Choice label={tr('What the AI may change')} value={code} options={[['none', tr('Only the server')], ...(open ? [['one', tr('Also the design of {0}', open)] as const] : []), ['all', tr('Also the design of the whole pack')]]} onChange={setCode} /></label>
+      </div>
+      <div className="prompt">
+        <div className="head"><span className="muted">{tr('Prompt')}</span>{edited !== undefined && <Button onClick={() => (kept.edits.delete(written), redraw())}>{tr('Undo edits')}</Button>}<Switcher label={tr('Language of the prompt')} value={tongue} options={[['en', 'EN'], ['th', 'TH']]} onChange={setTongue} /></div>
+        <textarea className="field" aria-label={tr('Prompt')} spellCheck={false} value={text} onChange={(e) => edit(e.target.value)} />
+      </div>
       <div className="ends">
+        <Button icon="clipboard" onClick={onAnswer}>{tr('Paste answer')}</Button>
         <Button onClick={onClose}>{tr('Close')}</Button>
         <Button icon="download" onClick={() => (download('prompt.md', new TextEncoder().encode(text)), tell(tr('{0} is in your downloads', 'prompt.md')))}>{tr('Save as file')}</Button>
-        <Button icon="clipboard" onClick={onAnswer}>{tr('Paste answer')}</Button>
+        <Button main icon="copy" onClick={copy}>{tr('Copy prompt')}</Button>
       </div>
     </Dialog>
   )

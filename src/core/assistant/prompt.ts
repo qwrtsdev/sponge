@@ -1,3 +1,4 @@
+import { buttonsOf } from '../forms/code.ts'
 import { isInput, type DataForm } from '../forms/form.ts'
 
 /**
@@ -42,13 +43,16 @@ export interface PromptInput {
   request: string
   pack: { name: string; description: string; version: string; id: string }
   menus: MenuFacts[]
-  forms: { name: string; form: DataForm; text: string; openers: Opener[]; missing: string[] }[]
+  forms: { name: string; form: DataForm; openers: Opener[]; missing: string[] }[]
   /** What each part is for, in English and Thai. */
   files: { path: string; about: Both }[]
   /** Paths without their ending. */
   pictures: string[]
-  /** With the code an assistant can change the design. */
+  /** Sounds, own characters, translations and so on, one sentence each. */
+  rest: Both[]
+  /** With the code an assistant can change the design. It can be that of one menu or form, the rest of the prompt is always about all. */
   code: {
+    forms: { name: string; text: string }[]
     /** {@link left} are the entries that are in the file but not shown here. */
     files: { path: string; text: string; left: string[] }[]
     /** Entries that other menus use too. A change there shows in all of them. */
@@ -120,6 +124,31 @@ function form(say: Say, { name, form: f, openers: from, missing }: PromptInput['
   ].map((l) => l.replace(/ +$/, '').replace(/(\S) {2,}/g, '$1 ')).join('\n')
 }
 
+interface Stop { name: string; ways: { text: string; to: string; missing: boolean }[]; start: boolean }
+/** All menus or forms as a tree: what opens from outside, and what each press leads to from there. */
+function tree(say: Say, all: readonly Stop[]): string[] {
+  const told = new Set<string>(), lines: string[] = []
+  const visit = (s: Stop, depth: number): void => {
+    told.add(s.name)
+    for (const w of s.ways) {
+      const next = all.find((x) => x.name === w.to), again = next && told.has(next.name)
+      lines.push(`${'  '.repeat(depth)}- ${plain(w.text)} ${w.to === '<' ? say('goes back to the menu before', 'กลับไปเมนูก่อนหน้า') : w.to === 'close' ? say('closes it', 'ปิด') : w.missing ? say(`should open ${code(w.to)}, which is missing`, `ควรเปิด ${code(w.to)} ซึ่งยังไม่มี`) : say(`opens ${code(w.to)}${again ? ', told above' : ''}`, `เปิด ${code(w.to)}${again ? ' (บอกไว้ด้านบน)' : ''}`)}`)
+      if (next && !again) visit(next, depth + 1)
+    }
+  }
+  // forms can all lead to each other, then the first one begins
+  for (const s of [...all.filter((x) => x.start), ...all]) if (!told.has(s.name)) lines.push(`- ${code(s.name)}`), visit(s, 1)
+  return lines
+}
+function way(say: Say, p: PromptInput): string {
+  const stops: Stop[][] = [
+    p.menus.filter((m) => m.starts || m.openers.length).map((m) => ({ name: m.name, start: m.starts, ways: m.buttons.flatMap((b) => (b.to ? [{ text: b.text, to: b.to, missing: !!b.missing }] : [])) })),
+    p.forms.map((f) => ({ name: f.name, start: !f.openers.length, ways: buttonsOf(f.form).flatMap((b) => (b.to ? [{ text: b.text ?? '', to: b.to, missing: f.missing.includes(b.to) }] : [])) })),
+  ]
+  if (!stops.some((all) => all.some((s) => s.ways.length))) return ''
+  return `${say('A command, an item or an NPC opens the outermost ones. Below each stands where its buttons lead.', 'คำสั่ง ไอเทม หรือ NPC เปิดรายการชั้นนอกสุด ด้านล่างแต่ละรายการคือปุ่มพาไปที่ไหน')}\n${stops.flatMap((all) => tree(say, all)).join('\n')}`
+}
+
 /** Many pictures lie in few folders. */
 function folders(paths: readonly string[]): string[] {
   const all = new Map<string, string[]>()
@@ -189,7 +218,8 @@ export function buildPrompt(p: PromptInput): string {
   const say: Say = (en, th) => (p.language === 'th' ? th : en), files = p.code?.files ?? [], section = (en: string, th: string, inside: string): string => `# ${say(en, th)}\n${inside}`
   const parts = [
     say('This is my project for Minecraft: Bedrock Edition: a resource pack with menus, and the server that opens them. Read all of it, my request stands at the end.', 'นี่คือโปรเจกต์ Minecraft: Bedrock Edition มีรีซอร์สแพ็กที่มีเมนู และเซิร์ฟเวอร์ที่เปิดเมนูเหล่านั้น อ่านให้ครบ คำขออยู่ท้ายสุด ตอบเป็นภาษาไทย'),
-    section('Project', 'โปรเจกต์', [`- ${say('Pack', 'แพ็ก')}: ${p.pack.name}${p.pack.description ? `, ${p.pack.description}` : ''}`, `- ${say('Version', 'เวอร์ชัน')}: ${p.pack.version}`, `- ${say('Id', 'id')}: \`${p.pack.id}\``].join('\n')),
+    section('Project', 'โปรเจกต์', [`- ${say('Pack', 'แพ็ก')}: ${p.pack.name}${p.pack.description ? `, ${p.pack.description}` : ''}`, `- ${say('Version', 'เวอร์ชัน')}: ${p.pack.version}`, `- ${say('Id', 'id')}: \`${p.pack.id}\``,
+      ...(p.menus.length ? [`- ${say('Menus and texts on the screen', 'เมนูและข้อความบนหน้าจอ')}: ${list(p.menus.map((m) => m.name))}`] : []), ...(p.forms.length ? [`- ${say('Data-driven forms', 'ฟอร์มแบบ data-driven')}: ${list(p.forms.map((f) => f.name))}`] : [])].join('\n')),
     section('Structure of the pack', 'โครงสร้างของแพ็ก', p.files.map((f) => `- \`${f.path}\`: ${say(...f.about)}`).join('\n')),
     section('How it works', 'หลักการทำงาน', [
       ...(p.menus.length ? [
@@ -209,24 +239,37 @@ export function buildPrompt(p: PromptInput): string {
       say('The game shows it with the look of the pack, and the player presses a button.', 'เกมแสดงฟอร์มด้วยหน้าตาจากแพ็ก แล้วผู้เล่นกดปุ่ม'),
       say('The code gets the answer, checks it, does its work, and sends the next form if there is one.', 'โค้ดได้รับคำตอบ ตรวจสอบ ทำงาน แล้วส่งฟอร์มถัดไปถ้ามี'),
     ].map((l, i) => `${i + 1}. ${l}`).join('\n')),
+    way(say, p) && section('The way through the menus', 'เส้นทางของเมนู', way(say, p)),
     p.menus.length > 0 && section('What each menu does', 'แต่ละเมนูทำอะไร', p.menus.map((m) => menu(say, m)).join('\n\n')),
     p.forms.length > 0 && section('What each data-driven form does', 'แต่ละฟอร์ม data-driven ทำอะไร', p.forms.map((f) => form(say, f)).join('\n\n')),
     p.pictures.length > 0 && section('Pictures', 'รูป', `${say('Written without ending, for example on buttons.', 'เขียนโดยไม่มีนามสกุล เช่น บนปุ่ม')}\n${folders(p.pictures).join('\n')}`),
+    p.rest.length > 0 && section('What else is in the pack', 'สิ่งอื่นในแพ็ก', p.rest.map((l) => `- ${say(...l)}`).join('\n')),
     p.code && section('Code of the pack', 'โค้ดของแพ็ก', [
       ...files.map((f) => `\`${f.path}\`${f.left.length ? say(`, without ${f.left.length} entries that belong to other menus`, ` ไม่รวม ${f.left.length} รายการของเมนูอื่น`) : ''}:\n\`\`\`json\n${f.text.trim()}\n\`\`\``),
-      ...p.forms.map((f) => `\`forms/${f.name}.json\`:\n\`\`\`json\n${f.text.trim()}\n\`\`\``),
+      ...p.code.forms.map((f) => `\`forms/${f.name}.json\`:\n\`\`\`json\n${f.text.trim()}\n\`\`\``),
       ...(p.code.shared.length ? [say(`Other menus use these entries too: ${list(p.code.shared)}. To change only this menu, make a new entry based on one of them.`, `เมนูอื่นใช้รายการเหล่านี้ด้วย: ${list(p.code.shared)} ถ้าจะเปลี่ยนเฉพาะเมนูนี้ ให้สร้างรายการใหม่ที่ต่อยอดจากรายการเดิม`)] : []),
       ...(p.code.game.length ? [say(`From the game itself you can build on ${list(p.code.game)}.`, `จากตัวเกม ต่อยอดได้จาก ${list(p.code.game)}`)] : []),
       ...(p.code.mistakes.length ? [`${say('My editor reports these mistakes:', 'โปรแกรมแก้ไขแจ้งข้อผิดพลาดเหล่านี้:')}\n${p.code.mistakes.map((m) => `- ${m}`).join('\n')}`] : []),
     ].join('\n\n')),
     files.length > 0 && section('Rules for the design', 'กฎของดีไซน์', rules(say)),
-    p.code && section('How to change the pack', 'วิธีแก้แพ็ก', answer(say, files.length > 0, p.forms.length > 0)),
+    p.code && section('How to change the pack', 'วิธีแก้แพ็ก', answer(say, files.length > 0, p.code.forms.length > 0)),
     section('Connect it with my server', 'เชื่อมกับเซิร์ฟเวอร์', connect(say, p)),
     section('Read more', 'อ่านเพิ่มเติม', links(say, p.forms.length > 0, p.menus.length > 0)),
-    section('My request', 'คำขอ', p.request.trim() || say('Connect the pack with my server as described, show me the table and the summary, and then ask me what I want to do.', 'เชื่อมแพ็กกับเซิร์ฟเวอร์ตามที่อธิบาย แสดงตารางและบทสรุปให้ดู แล้วถามว่าอยากทำอะไรต่อ')),
   ]
-  return `${parts.filter(Boolean).join('\n\n')}\n`
+  return withRequest(`${parts.filter(Boolean).join('\n\n')}\n`, p.request)
 }
 
-/** Roughly, as nobody counts them the same way. Thai letters cost more. */
-export const tokensOf = (text: string): number => Math.max(100, Math.round((text.length + (text.match(/[\u0E00-\u0E7F]/g)?.length ?? 0) * 1.5) / 380) * 100)
+const REQUEST = /^# (My request|คำขอ)$/gm
+const NOTHING: Both = ['Connect the pack with my server as described, show me the table and the summary, and then ask me what I want to do.', 'เชื่อมแพ็กกับเซิร์ฟเวอร์ตามที่อธิบาย แสดงตารางและบทสรุปให้ดู แล้วถามว่าอยากทำอะไรต่อ']
+/** Where the last part of a prompt begins, or -1 if somebody took it out. */
+const requestAt = (text: string): number => [...text.matchAll(REQUEST)].at(-1)?.index ?? -1
+/** What a prompt asks for in the end. Empty if that is only what Sponge wrote itself. */
+export function requestIn(text: string): string {
+  const at = requestAt(text), said = at < 0 ? '' : text.slice(at).split('\n').slice(1).join('\n').trim()
+  return NOTHING.includes(said) ? '' : said
+}
+/** The same prompt with another request at its end. Everything else that somebody wrote into it stays. */
+export function withRequest(text: string, request: string): string {
+  const at = requestAt(text), before = (at < 0 ? text : text.slice(0, at)).trimEnd(), thai = text.includes('# โครงสร้างของแพ็ก')
+  return `${before}\n\n# ${thai ? 'คำขอ' : 'My request'}\n${request.trim() || NOTHING[Number(thai)]!}\n`
+}

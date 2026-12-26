@@ -134,7 +134,7 @@ const TYPES = {
 function NewPack({ kit: asked, onClose }: { kit: Kit; onClose: () => void }) {
   // both kinds of menus fit into one pack, but whoever begins wants one of them
   const [type, setType] = useState<keyof typeof TYPES>('menus'), kit = asked === EMPTY ? TYPES[type].kit : asked
-  const { attempt } = useVoice(), [name, setName] = useState(tr('My pack')), [about, setAbout] = useState(''), { style } = general.use(), looks = kit.layouts.length > 0
+  const { attempt } = useVoice(), [name, setName] = useState('My pack'), [about, setAbout] = useState(''), { style } = general.use(), looks = kit.layouts.length > 0
   return (
     <Dialog title={asked === EMPTY ? tr('New pack') : tr('New pack: {0}', within(kit.name))} onClose={onClose}>
       <form onSubmit={(e) => {

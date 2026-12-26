@@ -2,8 +2,12 @@ import type { Both, MenuFacts, PromptInput } from '../core/assistant/prompt.ts'
 import { buttonsOf } from '../core/forms/code.ts'
 import { formName, formsOf, isFormFile, writeForm } from '../core/forms/form.ts'
 import { stringify, type Json, type JsonObject } from '../core/json.ts'
+import { readTable } from '../core/pack/lang.ts'
 import type { Pack } from '../core/pack/pack.ts'
+import { soundsOf } from '../core/pack/sounds.ts'
+import { isAlphabet, pageOf, usedFields } from '../core/pixel/glyphs.ts'
 import { layoutOf, placesOf, withoutProgress, type LayoutId } from '../core/templates/menus.ts'
+import { openingOf } from '../core/templates/opening.ts'
 import type { Input } from '../core/templates/servers.ts'
 import type { El } from '../core/ui/build.ts'
 import type { Finding } from '../core/ui/check.ts'
@@ -96,6 +100,7 @@ export function entriesOf(pack: Pack, library: Library, scene: Scene): Map<strin
 
 const VANILLA: Record<string, Both> = {
   server_form: ['hides the normal form of the game and shows a menu of the pack when the title has its mark', 'ซ่อนฟอร์มปกติของเกม แล้วแสดงเมนูของแพ็กเมื่อชื่อมีคำนำหน้าของเมนูนั้น'], popup_dialog: ['hides the normal question with two buttons and shows the one of the pack when the title has its mark', 'ซ่อนคำถามสองปุ่มปกติ แล้วแสดงของแพ็กเมื่อชื่อมีคำนำหน้า'],
+  chests: ['draws the window over real chests: their slots, the title and the frame', 'วาดหน้าต่างบนกล่องจริง: ช่อง ชื่อ และกรอบ'], pieces: ['holds the pieces that the changed screens of the game are made of', 'เก็บชิ้นส่วนที่หน้าจอของเกมซึ่งถูกเปลี่ยนใช้'],
   chest_screen: ['puts the window of the pack over chests whose name has its mark', 'ใส่หน้าต่างของแพ็กบนกล่องที่ชื่อมีคำนำหน้า'], pocket_containers: ['puts the window of the pack over such chests on phones', 'ใส่หน้าต่างของแพ็กบนกล่องแบบนั้นบนมือถือ'], hud_screen: ['changes the texts and bars on the screen while somebody plays', 'เปลี่ยนข้อความและแถบบนหน้าจอระหว่างเล่น'],
   scoreboards: ['changes how the scoreboard looks', 'เปลี่ยนหน้าตาสกอร์บอร์ด'], toast_screen: ['changes how notifications look', 'เปลี่ยนหน้าตาการแจ้งเตือน'], npc_interact_screen: ['changes how the dialog of an NPC looks', 'เปลี่ยนหน้าตาบทสนทนา NPC'], progress_screen: ['changes the loading screen', 'เปลี่ยนหน้าจอโหลด'],
 }
@@ -117,22 +122,39 @@ function aboutOf(pack: Pack, path: string): Both {
   return [`draws the menus. \`menus_root\` reads the title and shows the one with that mark: ${drawn.map((d) => d.replace(' ', ' is drawn by ')).join(', ')}. ${parts(false)}`, `วาดเมนู \`menus_root\` อ่านชื่อแล้วแสดงเมนูที่มีคำนำหน้านั้น: ${drawn.map((d) => d.replace(' ', ' วาดโดย ')).join(', ')} ${parts(true)}`]
 }
 
-/** What a prompt tells about the pack: everything, or only the menu or form that is open. */
-export function factsOf(pack: Pack, library: Library, scenes: readonly Scene[], open: { scenes: Scene[]; form: string | null } | null, code: { findings: readonly Finding[] } | null): Omit<PromptInput, 'request' | 'pack' | 'language'> {
-  const shown = (open ? open.scenes : scenes).filter((s) => s.kind !== 'element' && s.kind !== 'loading'), every = formsOf(pack), forms = every.filter((f) => !open || f.name === open.form).map(({ name, form }) => ({
-    name, form, text: writeForm({ ...form, spot: undefined }), missing: buttonsOf(form).flatMap((b) => (b.to && b.to !== 'close' && !every.some((f) => f.name === b.to) ? [b.to] : [])),
+/** What the server or a text can use by its name, and what holds for all menus. */
+function restOf(pack: Pack): Both[] {
+  const out: Both[] = [], { languages, rows } = readTable(pack), texts = rows.filter((r) => !r.key.startsWith('pack.')), sounds = soundsOf(pack).map((s) => quoted(s.name)), opening = openingOf(pack)
+  if (opening !== 'game') out.push(opening === 'fade' ? ['Every form fades in and out instead of sliding.', 'ทุกฟอร์มค่อย ๆ ปรากฏและจางหายแทนการเลื่อน'] : ['Every form is there at once, without a movement.', 'ทุกฟอร์มแสดงทันที ไม่มีการเคลื่อนไหว'])
+  if (sounds.length) out.push([`Sounds: ${sounds.join(', ')}. The server plays one by its name, as \`/playsound\` does.`, `เสียง: ${sounds.join(', ')} เซิร์ฟเวอร์เล่นด้วยชื่อ เหมือนคำสั่ง \`/playsound\``])
+  for (const path of pack.paths().filter((p) => /^font\/glyph_[0-9A-F]{2}\.png$/i.test(p))) {
+    const page = pageOf(path), sheet = pack.bitmap(path), used = sheet ? usedFields(sheet) : [], hex = (i: number): string => `\\u${((page << 8) | i).toString(16).toUpperCase()}`, codes = used.flatMap((u, i) => (u ? [i] : []))
+    if (!codes.length) continue
+    if (isAlphabet(used)) out.push([`\`${path}\` is an own font. A letter is written as \`${hex(0).slice(0, 4)}\` and its two digits in ASCII, so \`${hex(65)}\` is A.`, `\`${path}\` คือฟอนต์ของแพ็ก ตัวอักษรเขียนเป็น \`${hex(0).slice(0, 4)}\` ตามด้วยรหัส ASCII สองหลัก เช่น \`${hex(65)}\` คือ A`])
+    else out.push([`\`${path}\` has own characters that any text can show: ${codes.slice(0, 48).map((i) => `\`${hex(i)}\``).join(', ')}${codes.length > 48 ? ` and ${codes.length - 48} more` : ''}.`, `\`${path}\` มีตัวอักษรที่สร้างเอง ใส่ในข้อความใดก็ได้: ${codes.slice(0, 48).map((i) => `\`${hex(i)}\``).join(', ')}${codes.length > 48 ? ` และอีก ${codes.length - 48} ตัว` : ''}`])
+  }
+  if (texts.length) out.push([`Translations into ${languages.map(quoted).join(', ')}. Labels of the pack show them by their names, and texts from the server are not translated: ${texts.slice(0, 40).map((r) => `\`${r.key}\` is ${quoted(r.texts[languages[0]!] ?? '')}`).join(', ')}${texts.length > 40 ? `, and ${texts.length - 40} more` : ''}.`, `คำแปล ${languages.map(quoted).join(', ')} ข้อความในแพ็กแสดงคำแปลตามชื่อ ส่วนข้อความจากเซิร์ฟเวอร์จะไม่ถูกแปล: ${texts.slice(0, 40).map((r) => `\`${r.key}\` คือ ${quoted(r.texts[languages[0]!] ?? '')}`).join(', ')}${texts.length > 40 ? ` และอีก ${texts.length - 40} รายการ` : ''}`])
+  const effects = pack.paths().flatMap((p) => { const id = /^particles\/.*\.json$/.test(p) && /"identifier"\s*:\s*"([^"]+)"/.exec(pack.text(p) ?? '')?.[1]; return id ? [quoted(id)] : [] })
+  if (effects.length) out.push([`Effects: ${effects.join(', ')}. The server starts one by its name, as \`/particle\` does.`, `เอฟเฟกต์: ${effects.join(', ')} เซิร์ฟเวอร์เรียกด้วยชื่อ เหมือนคำสั่ง \`/particle\``])
+  return out
+}
+
+/** What a prompt tells about the pack. It is always the whole one, only the code can be that of the menu or form that is open. */
+export function factsOf(pack: Pack, library: Library, scenes: readonly Scene[], code: { findings: readonly Finding[]; open: { scenes: Scene[]; form: string | null } | null } | null): Omit<PromptInput, 'request' | 'pack' | 'language'> {
+  const shown = scenes.filter((s) => s.kind !== 'element' && s.kind !== 'loading'), every = formsOf(pack), forms = every.map(({ name, form }) => ({
+    name, form, missing: buttonsOf(form).flatMap((b) => (b.to && b.to !== 'close' && !every.some((f) => f.name === b.to) ? [b.to] : [])),
     openers: every.filter((o) => o.name !== name).flatMap((o) => buttonsOf(o.form).filter((b) => b.to === name).map((b) => ({ menu: o.name, button: '', text: b.text ?? '' }))),
   }))
   const ui = pack.paths().filter((p) => /^ui\/.*\.json$/.test(p) && p !== 'ui/_ui_defs.json' && isObject(pack.json(p) ?? undefined))
   return {
     menus: shown.map((x) => menuFacts(x, scenes)), forms,
     files: [...FOLDERS.slice(0, 1), ...ui.map((path) => [null, path, aboutOf(pack, path)] as const), ...FOLDERS.slice(1)].filter(([is]) => !is || pack.paths().some((p) => is.test(p))).map(([, path, about]) => ({ path, about })),
-    pictures: pack.paths().filter((p) => /^textures\/.*\.(png|tga)$/.test(p) && (code || !p.startsWith('textures/ui/menus/'))).map((p) => p.replace(/\.\w+$/, '')).slice(0, 250),
-    code: code && codeFacts(pack, library, scenes, open, ui, code.findings),
+    pictures: pack.paths().filter((p) => /^textures\/.*\.(png|tga)$/.test(p)).map((p) => p.replace(/\.\w+$/, '')).slice(0, 250),
+    rest: restOf(pack), code: code && { forms: every.filter((f) => !code.open || f.name === code.open.form).map((f) => ({ name: f.name, text: writeForm({ ...f.form, spot: undefined }) })), ...codeFacts(pack, library, scenes, code.open, ui, code.findings) },
   }
 }
 
-function codeFacts(pack: Pack, library: Library, scenes: readonly Scene[], open: { scenes: Scene[]; form: string | null } | null, ui: string[], findings: readonly Finding[]): NonNullable<PromptInput['code']> {
+function codeFacts(pack: Pack, library: Library, scenes: readonly Scene[], open: { scenes: Scene[]; form: string | null } | null, ui: string[], findings: readonly Finding[]): Omit<NonNullable<PromptInput['code']>, 'forms'> {
   const used = new Map<string, Set<string>>()
   if (open) for (const s of open.scenes) for (const [f, keys] of entriesOf(pack, library, s)) used.set(f, new Set([...(used.get(f) ?? []), ...keys]))
   const files = ui.flatMap((path) => {

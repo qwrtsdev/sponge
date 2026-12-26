@@ -10,7 +10,7 @@ You do not have to know the calls. The button with the server sign above the pre
 
 ## With an AI
 
-**Prompt for an AI** in the menu of the logo writes a text about your project, in English or Thai: how the pack is built, how pack and server work together, the titles, the number of every button, the names in data-driven forms and what opens what. Paste it into a chat such as ChatGPT, Gemini or Claude, or into a coding tool that can open your files. The AI looks for the code that belongs to each menu, tells you what does not fit, and sums it up in plain words.
+**Prompt for an AI** in the menu of the logo writes a text about your whole project, in English or Thai: how the pack is built, how pack and server work together, the titles, the number of every button, the names in data-driven forms, what opens what, and sounds, own characters and translations. You see the whole text and can change it. Under **What the AI may change** you decide whether it gets the code of the design too. Paste the prompt into a chat such as ChatGPT, Gemini or Claude, or into a coding tool that can open your files. The AI looks for the code that belongs to each menu, tells you what does not fit, and sums it up in plain words.
 
 With **With the code**, the AI can change the design as well. Copy its whole answer into **Paste answer**. Sponge shows what would change and which mistakes it has, and applies it as one step that you can undo. Read what an AI wrote before you trust it with money or permissions on your server.
 
