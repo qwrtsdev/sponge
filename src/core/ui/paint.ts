@@ -3,6 +3,7 @@ import type { Builder, El } from './build.ts'
 import { FONT_HEIGHT, FONT_TOP, letter, LETTERS, LINE_HEIGHT } from './font.ts'
 import { isTen, type Box, type Layout } from './layout.ts'
 import { isGlyph, outside } from './text.ts'
+import { drawSkin } from './skin.ts'
 
 export type Surface = HTMLCanvasElement | OffscreenCanvas
 type Pen = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
@@ -323,6 +324,21 @@ export class Painter {
     }
   }
 
+  private shaded = new WeakMap<Surface, readonly [Surface, Surface]>()
+  /** A skin, and the same one darker for the side that is turned away from the light. */
+  private shades(image: Surface, w: number, h: number): readonly [Surface, Surface] {
+    let both = this.shaded.get(image)
+    if (!both) {
+      const side = newSurface(w, h), pen = penOf(side)
+      pen.drawImage(image, 0, 0)
+      pen.globalCompositeOperation = 'source-atop'
+      pen.fillStyle = 'rgba(0, 0, 0, 0.28)'
+      pen.fillRect(0, 0, w, h)
+      this.shaded.set(image, (both = [image, side]))
+    }
+    return both
+  }
+
   /** Things the game draws with its own code, such as the player or an item: a hatched box with the name. */
   private custom(pen: Pen, el: El, box: Box, builder: Builder): void {
     const renderer = String(el.props.renderer ?? '')
@@ -357,7 +373,11 @@ export class Painter {
       if (t) return pen.drawImage(t.image, 0, 0, t.width, Math.min(t.width, t.height), box.x, box.y, box.w, box.h)
       return this.figure(pen, box, GEM)
     }
-    if (/player_renderer$|^paper_doll_renderer$/.test(renderer)) return this.figure(pen, box, PERSON)
+    if (/player_renderer$|^paper_doll_renderer$/.test(renderer)) {
+      const t = this.pictures.texture(STEVE)
+      if (t) drawSkin(pen, this.shades(t.image, t.width, t.height), t.width, box)
+      return
+    }
     // effects over the whole screen, such as the dark edges, would only be in the way. Others are only there while riding, diving or pointing at something
     if (WHOLE_SCREEN.has(renderer) || AT_TIMES.has(renderer)) return
     pen.save()
@@ -395,8 +415,9 @@ interface Figure {
   parts: [color: string, x: number, y: number, w: number, h: number][]
 }
 const GEM: Figure = { w: 16, h: 16, parts: [['#17150f', 4, 2, 8, 12], ['#17150f', 2, 4, 12, 8], ['#e0c04c', 5, 3, 6, 10], ['#e0c04c', 3, 5, 10, 6], ['#f5e39a', 5, 4, 3, 3], ['#8a7226', 8, 9, 3, 3]] }
-const PERSON: Figure = { w: 16, h: 32, parts: [['#d9a87c', 4, 0, 8, 8], ['#4b3524', 4, 0, 8, 2], ['#2b2118', 5, 4, 1, 1], ['#2b2118', 10, 4, 1, 1], ['#6f9c5a', 4, 8, 8, 12], ['#5f8a4c', 0, 8, 4, 12], ['#5f8a4c', 12, 8, 4, 12], ['#d9a87c', 0, 17, 4, 3], ['#d9a87c', 12, 17, 4, 3], ['#55608a', 4, 20, 4, 12], ['#4a547a', 8, 20, 4, 12]] }
 
+/** Whoever looks at the menu. Until Mojang's files are loaded it is a skin of our own, see skin.ts. */
+export const STEVE = 'textures/entity/steve'
 const ROWS: Record<string, { picture: string; left?: boolean }> = { heart_renderer: { picture: 'textures/ui/heart' }, hunger_renderer: { picture: 'textures/ui/hunger_full', left: true }, armor_renderer: { picture: 'textures/ui/armor_full' } }
 const isTrue = (bag: Json | undefined, key: string): boolean => typeof bag === 'object' && bag !== null && !Array.isArray(bag) && bag[key] === true
 const WHOLE_SCREEN = new Set(['flying_item_renderer', 'vignette_renderer', 'progress_indicator_renderer', 'cursor_renderer', 'camera_renderer', 'debug_screen_renderer', 'debug_overlay_renderer', 'splash_text_renderer', 'panorama_renderer', 'dirtscreen_renderer', 'mob_effects_renderer'])

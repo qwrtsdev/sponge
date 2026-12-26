@@ -4,7 +4,8 @@ import { bytesOf, type Bitmap } from '../core/pixel/image.ts'
 import { gameSheet } from '../core/ui/data/gameGlyphs.ts'
 import { standIn, unknownPicture } from '../core/ui/data/pictures.ts'
 import { isObject } from '../core/ui/library.ts'
-import { newSurface, sliceOf, type Texture } from '../core/ui/paint.ts'
+import { newSurface, sliceOf, STEVE, type Texture } from '../core/ui/paint.ts'
+import { plainSkin } from '../core/ui/skin.ts'
 
 /** Turns pixels into something the preview can draw. {@link sidecar} is the JSON file beside the picture. */
 export function textureOf(b: Bitmap, sidecar: string | undefined): Texture {
@@ -18,6 +19,7 @@ export function textureOf(b: Bitmap, sidecar: string | undefined): Texture {
 export function placeholder(name: string): Texture | null {
   const glyphs = /^font\/glyph_(E[01])$/.exec(name), sheet = glyphs && gameSheet(parseInt(glyphs[1]!, 16))
   if (sheet) return textureOf(sheet, undefined)
+  if (name === STEVE) return textureOf(plainSkin(), undefined)
   const s = standIn(name)
   if (s) return { ...textureOf(s.bitmap, undefined), slices: sliceOf(s.slices) }
   return /^textures\/(ui|items|blocks|gui|misc|entity|map|particle)\//.test(name) ? textureOf(unknownPicture(), undefined) : null
