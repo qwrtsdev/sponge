@@ -2,6 +2,19 @@
 
 The number has three parts. The last one goes up when mistakes are fixed, the middle one when something new is added, and the first one when old packs or habits stop working. It is set in `package.json`, and Sponge shows it in the settings under **Help**.
 
+## 1.6.0 (2026-12-26)
+
+- **Learn** is a new place: 62 pages instead of 30, an overview with ways for four goals, topics that fold, the parts of each page at its side, and a search that finds single paragraphs. Pages that you have read are ticked off
+- A page for each server software (Bedrock Dedicated Server, PocketMine, PowerNukkitX, Nukkit, Endstone, LeviLamina, Dragonfly, Geyser), with its logo: how to start it, where the pack goes, a complete plugin that opens a menu, and how it behaves. The server that you choose there counts for all code in the wiki and in the editor
+- Code explains itself: point at a marked part to read what it does, or at a step below the code to see its lines. Hard words in the texts do the same
+- Pages about everything else one can make: items, blocks, mobs and NPCs, recipes, commands, scripts, particles, sky and fog, testing and sharing
+- Menus to play with inside the wiki, drawn by the engine of the editor, and pictures and short films of the editor
+- Eight more lessons, 25 in all: groups, borders, data-driven forms, NPCs, server code, icons in texts, history, and AI. A finished lesson gives an achievement, as in the game
+- **Connect with AI** shows its whole prompt, which can be edited, and it is about the whole project. The headline and the menu entry have new names
+- Tables and code in the wiki no longer hold the wheel of the mouse
+- In **Try it**, a press opens the next menu also after other buttons were pointed at
+- A new pack is called "My pack" also when Sponge is in Thai
+
 ## 1.5.0 (2026-12-25)
 
 - Data-driven forms: an editor for the newer forms of the game (`CustomForm` and `MessageBox`). They stay open, their texts follow what the player enters, and rows can depend on a toggle. The preview has the fixed look of the game and can be used like in the game. With code for the Script API, Nukkit-MOT and PowerNukkitX, and the closest classic form for all others

@@ -25,7 +25,13 @@ React and Vite for the page, plain TypeScript for everything else, no state libr
       pixel/          pixel editor, glyph sheets, recoloring
       assistant/      the prompt for an AI, and its answer
       wiki/           the wiki inside the editor, and the lessons
-    learn/, th/learn/  the wiki as pages, with src/learn/. Its texts are docs/learn/<language>/<page>.md, put in while the page is built
+    learn/, th/learn/  the wiki as pages. Its texts are docs/learn/<language>/<page>.md, put in while the page is built
+    src/learn/
+      topics.ts       the list of pages, and the ways of the overview
+      render.ts       turns the texts into HTML
+      explain.ts      what parts of a code do, and the steps below it
+      code.ts         examples for each server, written by the same functions as in the editor
+      live.ts         menus to play with
     tools/          video.ts and readme-art.ts make the videos and pictures of the landing page and the README
     bridge/         small local server for folders and deploying
     tests/          Vitest for core and bridge, tests/browser for Playwright
@@ -55,6 +61,8 @@ Dragging only repeats what changed. Measured on a laptop with the game's files l
 ## The wiki
 
 `src/learn/topics.ts` is the list of pages. Each has a text in `docs/learn/en` and `docs/learn/th`, and a test compares both: headings, tables, links. `{{properties}}` and other names in double braces become tables from the data that the editor itself uses, so they cannot differ. `{{support title boss}}` becomes the table of servers, from `src/learn/support.ts`; `{{support pack}}` says that every server will do.
+
+More of these: `{{code menu}}` is an example for all servers behind tabs, `{{code menu js}}` for one. `{{file bds/manifest.json}}` shows a file of `docs/learn/code`. `{{shot flow}}` and `{{clip connect}}` are made by `tools/learn-media.ts`, the icons by `tools/learn-icons.ts`. `{{live menu}}` is a part of `live.ts`. A code block with the language `tree` becomes folders and files, a quote becomes a note, and `:geyser:` the logo of a server.
 
 ## Checks
 
