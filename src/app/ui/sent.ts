@@ -5,7 +5,7 @@ import { expand } from '../../core/templates/flow.ts'
 import { progressOf, withoutProgress, withProgress } from '../../core/templates/menus.ts'
 import type { Builder, El } from '../../core/ui/build.ts'
 import type { Library } from '../../core/ui/library.ts'
-import { openScreen } from '../../core/ui/screen.ts'
+import { openScreen, type Screen } from '../../core/ui/screen.ts'
 import { sampleOf, titleMarks, type Scene } from './scenes.ts'
 
 /** What a card says besides its name. */
@@ -58,13 +58,21 @@ export function allSent(scene: Scene, pack: Pack): Sent[] {
 export interface Shown { root: string; width: number; height: number; vars: Parameters<typeof sampleOf>[1] }
 const SIGN = (i: number): string => `⟦${i}⟧`
 
+let marked: { of: unknown[]; all: Sent[]; screen: Screen } | null = null
+/** The screen with a mark in every text. The same for all elements, so the next click has it already. */
+function withMarks(scene: Scene, others: readonly Scene[], pack: Pack, library: Library, view: Shown): { all: Sent[]; screen: Screen } {
+  const of = [scene, others, pack, library, view.root, view.width, view.height, view.vars]
+  if (marked && of.every((x, i) => x === marked!.of[i])) return marked
+  const all = allSent(scene, pack), { sample, root } = sampleOf(all.reduce((s, x, i) => x.put(s, x.cut ? SIGN(i) + x.value : x.value + SIGN(i)), scene), view.vars, others)
+  marked = { of, all, screen: openScreen(library, root || view.root, { width: view.width, height: view.height, sample }) }
+  return marked
+}
 /**
  * What of the example an element shows, itself or inside of it. A mark goes to the end of everything the server sends, and wherever
  * one comes out, that text was shown. So it works in every pack, whatever its bindings and expressions do on the way.
  */
 export function sentTo(el: El, scene: Scene, others: readonly Scene[], pack: Pack, library: Library, view: Shown): Sent[] {
-  const all = allSent(scene, pack), marked = all.reduce((s, x, i) => x.put(s, x.cut ? SIGN(i) + x.value : x.value + SIGN(i)), scene)
-  const { sample, root } = sampleOf(marked, view.vars, others), screen = openScreen(library, root || view.root, { width: view.width, height: view.height, sample }), found = new Set<number>()
+  const { all, screen } = withMarks(scene, others, pack, library, view), found = new Set<number>()
   const visit = (e: El): void => {
     if (!e.visible || e.offState) return
     const seen = e.type === 'label' ? screen.layout.boxes.get(e)?.text : e.type === 'image' ? (screen.builder.value(e, '#texture') ?? e.props.texture) : undefined

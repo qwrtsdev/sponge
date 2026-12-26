@@ -133,7 +133,7 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
     }
   }, [o.mode === 'code'])
   useEffect(() => stage.current?.set(view), [view, o.mode])
-  useEffect(() => stage.current?.rebuild(), [w.version])
+  useEffect(() => stage.current?.refresh(), [w.version])
 
   useEffect(() => stage.current?.setHand(hand), [hand, o.mode])
   // buttons are to be pressed there

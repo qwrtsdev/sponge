@@ -22,17 +22,23 @@ export interface Parsed {
   problems: Problem[]
 }
 
-const last = { text: '', parsed: null as Parsed | null }
+/** The files that were read last. One change asks for the same few again and again. */
+const known: Parsed[] = []
 
 export function parse(text: string): Parsed {
-  if (last.parsed && last.text === text) return last.parsed
+  const at = known.findIndex((k) => k.text === text)
+  if (at >= 0) {
+    const [found] = at ? known.splice(at, 1) : [known[0]!]
+    if (at) known.unshift(found!)
+    return found!
+  }
   const errors: ParseError[] = []
   // The game itself allows comments and commas at the end.
   const root = parseTree(text, errors, { allowTrailingComma: true, disallowComments: false, allowEmptyContent: true })
   const problems = errors.map((e) => ({ message: MESSAGES[printParseErrorCode(e.error)] ?? tr('This is not valid JSON'), from: e.offset, to: e.offset + Math.max(1, e.length) }))
   const parsed = { text, root, value: root && valueOf(root), problems }
-  last.text = text
-  last.parsed = parsed
+  known.unshift(parsed)
+  if (known.length > 6) known.pop()
   return parsed
 }
 

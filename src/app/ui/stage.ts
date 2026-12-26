@@ -120,7 +120,7 @@ export class Stage {
   /** The selection that was last brought into view. */
   private uncovered: string | undefined
   private items: Item[] = []
-  private dirty = { build: true, layout: true, paint: true, over: true }
+  private dirty = { build: true, layout: true, items: true, paint: true, over: true }
   private frame = 0
   private guides: { x?: number; y?: number }[] = []
   private world: Surface | null = null
@@ -192,8 +192,21 @@ export class Stage {
       this.scroll.clear()
       this.pressed = this.hover = null
       this.clock = view.play ? performance.now() : null
-    }
-    this.rebuild()
+      this.rebuild()
+    } else this.refresh()
+  }
+  /** What the screen was built from. */
+  private basis: unknown[] = []
+  private basisNow(): unknown[] {
+    const { root, sample, width, height, safe, play, state } = this.view
+    return [ws.library, ws.pack?.text('texts/en_US.lang'), ws.gameWords, root, sample, width, height, safe?.inset, play, state, state === 'default' ? '' : ws.selected.at(-1)]
+  }
+  /** Something in the workspace has changed. A click changes nothing that the screen is built from, and building is most of the work. */
+  refresh(): void {
+    if (this.drag?.moved && this.drag.kind !== 'pan') return
+    if (!this.screen || this.dirty.build || this.basisNow().some((b, i) => b !== this.basis[i])) return this.rebuild()
+    this.dirty.items = true
+    this.ask()
   }
   rebuild(): void {
     if (this.drag?.moved && this.drag.kind !== 'pan') return
@@ -216,16 +229,16 @@ export class Stage {
     this.frame = 0
     this.animate()
     const d = this.dirty
-    this.dirty = { build: false, layout: false, paint: false, over: false }
+    this.dirty = { build: false, layout: false, items: false, paint: false, over: false }
     if (d.build) this.build()
     else if (d.layout && this.screen?.root) {
       const layout = new Layout(this.screen.builder, this.options())
       layout.run(this.screen.root)
       this.screen = { ...this.screen, layout }
     }
-    if ((d.build || d.layout) && this.screen?.root) this.items = drawList(this.screen.root, this.screen.layout).filter((i) => !this.away(i.el))
+    if ((d.build || d.layout || d.items) && this.screen?.root) this.items = drawList(this.screen.root, this.screen.layout).filter((i) => !this.away(i.el))
     if (!this.view.play && this.uncover()) return this.ask()
-    if (d.build || d.layout || d.paint) this.paint()
+    if (d.build || d.layout || d.items || d.paint) this.paint()
     this.paintOver()
     if (d.build) this.onChange()
     if (this.clock !== null || this.dirty.build) this.ask()
@@ -238,6 +251,7 @@ export class Stage {
 
   private build(): void {
     if (!ws.pack) return
+    this.basis = this.basisNow()
     const start = performance.now(), main = this.view.play ? null : ws.selected.at(-1), state = this.view.state
     // the state of the selected button can be looked at while editing
     const button = this.view.play ? this.buttonOf(this.hover) : state !== 'default' && main ? this.buttonOf(this.find(main)) : null
@@ -918,7 +932,8 @@ export class Stage {
     } catch (error) {
       this.onPlay(error instanceof Error ? error.message : String(error))
     }
-    this.rebuild()
+    // dragging has moved the elements themselves, a click has not
+    d.moved && d.kind !== 'pan' ? this.rebuild() : this.refresh()
     this.onChange()
   }
 

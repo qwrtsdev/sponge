@@ -64,6 +64,10 @@ const all = (el: El): El[] => [el, ...el.children.flatMap(all)]
 
 /** The tabs in or around an element, if a page can be added to them. */
 export function tabsOf(pack: Pack, el: El): { tabs: El[]; pages: El[] } | null {
+  // most screens have none, and looking for them around every element takes a while
+  let top = el
+  while (top.parent) top = top.parent
+  if (!all(top).some((t) => t.type === 'toggle' && t.parent?.type === 'stack_panel')) return null
   for (let e: El | null = el; e; e = e.parent) {
     const inside = all(e), found = inside.filter((t) => t.type === 'toggle' && typeof ownValue(pack, t, '$index') === 'number' && t.parent?.type === 'stack_panel')
     // one group only, and only from where its pages are in sight too
