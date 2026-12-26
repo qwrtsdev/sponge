@@ -4,7 +4,7 @@ An add-on is two packs that belong together. The **resource pack** says how some
 |---|---|---|
 | Runs on | The device of each player | The server, or whoever has opened the world |
 | Has | Menus, pictures, models, sounds, texts | Items, blocks, mobs, recipes, loot, commands, scripts |
-| Sponge | Is made for it | Keeps its files, but cannot edit them yet |
+| Sponge | Is made for it | Edits its files as text, without tools of their own |
 
 ## The two folders
 
