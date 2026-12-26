@@ -210,7 +210,8 @@ interface Ask {
   field?: { label: string; value: string; check?: (v: string) => string | null }
 }
 interface Voice {
-  tell: (text: string, bad?: boolean) => void
+  /** With {@link more} it has a button, and stays longer. */
+  tell: (text: string, bad?: boolean, more?: { label: string; run: () => void }) => void
   /** The text, "" for a plain yes, or null. */
   ask: (a: Ask) => Promise<string | null>
   /** Runs something and shows its error, if there is one. */
@@ -220,9 +221,9 @@ const VoiceContext = createContext<Voice | null>(null)
 export const useVoice = (): Voice => useContext(VoiceContext)!
 
 export function Voices({ children }: { children: ReactNode }) {
-  const [toast, setToast] = useState<{ text: string; bad: boolean; n: number } | null>(null)
+  const [toast, setToast] = useState<{ text: string; bad: boolean; n: number; more?: { label: string; run: () => void } | undefined } | null>(null)
   const [asking, setAsking] = useState<(Ask & { done: (v: string | null) => void }) | null>(null)
-  const tell = useCallback((text: string, bad = false) => setToast((t) => ({ text, bad, n: (t?.n ?? 0) + 1 })), [])
+  const tell = useCallback<Voice['tell']>((text, bad = false, more) => setToast((t) => ({ text, bad, more, n: (t?.n ?? 0) + 1 })), [])
   const ask = useCallback((a: Ask) => new Promise<string | null>((done) => setAsking({ ...a, done })), [])
   const attempt = useCallback(
     async <T,>(work: () => T | Promise<T>): Promise<T | undefined> => {
@@ -237,7 +238,7 @@ export function Voices({ children }: { children: ReactNode }) {
   )
   useEffect(() => {
     if (!toast) return
-    const t = setTimeout(() => setToast(null), toast.bad ? 7_000 : 3_000)
+    const t = setTimeout(() => setToast(null), toast.bad || toast.more ? 7_000 : 3_000)
     return () => clearTimeout(t)
   }, [toast])
   const voice = useRef<Voice>({ tell, ask, attempt })
@@ -249,6 +250,7 @@ export function Voices({ children }: { children: ReactNode }) {
         {toast && (
           <div key={toast.n} className={`toast ${toast.bad ? 'bad' : ''}`}>
             {toast.text}
+            {toast.more && <button type="button" onClick={() => (toast.more!.run(), setToast(null))}>{toast.more.label}</button>}
           </div>
         )}
       </div>

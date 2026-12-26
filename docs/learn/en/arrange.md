@@ -13,6 +13,19 @@ A group moves and grows as one. `Ctrl G` makes one from what you have selected, 
 
 Select several with `Shift`. The signs at the top of the right panel put them on one edge, in the middle, or at equal distances. The one you selected last stays, and the others follow it.
 
+## What lies in front
+
+| Key | Under **Arrange**, **Order** | What it does |
+|---|---|---|
+| `]` | **Bring to front** | In front of everything in the same box |
+| `Ctrl ]` | **Bring forward** | Past the next one |
+| `Ctrl [` | **Send backward** | Behind the next one |
+| `[` | **Send to back** | Behind everything, but still in front of the box itself |
+
+The sign with the layers above the list **Elements** sorts it by layer: what is on top there lies in front. Drag a row up or down to change it. Rows only move past others in the same box, so nothing falls out of its button or list.
+
+Only the number `layer` changes, never the place in the file. If the change also puts something in front of another part of the menu, Sponge tells you and offers **Undo**. In a stack the order is the place on the screen, so there a row moves the element itself.
+
 ## Auto layout
 
 `Shift A` turns a selection into a row or column that keeps itself tidy: add something and the rest makes room, delete something and it closes up.

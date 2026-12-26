@@ -2,6 +2,15 @@
 
 The number has three parts. The last one goes up when mistakes are fixed, the middle one when something new is added, and the first one when old packs or habits stop working. It is set in `package.json`, and Sponge shows it in the settings under **Help**.
 
+## 1.8.0 (2026-12-26)
+
+- **Sort by layer**, the sign above the list of elements: what lies in front stands on top, and dragging a row changes only that, never the place in the file. If something else of the menu gets covered by it, Sponge says so and offers Undo
+- **Bring forward** and **Send backward**, one step at a time, with `Ctrl ]` and `Ctrl [`. `]` and `[` go all the way
+- **Bring to front** also passes what lies inside the other elements, and **Send to back** no longer puts something behind the window itself
+- What is Sponge, a page in the wiki: what it is for, how it works, where your work is kept, and what it does not do
+- Five lessons opened the wrong example: flow, changing values, forms, chests, and what is on the screen
+- The editor opens without a network again
+
 ## 1.7.0 (2026-12-26)
 
 - **Cards**: a button can have several values, each with a field of its own: name, second line, price, count, tag, a note at the pointer, a rarity and a state such as locked. The code for all eight kinds of servers has a function that puts them together, and the prompt for an AI explains them
@@ -14,7 +23,6 @@ The number has three parts. The last one goes up when mistakes are fixed, the mi
 - For the screen while playing: status box, row of values, small map with a dot, tap hint and side notification. A new part goes below the ones that are there
 - More for the Add library: side drawer, speech bubble, ribbon, page dots, moving arrow and light rays
 - Players in the preview look like Steve, in three dimensions. His skin comes from Mojang’s own files once they are loaded
-- What is Sponge, a page in the wiki: what it is for, how it works, where your work is kept, and what it does not do
 - Two pages in the wiki: cards, and how to build like a big server. Two tables say which menu and which part of the HUD to take, where several look alike
 - Clearer names for things that were easy to mix up: Item shop beside Store, Reward reveal beside Daily rewards, Quest tracker beside Quests, Top and Side notification
 - Compared on top of Mojang’s own files: every new menu stands at the same place as in the preview, and the normal forms of the game do not move

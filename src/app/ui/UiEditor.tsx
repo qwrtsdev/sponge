@@ -5,8 +5,9 @@ import { rename, set, type Json, type JsonObject } from '../../core/json.ts'
 import type { El } from '../../core/ui/build.ts'
 import { arrange, type Arrange } from '../../core/ui/arrange.ts'
 import { addChild, addPixels, duplicateEl, freeName, listTarget, nodeValue, ownValue, removeEl, renameEl, setProps, targetOf } from '../../core/ui/edit.ts'
+import { relayer, type Way } from '../../core/ui/layers.ts'
 import { putComponent, takeComponent, type Component } from '../../core/ui/components.ts'
-import { isFreeBody } from '../../core/ui/free.ts'
+import { freeButton, isFreeBody } from '../../core/ui/free.ts'
 import { autoLayout, swapEntries } from '../../core/ui/auto.ts'
 import { aroundOf, isGroup, roomIn } from '../../core/ui/group.ts'
 import { unwrap, wrapThem, type Around } from '../../core/ui/wrap.ts'
@@ -185,6 +186,7 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
       else if (e.key === 'F2') { const el = s.find(ws.selected.at(-1) ?? ''); if (el) void renaming.current(el) }
       else if (mod && e.key === 'd') act.duplicate()
       else if (mod && e.key.toLowerCase() === 'g') e.shiftKey ? act.unwrap() : act.wrap('group')
+      else if (!e.altKey && (e.key === ']' || e.key === '[')) act.layer(e.key === ']' ? (mod ? 'forward' : 'front') : mod ? 'backward' : 'back')
       else if (mod && e.key === 'c') act.copy()
       else if (mod && e.key === 'v') act.paste()
       else if (mod && e.key === 'x') act.copy(), act.remove()
@@ -235,6 +237,12 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
     { label: tr('Group'), icon: 'group', keys: 'Ctrl G', off, run: () => act.wrap('group') },
     { label: tr('Ungroup'), icon: 'ungroup', keys: 'Ctrl Shift G', off: no, run: act.unwrap },
   ]
+  const ordering = (off: boolean): MenuItem => ({ label: tr('Order'), icon: 'layers', off, items: [
+    { label: tr('Bring to front'), icon: 'arrow-bar-up', keys: ']', run: () => act.layer('front') },
+    { label: tr('Bring forward'), icon: 'arrow-up', keys: 'Ctrl ]', run: () => act.layer('forward') },
+    { label: tr('Send backward'), icon: 'arrow-down', keys: 'Ctrl [', run: () => act.layer('backward') },
+    { label: tr('Send to back'), icon: 'arrow-bar-down', keys: '[', run: () => act.layer('back') },
+  ] })
   const items = (el: El): (MenuItem | null)[] => [
     { label: tr('Select parent'), icon: 'arrow-up', keys: 'Esc', off: !el.parent, run: act.parent },
     { label: tr('Show code'), icon: 'code', run: act.code },
@@ -252,10 +260,7 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
       { label: tr('Make reusable'), icon: 'repeat', run: act.extract },
       { label: tr('Save as component…'), icon: 'blocks', run: () => void saveComponent(el) },
     ] },
-    { label: tr('Order'), icon: 'layers', items: [
-      { label: tr('Bring to front'), icon: 'arrow-up', run: () => act.layer(1) },
-      { label: tr('Send to back'), icon: 'arrow-down', run: () => act.layer(-1) },
-    ] },
+    ordering(false),
     null,
     { label: ws.locked.has(el.id) ? tr('Unlock') : tr('Lock'), icon: ws.locked.has(el.id) ? 'unlock' : 'lock', keys: 'L', run: () => ws.toggleMark('locked', ws.selected) },
     { label: ws.hidden.has(el.id) ? tr('Show') : tr('Hide'), icon: ws.hidden.has(el.id) ? 'eye' : 'eye-off', keys: 'Shift H', run: () => ws.toggleMark('hidden', ws.selected) },
@@ -271,7 +276,7 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
     null,
     { label: tr('Align'), icon: 'align-start-vertical', off: none, items: ARRANGE.filter(([how]) => !how.endsWith('spread')).map((a) => align(...a)) },
     { label: tr('Distribute'), icon: 'align-horizontal-space-between', off: some < 3, items: ARRANGE.filter(([how]) => how.endsWith('spread')).map((a) => align(...a)) },
-    { label: tr('Order'), icon: 'layers', off: none, items: [{ label: tr('Bring to front'), icon: 'arrow-up', run: () => act.layer(1) }, { label: tr('Send to back'), icon: 'arrow-down', run: () => act.layer(-1) }] },
+    ordering(none),
     ...grouping(none, none),
     boxing(none, none),
     null,
@@ -311,7 +316,7 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
 
   return (
     <div className="work" data-dock={o.dock} style={o.mode === 'code' ? { gridTemplateColumns: '1fr' } : undefined}>
-      {slot && o.mode !== 'code' && createPortal(<Tree screen={screen} onMenu={(el, x, y) => setMenu({ el, x, y })} onRename={(el) => void renameIt(el)} />, slot)}
+      {slot && o.mode !== 'code' && createPortal(<Tree screen={screen} onMenu={(el, x, y) => setMenu({ el, x, y })} onRename={(el) => void renameIt(el)} onLayer={act.layer} />, slot)}
       <div className="center">
         <div className="bar roomy">
           <div className="group">
@@ -456,7 +461,7 @@ function create(s: Stage, kind: string, parent: El, box: { x: number; y: number;
 /** Whether it can be seen, and not only one of the other menus in the same file. */
 const isThere = (el: El): boolean => { for (let e: El | null = el; e; e = e.parent) if (!e.visible || e.offState) return false; return true }
 
-function actions(get: () => Stage | null, attempt: Attempt, say: (text: string) => void, ask: ReturnType<typeof useVoice>['ask']) {
+function actions(get: () => Stage | null, attempt: Attempt, say: ReturnType<typeof useVoice>['tell'], ask: ReturnType<typeof useVoice>['ask']) {
   const main = () => get()?.chosen.at(-1), run = (work: (el: El, s: Stage) => void) => {
     const el = main(), s = get()
     if (el && s) void attempt(() => work(el, s))
@@ -538,9 +543,18 @@ function actions(get: () => Stage | null, attempt: Attempt, say: (text: string) 
       else if (!shows(ws.currentScene)) ws.setScenes(ws.scenes, ws.scenes.findIndex(shows))
       say(tr('{0} looks like this everywhere now', tr(part.name)))
     }),
-    layer: (by: number) => run((el) => {
-      const others = (el.parent?.children ?? []).filter((c) => c !== el).map((c) => Number(c.props.layer) || 0), to = by > 0 ? Math.max(0, ...others) + 1 : Math.min(0, ...others) - 1
-      ws.apply('Change layer', setProps(ws.pack!, ws.library, el, { layer: to }))
+    /** What lies in front. Only the numbers for it change, and if that reaches something else, it is said. */
+    layer: (way: Way, els?: El[]) => void attempt(() => {
+      // a button of a free menu stands alone in its place, so the place is what lies beside the others
+      const s = get()?.screen, some = els ?? (get()?.chosen ?? []).map((e) => (e.parent?.children.length === 1 && freeButton(e)) || e), el = some.at(-1)
+      if (!s || !el?.parent) return
+      const fixed = some.find((e) => ws.isMarked('locked', e))
+      if (fixed) throw new Error(tr('"{0}" is locked', fixed.name))
+      const { edits, crossed } = relayer(ws.pack!, ws.library, s, some, way)
+      if (!edits.size) return say(way === 'front' || way === 'forward' ? tr('In "{0}" nothing lies in front of it', el.parent.name) : way === 'back' || way === 'backward' ? tr('In "{0}" nothing lies behind it', el.parent.name) : tr('It is there already'))
+      ws.apply('Change layer', edits)
+      const at = ws.pack!.version
+      if (crossed) say(tr('"{0}" now covers "{1}", which belongs to something else', crossed.over, crossed.under), false, { label: tr('Undo'), run: () => ws.pack?.version === at && ws.undo() })
     }),
     /** Lines the selection up with the element that was selected last, or a single one with what is around it. */
     arrange: (how: Arrange) => run((el, s) => {

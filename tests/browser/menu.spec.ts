@@ -57,6 +57,56 @@ for (const [name, act, worked] of ACTIONS) {
   })
 }
 
+test('the list sorted by layer changes only what lies in front, and warns when it reaches further', async ({ page }) => {
+  await page.evaluate(() => {
+    const { ws } = window, img = (layer: number, more = {}) => ({ type: 'image', texture: 'textures/ui/White', size: [40, 40], layer, ...more })
+    ws.pack.editText('ui/layers.json', 'x', JSON.stringify({ namespace: 'layers', root: { type: 'panel', size: [200, 100], controls: [{ box: { type: 'panel', size: [90, 90], controls: [{ low: img(1) }, { mid: img(2) }, { high: img(6) }] } }, { badge: img(5) }] } }, null, 2))
+    ws.setScenes([{ ...ws.currentScene, name: 'Layers', kind: 'element', element: 'layers.root', title: '' }], 0)
+    ws.open('ui/layers.json')
+  })
+  const row = (name: string) => page.locator('.node').filter({ has: page.locator('[data-name]', { hasText: new RegExp(`^${name}$`) }) }), rows = () => page.locator('.node [data-name]').allTextContents()
+  const numbers = () => page.evaluate(() => { const c = JSON.parse(window.ws.pack.text('ui/layers.json')).root.controls; return [...c[0].box.controls.map((x: Any) => `${Object.keys(x)[0]}${(Object.values(x)[0] as Any).layer}`), `box${c[0].box.layer ?? 0}`].join(' ') })
+  await expect.poll(rows).toEqual(['root', 'box', 'badge'])
+  await row('box').getByRole('button', { name: 'Open' }).click()
+  await page.getByRole('button', { name: 'Sort by layer' }).click()
+  await expect.poll(rows).toEqual(['root', 'badge', 'box', 'high', 'mid', 'low'])
+  const drag = async (name: string, to: string, part: number) => {
+    const a = (await row(name).boundingBox())!, b = (await row(to).boundingBox())!
+    await page.mouse.move(a.x + 60, a.y + a.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(b.x + 60, b.y + b.height * part, { steps: 5 })
+    await page.mouse.up()
+  }
+  await drag('low', 'mid', 0.2)
+  await expect.poll(rows).toEqual(['root', 'badge', 'box', 'high', 'low', 'mid'])
+  expect(await numbers()).toBe('low3 mid2 high6 box0')
+  // it cannot leave its box this way
+  await drag('low', 'badge', 0.2)
+  await expect(page.locator('.toast')).toContainText('in the same box')
+  expect(await numbers()).toBe('low3 mid2 high6 box0')
+  // keys, and what they reach outside of the box
+  await row('low').click()
+  await page.keyboard.press(']')
+  await expect(page.locator('.toast')).toContainText('"box" now covers "badge"')
+  expect(await numbers()).toBe('low7 mid2 high6 box0')
+  await page.locator('.toast').getByRole('button', { name: 'Undo' }).click()
+  await expect.poll(numbers).toBe('low3 mid2 high6 box0')
+  await page.keyboard.press('Control+[')
+  await expect.poll(rows).toEqual(['root', 'badge', 'box', 'high', 'mid', 'low'])
+  await page.keyboard.press('[')
+  await expect(page.locator('.toast')).toContainText('nothing lies behind it')
+})
+
+test('a button of a free menu goes in front of the others, whatever part of it is selected', async ({ page }) => {
+  await page.goto('/app/')
+  await starter(page, 'Server menus', 'Free menu')
+  const lies = () => page.evaluate(() => window.stage.screen.all.filter((e: Any) => ['play', 'shop'].includes(e.name) && window.stage.reallyShown(e)).map((e: Any) => `${e.name}${e.props.layer ?? 0}`).join(' '))
+  await expect.poll(lies).toBe('play0 shop0')
+  await page.evaluate(() => window.ws.select([window.stage.screen.all.find((e: Any) => e.name === 'press' && e.parent.name === 'play').id]))
+  await key(page, ']')
+  await expect.poll(lies).toBe('play1 shop0')
+})
+
 test('dragging and resizing change numbers and keep percentages', async ({ page }) => {
   const b = (await page.locator('.stage').boundingBox())!, z = 1.75, at = (x: number, y: number) => [b.x + (b.width - 480 * z) / 2 + x * z, b.y + (b.height - 270 * z) / 2 + y * z] as const
   await page.mouse.move(...at(376, 63))

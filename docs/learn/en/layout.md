@@ -24,7 +24,7 @@ In a **stack** the elements follow each other, and `offset` and anchors do nothi
 
 ## Layer
 
-A higher `layer` lies in front. The number is added to the one of the element around it, so small numbers are enough.
+A higher `layer` lies in front. The number is added to the one of the element around it, so small numbers are enough. [Change it with a key or in a list](#arrange/what-lies-in-front) instead of typing.
 
 ## How big is a menu pixel?
 

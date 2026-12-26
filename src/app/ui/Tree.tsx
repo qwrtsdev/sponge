@@ -2,8 +2,11 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEve
 import { tr } from '../../core/i18n.ts'
 import type { El } from '../../core/ui/build.ts'
 import { moveEl, targetOf } from '../../core/ui/edit.ts'
+import { frontFirst, isPlaced, type Way } from '../../core/ui/layers.ts'
+import { layerOf } from '../../core/ui/layout.ts'
 import type { Screen } from '../../core/ui/screen.ts'
 import { Icon, Tool, useVoice } from '../kit.tsx'
+import { viewing } from '../prefs.ts'
 import { useWorkspace, ws } from '../workspace.ts'
 import { CONTAINERS } from './stage.ts'
 
@@ -12,6 +15,8 @@ const startOf = (depth: number): number => 8 + depth * 11
 const pen = document.createElement('canvas').getContext('2d')!
 /** Room for lock and eye behind the name. */
 const MARKS = 44
+/** Where a dragged row would go: a line above or below another one, or into it. */
+interface Drop { id: string; how: 'before' | 'after' | 'into' }
 const endOf = (depth: number, name: string): number => startOf(depth) + 40 + Math.ceil(pen.measureText(name).width) + 14 + MARKS
 
 const ROW = matchMedia('(pointer: coarse)').matches ? 40 : 26
@@ -19,11 +24,11 @@ export const TYPE_ICONS: Record<string, string> = { panel: 'panel', image: 'imag
 export const iconOf = (el: El): string => (el.type === 'stack_panel' ? (el.props.orientation === 'horizontal' ? 'columns' : 'rows') : (TYPE_ICONS[el.type] ?? 'panel'))
 
 /** All elements of the shown screen. Only the rows that can be seen exist, so thousands of elements cost nothing. */
-export function Tree({ screen, onMenu, onRename }: { screen: Screen | null; onMenu: (el: El, x: number, y: number) => void; onRename: (el: El) => void }) {
-  const { selected } = useWorkspace(), { attempt } = useVoice()
+export function Tree({ screen, onMenu, onRename, onLayer }: { screen: Screen | null; onMenu: (el: El, x: number, y: number) => void; onRename: (el: El) => void; onLayer: (way: Way, els: El[]) => void }) {
+  const { selected } = useWorkspace(), { attempt } = useVoice(), { byLayer } = viewing.use()
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set()), [find, setFind] = useState(''), [all, setAll] = useState(false)
   const box = useRef<HTMLDivElement>(null), [scroll, setScroll] = useState(0), [height, setHeight] = useState(400)
-  const [drop, setDrop] = useState<{ id: string; how: 'before' | 'into' } | null>(null), dragged = useRef<El | null>(null)
+  const [drop, setDrop] = useState<Drop | null>(null), dragged = useRef<El | null>(null)
 
   const main = selected.at(-1)
   useEffect(() => {
@@ -45,11 +50,11 @@ export function Tree({ screen, onMenu, onRename }: { screen: Screen | null; onMe
     const visit = (el: El, depth: number) => {
       if (!all && !(el.visible && !el.offState) && !selected.includes(el.id)) return
       out.push({ el, depth })
-      if (open.has(el.id) || depth < 1) for (const c of el.children) visit(c, depth + 1)
+      if (open.has(el.id) || depth < 1) for (const c of byLayer ? frontFirst(el) : el.children) visit(c, depth + 1)
     }
     visit(screen.root, 0)
     return out
-  }, [screen, open, find, all, selected])
+  }, [screen, open, find, all, selected, byLayer])
 
   // as wide as its longest name, so that deep elements can be scrolled to instead of being cut
   const wide = useMemo(() => {
@@ -91,6 +96,15 @@ export function Tree({ screen, onMenu, onRename }: { screen: Screen | null; onMe
     e.stopPropagation()
   }
 
+  /** In the list of layers a row only goes past those beside it, so nothing can leave its box. Null: there is no such place here. */
+  const beside = (el: El, row: El, lower: boolean): { target: El; drop: Drop } | null => {
+    let target: El | null = row
+    while (target && target.parent !== el.parent) target = target.parent
+    if (!target || target === el) return null
+    if (target === row && !lower) return { target, drop: { id: row.id, how: 'before' } }
+    // the line stands below everything that is shown of it
+    return { target, drop: { id: rows.findLast((r) => inside(r.el, target))!.el.id, how: 'after' } }
+  }
   /** Dragging a row onto another one, or between two. */
   const grab = (e: Down, el: El) => {
     if (e.button || !el.parent || e.pointerType === 'touch') return
@@ -99,18 +113,29 @@ export function Tree({ screen, onMenu, onRename }: { screen: Screen | null; onMe
       if (!dragged.current && Math.abs(m.clientY - y0) < 5) return
       dragged.current = el
       const b = box.current!.getBoundingClientRect(), y = m.clientY - b.top + box.current!.scrollTop, row = rows[Math.floor(y / ROW)]
+      if (byLayer) {
+        const to = !row ? null : beside(el, row.el, (y % ROW) / ROW > 0.5)
+        layer = to && { of: to.target, side: to.drop.how === 'before' ? 'front' : 'behind' }
+        return setDrop(to?.drop ?? null)
+      }
       if (!row || row.el === el || inside(row.el, el)) return setDrop(null)
       const into = CONTAINERS.has(row.el.type) && (y % ROW) / ROW > 0.3
       setDrop({ id: row.el.id, how: into ? 'into' : 'before' })
       last = { el: row.el, how: into ? 'into' : 'before' }
     }
-    let last: { el: El; how: 'before' | 'into' } | null = null
+    let last: { el: El; how: 'before' | 'into' } | null = null, layer: Exclude<Way, string> | null = null
     const end = () => {
       removeEventListener('pointermove', over)
       removeEventListener('pointerup', end)
       setDrop(null)
       const from = dragged.current
       dragged.current = null
+      if (from && byLayer) {
+        if (!layer) return void attempt(() => { throw new Error(tr('By layer, an element only moves past those in the same box. To put it elsewhere, turn off "Sort by layer"')) })
+        const { of, side } = layer, list = from.parent!.children
+        if (!isPlaced(from.parent!)) return onLayer(layer, [from])
+        return void attempt(() => ws.apply('Move', moveEl(ws.pack!, from, from.parent!, list.indexOf(of) + (side === 'behind' ? 1 : 0))))
+      }
       if (!from || !last) return
       const { el: to, how } = last
       void attempt(() => (how === 'into' ? ws.apply('Move', moveEl(ws.pack!, from, to, to.children.length)) : to.parent && ws.apply('Move', moveEl(ws.pack!, from, to.parent, to.parent.children.indexOf(to)))))
@@ -125,6 +150,7 @@ export function Tree({ screen, onMenu, onRename }: { screen: Screen | null; onMe
       <div className="head">
         <h3>{tr('Elements')}</h3>
         <span className="small muted num">{screen?.all.length ?? 0}</span>
+        <Tool tiny icon="layers" label={tr('Sort by layer')} on={byLayer} onClick={() => viewing.set({ byLayer: !byLayer })} />
         <Tool tiny icon={all ? 'eye-off' : 'eye'} label={all ? tr('Hide invisible elements') : tr('Show invisible elements')} on={all} onClick={() => setAll(!all)} />
       </div>
       <div style={{ padding: '0 8px 6px' }}>
@@ -164,6 +190,7 @@ export function Tree({ screen, onMenu, onRename }: { screen: Screen | null; onMe
               <Icon name={iconOf(el)} size={12} />
               <span className="cut" data-name style={{ flex: 'none' }}>{el.name}</span>
               <span className="cut grow muted small">{note(el, screen)}</span>
+              {byLayer && el.parent && !isPlaced(el.parent) && <span className="small muted num" title={tr('Layer')}>{layerOf(el)}</span>}
               <span className="marks">
                 {([['locked', 'unlock', tr('Lock'), 'lock', tr('Unlock')], ['hidden', 'eye', tr('Hide'), 'eye-off', tr('Show')]] as const).map(([mark, icon, label, iconOn, labelOn]) => {
                   const on = ws[mark].has(el.id)

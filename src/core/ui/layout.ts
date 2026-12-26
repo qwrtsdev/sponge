@@ -44,6 +44,8 @@ const ANCHOR: Record<string, readonly [number, number]> = {
 }
 const FONT_SCALE: Record<string, number> = { small: 0.5, normal: 1, large: 2, extra_large: 4 }
 
+/** Its own number. The game ignores anything but a whole one. */
+export const layerOf = (el: El): number => { const v = asValue(el.props.layer); return Number.isInteger(v) ? Number(v) : 0 }
 export const isTen = (el: El): boolean => /^minecraftten/i.test(String(el.props.font_type ?? ''))
 
 /** Works out where every element of a built screen is. One instance per run, because sizes are remembered. */
@@ -231,7 +233,7 @@ export class Layout {
       else w = (parent[X] ?? 0) * slide.part
     }
     const [x, y] = pos as [number, number]
-    const box: Box = { x, y, w, h, layer: layer + (Number.isInteger(asValue(el.props.layer)) ? Number(el.props.layer) : 0), clip }
+    const box: Box = { x, y, w, h, layer: layer + layerOf(el), clip }
     if (el.type === 'label') {
       box.fontScale = this.fontScale(el)
       box.text = this.text(el)
