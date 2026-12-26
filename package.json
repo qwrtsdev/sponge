@@ -45,6 +45,7 @@
     "@types/wicg-file-system-access": "^2023.10.7",
     "@vitejs/plugin-react": "^6.4.0",
     "marked": "^18.4.4",
+    "shiki": "^4.8.2",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"

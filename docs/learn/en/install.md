@@ -13,12 +13,12 @@ Players get the pack when they join.
 
 | Server | Where the pack goes | So that everybody has to use it |
 |---|---|---|
-| Geyser | Folder `packs` of Geyser | `force-resource-packs` in its config |
-| PocketMine | Folder `resource_packs`, and its name in `resource_packs.yml` | `force_resources: true` in the same file |
-| PowerNukkitX | Folder `resource_packs` | `forceResources` in the settings |
-| Nukkit | Folder `resource_packs` | `force-resources=true` in `server.properties` |
-| Bedrock Dedicated Server, Endstone, LeviLamina | Unpacked in `resource_packs`, and listed in `world_resource_packs.json` of the world | `texturepack-required=true` in `server.properties` |
-| Dragonfly | The folder named under `Resources` in the config | `Required` in the same place |
+| :geyser: Geyser | Folder `packs` of Geyser | `force-resource-packs` in its config |
+| :pocketmine: PocketMine | Folder `resource_packs`, and its name in `resource_packs.yml` | `force_resources: true` in the same file |
+| :powernukkitx: PowerNukkitX | Folder `resource_packs` | `forceResources` in the settings |
+| :nukkit: Nukkit | Folder `resource_packs` | `force-resources=true` in `server.properties` |
+| :script: Bedrock Dedicated Server, :endstone: Endstone, :levilamina: LeviLamina | Unpacked in `resource_packs`, and listed in `world_resource_packs.json` of the world | `texturepack-required=true` in `server.properties` |
+| :dragonfly: Dragonfly | The folder named under `Resources` in the config | `Required` in the same place |
 
 Restart the server afterwards.
 

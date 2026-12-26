@@ -11,6 +11,8 @@ Sponge is made by [qwrtsdev](https://github.com/qwrtsdev), and its source code i
 | Noto Sans Thai Looped | Google | SIL OFL 1.1 |
 | React | Meta | MIT |
 | PowerNukkitX logo, shown on the landing page to name the server | PowerNukkitX team | From their repository, LGPL-3.0 |
+| Logos of PowerNukkitX, PocketMine-MP, Nukkit, Nukkit-MOT, Endstone, LeviLamina, Dragonfly and Geyser, shown in the wiki to name each server software | The teams of these projects, from their pages on GitHub | The marks belong to their owners, who have nothing to do with this project |
+| Shiki, which colors the code in the wiki while the site is built | Pine Wu, Anthony Fu | MIT |
 | Logos of ChatGPT, Gemini and Claude, shown to name where a prompt can be pasted | OpenAI, Google and Anthropic. Files from [Lobe Icons](https://github.com/lobehub/lobe-icons) | MIT for the files. The marks belong to their owners, who have nothing to do with this project |
 | three.js | three.js authors | MIT |
 | CodeMirror | Marijn Haverbeke and others | MIT |
@@ -19,6 +21,6 @@ Sponge is made by [qwrtsdev](https://github.com/qwrtsdev), and its source code i
 
 What is known about JSON UI comes from the [Bedrock Wiki](https://wiki.bedrock.dev), the measurements in the [mcbe-dev wiki](https://github.com/mcbe-dev/wiki), [Microsoft's documentation](https://learn.microsoft.com/minecraft/creator/) and our own measurements. No code was taken from other editors.
 
-Icons in `public/kits/`, the menu art and the stand-ins for the game's pictures were made for this project.
+Icons in `public/kits/` and `public/learn/`, the menu art and the stand-ins for the game's pictures were made for this project.
 
 Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft. Minecraft is a trademark of Microsoft.

@@ -30,6 +30,23 @@ if (bar) {
 if (offer && next) { offer.href = next.href; offer.querySelector('b')!.textContent = next.querySelector('strong')!.textContent }
 if (offer && !next) offer.hidden = true
 
+// a lesson that was just finished gets its achievement, as in the game
+function award(icon: Element, title: string, name: string, big = false): Promise<void> {
+  const box = document.createElement('div'), first = document.createElement('span'), second = document.createElement('b')
+  box.className = `award${big ? ' big' : ''}`
+  box.role = 'status'
+  first.textContent = title
+  second.textContent = name
+  box.append(icon.cloneNode(), first, second)
+  document.body.append(box)
+  return new Promise((ok) => setTimeout(() => { box.classList.add('away'); setTimeout(() => (box.remove(), ok()), 420) }, 5200))
+}
+const fresh = all.find((a) => a.dataset.lesson === sessionStorage.getItem('sponge:finished'))
+sessionStorage.removeItem('sponge:finished')
+if (fresh) setTimeout(() => void award(fresh.querySelector('.ic')!, thai ? 'เรียนจบแล้ว!' : 'Lesson done!', fresh.dataset.award!).then(() => {
+  if (!next) void award(document.querySelector('summary .ic')!, thai ? 'ครบทุกบทเรียน!' : 'All lessons done!', thai ? 'รู้ลึกถึงเบดร็อก' : 'Down to bedrock', true)
+}), 500)
+
 let shown: HTMLAnchorElement | null = null
 function mark(): void {
   // "#menus/chests" is a part of the page "#menus"

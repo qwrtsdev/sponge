@@ -192,4 +192,6 @@ export async function practice(kit: Kit): Promise<void> {
 export function finished(slug: string): void {
   const all = new Set(JSON.parse(localStorage.getItem(DONE) ?? '[]') as string[])
   localStorage.setItem(DONE, JSON.stringify([...all.add(slug)]))
+  // the wiki, where the lesson came from, shows an achievement for it
+  sessionStorage.setItem('sponge:finished', slug)
 }

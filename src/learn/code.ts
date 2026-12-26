@@ -1,3 +1,4 @@
+import { createHighlighter } from 'shiki'
 import { chestCode } from '../core/templates/chests.ts'
 import { flowCode, type FlowMenu } from '../core/templates/flow.ts'
 import { npcCode } from '../core/templates/npc.ts'
@@ -29,18 +30,19 @@ export const SAMPLE_NAMES = Object.keys(WRITE) as Sample[]
 export const sampleCode = (what: Sample, engine: Engine): string => WRITE[what](engine).trimEnd()
 export const LANGUAGE_OF: Record<Engine, string> = { geyser: 'java', java: 'java', nukkit: 'java', js: 'js', lse: 'js', php: 'php', python: 'python', go: 'go' }
 
+const LANGUAGES = ['javascript', 'java', 'php', 'python', 'go', 'json', 'yaml', 'ini', 'bash'] as const, NAMED: Record<string, (typeof LANGUAGES)[number]> = { js: 'javascript', java: 'java', php: 'php', python: 'python', go: 'go', json: 'json', yaml: 'yaml', properties: 'ini', sh: 'bash' }
+const shiki = await createHighlighter({ themes: ['vitesse-light', 'vitesse-dark'], langs: [...LANGUAGES] }), pairs = new Map<string, string>()
 const escaped = (s: string): string => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
-const WORDS = 'import|export|from|package|public|private|static|void|new|for|int|return|const|let|var|if|else|async|await|function|class|extends|implements|use|def|lambda|func|type|struct|range|true|false|null|None|True|False|nil|final|try|catch|in|not|and|or|with|as|break|continue|while'
-const NOTE: Record<string, string> = { php: '//.*|#(?!\\[).*', python: '#.*', yaml: '#.*', properties: '^#.*', mcfunction: '^#.*', sh: '#.*' }
-/** Colors for a few languages at once: notes, texts, numbers, words and names of types. Enough to find one's way. */
+/** Code in color, for both themes at once. Colors become short classes, because the same few stand there thousands of times. */
 export function colored(text: string, language: string): string {
-  if (!language || language === 'text') return escaped(text)
-  const parts = new RegExp(`(?<note>${NOTE[language] ?? '//.*'})|(?<key>"(?:\\\\.|[^"\\\\\\n])*"(?=\\s*:))|(?<text>f?"(?:\\\\.|[^"\\\\\\n])*"|'(?:\\\\.|[^'\\\\\\n])*'|\`[^\`]*\`)|(?<number>\\b\\d[\\d.]*\\b)|\\b(?<word>${WORDS})\\b|(?<type>\\b[A-Z]\\w*)`, 'gm')
-  let out = '', from = 0
-  for (const m of text.matchAll(parts)) {
-    const kind = Object.entries(m.groups!).find(([, v]) => v !== undefined)![0]
-    out += `${escaped(text.slice(from, m.index))}<span class="${kind === 'key' && language !== 'json' ? 'text' : kind}">${escaped(m[0])}</span>`
-    from = m.index + m[0].length
-  }
-  return out + escaped(text.slice(from))
+  const lang = NAMED[language]
+  if (!lang) return escaped(text)
+  const { tokens } = shiki.codeToTokens(text, { lang, themes: { light: 'vitesse-light', dark: 'vitesse-dark' }, defaultColor: false })
+  return tokens.map((line) => line.map((t) => {
+    const s = (t.htmlStyle ?? {}) as Record<string, string>, pair = `${s['--shiki-light']},${s['--shiki-dark']}`
+    if (!t.content.trim()) return t.content
+    if (!pairs.has(pair)) pairs.set(pair, `c${pairs.size}`)
+    return `<b class="${pairs.get(pair)}">${escaped(t.content)}</b>`
+  }).join('')).join('\n')
 }
+export const colorStyles = (): string => [...pairs].map(([pair, name]) => `.${name}{color:light-dark(${pair})}`).join('')

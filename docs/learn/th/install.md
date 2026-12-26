@@ -13,12 +13,12 @@
 
 | เซิร์ฟเวอร์ | วางแพ็กที่ไหน | บังคับให้ทุกคนใช้ |
 |---|---|---|
-| Geyser | โฟลเดอร์ `packs` ของ Geyser | `force-resource-packs` ในไฟล์ config |
-| PocketMine | โฟลเดอร์ `resource_packs` และใส่ชื่อไฟล์ใน `resource_packs.yml` | `force_resources: true` ในไฟล์เดียวกัน |
-| PowerNukkitX | โฟลเดอร์ `resource_packs` | `forceResources` ในการตั้งค่า |
-| Nukkit | โฟลเดอร์ `resource_packs` | `force-resources=true` ใน `server.properties` |
-| Bedrock Dedicated Server, Endstone, LeviLamina | แตกไฟล์ไว้ใน `resource_packs` และใส่ชื่อใน `world_resource_packs.json` ของโลก | `texturepack-required=true` ใน `server.properties` |
-| Dragonfly | โฟลเดอร์ที่ระบุใต้ `Resources` ใน config | `Required` ที่เดียวกัน |
+| :geyser: Geyser | โฟลเดอร์ `packs` ของ Geyser | `force-resource-packs` ในไฟล์ config |
+| :pocketmine: PocketMine | โฟลเดอร์ `resource_packs` และใส่ชื่อไฟล์ใน `resource_packs.yml` | `force_resources: true` ในไฟล์เดียวกัน |
+| :powernukkitx: PowerNukkitX | โฟลเดอร์ `resource_packs` | `forceResources` ในการตั้งค่า |
+| :nukkit: Nukkit | โฟลเดอร์ `resource_packs` | `force-resources=true` ใน `server.properties` |
+| :script: Bedrock Dedicated Server, :endstone: Endstone, :levilamina: LeviLamina | แตกไฟล์ไว้ใน `resource_packs` และใส่ชื่อใน `world_resource_packs.json` ของโลก | `texturepack-required=true` ใน `server.properties` |
+| :dragonfly: Dragonfly | โฟลเดอร์ที่ระบุใต้ `Resources` ใน config | `Required` ที่เดียวกัน |
 
 เสร็จแล้วเริ่มเซิร์ฟเวอร์ใหม่
 
