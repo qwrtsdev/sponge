@@ -1475,3 +1475,15 @@ test('a press in Try it counts, also after other buttons were pointed at', async
   await page.mouse.up()
   await expect.poll(() => page.evaluate(() => window.ws.currentScene.name)).toBe('List with a text')
 })
+
+test('a menu theme colors every menu, and undo takes it back', async ({ page }) => {
+  const color = () => page.evaluate(() => { const b = window.ws.pack.bitmap('textures/ui/menus/bar.png'); return (b.px[3 * b.width + 3] >>> 0).toString(16) }), before = await color()
+  await page.locator('[data-tour="menu"]').click()
+  await page.getByText('Menu theme', { exact: true }).click()
+  await page.getByRole('button', { name: 'Red', exact: true }).click()
+  await page.getByRole('button', { name: 'Apply' }).click()
+  // red comes first, and the other way round in memory
+  expect(await color()).toBe('ff2e10c8')
+  await key(page, 'Control+z')
+  expect(await color()).toBe(before)
+})

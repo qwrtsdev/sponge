@@ -30,11 +30,24 @@ export interface Skin {
   line: JsonObject
   star: JsonObject
   coin: JsonObject
+  /** Width and height of the pack's own logo, see skinOf in art.ts. */
+  logo?: [number, number]
   /** The question with two buttons: its size and frame, the text that scrolls, and where the two answers are. */
   ask: { size: [number, number]; frame: (title: JsonObject) => JsonObject[]; scroll: JsonObject; column: JsonObject; text: JsonObject; answers: [JsonObject, JsonObject] }
 }
 
 export const ART = 'textures/ui/menus/'
+
+/** As big as it fits into a box, without another shape. */
+const fit = ([w, h]: [number, number], most: [number, number]): [number, number] => { const k = Math.min(most[0] / w, most[1] / h); return [Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))] }
+/** The logo of the pack where a big picture is wanted, or our star while there is none. */
+export const brand = (skin: Skin, most: [number, number], star: number): JsonObject => (skin.logo ? { type: 'image', texture: `${ART}logo`, size: fit(skin.logo, most) } : { ...skin.star, size: skin.id === 'sponge' ? [star, star] : [Math.floor(star / 16) * 16, Math.floor(star / 16) * 16] })
+/** Puts a logo at the right end of a title bar, and leaves room for it beside the title. */
+export function logoAt(window: JsonObject[], logo: [number, number] | null): JsonObject[] {
+  if (!logo) return window
+  const [w, h] = fit(logo, [70, 15])
+  return window.flatMap((c): JsonObject[] => ('title' in c ? [{ title: { ...(c.title as JsonObject), max_size: [`100% - ${46 + w}px`, 10] } }, { logo: { type: 'image', texture: `${ART}logo`, size: [w, h], ...place('top_right', -24, 5 + Math.floor((15 - h) / 2)), layer: 3 } }] : [c]))
+}
 const place = (at: string, x = 0, y = 0): JsonObject => ({ anchor_from: at, anchor_to: at, ...(x || y ? { offset: [x, y] } : {}) })
 const own = (name: string, more: JsonObject = {}): JsonObject => ({ type: 'image', texture: ART + name, ...more })
 const game = (name: string, more: JsonObject = {}): JsonObject => ({ type: 'image', texture: `textures/ui/${name}`, ...more })
@@ -56,8 +69,8 @@ const sponge: Skin = {
   onWindow: { color: [0.86, 0.85, 0.8] },
   toggle: { size: [20, 10], on: own('switch_on'), off: own('switch_off'), onHover: own('switch_on'), offHover: own('switch_off') },
   tick: { size: [10, 10], on: own('check_on'), off: own('check_off'), onHover: own('check_on'), offHover: own('check_off'), ink: WHITE, quiet: LIGHT },
-  bar: { size: [120, 10], empty: own('slot'), full: { type: 'image', texture: 'textures/ui/White', color: [0.88, 0.75, 0.3], size: ['100% - 4px', '100% - 4px'], keep_ratio: false, clip_pixelperfect: false } },
-  line: { type: 'image', texture: 'textures/ui/White', color: [0.55, 0.52, 0.42], size: ['100% - 8px', 1], keep_ratio: false },
+  bar: { size: [120, 10], empty: own('slot'), full: { type: 'image', texture: `${ART}fill`, size: ['100% - 4px', '100% - 4px'], keep_ratio: false, clip_pixelperfect: false } },
+  line: { type: 'image', texture: `${ART}line`, size: ['100% - 8px', 1], keep_ratio: false },
   star: own('star', { size: [18, 18] }),
   coin: own('coin', { size: [10, 10] }),
   ask: {

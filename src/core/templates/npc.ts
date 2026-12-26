@@ -1,6 +1,6 @@
 import type { Json, JsonObject } from '../json.ts'
 import { js, q, serverCode, type Engine } from './servers.ts'
-import type { Skin } from './skins.ts'
+import { brand, type Skin } from './skins.ts'
 
 const NS = 'pieces', LIST = 'student_buttons_collection'
 const place = (at: string, x = 0, y = 0): JsonObject => ({ anchor_from: at, anchor_to: at, ...(x || y ? { offset: [x, y] } : {}) })
@@ -32,7 +32,7 @@ export const npcParts = (skin: Skin): Record<string, Json> => ({
 export const loadingParts = (skin: Skin): Record<string, Json> => ({
   loading: { type: 'panel', size: ['100%', '100%'], $grouped: true, controls: [
     { back: { type: 'image', texture: 'textures/ui/White', color: [0.09, 0.085, 0.07], size: ['100%', '100%'], keep_ratio: false } },
-    { logo: { ...skin.star, size: skin.id === 'sponge' ? [72, 72] : [64, 64], offset: [0, -44], layer: 2 } },
+    { logo: { ...brand(skin, [160, 72], 72), offset: [0, -44], layer: 2 } },
     { title: { type: 'label', ...told('#title_text'), color: [1, 1, 1], shadow: true, layer: 2, offset: [0, 12], size: ['90%', 'default'], text_alignment: 'center' } },
     { progress: { type: 'label', ...told('#progress_text'), color: [0.7, 0.7, 0.7], shadow: true, layer: 2, offset: [0, 28], size: ['90%', 'default'], text_alignment: 'center' } },
     { bar: { ...skin.bar.empty, size: [160, 8], offset: [0, 46], layer: 2, bindings: [{ binding_name: '#loading_bar_visible', binding_name_override: '#visible' }], controls: [

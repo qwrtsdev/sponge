@@ -4,7 +4,7 @@ import { createPack } from '../../core/pack/create.ts'
 import { HUD_PIECES, type HudPiece } from '../../core/templates/hud.ts'
 import { GAME_PARTS, type GamePart } from '../../core/templates/parts.ts'
 import { filesFor, freeNumber, GROUPS, PIECES } from '../../core/templates/pieces.ts'
-import { SKINS } from '../../core/templates/skins.ts'
+import { skinOf, themeFiles, themeKey } from '../../core/templates/art.ts'
 import { putComponent, type Component } from '../../core/ui/components.ts'
 import { Library } from '../../core/ui/library.ts'
 import { builtinLibrary, openScreen, packSources } from '../../core/ui/screen.ts'
@@ -46,6 +46,7 @@ export const needOf = (c: Component): Need => {
 /** Draws a component by itself, as it will look in the menu. Without "done" some pictures of the game are still on their way. */
 function pictureOf(c: Component, time?: number): { src: string; done: boolean } {
   const pack = createPack('x', '', () => '')
+  pack.editTexts('x', themeFiles(ws.pack!))
   const need = needOf(c), w = Math.max(48, need.w + 8), h = Math.max(30, need.h + 8)
   pack.editTexts('x', [['ui/own.json', `{ "namespace": "own", "root": { "type": "panel", "size": [${w}, ${h}], "controls": [] } }`], ['ui/_ui_defs.json', '{ "ui_defs": ["ui/own.json"] }']])
   const library = new Library(packSources(pack), builtinLibrary()), root = openScreen(library, 'own.root', { width: w, height: h, sample: { values: {}, collections: {} } }).root!
@@ -76,15 +77,15 @@ export function AddLibrary({ basics, close, onDraw, onPut, onScreen, onPart, onA
   /** While something is dragged: shows where it would go. Tells whether it can go there. */
   onAim: (at: PointerEvent | null, need: Need) => boolean
 }) {
-  const { style } = general.use(), { attempt } = useVoice(), [typed, setTyped] = useState(''), [own, setOwn] = useState<Component[]>([]), look = () => attempt(async () => setOwn(await listComponents()))
+  const { style } = general.use(), { version } = useWorkspace(), skin = useMemo(() => skinOf(ws.pack!, style), [version, style]), { attempt } = useVoice(), [typed, setTyped] = useState(''), [own, setOwn] = useState<Component[]>([]), look = () => attempt(async () => setOwn(await listComponents()))
   useEffect(() => void look(), [])
   const all = useMemo((): Entry[] => [
     ...basics.map((b) => ({ id: b.kind, group: tr('Basic'), name: b.label, help: b.key, words: b.kind, icon: b.icon })),
     ...own.map((c) => ({ id: `own:${c.name}`, group: tr('My components'), name: c.name, help: '', words: '', make: () => c })),
-    ...PIECES.map((p) => ({ id: p.id, group: tr(GROUPS[p.group]), name: tr(p.name), help: tr(p.help), words: `${p.name} ${p.words ?? ''}`, make: () => p.make(freeNumber(ws.pack!), SKINS[style]) })),
-    ...HUD_PIECES.map((p) => ({ id: `hud:${p.id}`, group: tr('HUD elements'), name: tr(p.name), help: tr(p.help), words: `${p.name} ${p.words} hud`, hud: p, make: () => ({ name: p.id, key: p.id, body: p.shot(SKINS[style]), parts: {}, files: filesFor(p.shot(SKINS[style])) }) })),
-    ...GAME_PARTS.map((p) => ({ id: `part:${p.id}`, group: tr('Vanilla HUD styles'), name: tr(p.name), help: tr(p.help), words: `${p.name} ${p.words} hud`, part: p, make: () => ({ name: p.id, key: p.id, body: p.shot(SKINS[style]), parts: {}, files: filesFor(p.shot(SKINS[style])) }) })),
-  ], [basics, own, style])
+    ...PIECES.map((p) => ({ id: p.id, group: tr(GROUPS[p.group]), name: tr(p.name), help: tr(p.help), words: `${p.name} ${p.words ?? ''}`, make: () => p.make(freeNumber(ws.pack!), skin) })),
+    ...HUD_PIECES.map((p) => ({ id: `hud:${p.id}`, group: tr('HUD elements'), name: tr(p.name), help: tr(p.help), words: `${p.name} ${p.words} hud`, hud: p, make: () => ({ name: p.id, key: p.id, body: p.shot(skin), parts: {}, files: filesFor(p.shot(skin)) }) })),
+    ...GAME_PARTS.map((p) => ({ id: `part:${p.id}`, group: tr('Vanilla HUD styles'), name: tr(p.name), help: tr(p.help), words: `${p.name} ${p.words} hud`, part: p, make: () => ({ name: p.id, key: p.id, body: p.shot(skin), parts: {}, files: filesFor(p.shot(skin)) }) })),
+  ], [basics, own, skin])
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean), found = all.filter((e) => words.every((w) => `${e.name} ${e.group} ${e.help} ${e.words}`.toLowerCase().includes(w)))
   const { used } = viewing.use(), last = words.length ? [] : used.flatMap((id) => all.filter((e) => e.id === id && e.make)).slice(0, 4)
   const add = (e: Entry, at?: PointerEvent): void => {
@@ -141,7 +142,7 @@ export function AddLibrary({ basics, close, onDraw, onPut, onScreen, onPart, onA
   return (
     <div className="library">
       <input className="field" type="search" autoFocus placeholder={tr('Search components')} aria-label={tr('Search components')} value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && found[0] && add(found[0])} />
-      <LookSwitch />
+      <div className="row"><LookSwitch /><span className="grow" />{style === 'sponge' && <Tool tiny icon="colors-swatch" label={tr('Menu theme')} onClick={() => (close(), document.dispatchEvent(new Event('sponge:theme')))} />}</div>
       <div className="scroll">
         {last.length > 0 && <section><h4>{tr('Recently used')}</h4><div className="tiles">{last.map(tile)}</div></section>}
         {groups.map((g) => <section key={g}><h4>{g}</h4><div className="tiles">{found.filter((e) => e.group === g).map(tile)}</div></section>)}
@@ -153,7 +154,7 @@ export function AddLibrary({ basics, close, onDraw, onPut, onScreen, onPart, onA
 
 /** Drawn when it is seen for the first time, and then kept. */
 function Shot({ entry, id }: { entry: Entry; id: string }) {
-  const { version, game } = useWorkspace(), own = entry.id.startsWith('own:'), key = `${id} ${game.state}`, [shot, setShot] = useState<{ key: string; src: string; done: boolean } | null>(null), [arrived, again] = useReducer((n: number) => n + 1, 0)
+  const { version, game } = useWorkspace(), own = entry.id.startsWith('own:'), key = `${id} ${game.state} ${themeKey(ws.pack!)}`, [shot, setShot] = useState<{ key: string; src: string; done: boolean } | null>(null), [arrived, again] = useReducer((n: number) => n + 1, 0)
   // pictures of the game come one after the other
   useEffect(() => {
     ws.onPicture.add(again)

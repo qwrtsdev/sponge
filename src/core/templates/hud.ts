@@ -3,7 +3,8 @@ import type { Pack } from '../pack/pack.ts'
 import { isObject } from '../ui/library.ts'
 import { listFile } from './menus.ts'
 import { filesFor, freeNumber } from './pieces.ts'
-import type { Skin } from './skins.ts'
+import { putFiles } from './art.ts'
+import { brand, type Skin } from './skins.ts'
 
 /**
  * Pieces for the screen while playing. The server sends an ordinary title that begins with a mark such as "coins:". The pack shows
@@ -99,8 +100,8 @@ export const HUD_PIECES: HudPiece[] = [
   },
   {
     id: 'logo', name: 'Logo', help: 'A picture in the corner that is always there. The server sends nothing', words: 'picture brand corner watermark', mark: '', value: '',
-    shot: (skin) => skin.star,
-    make: (name, _, skin) => ({ parts: { [name]: { ...skin.star, size: skin.id === 'sponge' ? [36, 36] : [32, 32], ...top(12) } }, screen: [{ [`${name}@${NS}.${name}`]: {} }] }),
+    shot: (skin) => brand(skin, [72, 36], 36),
+    make: (name, _, skin) => ({ parts: { [name]: { ...brand(skin, [72, 36], 36), ...top(12) } }, screen: [{ [`${name}@${NS}.${name}`]: {} }] }),
   },
 ]
 
@@ -120,7 +121,7 @@ export function putHudPiece(pack: Pack, piece: HudPiece, skin: Skin): { name: st
     for (const [k, v] of Object.entries(parts)) if (!nodeAt(parse(own).root, [k])) own = set(own, [k], v)
     pack.editText('ui/pieces.json', label, own)
     listFile(pack, 'ui/pieces.json', label)
-    for (const [path, bytes] of filesFor(Object.values(parts))) if (!pack.has(path)) pack.editTexts(label, [[path, path.endsWith('.json') ? new TextDecoder().decode(bytes) : bytes]])
+    putFiles(pack, label, filesFor(Object.values(parts)))
     // onto the screen, beside everything the game has there
     let text = pack.text(FILE) ?? '{\n  "namespace": "hud"\n}\n'
     const into = (element: string, array: string, value: Json[], ours: (v: Json) => boolean, replace: boolean): void => {

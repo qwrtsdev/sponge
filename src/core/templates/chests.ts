@@ -1,7 +1,8 @@
 import { insert, nodeAt, parse, set, stringify, type JsonObject } from '../json.ts'
 import type { Pack } from '../pack/pack.ts'
 import { js, php, q, type Engine } from './servers.ts'
-import { SKINS, type SkinId } from './skins.ts'
+import { skinOf } from './art.ts'
+import type { SkinId } from './skins.ts'
 import { listFile, progressOf, putArt, withoutProgress } from './menus.ts'
 
 /**
@@ -14,7 +15,7 @@ const place = (at: string, x = 0, y = 0): JsonObject => ({ anchor_from: at, anch
 const LISTS = ['container_items', 'inventory_items', 'hotbar_items']
 
 export function addChest(pack: Pack, style: SkinId): void {
-  const skin = SKINS[style], label = 'Add menu', ours = `(('%.${MARK.length}s' * $t) = '${MARK}')`
+  const skin = skinOf(pack, style), label = 'Add menu', ours = `(('%.${MARK.length}s' * $t) = '${MARK}')`
   const grid = (list: string, rows: number, more: JsonObject): JsonObject => ({ [list]: { type: 'grid', size: [162, rows * 18], grid_dimensions: [9, rows], grid_item_template: `${NS}.${list}_slot`, collection_name: list, layer: 5, ...more } })
   const own: JsonObject = {
     namespace: NS,

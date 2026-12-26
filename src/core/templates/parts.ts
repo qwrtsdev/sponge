@@ -2,8 +2,9 @@ import { nodeAt, parse, set, type Json, type JsonObject } from '../json.ts'
 import type { Pack } from '../pack/pack.ts'
 import { listFile } from './menus.ts'
 import { loadingParts, npcParts } from './npc.ts'
+import { putFiles, skinOf } from './art.ts'
 import { filesFor } from './pieces.ts'
-import { SKINS, type Skin, type SkinId } from './skins.ts'
+import { brand, type Skin, type SkinId } from './skins.ts'
 
 /**
  * Parts of the game that every server fills: scoreboard, line above the hotbar, boss bar, chat and toasts. A pack can only have one
@@ -46,7 +47,7 @@ const sidebar = (skin: Skin, down = 0): Record<string, JsonObject> => ({
   'scoreboard_sidebar/main/lists/scores': { ignored: true },
   'scoreboard_sidebar/displayed_objective_background': { ignored: true },
 })
-const big = (skin: Skin): JsonObject => ({ ...skin.star, size: skin.id === 'sponge' ? [36, 36] : [32, 32] })
+const big = (skin: Skin): JsonObject => brand(skin, [76, 36], 36)
 
 export const GAME_PARTS: GamePart[] = [
   {
@@ -106,7 +107,7 @@ export const GAME_PARTS: GamePart[] = [
 
 /** Gives a part of the game our look. What a pack says about the same things already is replaced. */
 export const putPart = (pack: Pack, part: GamePart, style: SkinId): void => pack.together('Change a part of the game', () => {
-  const label = 'Change a part of the game', all = part.changes(SKINS[style])
+  const label = 'Change a part of the game', skin = skinOf(pack, style), all = part.changes(skin)
   let text = pack.text(part.file) ?? `{\n  "namespace": "${SPACES[part.file]}"\n}\n`
   for (const [k, v] of Object.entries(all)) {
     const old = nodeAt(parse(text).root, [k])
@@ -115,14 +116,14 @@ export const putPart = (pack: Pack, part: GamePart, style: SkinId): void => pack
     else text = set(text, [k], v)
   }
   pack.editText(part.file, label, text)
-  const own = part.own?.(SKINS[style])
+  const own = part.own?.(skin)
   if (own) {
     let defs = pack.text('ui/pieces.json') ?? '{\n  "namespace": "pieces"\n}\n'
     for (const [k, v] of Object.entries(own)) defs = set(defs, [k], v)
     pack.editText('ui/pieces.json', label, defs)
     listFile(pack, 'ui/pieces.json', label)
   }
-  for (const [path, bytes] of filesFor([all, own ?? {}] as Json)) if (!pack.has(path)) pack.editTexts(label, [[path, path.endsWith('.json') ? new TextDecoder().decode(bytes) : bytes]])
+  putFiles(pack, label, filesFor([all, own ?? {}] as Json))
 })
 
 /** All of them at once, for a new pack. */

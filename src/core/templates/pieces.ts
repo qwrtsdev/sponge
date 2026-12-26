@@ -1,9 +1,8 @@
-import { stringify, type Json, type JsonObject } from '../json.ts'
+import type { Json, JsonObject } from '../json.ts'
 import type { Pack } from '../pack/pack.ts'
-import { encodePng } from '../pixel/png.ts'
 import type { Component } from '../ui/components.ts'
-import { MENU_ART, pictureOf, SWITCH_ART } from './menus.ts'
-import { ART, type Skin } from './skins.ts'
+import { artFiles } from './art.ts'
+import type { Skin } from './skins.ts'
 
 /**
  * Things to add with one click, each a complete structure that works in the game by itself. They have their own pictures and use as
@@ -23,32 +22,8 @@ export const GROUPS = { box: 'Containers', button: 'Buttons', choice: 'Toggles a
 
 const NS = 'pieces'
 
-// ---- pictures: rows of colors, see menus.ts ----
-
-const line = (c: string, n: number): string => c.repeat(n)
-/** A switch: a frame, a track, and a knob on the left or right. */
-const TICK = ['........', '.......y', '......yy', 'y....yy.', 'yy..yy..', '.yyyy...', '..yy....', '........']
-const STAR = '....y.... ....y.... ...yyy... yyyyyyyyy .yyyyyyy. ..yyyyy.. ..yyzyy.. .yyz.zyy. .yz...zy.'
-const box = (on: boolean): string => [line('k', 10), ...TICK.map((r) => `k${on ? r.replaceAll('.', 'l') : line('l', 8)}k`), line('k', 10)].join(' ')
-const COIN = '..kkkkkk.. .kyyyyyyk. kyyyyyyyYk kyyYYYyyYk kyyYyyyyYk kyyYyyyyYk kyyYYYyyYk kyyyyyyyYk .kYYYYYYk. ..kkkkkk..'
-/** Eight pictures beside each other: dots in a circle, and the bright one goes round. */
-const RING = ((dots, tones) => Array.from({ length: 14 }, (_, y) => Array.from({ length: 8 * 14 }, (_, x) => {
-  const at = dots.findIndex(([dx, dy]) => [0, 1].includes((x % 14) - dx!) && [0, 1].includes(y - dy!))
-  return at < 0 ? '.' : tones[(Math.floor(x / 14) - at + 8) % 8]
-}).join('')).join(' '))([[6, 0], [10, 2], [12, 6], [10, 10], [6, 12], [2, 10], [0, 6], [2, 2]], 'yyYYzzzz')
-/** Diagonal stripes that fit to themselves on all sides. */
-const STRIPES = Array.from({ length: 16 }, (_, y) => Array.from({ length: 16 }, (_, x) => ((x + y) % 16 < 8 ? 'w' : '.')).join('')).join(' ')
-const PICTURES: Record<string, [string, number]> = { ...MENU_ART, ...SWITCH_ART, check_on: [box(true), 0], check_off: [box(false), 0], star: [STAR, 0], coin: [COIN, 0], ring: [RING, 0], stripes: [STRIPES, 0] }
-
 /** The pictures of ours that something uses, with the files beside them. */
-export function filesFor(v: Json): [string, Uint8Array][] {
-  const names = new Set([...JSON.stringify(v).matchAll(/"textures\/ui\/menus\/(\w+)"/g)].map((m) => m[1]!))
-  return [...names].flatMap((name) => {
-    const { bitmap, slices } = pictureOf(PICTURES[name]!), out: [string, Uint8Array][] = [[`${ART}${name}.png`, encodePng(bitmap)]]
-    if (slices) out.push([`${ART}${name}.json`, new TextEncoder().encode(`${stringify({ nineslice_size: slices, base_size: [bitmap.width, bitmap.height] })}\n`)])
-    return out
-  })
-}
+export const filesFor = (v: Json): [string, Uint8Array][] => artFiles(new Set([...JSON.stringify(v).matchAll(/"textures\/ui\/menus\/(\w+)"/g)].map((m) => m[1]!)))
 
 // ---- building blocks ----
 

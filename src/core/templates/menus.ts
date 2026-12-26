@@ -1,8 +1,8 @@
 import { addChest } from './chests.ts'
-import { insert, nodeAt, parse, set, stringify, type Json, type JsonObject } from '../json.ts'
+import { insert, nodeAt, parse, set, type Json, type JsonObject } from '../json.ts'
 import type { Pack } from '../pack/pack.ts'
-import { createBitmap, parseHex, type Bitmap } from '../pixel/image.ts'
-import { ART, SKINS, type Skin, type SkinId } from './skins.ts'
+import { artFiles, MENU_ART, putFiles, skinOf, SWITCH_ART } from './art.ts'
+import type { Skin, SkinId } from './skins.ts'
 
 /**
  * Ready-made server menus. The server sends an ordinary form whose title begins with a marker such as "ui:grid:". The pack shows one
@@ -264,32 +264,7 @@ const partsOf = (skin: Skin): Record<Exclude<LayoutId, 'input' | 'confirm' | 're
   },
 })
 
-// ---- pictures: the edge on top is light, the one below is thick and dark, like a block ----
-
-export const MENU_ART: Record<string, [string, number]> = {
-  window: ['kkkkkkkkkkkk kaaaaaaaaaak kabbbbbbbbak kabbbbbbbbak kabbbbbbbbak kabbbbbbbbak kabbbbbbbbak kabbbbbbbbak kabbbbbbbbak kaaaaaaaaaak kccccccccccc kkkkkkkkkkkk'.replace('kccccccccccc', 'kcccccccccck'), 4],
-  bar: ['yyyyyyyy yYYYYYYy yYYYYYYy yYYYYYYy yYYYYYYy yYYYYYYy zzzzzzzz zzzzzzzz', 3],
-  button: ['kkkkkkkkkk kddddddddk keeeeeeeek keeeeeeeek keeeeeeeek keeeeeeeek keeeeeeeek kffffffffk kffffffffk kkkkkkkkkk', 4],
-  button_hover: ['yyyyyyyyyy yggggggggy yhhhhhhhhy yhhhhhhhhy yhhhhhhhhy yhhhhhhhhy yhhhhhhhhy yiiiiiiiiy yiiiiiiiiy yyyyyyyyyy', 4],
-  button_pressed: ['yyyyyyyyyy yiiiiiiiiy yiiiiiiiiy yjjjjjjjjy yjjjjjjjjy yjjjjjjjjy yjjjjjjjjy yjjjjjjjjy yjjjjjjjjy yyyyyyyyyy', 4],
-  slot: ['kkkkkkkk kllllllk kllllllk kllllllk kllllllk kllllllk kllllllk mmmmmmmm', 2],
-}
-const INKS: Record<string, string> = { k: '17150f', a: '4a463a', b: '2f2c24', c: '211f19', y: 'e0c04c', Y: '8a7226', z: '5e4d18', d: '6a6453', e: '524d3f', f: '37342a', g: '8d8569', h: '6e674f', i: '4b4636', j: '3d3a2f', l: '211f19', m: '4a463a', w: 'ffffff' }
-
-export function pictureOf([rows, slices]: readonly [string, number]): { bitmap: Bitmap; slices: number } {
-  const lines = rows.split(' ')
-  return { bitmap: createBitmap(lines[0]!.length, lines.length, Uint32Array.from(lines.join(''), (c) => (c === '.' ? 0 : parseHex(INKS[c]!)!))), slices }
-}
-
 // ---- a form with fields ----
-
-const line = (c: string, n: number): string => c.repeat(n)
-const knob = (on: boolean): string => Array.from({ length: 10 }, (_, y) => {
-  if (y === 0 || y === 9) return line('k', 20)
-  const track = line(on ? 'Y' : 'l', 10), k = y === 1 ? line(on ? 'y' : 'g', 8) : y >= 7 ? line(on ? 'z' : 'h', 8) : line(on ? 'y' : 'g', 8)
-  return `k${on ? track + k : k + track}k`
-}).join(' ')
-export const SWITCH_ART: Record<string, [string, number]> = { switch_on: [knob(true), 0], switch_off: [knob(false), 0] }
 
 /** Everything a server can put into such a form, and the row of the game for it. */
 const ROWS = { label: 'server_form.custom_label', header: 'server_form.custom_header', divider: 'settings_common.option_group_section_divider', toggle: 'server_form.custom_toggle', slider: 'server_form.custom_slider', step_slider: 'server_form.custom_step_slider', dropdown: 'server_form.custom_dropdown', input: 'server_form.custom_input', multiselect: 'server_form.custom_multiselect' }
@@ -357,7 +332,7 @@ export function addMenu(pack: Pack, id: LayoutId, style: SkinId = 'sponge'): str
   let mark = markOf(id)
   // there can be many free ones, each with a title of its own
   for (let n = 2; id === 'free' && (pack.text(FILE) ?? '').includes(`"${mark}"`); n++) mark = `${MARK}free${n}:`
-  pack.together('Add menu', () => (id === 'real_chest' ? addChest(pack, style) : putMenu(pack, id, SKINS[style], mark)))
+  pack.together('Add menu', () => (id === 'real_chest' ? addChest(pack, style) : putMenu(pack, id, skinOf(pack, style), mark)))
   return mark
 }
 
@@ -380,18 +355,11 @@ function putMenu(pack: Pack, layout: LayoutId, skin: Skin, mark: string): void {
   if (id === 'confirm') hookPopup(pack, label)
   else hookForms(pack, label)
   if (id === 'input') hookInputs(pack, label)
-  if (skin.id === 'sponge') putArt(pack, label, { ...MENU_ART, ...(id === 'input' ? SWITCH_ART : {}) })
+  if (skin.id === 'sponge') putArt(pack, label, [...Object.keys(MENU_ART), ...(id === 'input' ? Object.keys(SWITCH_ART) : [])])
 }
 
 /** The pictures of our look, as far as the pack does not have them yet. */
-export function putArt(pack: Pack, label: string, art: typeof MENU_ART = MENU_ART): void {
-  for (const name of Object.keys(art)) {
-    if (pack.has(`${ART}${name}.png`)) continue
-    const { bitmap, slices } = pictureOf(art[name]!)
-    pack.writeBitmap(`${ART}${name}.png`, bitmap)
-    if (slices) pack.editText(`${ART}${name}.json`, label, `${stringify({ nineslice_size: slices, base_size: [bitmap.width, bitmap.height] })}\n`)
-  }
-}
+export const putArt = (pack: Pack, label: string, names: string[] = Object.keys(MENU_ART)): void => putFiles(pack, label, artFiles(names))
 
 const hasChild = (text: string, root: (string | number)[], id: string): boolean => (nodeAt(parse(text).root, root)?.children ?? []).some((c) => String(c.children?.[0]?.children?.[0]?.value ?? '').split('@')[0] === id)
 

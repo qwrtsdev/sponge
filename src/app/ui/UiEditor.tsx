@@ -34,7 +34,7 @@ import { Screens } from './Screens.tsx'
 import { putHudPiece, type HudPiece } from '../../core/templates/hud.ts'
 import { openingOf, setOpening } from '../../core/templates/opening.ts'
 import { putPart, type GamePart } from '../../core/templates/parts.ts'
-import { SKINS } from '../../core/templates/skins.ts'
+import { skinOf } from '../../core/templates/art.ts'
 import { AddLibrary, needOf } from './AddLibrary.tsx'
 import { OwnPicture } from './OwnPicture.tsx'
 import { ServerCode } from './ServerCode.tsx'
@@ -510,7 +510,7 @@ function actions(get: () => Stage | null, attempt: Attempt, say: (text: string) 
     }),
     /** A piece for the screen while playing has its own place there. An example shows it at once. */
     screen: (piece: HudPiece) => void attempt(() => {
-      const { name, mark } = putHudPiece(ws.pack!, piece, SKINS[general.get().style]), used = new Set(ws.scenes.map((s) => s.name)), title = tr(piece.name)
+      const { name, mark } = putHudPiece(ws.pack!, piece, skinOf(ws.pack!, general.get().style)), used = new Set(ws.scenes.map((s) => s.name)), title = tr(piece.name)
       let own = title
       for (let n = 2; used.has(own); n++) own = `${title} ${n}`
       ws.open('ui/hud_screen.json')

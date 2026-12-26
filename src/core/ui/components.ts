@@ -1,5 +1,6 @@
 import { parse, set, type Json, type JsonObject } from '../json.ts'
 import type { Pack } from '../pack/pack.ts'
+import { putFiles } from '../templates/art.ts'
 import { listFile } from '../templates/menus.ts'
 import type { El } from './build.ts'
 import { addChild, freeName, nodeValue, targetOf } from './edit.ts'
@@ -66,6 +67,6 @@ export function putComponent(pack: Pack, library: Library, parent: El, c: Compon
     pack.editText(file, 'Add component', text)
     listFile(pack, file, 'Add component')
   }
-  for (const [path, bytes] of c.files) if (!pack.has(path)) pack.editTexts('Add component', [[path, path.endsWith('.json') ? new TextDecoder().decode(bytes) : bytes]])
+  putFiles(pack, 'Add component', c.files)
   return name
 }

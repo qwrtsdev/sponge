@@ -561,6 +561,24 @@ button, a, label, select, summary { touch-action: manipulation; }
 .next { font-size: 13px; }
 .next ul { margin: 6px 0 0; padding-left: 18px; }
 .next li { overflow-wrap: anywhere; }
+/* colors on the left, a menu in these colors on the right */
+dialog.theme { width: min(860px, calc(100vw - 32px)); }
+.theme > .stack { grid-template: 'title title' auto 'wants seen' auto 'ends ends' auto / minmax(0, 300px) minmax(0, 1fr); gap: 16px 28px; align-items: start; }
+.theme h2 { grid-area: title; }
+.theme .wants { grid-area: wants; display: grid; gap: 18px; justify-items: start; }
+.theme .seen { grid-area: seen; display: grid; gap: 8px; }
+.theme .seen canvas { width: 100%; height: auto; border-radius: var(--corner); image-rendering: pixelated; }
+.theme .ends { grid-area: ends; }
+.presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+.presets button { display: grid; gap: 4px; padding: 4px 4px 2px; border: 0; border-radius: var(--corner); background: none; font-size: 12px; text-align: start; }
+.presets button[aria-pressed='true'] { background: var(--accent-soft); }
+.presets button > span { height: 30px; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--line); }
+.inks { display: grid; gap: 8px; }
+.inks label, .inks .end { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.inks [disabled] { opacity: 0.35; }
+.theme .label { justify-items: start; }
+.theme .label:first-child { justify-items: stretch; width: 100%; }
+@media (max-width: 760px) { .theme > .stack { grid-template: 'title' auto 'seen' auto 'wants' auto 'ends' auto / minmax(0, 1fr); } }
 /* what is wanted on the left, the prompt that comes of it on the right */
 dialog.ask { width: min(1040px, calc(100vw - 32px)); }
 .ask > .stack { grid-template: 'title title' auto 'lead lead' auto 'wants prompt' minmax(260px, min(520px, 100dvh - 260px)) 'ends ends' auto / minmax(0, 300px) minmax(0, 1fr); gap: 0 24px; }
