@@ -30,6 +30,9 @@ const back = sessionStorage.getItem('sponge:back')
 sessionStorage.removeItem('sponge:back')
 
 // the bridge runs on this computer anyway and must never be answered from a cache
+// a tab can be closed at any time, and phones do it without asking
+addEventListener('pagehide', ws.settle)
+document.addEventListener('visibilitychange', () => document.hidden && ws.settle())
 if (import.meta.env.PROD && !address) void navigator.serviceWorker?.register(`${SITE}sw.js`).catch(() => {})
 
 // lets tests look inside

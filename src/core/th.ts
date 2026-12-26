@@ -2155,4 +2155,6 @@ export const TH: Record<string, string> = {
   'Layer': 'เลเยอร์',
   'To the front, to the back': 'ไปหน้าสุด ไปหลังสุด',
   'One forward, one backward': 'ไปข้างหน้าหรือข้างหลังหนึ่งขั้น',
+  'Your changes are not kept': 'การเปลี่ยนแปลงของคุณไม่ถูกเก็บไว้',
+  'Export the pack now, or the changes are gone when you close this tab. Deleting old packs on the start page makes room.': 'ส่งออกแพ็กตอนนี้ ไม่อย่างนั้นการเปลี่ยนแปลงจะหายไปเมื่อปิดแท็บ การลบแพ็กเก่าในหน้าแรกช่วยเพิ่มพื้นที่',
 }

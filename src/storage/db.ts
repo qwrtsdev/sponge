@@ -36,6 +36,11 @@ const ofProject = (id: string) => IDBKeyRange.bound([id], [id, []])
 export const db = {
   get: <T>(table: Table, key: IDBValidKey) => run<T | undefined>(table, 'readonly', (s) => s.get(key) as IDBRequest<T | undefined>),
   put: (table: Table, key: IDBValidKey, value: unknown) => run(table, 'readwrite', (s) => s.put(value, key)),
+  /** Gives an entry another key, if there is one. */
+  move: (table: Table, from: IDBValidKey, to: IDBValidKey) => run<void>(table, 'readwrite', (s) => {
+    const r = s.get(from)
+    r.onsuccess = () => { if (r.result !== undefined) s.put(r.result, to), s.delete(from) }
+  }),
   delete: (table: Table, key: IDBValidKey | IDBKeyRange) => run(table, 'readwrite', (s) => s.delete(key)),
   all: <T>(table: Table) => run<T[]>(table, 'readonly', (s) => s.getAll() as IDBRequest<T[]>),
   /** Several changes that happen together or not at all. */

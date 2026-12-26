@@ -76,7 +76,11 @@ export function gameTexture(name: string): Promise<Bitmap | null> {
         if (bytes) return isPng(bytes) ? decodePng(bytes) : decodeTga(bytes)
       }
       return null
-    })().catch(() => null)
+    })().catch(() => {
+      // perhaps only the network was gone, so it may be asked again
+      pictures.delete(name)
+      return null
+    })
     pictures.set(name, p)
   }
   return p

@@ -104,7 +104,8 @@ test('a button of a free menu goes in front of the others, whatever part of it i
   await expect.poll(lies).toBe('play0 shop0')
   await page.evaluate(() => window.ws.select([window.stage.screen.all.find((e: Any) => e.name === 'press' && e.parent.name === 'play').id]))
   await key(page, ']')
-  await expect.poll(lies).toBe('play1 shop0')
+  // above the text inside the other one too
+  await expect.poll(lies).toBe('play3 shop0')
 })
 
 test('dragging and resizing change numbers and keep percentages', async ({ page }) => {

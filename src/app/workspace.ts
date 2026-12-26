@@ -146,11 +146,22 @@ class Workspace {
   }
   private keepPlace(): void {
     clearTimeout(this.placeTimer)
-    this.placeTimer = window.setTimeout(() => {
-      if (!this.kept) return
-      const place: Place = { tabs: this.tabs, active: this.active, selected: this.selected, scene: this.scene, looks: [...this.looks], locked: [...this.locked], hidden: [...this.hidden] }
-      localStorage.setItem(placeOf(this.project!.id), JSON.stringify(place))
-    }, 300)
+    this.placeTimer = window.setTimeout(this.writePlace, 300)
+  }
+  private writePlace = (): void => {
+    clearTimeout(this.placeTimer)
+    this.placeTimer = 0
+    if (!this.kept) return
+    const place: Place = { tabs: this.tabs, active: this.active, selected: this.selected, scene: this.scene, looks: [...this.looks], locked: [...this.locked], hidden: [...this.hidden] }
+    this.remember(placeOf(this.project!.id), place)
+  }
+  /** The small storage of the browser can be full, or forbidden. That must not break the change itself. */
+  private remember(key: string, what: unknown): void {
+    try {
+      localStorage.setItem(key, JSON.stringify(what))
+    } catch {
+      this.lost ??= tr('The browser has no space left for this pack')
+    }
   }
   /** Opens what was open the last time, without files that are gone. */
   private restorePlace(id: string, pack: Pack): boolean {
@@ -173,6 +184,8 @@ class Workspace {
   // ---- opening ----
 
   async start(pack: Pack, project: Project, store: Store, isNew: boolean): Promise<void> {
+    // the pack that is open may be the same one
+    this.settle()
     // before anything else: from here on until it listens to the pack nothing may wait, or a change in between goes unnoticed
     const drafts = isNew ? [] : await loadDrafts(project.id)
     this.close()
@@ -195,7 +208,7 @@ class Workspace {
       this.selected = this.selected.slice()
       clearTimeout(this.draftTimer)
       // unsaved work must survive a closed tab
-      this.draftTimer = window.setTimeout(() => void (project.kind !== 'practice' && keepDrafts(project.id, pack).catch(() => {})), 400)
+      this.draftTimer = window.setTimeout(this.keepWork, 400)
       this.changed()
     })
     this.stopWatching = store.watch?.((changes) => this.takeOver(changes)) ?? null
@@ -276,7 +289,29 @@ class Workspace {
     await this.start(new Pack(files), project, store, false)
   }
 
+  private keepWork = (): void => {
+    clearTimeout(this.draftTimer)
+    this.draftTimer = 0
+    if (!this.kept || !this.pack) return
+    const { project } = this, told = (why: string | null): void => { if (this.project === project) this.setLost(why) }
+    void keepDrafts(project!.id, this.pack).then(() => told(null), (e: unknown) => told(e instanceof Error ? e.message : String(e)))
+  }
+  /** Why the browser cannot keep the changes, or null. Somebody who does not know would close the tab and lose them. */
+  lost: string | null = null
+  private setLost(why: string | null): void {
+    if (this.lost === why) return
+    this.lost = why
+    this.changed()
+  }
+  /** Writes down at once what otherwise waits for a quiet moment: drawings, changes, and where somebody was. */
+  settle = (): void => {
+    this.flushAll()
+    if (this.draftTimer) this.keepWork()
+    if (this.placeTimer) this.writePlace()
+  }
+
   close(): void {
+    this.settle()
     this.stopWatching?.()
     this.stopListening?.()
     this.docs.clear()
@@ -285,7 +320,8 @@ class Workspace {
     this.locked.clear()
     this.hidden.clear()
     this.reference = null
-    clearTimeout(this.placeTimer)
+    this.conflicts = []
+    this.lost = null
     this.tabs = []
     this.active = null
     this.selected = []
@@ -336,6 +372,8 @@ class Workspace {
     this.tabs = this.tabs.map((t) => (t === from ? to : t))
     if (this.active === from) this.active = to
     this.docs.delete(from)
+    // its layers are kept under the name
+    if (this.kept) void db.move('art', [this.project!.id, from], [this.project!.id, to]).catch(() => {})
     this.changed()
   }
 
@@ -390,7 +428,7 @@ class Workspace {
   setScenes(scenes: Scene[], at = this.scene): void {
     this.scenes = scenes
     this.scene = Math.max(0, Math.min(scenes.length - 1, at))
-    if (this.kept) localStorage.setItem(`sponge:scenes:${this.project!.id}`, JSON.stringify(scenes))
+    if (this.kept) this.remember(`sponge:scenes:${this.project!.id}`, scenes)
     this.changed()
   }
 
@@ -433,6 +471,8 @@ class Workspace {
   // ---- pictures for the preview ----
 
   private textures = new Map<string, Texture | null>()
+  /** Pictures of the game that are on their way. */
+  private awaited = new Set<string>()
   /** Called when a picture arrived later. */
   onPicture = new Set<() => void>()
 
@@ -441,7 +481,7 @@ class Workspace {
       const known = this.textures.get(name)
       if (known !== undefined) return known
       const pack = this.pack
-      if (!pack) return null
+      if (!pack || this.awaited.has(name)) return pack ? undefined : null
       const path = pack.texturePath(name), open = path && this.docs.get(path)?.doc
       if (path) {
         const bitmap = open ? open.flatten() : pack.bitmap(path)
@@ -454,7 +494,12 @@ class Workspace {
         this.textures.set(name, t)
         return t
       }
+      this.awaited.add(name)
+      const load = this.gameLoad
       void Promise.all([gameTexture(name), name.startsWith('textures/ui/') ? gameSidecar(name) : null]).then(([bitmap, sidecar]) => {
+        this.awaited.delete(name)
+        // meanwhile the pack got one of its own, or another version of the game was chosen
+        if (load !== this.gameLoad || this.pack?.texturePath(name)) return void this.onPicture.forEach((l) => l())
         // Mojang's repository lacks a few pictures that the game has, above all the plain white one
         this.textures.set(name, bitmap ? textureOf(bitmap, sidecar ?? undefined) : standIn(name) ? placeholder(name) : null)
         for (const l of this.onPicture) l()
@@ -486,7 +531,7 @@ class Workspace {
         this.changed()
       }
       clearTimeout(this.artTimer)
-      this.artTimer = window.setTimeout(() => this.flush(path), 700)
+      this.artTimer = window.setTimeout(() => this.flushAll(), 700)
     })
     return doc
   }
@@ -509,7 +554,7 @@ class Workspace {
     const { doc } = open, flat = doc.flatten()
     this.flushing = path
     try {
-      this.pack.writeBitmap(path.replace(/\.(tga|jpe?g)$/i, '.png'), flat)
+      this.pack.writeBitmap(path, flat)
     } finally {
       this.flushing = null
     }

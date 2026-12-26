@@ -2,7 +2,7 @@ import { deflateSync } from 'node:zlib'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { bytesOf, createBitmap, cut, fromHsv, over, parseHex, rgba, toHex, toHsv } from '../src/core/pixel/image.ts'
-import { decodePng, decodeTga, encodePng } from '../src/core/pixel/png.ts'
+import { decodePng, decodeTga, encodePicture, encodePng, isPng } from '../src/core/pixel/png.ts'
 import { ellipse, lasso, line, pixelPerfect, rectangle, similar, type Plot } from '../src/core/pixel/shapes.ts'
 import { flipX, outline, rotate, rotate90, scale2x, scaleTo, toPalette, wrap } from '../src/core/pixel/transform.ts'
 import { PixelDoc } from '../src/core/pixel/doc.ts'
@@ -222,4 +222,12 @@ it('opens and saves a real icon without changing a pixel', () => {
   expect([b.width, b.height]).toEqual([16, 16])
   expect(decodePng(encodePng(b)).px).toEqual(b.px)
   expect(cut(b, { x: 0, y: 0, w: 16, h: 16 }).px).toEqual(b.px)
+})
+
+it('a TGA picture stays one when it is written, with every color and transparency', () => {
+  const b = createBitmap(3, 2)
+  b.px.set([0xff0000ff, 0x80123456, 0, 0x01ffffff, 0xff00ff00, 0x7f7f7f7f])
+  const file = encodePicture('textures/items/a.tga', b), again = decodeTga(file)
+  expect([isPng(file), again.width, again.height, [...again.px]]).toEqual([false, 3, 2, [...b.px]])
+  expect(isPng(encodePicture('textures/items/a.png', b))).toBe(true)
 })

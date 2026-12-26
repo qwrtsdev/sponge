@@ -3,7 +3,7 @@ import { tr } from '../../core/i18n.ts'
 import { kindOf } from '../../core/pack/pack.ts'
 import { alpha, bytesOf, createBitmap, parseHex, toHex, toHsv, type Bitmap } from '../../core/pixel/image.ts'
 import { recolor } from '../../core/pixel/palette.ts'
-import { encodePng } from '../../core/pixel/png.ts'
+import { encodePicture } from '../../core/pixel/png.ts'
 import { Button, Dialog, Icon, useVoice } from '../kit.tsx'
 import { ws } from '../workspace.ts'
 
@@ -56,7 +56,7 @@ export function Recolor({ folder, onClose }: { folder: string; onClose: () => vo
       <div className="ends">
         <Button onClick={onClose}>{tr('Cancel')}</Button>
         <Button main disabled={!changed.length} onClick={() => void attempt(() => {
-          ws.pack!.editTexts(tr('Recolor pictures'), changed.map((p) => [p.path.replace(/\.(tga|jpe?g)$/i, '.png'), encodePng(after.get(p.path)!)]))
+          ws.pack!.editTexts(tr('Recolor pictures'), changed.map((p) => [p.path, encodePicture(p.path, after.get(p.path)!)]))
           tell(tr('{0} pictures recolored', changed.length))
           onClose()
         })}>{tr('Recolor {0}', changed.length)}</Button>

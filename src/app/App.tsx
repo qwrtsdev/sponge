@@ -80,6 +80,10 @@ export function App({ settings }: { settings: () => void }) {
     return () => clearTimeout(t)
   }, [autosave, w.version])
 
+  // told once until it works again
+  const [knows, setKnows] = useState(false)
+  useEffect(() => { if (!w.lost) setKnows(false) }, [w.lost])
+
   const latest = useRef({ save, undo, redo })
   latest.current = { save, undo, redo }
   useEffect(() => {
@@ -195,6 +199,13 @@ export function App({ settings }: { settings: () => void }) {
       {tagging && <TagMaker onClose={() => setTagging(false)} />}
       {asking && <Suspense fallback={null}><Assistant onClose={() => setAsking(false)} /></Suspense>}
       {deploying && <Deploy onClose={() => setDeploying(false)} />}
+      {w.lost && !knows && (
+        <Dialog title={tr('Your changes are not kept')} onClose={() => setKnows(true)}>
+          <p>{w.lost}</p>
+          <p>{tr('Export the pack now, or the changes are gone when you close this tab. Deleting old packs on the start page makes room.')}</p>
+          <div className="ends"><Button onClick={() => setKnows(true)}>{tr('Close')}</Button><Button main onClick={() => (setKnows(true), void exportPack(false))}>{tr('Export .mcpack')}</Button></div>
+        </Dialog>
+      )}
       {w.conflicts.length > 0 && (
         <Dialog title={tr('Changed outside')} onClose={() => ws.forgetConflicts()}>
           <p>{tr('Another program changed these files too. Saving replaces its version with yours.')}</p>

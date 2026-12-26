@@ -177,6 +177,22 @@ function chunk(name: string, body: Uint8Array): Uint8Array {
   return out
 }
 
+/** Like most of Mojang's own: 32 bits for a pixel, not packed, the lowest line first. */
+export function encodeTga(b: Bitmap): Uint8Array<ArrayBuffer> {
+  const out = new Uint8Array(18 + b.width * b.height * 4), bytes = bytesOf(b)
+  out.set([0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, b.width & 255, b.width >> 8, b.height & 255, b.height >> 8, 32, 8])
+  for (let y = 0, at = 18; y < b.height; y++) for (let x = 0; x < b.width; x++, at += 4) {
+    const from = ((b.height - 1 - y) * b.width + x) * 4
+    out[at] = bytes[from + 2]!
+    out[at + 1] = bytes[from + 1]!
+    out[at + 2] = bytes[from]!
+    out[at + 3] = bytes[from + 3]!
+  }
+  return out
+}
+/** A picture as a file, in the format that its name promises. */
+export const encodePicture = (path: string, b: Bitmap): Uint8Array<ArrayBuffer> => (/\.tga$/i.test(path) ? encodeTga(b) : encodePng(b))
+
 /** The other picture format the game reads: TGA, true color or gray, plain or run-length packed. */
 export function decodeTga(file: Uint8Array): Bitmap {
   const type = file[2]!, width = file[12]! | (file[13]! << 8), height = file[14]! | (file[15]! << 8), bits = file[16]!, topDown = (file[17]! & 32) !== 0

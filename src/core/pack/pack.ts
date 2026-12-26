@@ -1,6 +1,6 @@
 import { tr } from '../i18n.ts'
 import { createBitmap, type Bitmap } from '../pixel/image.ts'
-import { decodePng, decodeTga, encodePng, isPng } from '../pixel/png.ts'
+import { decodePng, decodeTga, encodePicture, isPng } from '../pixel/png.ts'
 import { parse, set, type Json, type JsonObject } from '../json.ts'
 
 /** Unlike a folder: paths are always written with "/", relative to manifest.json. */
@@ -95,7 +95,7 @@ export class Pack {
     const bytes = this.files.get(path)
     let bitmap: Bitmap | null = null
     try {
-      if (bytes) bitmap = isPng(bytes) ? decodePng(bytes) : path.endsWith('.tga') ? decodeTga(bytes) : null
+      if (bytes) bitmap = isPng(bytes) ? decodePng(bytes) : /\.tga$/i.test(path) ? decodeTga(bytes) : null
     } catch {
       bitmap = null // shown as a missing picture
     }
@@ -135,7 +135,7 @@ export class Pack {
   }
 
   writeBitmap(path: string, bitmap: Bitmap): void {
-    this.write(path, encodePng(bitmap))
+    this.write(path, encodePicture(path, bitmap))
     this.bitmaps.set(path, createBitmap(bitmap.width, bitmap.height, bitmap.px.slice()))
   }
 
