@@ -174,7 +174,7 @@ const read = (): Part[] => links.flatMap((a) => {
 })
 find.addEventListener('input', () => {
   const words = find.value.toLowerCase().split(/\s+/).filter(Boolean)
-  for (const g of groups) g.hidden = words.length > 0
+  for (const g of [...groups, ...$$('.part', nav)]) g.hidden = words.length > 0
   found.hidden = !words.length
   document.getElementById('nothing')!.hidden = true
   if (!words.length) return

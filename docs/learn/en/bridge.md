@@ -41,5 +41,5 @@ If another program changes a file in the folder, Sponge shows it at once. So you
 
 ## References
 
-- [Test an add-on](#testing)
+- [Test your pack](#testing)
 - [The source code of the bridge](https://github.com/qwrtsdev/sponge/tree/main/bridge)

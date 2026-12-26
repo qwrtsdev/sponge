@@ -183,7 +183,7 @@ export function App({ settings }: { settings: () => void }) {
 
       {problems && <Problems onClose={() => setProblems(false)} />}
       {page !== null && <Wiki slug={page} onClose={() => setPage(null)} />}
-      {commands && <Commands items={[...main, ...learnItems(setPage).flatMap((g) => g.items!).map((i) => i && { ...i, icon: 'book-open' })]} close={() => setCommands(false)} />}
+      {commands && <Commands items={[...main, ...learnItems(setPage).flatMap((g) => g?.items ?? []).map((i) => i && { ...i, icon: 'book-open' })]} close={() => setCommands(false)} />}
       {searching && <Search onClose={() => setSearching(false)} />}
       {comparing && <Compare onClose={() => setComparing(false)} />}
       {asking && <Suspense fallback={null}><Assistant onClose={() => setAsking(false)} /></Suspense>}

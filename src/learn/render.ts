@@ -11,7 +11,7 @@ import { explained, WALKS } from './explain.ts'
 import { ICON_NAMES, LOGO_OF, LOGOS, type IconName, type Logo } from './icons.ts'
 import { LESSONS, type Lesson } from './lessons.ts'
 import { SUPPORT, type Feature } from './support.ts'
-import { ROUTES, TOPICS } from './topics.ts'
+import { PARTS, ROUTES, TOPICS } from './topics.ts'
 
 /** Turns the wiki into HTML while the page is built. Long tables come from the data of the editor, so both always say the same. */
 const escaped = (s: string): string => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;')
@@ -117,7 +117,7 @@ function home(at: 0 | 1): string {
 <h2>${at ? 'หรือเรียนในตัวแก้ไข' : 'Or learn inside the editor'}</h2>
 <div class="learned"><p>${at ? `${lessons.length} บทเรียนสั้น ๆ พาทำทีละขั้นในแพ็กสำหรับฝึก และบอกว่าทำไม Minecraft ถึงเป็นแบบนั้น` : `${lessons.length} short lessons lead you step by step through a pack for practice, and tell you why Minecraft works that way.`}</p><progress max="${lessons.length}" value="0" aria-label="${at ? 'บทเรียนที่ทำแล้ว' : 'Lessons done'}"></progress><p class="muted small" id="count" data-of="${at ? 'ทำแล้ว {0} จาก {1}' : '{0} of {1} done'}"></p><p class="ends"><a class="btn main" data-next href="${at ? '../' : ''}../app/?lesson=${lessons[0]!.slug}"><span>${at ? 'บทต่อไป:' : 'Next lesson:'}</span> <b>${lessons[0]!.title[at]}</b></a><a class="btn" href="#lessons">${at ? 'บทเรียนทั้งหมด' : 'All lessons'}</a></p></div>
 <h2>${at ? 'ทุกหน้า' : 'All pages'}</h2>
-<div class="index">${TOPICS.map((g) => `<section><h3>${icon(g.icon)}${g.title[at]}</h3><p class="muted">${g.about[at]}</p><ul>${g.topics.filter((t) => t.slug !== 'home').map((t) => `<li><a href="#${t.slug}">${t.logo ? logo(t.logo) : ''}${t.title[at]}</a></li>`).join('')}</ul></section>`).join('')}</div>`
+${PARTS.map((part, i) => `<h3 class="part">${part.title[at]}</h3><p class="muted about">${part.about[at]}</p><div class="index">${TOPICS.filter((g) => g.part === i).map((g) => `<section><h4>${icon(g.icon)}${g.title[at]}</h4><p class="muted">${g.about[at]}</p><ul>${g.topics.filter((t) => t.slug !== 'home').map((t) => `<li><a href="#${t.slug}">${t.logo ? logo(t.logo) : ''}${t.title[at]}</a></li>`).join('')}</ul></section>`).join('')}</div>`).join('')}`
 }
 
 const ALL = TOPICS.flatMap((g) => g.topics)
@@ -125,7 +125,7 @@ const ALL = TOPICS.flatMap((g) => g.topics)
 export function learnPage(language: 'en' | 'th', read: (language: 'en' | 'th', slug: string) => string): { nav: string; articles: string } {
   const at = language === 'th' ? 1 : 0, ready = { ...tables(language), home: home(at) }, lessons = LESSONS.flatMap((g) => g.lessons)
   const words = [...read('en', 'words').matchAll(/^\| ([^|]+) \| ([^|]+) \|$/gm)].flatMap(([, en, says], i) => (HARD.includes(en!.toLowerCase()) ? [[en!, (at ? ([...read('th', 'words').matchAll(/^\| ([^|]+) \| ([^|]+) \|$/gm)][i]![2]!) : says!).replaceAll('`', '')] as const] : []))
-  const nav = TOPICS.map((g) => `<details open><summary>${icon(g.icon)}${g.title[at]}</summary>${g.topics.map((t) => `<a href="#${t.slug}">${t.logo ? logo(t.logo) : ''}${t.title[at]}</a>`).join('')}</details>`).join('')
+  const nav = TOPICS.map((g, i) => `${g.part === TOPICS[i - 1]?.part ? '' : `<p class="part">${PARTS[g.part]!.title[at]}</p>`}<details open><summary>${icon(g.icon)}${g.title[at]}</summary>${g.topics.map((t) => `<a href="#${t.slug}">${t.logo ? logo(t.logo) : ''}${t.title[at]}</a>`).join('')}</details>`).join('')
   const marked = new Marked({ renderer: {
     code: ({ text, lang = '' }) => { if (lang === 'tree') return tree(text); const [kind = '', ...title] = lang.split(' '); return box(text, kind, title.join(' ') || (FILES[kind] ?? ''), at) },
     codespan: ({ text }) => (keyed(text) ? `<kbd>${text.split(' ').map(escaped).join('</kbd> <kbd>')}</kbd>` : code(text)),
@@ -150,6 +150,8 @@ export function learnPage(language: 'en' | 'th', read: (language: 'en' | 'th', s
     if (t.slug !== 'words') body = wordsIn(body, words)
     const own = lessons.filter((l) => l.page === t.slug)
     if (own.length) body = `<p class="handson">${own.map((l) => `${lessonLink(l, at).replace('<a ', '<a class="btn" ')}${at ? 'บทเรียน:' : 'Lesson:'} <b>${l.title[at]}</b></a>`).join('')}</p>${body}`
+    // whoever comes from a search sees at once that this is not made in the editor
+    if (t.slug !== 'tools' && TOPICS.find((g) => g.topics.includes(t))!.part === 2) body = `<p class="outside muted">${at ? 'Sponge ไม่มีเครื่องมือเฉพาะสำหรับสิ่งนี้ แต่เปิดไฟล์เป็นข้อความได้' : 'Sponge has no tools of its own for this, but it opens the files as text.'} <a href="#tools">${at ? 'โปรแกรมที่ใช้ทำ' : 'Programs for it'}</a></p>${body}`
     const step = (to: (typeof ALL)[number] | undefined, kind: string, word: string): string => (to ? `<a class="${kind}" href="#${to.slug}"><span class="muted">${word}</span>${to.title[at]}</a>` : '')
     const toc = parts.length > 1 ? `<nav class="toc" aria-label="${at ? 'ในหน้านี้' : 'On this page'}"><p>${at ? 'ในหน้านี้' : 'On this page'}</p>${parts.join('')}</nav>` : ''
     return `<article id="${t.slug}"${t.slug === 'home' ? ' class="overview"' : ''}><div class="text"><h1>${t.slug === 'home' ? (at ? 'เรียนรู้' : 'Learn') : `${t.logo ? logo(t.logo) : ''}${t.title[at]}`}</h1>${body}<nav class="steps" aria-label="${at ? 'หน้าถัดไปและก่อนหน้า' : 'Next and previous page'}">${step(ALL[i - 1], 'before', at ? 'ก่อนหน้า' : 'Before')}${step(ALL[i + 1], 'after', at ? 'ถัดไป' : 'Next')}</nav></div>${toc}</article>`

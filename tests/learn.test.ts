@@ -38,6 +38,15 @@ describe('the wiki', () => {
     for (const p of PROPERTIES) expect(articles).toContain(`<code>${p.name}</code>`)
     expect(count(articles, /class="can /g)).toBeGreaterThan(Object.keys(SUPPORT).length * ENGINES.length)
   })
+  it('keeps what is made in Sponge apart from the rest', () => {
+    // the parts follow each other, and pages about things without tools here say so
+    const parts = TOPICS.map((g) => g.part)
+    expect(parts).toEqual([...parts].sort())
+    for (const l of ['en', 'th'] as const) {
+      const { articles } = learnPage(l, read), says = (slug: string): boolean => articles.slice(articles.indexOf(`<article id="${slug}"`)).split('</article>')[0]!.includes('class="outside')
+      expect(TOPICS.flatMap((g) => g.topics.map((t) => [t.slug, says(t.slug)])).filter(([, out]) => out).map(([slug]) => slug)).toEqual(TOPICS.filter((g) => g.part === 2).flatMap((g) => g.topics.map((t) => t.slug)).filter((slug) => slug !== 'tools'))
+    }
+  })
   it('has a page for every lesson', () => {
     for (const l of LESSONS.flatMap((g) => g.lessons)) expect(slugs, l.slug).toContain(l.page)
   })

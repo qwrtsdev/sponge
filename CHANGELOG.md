@@ -7,6 +7,7 @@ The number has three parts. The last one goes up when mistakes are fixed, the mi
 - **Learn** is a new place: 62 pages instead of 30, an overview with ways for four goals, topics that fold, the parts of each page at its side, and a search that finds single paragraphs. Pages that you have read are ticked off
 - A page for each server software (Bedrock Dedicated Server, PocketMine, PowerNukkitX, Nukkit, Endstone, LeviLamina, Dragonfly, Geyser), with its logo: how to start it, where the pack goes, a complete plugin that opens a menu, and how it behaves. The server that you choose there counts for all code in the wiki and in the editor
 - Code explains itself: point at a marked part to read what it does, or at a step below the code to see its lines. Hard words in the texts do the same
+- The wiki has three parts: what you make in Sponge, what your server does, and what lies beyond Sponge. Pages of the last part say so and name programs for it
 - Pages about everything else one can make: items, blocks, mobs and NPCs, recipes, commands, scripts, particles, sky and fog, testing and sharing
 - Menus to play with inside the wiki, drawn by the engine of the editor, and pictures and short films of the editor
 - Eight more lessons, 25 in all: groups, borders, data-driven forms, NPCs, server code, icons in texts, history, and AI. A finished lesson gives an achievement, as in the game

@@ -31,6 +31,8 @@ summary { display: flex; align-items: center; gap: 10px; min-height: 38px; paddi
 summary::-webkit-details-marker { display: none; }
 summary::after { content: ''; width: 7px; height: 7px; margin: 0 3px 0 auto; border: solid var(--muted); border-width: 0 2px 2px 0; rotate: -45deg; transition: rotate var(--fast) var(--ease-out); }
 [open] > summary::after { rotate: 45deg; }
+#topics .part { margin: 18px 10px 4px; color: var(--muted); font-size: 13.5px; }
+#nothing + #found + .part { margin-top: 2px; }
 details { margin-bottom: 2px; }
 details[open] { padding-bottom: 10px; }
 #topics a { display: flex; align-items: center; gap: 9px; padding: 6px 10px 7px; border-radius: var(--corner); color: inherit; text-decoration: none; }
@@ -57,7 +59,7 @@ article:is(:target, :has(:target)), main:not(:has(:target)) article:first-of-typ
 .text h3 { margin: 28px 0 8px; font: 650 1.1rem/1.35 var(--text); }
 .text > :is(p, ul, ol) { max-width: 68ch; margin: 0 0 16px; }
 /* the first lines say what the page is about */
-.text > h1 + p:not(.handson), .handson + p { font-size: 1.12rem; line-height: 1.6; margin-bottom: 20px; }
+.text > h1 + p:not(.handson, .outside), :is(.handson, .outside) + p { font-size: 1.12rem; line-height: 1.6; margin-bottom: 20px; }
 .text :is(ul, ol) { padding-inline-start: 1.35em; }
 .text li { margin-bottom: 7px; text-wrap: pretty; }
 .text li::marker { color: var(--muted); }
@@ -183,9 +185,12 @@ progress::-webkit-progress-bar { background: var(--sunken); }
 progress::-webkit-progress-value { background: var(--accent); box-shadow: inset 0 -3px 0 var(--accent-edge); }
 progress::-moz-progress-bar { background: var(--accent); }
 .ends { display: flex; flex-wrap: wrap; gap: 8px; }
+.text .part { margin: 34px 0 0; font-size: 1.2rem; }
+.about { max-width: 68ch; margin: 2px 0 18px !important; font-size: 15.5px; }
+.outside { max-width: 68ch; margin: 0 0 14px; font-size: 15px; }
 .index { columns: 3 250px; column-gap: 40px; }
 .index section { break-inside: avoid; margin-bottom: 30px; }
-.index h3 { display: flex; align-items: center; gap: 9px; margin: 0; }
+.index h4 { display: flex; align-items: center; gap: 9px; margin: 0; font: 650 1.05rem/1.35 var(--text); }
 .index p { margin: 3px 0 8px; font-size: 14.5px; line-height: 1.45; }
 .index ul { margin: 0; padding: 0; list-style: none; font-size: 15.5px; }
 .index li { margin: 0; }

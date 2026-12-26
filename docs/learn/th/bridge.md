@@ -41,5 +41,5 @@ docker compose restart
 
 ## อ้างอิง
 
-- [ทดสอบแอดออน](#testing)
+- [ทดสอบแพ็ก](#testing)
 - [ซอร์สโค้ดของบริดจ์](https://github.com/qwrtsdev/sponge/tree/main/bridge)
