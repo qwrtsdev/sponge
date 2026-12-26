@@ -2,17 +2,17 @@ import { nodeAt, parse, set, type Json, type JsonObject } from '../json.ts'
 import type { Pack } from '../pack/pack.ts'
 import { listFile } from './menus.ts'
 import { loadingParts, npcParts } from './npc.ts'
-import { putFiles, skinOf } from './art.ts'
-import { filesFor } from './pieces.ts'
+import { filesFor, putFiles, skinOf } from './art.ts'
+import { pauseChanges, pauseParts, qrFile } from './pause.ts'
 import { brand, type Skin, type SkinId } from './skins.ts'
 
 /**
  * Parts of the game that every server fills: scoreboard, line above the hotbar, boss bar, chat and toasts. A pack can only have one
  * look for each, and it counts everywhere. Only what is different is written, so the rest follows the next versions of the game.
  */
-const SPACES = { 'ui/scoreboards.json': 'scoreboard', 'ui/hud_screen.json': 'hud', 'ui/toast_screen.json': 'toast_screen', 'ui/npc_interact_screen.json': 'npc_interact', 'ui/progress_screen.json': 'progress' } as const
+const SPACES = { 'ui/scoreboards.json': 'scoreboard', 'ui/hud_screen.json': 'hud', 'ui/toast_screen.json': 'toast_screen', 'ui/npc_interact_screen.json': 'npc_interact', 'ui/progress_screen.json': 'progress', 'ui/pause_screen.json': 'pause' } as const
 export interface GamePart {
-  id: 'sidebar' | 'sidebar_logo' | 'actionbar' | 'boss' | 'chat' | 'toast' | 'npc' | 'loading'
+  id: 'sidebar' | 'sidebar_logo' | 'actionbar' | 'boss' | 'chat' | 'toast' | 'npc' | 'loading' | 'pause'
   name: string
   help: string
   words: string
@@ -20,7 +20,10 @@ export interface GamePart {
   shot: (skin: Skin) => JsonObject
   file: keyof typeof SPACES
   /** Definitions of its own, for a part that is built anew instead of changed. */
-  own?: (skin: Skin) => Record<string, Json>
+  own?: (skin: Skin, answer: string) => Record<string, Json>
+  /** Something that only its owner knows. It goes to {@link own} and {@link files}. */
+  asks?: { title: string; text: string; label: string; example: string }
+  files?: (answer: string) => [string, Uint8Array][]
   changes: (skin: Skin) => Record<string, JsonObject>
 }
 
@@ -103,10 +106,17 @@ export const GAME_PARTS: GamePart[] = [
     shot: (skin) => ({ ...(loadingParts(skin).loading as JsonObject), size: [220, 180] }),
     changes: () => ({ world_loading_progress_screen: { $screen_content: 'pieces.loading' } }),
   },
+  {
+    id: 'pause', name: 'Pause menu', help: 'Logo, buttons in your theme, and a button with your Discord', words: 'escape menu resume quit store discord link qr', file: 'ui/pause_screen.json', own: pauseParts,
+    asks: { title: 'Address of your Discord', text: 'Players see it as text and as a QR code. The game does not open web addresses by itself.', label: 'Address', example: 'discord.gg/your-server' },
+    files: (address) => [qrFile(address)],
+    shot: (skin) => ({ type: 'panel', size: [120, 90], controls: [{ logo: { ...brand(skin, [100, 26], 26), ...place('top_middle', 0, 2) } }, ...['Resume Game', 'Settings', 'Store'].map((t, i) => ({ [`line${i}`]: { ...(skin.press((ink) => ({ words: label(t, { color: ink, ...skin.onButton }) }))[0]!.default as JsonObject), size: ['100%', 18], ...place('top_middle', 0, 32 + i * 20) } }))] }),
+    changes: pauseChanges,
+  },
 ]
 
 /** Gives a part of the game our look. What a pack says about the same things already is replaced. */
-export const putPart = (pack: Pack, part: GamePart, style: SkinId): void => pack.together('Change a part of the game', () => {
+export const putPart = (pack: Pack, part: GamePart, style: SkinId, answer = part.asks?.example ?? ''): void => pack.together('Change a part of the game', () => {
   const label = 'Change a part of the game', skin = skinOf(pack, style), all = part.changes(skin)
   let text = pack.text(part.file) ?? `{\n  "namespace": "${SPACES[part.file]}"\n}\n`
   for (const [k, v] of Object.entries(all)) {
@@ -116,7 +126,7 @@ export const putPart = (pack: Pack, part: GamePart, style: SkinId): void => pack
     else text = set(text, [k], v)
   }
   pack.editText(part.file, label, text)
-  const own = part.own?.(skin)
+  const own = part.own?.(skin, answer)
   if (own) {
     let defs = pack.text('ui/pieces.json') ?? '{\n  "namespace": "pieces"\n}\n'
     for (const [k, v] of Object.entries(own)) defs = set(defs, [k], v)
@@ -124,7 +134,8 @@ export const putPart = (pack: Pack, part: GamePart, style: SkinId): void => pack
     listFile(pack, 'ui/pieces.json', label)
   }
   putFiles(pack, label, filesFor([all, own ?? {}] as Json))
+  for (const [path, bytes] of part.files?.(answer) ?? []) pack.editTexts(label, [[path, bytes]])
 })
 
 /** All of them at once, for a new pack. */
-export const addHud = (pack: Pack, style: SkinId = 'sponge'): void => pack.together('Add screen texts', () => { for (const p of GAME_PARTS) if (!['sidebar_logo', 'npc', 'loading'].includes(p.id)) putPart(pack, p, style) })
+export const addHud = (pack: Pack, style: SkinId = 'sponge'): void => pack.together('Add screen texts', () => { for (const p of GAME_PARTS) if (!['sidebar_logo', 'npc', 'loading', 'pause'].includes(p.id)) putPart(pack, p, style) })

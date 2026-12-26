@@ -462,6 +462,40 @@ const pocket = {
 /** Only what a pack takes hold of. The dialog itself is built anew. */
 const npcInteract = { namespace: 'npc_interact', npc_screen_contents: { type: 'panel', controls: [{ student: { type: 'panel', size: [320, 180] } }] } }
 
+/** The pause menu as far as a pack changes it: the logo, four big buttons and the figure of the player. Places measured in the game's own. */
+const pauseButton = (words: string, id: string): object => ({ $pressed_button_name: `button.menu_${id}`, $button_text: words })
+const pauseFace = (picture: string, color: string, border: number[]): object => ({ type: 'panel', controls: [
+  { picture: { type: 'image', texture: picture, size: '$button_image_size' } },
+  { words: { type: 'label', text: '$button_text', color, font_type: '$default_font', layer: 2, max_size: ['100%', 10] } },
+  { border: { type: 'image', texture: 'textures/ui/focus_border_white', color: border, visible: '$border_visible' } },
+] })
+const pause = {
+  namespace: 'pause',
+  pause_screen_content: { type: 'panel', size: ['100%', '100%'], controls: [
+    { dark: { type: 'image', texture: 'textures/ui/White', color: [0, 0, 0], alpha: 0.55, size: ['55%', '100%'], anchor_from: 'top_left', anchor_to: 'top_left', keep_ratio: false } },
+    { left: { type: 'panel', size: ['55%', '100%'], anchor_from: 'top_left', anchor_to: 'top_left', offset: ['6%', 0], controls: [{ 'menu_background@pause.menu_background': {} }] } },
+    { skin_panel: { type: 'panel', size: ['40%', '100%'], anchor_from: 'top_right', anchor_to: 'top_right', controls: [{ paper_doll: { type: 'custom', renderer: 'paper_doll_renderer', size: [220, 160], offset: [0, -14] } }] } },
+  ] },
+  menu_background: { type: 'panel', size: [218, '100%c + 8px'], controls: [{ button_panel: { type: 'stack_panel', size: ['100% - 8px', '100%c'], controls: [
+    { title_image: { type: 'panel', size: ['100%', '20%x'], controls: [{ image: { type: 'image', texture: 'textures/ui/title' } }] } },
+    { fill_1: { type: 'panel', size: ['100%', 4] } },
+    { 'return_to_game_button@pause.return_to_game_button': {} }, { return: { type: 'panel', size: [0, 3] } },
+    { 'settings_button@pause.settings_button': {} }, { settings: { type: 'panel', size: [0, 3] } },
+    { store_button_panel: { type: 'panel', size: ['100%', 28], controls: [{ 'store_button@pause.store_button': {} }] } }, { store: { type: 'panel', size: [0, 3] } },
+    { 'quit_button@pause.quit_button': {} }, { room: { type: 'panel', size: [0, 32] } },
+  ] } }] },
+  pause_button_template: {
+    type: 'button', size: ['100%', 28], default_control: 'default', hover_control: 'hover', pressed_control: 'pressed',
+    '$default_button_texture|default': 'textures/ui/button_borderless_light', '$hover_button_texture|default': 'textures/ui/button_borderless_lighthover', '$pressed_button_texture|default': 'textures/ui/button_borderless_lightpressed',
+    '$default_text_color|default': [0.3, 0.3, 0.3], '$hover_text_color|default': [1, 1, 1], '$pressed_text_color|default': [1, 1, 1], '$default_font|default': 'default', '$button_image_size|default': ['100% - 2px', '100% - 2px'], '$border_visible|default': true, '$button_text|default': '',
+    controls: [{ default: pauseFace('$default_button_texture', '$default_text_color', [0.075, 0.075, 0.075]) }, { hover: pauseFace('$hover_button_texture', '$hover_text_color', [1, 1, 1]) }, { pressed: pauseFace('$pressed_button_texture', '$pressed_text_color', [1, 1, 1]) }],
+  },
+  'return_to_game_button@pause.pause_button_template': pauseButton('Resume Game', 'continue'),
+  'settings_button@pause.pause_button_template': pauseButton('Settings', 'settings'),
+  'store_button@pause.pause_button_template': pauseButton('Store', 'store'),
+  'quit_button@pause.pause_button_template': pauseButton('Save & Quit', 'quit'),
+}
+
 export const BUILTIN: SourceFile[] = [
   file('ui_common', common),
   file('ui_template_buttons', commonButtons),
@@ -472,6 +506,7 @@ export const BUILTIN: SourceFile[] = [
   file('scoreboards', scoreboard),
   file('toast_screen', toast),
   file('npc_interact_screen', npcInteract),
+  file('pause_screen', pause),
   file('chest_screen', chest),
   file('pocket_containers', pocket),
 ]

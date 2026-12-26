@@ -10,7 +10,7 @@ import type { Library } from '../../core/ui/library.ts'
 /** What the preview pretends the server has sent. */
 export interface Scene extends Known {
   name: string
-  kind: 'form' | 'confirm' | 'input' | 'chest' | 'hud' | 'toast' | 'npc' | 'loading' | 'element'
+  kind: 'form' | 'confirm' | 'input' | 'chest' | 'hud' | 'toast' | 'npc' | 'loading' | 'pause' | 'element'
   /** Only for "element": which one, such as "menu.tile". Empty: the one that is selected. */
   element?: string
   title: string
@@ -125,8 +125,8 @@ export function sampleOf(raw: Scene, vars: Sample['vars'], others: readonly Scen
       hud_actionbar_text_factory: s.actionbar ? [{ control: 'hud_actionbar_text', vars: { $actionbar_text: s.actionbar, $actionbar_text_background_alpha: 0.6 } }] : [],
     },
     ...(vars || asks || chest ? { vars: { ...vars, ...(asks ? TWO_BUTTONS : {}), ...(chest ? { $container_title: s.title, $localize_title: false } : {}) } } : {}),
-    hideUnknown: chest || s.kind === 'npc' || s.kind === 'loading' || s.kind === 'hud' || s.kind === 'toast' || s.kind === 'element',
+    hideUnknown: chest || s.kind === 'npc' || s.kind === 'loading' || s.kind === 'pause' || s.kind === 'hud' || s.kind === 'toast' || s.kind === 'element',
     kept: [s, ...others.map(played)].filter((x) => x.kind === 'hud').map((x) => x.title),
   }
-  return { sample, root: s.kind === 'npc' ? 'pieces.npc' : s.kind === 'loading' ? 'pieces.loading' : chest ? (pocket ? 'pocket_containers.small_chest_panel' : 'chest.small_chest_panel') : asks ? 'popup_dialog.modal_dialog_popup' : s.kind === 'form' || s.kind === 'input' ? 'server_form.main_screen_content' : s.kind === 'hud' ? 'hud.root_panel' : s.kind === 'toast' ? 'toast_screen.toast_screen_content' : (s.element ?? '') }
+  return { sample, root: s.kind === 'npc' ? 'pieces.npc' : s.kind === 'loading' ? 'pieces.loading' : s.kind === 'pause' ? 'pause.pause_screen_content' : chest ? (pocket ? 'pocket_containers.small_chest_panel' : 'chest.small_chest_panel') : asks ? 'popup_dialog.modal_dialog_popup' : s.kind === 'form' || s.kind === 'input' ? 'server_form.main_screen_content' : s.kind === 'hud' ? 'hud.root_panel' : s.kind === 'toast' ? 'toast_screen.toast_screen_content' : (s.element ?? '') }
 }

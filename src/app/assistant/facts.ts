@@ -17,6 +17,15 @@ import { sampleOf, type Scene } from '../ui/scenes.ts'
 
 /** What a player sees in each menu, and which button is which. */
 const ABOUT: Record<LayoutId, Both> = {
+  lobby: ['a lobby over the whole screen: five tabs at the top (buttons 0 to 4), an item and the season on the left (5 and 6), the player in the middle with the game mode and the big play button below (7 and 8), and three cards on the right (9 to 11)', 'ล็อบบี้เต็มจอ แท็บห้าอันด้านบน (ปุ่ม 0 ถึง 4) ไอเทมกับซีซันทางซ้าย (5 และ 6) ตัวผู้เล่นตรงกลาง ใต้ตัวมีโหมดเกมและปุ่มเล่นใหญ่ (7 และ 8) และการ์ดสามใบทางขวา (9 ถึง 11)'],
+  store: ['a store over the whole screen: up to eight categories at the left edge (buttons 0 to 7), the text at the top right, for example for the money, and up to thirty cards, five in a row (8 to 37)', 'ร้านค้าเต็มจอ หมวดหมู่ไม่เกินแปดที่ขอบซ้าย (ปุ่ม 0 ถึง 7) ข้อความมุมขวาบน เช่น จำนวนเงิน และการ์ดไม่เกินสามสิบใบ แถวละห้า (8 ถึง 37)'],
+  pass: ['a battle pass over the whole screen: five steps (buttons 0 to 4, their number is the count), one page back and forward (5 and 6), a bar that the text of the form fills (the color codes in front of it are the percent), and two wide buttons below (7 and 8)', 'แบทเทิลพาสเต็มจอ ห้าขั้น (ปุ่ม 0 ถึง 4 หมายเลขขั้นคือช่องจำนวน) หน้าก่อนและหน้าถัดไป (5 และ 6) แถบที่ข้อความของฟอร์มกำหนด (โค้ดสีหน้าข้อความคือเปอร์เซ็นต์) และปุ่มกว้างสองปุ่มด้านล่าง (7 และ 8)'],
+  featured: ['a big picture at the top (button 0), up to eight cards in rows of two (1 to 8), and the text in one line at the bottom', 'รูปใหญ่ด้านบน (ปุ่ม 0) การ์ดไม่เกินแปดใบ แถวละสอง (1 ถึง 8) และข้อความหนึ่งบรรทัดด้านล่าง'],
+  news: ['a picture, which belongs to button 0, a text that scrolls, and two answers at the bottom (0 and 1)', 'รูปซึ่งเป็นของปุ่ม 0 ข้อความที่เลื่อนได้ และคำตอบสองปุ่มด้านล่าง (0 และ 1)'],
+  stats: ['the player with the text on the left, two tabs (buttons 0 and 1), and up to 24 lines with a name and a number (2 to 25), which nobody can press', 'ตัวผู้เล่นกับข้อความทางซ้าย แท็บสองอัน (ปุ่ม 0 และ 1) และบรรทัดชื่อกับตัวเลขไม่เกิน 24 บรรทัด (2 ถึง 25) ซึ่งกดไม่ได้'],
+  reward: ['a reward that appears with light: the picture of button 0, the text below it, and two buttons (0 and 1)', 'รางวัลที่ปรากฏพร้อมแสง ใช้รูปของปุ่ม 0 ข้อความด้านล่าง และสองปุ่ม (0 และ 1)'],
+  sections: ['cards under headings: three pictures (buttons 0 to 2) and two wide ones (3 and 4)', 'การ์ดใต้หัวข้อ รูปสามใบ (ปุ่ม 0 ถึง 2) และแถวกว้างสองแถว (3 และ 4)'],
+  map: ['points on a picture of a map. The name and the note of a button stand at the pointer', 'จุดบนรูปแผนที่ ชื่อและโน้ตของปุ่มอยู่ที่ตัวชี้'],
   grid: ['nine tiles, three in a row, each with a picture above its text', 'เก้าช่อง แถวละสาม แต่ละช่องมีรูปอยู่เหนือข้อความ'], free: ['buttons at the places where I drew them, each with a picture and a text', 'ปุ่มตามตำแหน่งที่วาดไว้ แต่ละปุ่มมีรูปและข้อความ'],
   games: ['big pictures, four in a row, each with its name at the bottom', 'รูปใหญ่ แถวละสี่ มีชื่ออยู่ด้านล่างของรูป'], maps: ['four wide pictures of maps to vote for, each with its name and votes', 'รูปแผนที่กว้างสี่รูปให้โหวต แต่ละรูปมีชื่อและคะแนน'],
   overview: ['one big picture on the left (button 0), a wide one (1) and two small ones (2 and 3) on the right', 'รูปใหญ่ทางซ้าย (ปุ่ม 0) รูปกว้าง (1) และรูปเล็กสองรูป (2 และ 3) ทางขวา'], shop: ['five categories at the top (buttons 0 to 4), a line of text, for example for the money, and twelve goods below (5 to 16)', 'หมวดหมู่ห้าหมวดด้านบน (ปุ่ม 0 ถึง 4) บรรทัดข้อความ เช่น จำนวนเงิน และสินค้าสิบสองชิ้นด้านล่าง (5 ถึง 16)'],
@@ -27,12 +36,12 @@ const ABOUT: Record<LayoutId, Both> = {
 }
 const OTHER: Record<Scene['kind'], Both> = {
   form: ['a text and a list of buttons', 'ข้อความและรายการปุ่ม'], confirm: ABOUT.confirm, input: ABOUT.input, chest: ABOUT.real_chest, hud: ['texts on the screen while somebody plays', 'ข้อความบนหน้าจอระหว่างเล่น'], toast: ['a notification that slides in at the top', 'การแจ้งเตือนที่เลื่อนเข้ามาด้านบน'],
-  npc: ['what an NPC says, with its figure and up to six answers', 'คำพูดของ NPC พร้อมตัวละครและคำตอบไม่เกินหกข้อ'], loading: ['a picture while the world loads', 'ภาพระหว่างโหลดโลก'], element: ['one element', 'หนึ่งองค์ประกอบ'],
+  npc: ['what an NPC says, with its figure and up to six answers', 'คำพูดของ NPC พร้อมตัวละครและคำตอบไม่เกินหกข้อ'], loading: ['a picture while the world loads', 'ภาพระหว่างโหลดโลก'], pause: ['the menu that comes with Esc', 'เมนูที่ขึ้นเมื่อกด Esc'], element: ['one element', 'หนึ่งองค์ประกอบ'],
 }
 /** The names in brackets are those of the game's protocol, which every server software builds on. */
 const SENDS: Record<Scene['kind'], Both> = {
   form: ['a form with buttons (type `form`)', 'ฟอร์มแบบมีปุ่ม (ชนิด `form`)'], confirm: ['a question with two buttons (type `modal`)', 'คำถามสองปุ่ม (ชนิด `modal`)'], input: ['a form with fields (type `custom_form`)', 'ฟอร์มกรอกข้อมูล (ชนิด `custom_form`)'], chest: ['a chest, a barrel or a minecart with a chest', 'กล่อง ถัง หรือรถรางมีกล่อง'],
-  hud: ['titles, an action bar and a scoreboard, here', 'ไตเติล แอ็กชันบาร์ และสกอร์บอร์ด ในที่นี้'], toast: ['a toast', 'toast'], npc: ['the dialog of an NPC', 'บทสนทนาของ NPC'], loading: ['the player into a world', 'ผู้เล่นเข้าโลก'], element: ['something', 'บางอย่าง'],
+  hud: ['titles, an action bar and a scoreboard, here', 'ไตเติล แอ็กชันบาร์ และสกอร์บอร์ด ในที่นี้'], toast: ['a toast', 'toast'], npc: ['the dialog of an NPC', 'บทสนทนาของ NPC'], loading: ['the player into a world', 'ผู้เล่นเข้าโลก'], pause: ['nothing, because the pack alone changes this menu', 'ไม่ต้องส่งอะไร เพราะแพ็กเปลี่ยนเมนูนี้เอง'], element: ['something', 'บางอย่าง'],
 }
 
 type Numbered = { number: MenuFacts['buttons'][number]['number']; b: Scene['buttons'][number] }
@@ -102,7 +111,7 @@ const VANILLA: Record<string, Both> = {
   server_form: ['hides the normal form of the game and shows a menu of the pack when the title has its mark', 'ซ่อนฟอร์มปกติของเกม แล้วแสดงเมนูของแพ็กเมื่อชื่อมีคำนำหน้าของเมนูนั้น'], popup_dialog: ['hides the normal question with two buttons and shows the one of the pack when the title has its mark', 'ซ่อนคำถามสองปุ่มปกติ แล้วแสดงของแพ็กเมื่อชื่อมีคำนำหน้า'],
   chests: ['draws the window over real chests: their slots, the title and the frame', 'วาดหน้าต่างบนกล่องจริง: ช่อง ชื่อ และกรอบ'], pieces: ['holds the pieces that the changed screens of the game are made of', 'เก็บชิ้นส่วนที่หน้าจอของเกมซึ่งถูกเปลี่ยนใช้'],
   chest_screen: ['puts the window of the pack over chests whose name has its mark', 'ใส่หน้าต่างของแพ็กบนกล่องที่ชื่อมีคำนำหน้า'], pocket_containers: ['puts the window of the pack over such chests on phones', 'ใส่หน้าต่างของแพ็กบนกล่องแบบนั้นบนมือถือ'], hud_screen: ['changes the texts and bars on the screen while somebody plays', 'เปลี่ยนข้อความและแถบบนหน้าจอระหว่างเล่น'],
-  scoreboards: ['changes how the scoreboard looks', 'เปลี่ยนหน้าตาสกอร์บอร์ด'], toast_screen: ['changes how notifications look', 'เปลี่ยนหน้าตาการแจ้งเตือน'], npc_interact_screen: ['changes how the dialog of an NPC looks', 'เปลี่ยนหน้าตาบทสนทนา NPC'], progress_screen: ['changes the loading screen', 'เปลี่ยนหน้าจอโหลด'],
+  scoreboards: ['changes how the scoreboard looks', 'เปลี่ยนหน้าตาสกอร์บอร์ด'], toast_screen: ['changes how notifications look', 'เปลี่ยนหน้าตาการแจ้งเตือน'], npc_interact_screen: ['changes how the dialog of an NPC looks', 'เปลี่ยนหน้าตาบทสนทนา NPC'], progress_screen: ['changes the loading screen', 'เปลี่ยนหน้าจอโหลด'], pause_screen: ['changes the menu that comes with Esc', 'เปลี่ยนเมนูที่ขึ้นเมื่อกด Esc'],
 }
 const FOLDERS: [RegExp, string, Both][] = [
   [/^manifest\.json$/, 'manifest.json', ['names the pack. The id tells the game which pack it is, and a higher version makes players load it again', 'ระบุตัวแพ็ก id บอกเกมว่าเป็นแพ็กไหน และเวอร์ชันที่สูงขึ้นทำให้ผู้เล่นโหลดใหม่']],
@@ -141,7 +150,7 @@ function restOf(pack: Pack): Both[] {
 
 /** What a prompt tells about the pack. It is always the whole one, only the code can be that of the menu or form that is open. */
 export function factsOf(pack: Pack, library: Library, scenes: readonly Scene[], code: { findings: readonly Finding[]; open: { scenes: Scene[]; form: string | null } | null } | null): Omit<PromptInput, 'request' | 'pack' | 'language'> {
-  const shown = scenes.filter((s) => s.kind !== 'element' && s.kind !== 'loading'), every = formsOf(pack), forms = every.map(({ name, form }) => ({
+  const shown = scenes.filter((s) => s.kind !== 'element' && s.kind !== 'loading' && s.kind !== 'pause'), every = formsOf(pack), forms = every.map(({ name, form }) => ({
     name, form, missing: buttonsOf(form).flatMap((b) => (b.to && b.to !== 'close' && !every.some((f) => f.name === b.to) ? [b.to] : [])),
     openers: every.filter((o) => o.name !== name).flatMap((o) => buttonsOf(o.form).filter((b) => b.to === name).map((b) => ({ menu: o.name, button: '', text: b.text ?? '' }))),
   }))
