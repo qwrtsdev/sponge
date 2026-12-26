@@ -4,6 +4,9 @@ import { LESSONS } from '../../src/learn/lessons.ts'
 type Any = Record<string, any>
 declare global { interface Window { ws: Any; stage: Any } }
 
+/** What lies open when a lesson begins. */
+const OPENS: Record<string, string> = { phones: 'Game selector', flow: 'List with a text', values: 'List with a text', forms: 'Question', chest: 'Chest with real items', screen: 'Screen texts', npc: 'Screen texts', code: 'Game selector', ai: 'Game selector' }
+
 for (const { slug, title } of LESSONS.flatMap((g) => g.lessons)) test(`the lesson "${title[0]}" can be followed to its end`, async ({ page }) => {
   const wrong: string[] = []
   page.on('pageerror', (e) => wrong.push(e.message))
@@ -11,6 +14,7 @@ for (const { slug, title } of LESSONS.flatMap((g) => g.lessons)) test(`the lesso
   const tip = page.locator('.tip'), next = tip.getByRole('button', { name: /^(Next|Finish)$/ }), seen = new Set<string>(), reasons = new Set<string>()
   await expect(tip).toBeVisible()
   expect(new URL(page.url()).search).toBe('')
+  if (OPENS[slug]) expect(await page.evaluate(() => window.ws.currentScene.name)).toBe(OPENS[slug])
   for (let clicks = 0; clicks < 20; clicks++) {
     // it points at something that is there
     await expect(page.locator('.spot'), await tip.locator('h3').textContent() ?? '').toBeVisible()

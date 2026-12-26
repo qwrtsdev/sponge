@@ -7,6 +7,7 @@ import { encodePng } from '../../core/pixel/png.ts'
 import { GAME_PARTS, putPart } from '../../core/templates/parts.ts'
 import { readForms } from '../../core/templates/read.ts'
 import { fillKit, FORMS_KIT, FREE, KITS, NPC, type Kit } from '../start/kits.ts'
+import type { LayoutId } from '../../core/templates/menus.ts'
 import { viewing } from '../prefs.ts'
 import { newScene, type Scene } from '../ui/scenes.ts'
 import type { Stage } from '../ui/stage.ts'
@@ -56,7 +57,14 @@ export const turn = (name: string, on: boolean): void => {
   const b = document.querySelector<HTMLElement>(`[data-tour=${name}]`)
   if (b && (b.getAttribute('aria-pressed') === 'true') !== on) b.click()
 }
-const show = (test: (s: Scene) => boolean) => (): void => ws.setScenes(ws.scenes, Math.max(0, ws.scenes.findIndex(test)))
+const show = (test: (s: Scene) => boolean) => (): void => {
+  const at = ws.scenes.findIndex(test)
+  // a lesson about something that is not there would only confuse
+  if (at < 0) throw new Error('This lesson has lost its example')
+  ws.setScenes(ws.scenes, at)
+}
+/** The examples that have this menu. Not by their number: a new group would move all others. */
+const kitWith = (id: LayoutId): Kit => KITS.find((k) => k.id !== 'all' && k.layouts.includes(id))!, HUD_KIT = KITS.find((k) => k.id === 'hud')!
 const button = (at: number, more: Partial<Scene['buttons'][number]>) => (): void => ws.changeScene((s) => ({ ...s, buttons: s.buttons.map((b, i) => (i === at ? { ...b, ...more } : b)) }))
 const away = (): void => ws.select([])
 
@@ -117,38 +125,38 @@ export const COURSES: Record<string, Course> = {
     { at: '[data-tour=play]', title: tr('Play the animation'), text: tr('This button plays it. In the game it starts when the menu opens.'), why: tr('It runs when the element appears. To see it again, the menu has to open again.') },
     { at: '.right', title: tr('Adjust the timing'), text: tr('Change the time in the same place.'), done: changed },
   ] },
-  phones: { kit: KITS[1]!, begin: () => viewing.set({ device: 'pc', safe: false }), steps: [
+  phones: { kit: kitWith('games'), begin: () => viewing.set({ device: 'pc', safe: false }), steps: [
     { at: '[data-tour=view]', title: tr('Switch the device'), text: tr('Choose View, Screen size, Phone.'), why: tr('Minecraft enlarges menus only by whole numbers. A phone can be very sharp and still have room for fewer menu pixels than a computer.'), done: () => viewing.get().device !== 'pc', help: () => viewing.set({ device: 'phone' }) },
     { at: '[data-tour=view]', title: tr('All screens at once'), text: tr('View, Screen size, All screen sizes shows what is cut off where.'), why: tr('The smallest screen has 320 x 210 menu pixels. A window that fits there fits everywhere.'), done: there('dialog.screens') },
     { at: '[data-tour=view]', title: tr('Safe areas'), text: tr('Turn on View, Safe areas.'), done: () => viewing.get().safe, help: () => viewing.set({ safe: true }) },
     { at: '.stage', title: tr('Inside the line'), text: tr('What is inside the dashed line fits on every screen. While playing you see the buttons of the game here, too.'), why: tr('Phones and tablets move everything in from the edges. While playing, the game\'s own buttons lie above yours and take the tap.'), leave: () => viewing.set({ device: 'pc', safe: false }) },
   ] },
-  flow: { kit: KITS[3]!, steps: [
+  flow: { kit: kitWith('list'), steps: [
     { at: '[data-tour=flow]', title: tr('Open the flow view'), text: tr('Flow shows all menus of the pack.'), why: tr('The game shows one form at a time. A second menu is simply the next form that the server sends.'), done: there('.flow'), help: click('[data-tour=flow]') },
     { at: '.flow', title: tr('Connect a button'), text: tr('Drag from the circle beside a button to another menu.'), why: tr('The arrow is not in the pack. It is an order for the server: when this button is pressed, send that form.'), done: wrote, help: () => ws.changeScenes(ws.scenes.map((s, i) => (i ? s : { ...s, buttons: s.buttons.map((b, n) => (n ? b : { ...b, to: ws.scenes[1]!.name })) }))) },
     { at: '.flow, .stage', title: tr('Test the flow'), text: tr('Click the triangle beside the name of the first menu, then its button.'), why: tr('A press closes the form. The game has no way back by itself, so Back is a button for which the server sends the first menu again.'), done: () => document.querySelector('[data-tour=try]')?.getAttribute('aria-pressed') === 'true' && !document.querySelector('.flow'), help: click('.flow article header button'), leave: () => turn('try', false) },
     CODE(tr('It opens every menu that you connected, not only the first one.')),
   ] },
-  values: { kit: KITS[3]!, steps: [
+  values: { kit: kitWith('list'), steps: [
     { at: '.stage', title: tr('Click a button'), text: tr('Click the text of a button in the list.'), done: picked, help: pickText },
     { at: '.right', title: tr('Add a placeholder'), text: tr('Write {votes} players into its text, with the braces.'), why: tr('A pack cannot count votes. The server puts the number into the text before it sends the form, so the game never sees the braces.'), done: () => some((b) => /\{\w+\}/.test(b.text)), help: button(0, { text: '{votes} players' }) },
     { at: '.right', title: tr('Set a preview value'), text: tr('Below the text there is a field for it now. The preview shows the example, and in the game your server puts in the real number.'), why: tr('An open menu does not change by itself. For a new number the server sends it again.'), done: (w) => wrote(w) && Object.values(ws.currentScene.values ?? {}).some(Boolean), help: () => ws.changeScene((s) => ({ ...s, values: { ...s.values, votes: '12' } })) },
     { at: '.right', title: tr('Add a condition'), text: tr('Switch on Conditional visibility. Below, you can try both cases.'), why: tr('The server decides who gets the button and does not send it to the others. A pack alone could only hide it.'), done: () => some((b) => !!b.when), help: button(1, { when: 'is_member' }), begin: () => picked() || pickText() },
     { at: '.right', title: tr('Repeat a button'), text: tr('Repeat per item makes a button for every entry of a list, such as friends.'), why: tr('A list has one pattern for a row, and the game makes as many of them as buttons arrive. So it needs no fixed number.'), done: () => some((b) => !!b.each), help: () => ws.changeScene((s) => ({ ...s, lists: { friends: [{ name: 'Alex' }, { name: 'Sam' }] }, buttons: s.buttons.map((b, i) => (i ? b : { ...b, text: '{name}', each: 'friends' })) })), begin: () => picked() || pickText() },
   ] },
-  forms: { kit: KITS[4]!, steps: [
+  forms: { kit: kitWith('input'), steps: [
     { at: '[data-tour=example]', title: tr('Choose the form'), text: tr('Here is the list of all menus in the pack. Choose Form with fields.'), why: tr('Minecraft has three kinds of forms: with buttons, with fields, and the question with two buttons. A form with fields cannot have pictures or several buttons.'), done: () => ws.currentScene.kind === 'input', help: show((s) => s.kind === 'input') },
     { at: '[data-tour=example]', title: tr('Add a row'), text: tr('In the same window, the plus beside Rows has switches, sliders, lists and more.'), why: tr('The fields themselves come from the game, because only they can send an answer. The pack changes how they look.'), done: wrote },
     { at: '.stage', title: tr('Click a row'), text: tr('Its text can be written in the panel, as in every menu.'), done: picked, begin: away },
     CODE(tr('It also reads what the player answered.')),
   ] },
-  chest: { kit: KITS[2]!, begin: show((s) => s.kind === 'chest'), steps: [
+  chest: { kit: kitWith('real_chest'), begin: show((s) => s.kind === 'chest'), steps: [
     { at: '.stage', title: tr('Click a place'), text: tr('This chest holds real items. Click one of them.'), why: tr('This is not a form but the screen of a chest. The game knows every item in it, so it can show its count and its own name.'), done: picked, help: pick((e) => theStage.now!.screen!.builder.indexOf(e, 'container_items') === 11) },
     { at: '.right', title: tr('Choose the item'), text: tr('Write another name, for example diamond.'), why: tr('The name of the chest decides which window is shown, as the title does for a form. All other chests stay as they are.'), done: wrote, help: button(11, { picture: 'diamond' }) },
     { at: '.right', title: tr('Set the stack size'), text: tr('Change how many there are, or click another place in the small chest.'), why: tr('Players can take the items out. If they should not, the server has to say no every time somebody touches one, and the code does that.'), done: wrote },
     CODE(tr('Not every server can open a chest without a block. The code says so, and the menu Chest works everywhere.')),
   ] },
-  screen: { kit: KITS[5]!, steps: [
+  screen: { kit: HUD_KIT, steps: [
     { at: '[data-tour=add]', title: tr('Add a HUD element'), text: tr('Choose Add, then Coin counter under HUD elements.'), why: tr('While playing there are no forms. A server can only send texts there, so the pack takes a normal title and shows it as a small box.'), done: () => ws.pack!.has('ui/pieces.json') },
     { at: '.stage', title: tr('Select the counter'), text: tr('They are at the top right.'), done: picked, begin: away },
     { at: '.right', title: tr('Change the value'), text: tr('Write it in the first field. In the game your server sends a new title for that.'), why: tr('The game shows one title at a time. The box keeps the last one that began with its mark, also when others follow.'), done: wrote },
@@ -166,7 +174,7 @@ export const COURSES: Record<string, Course> = {
     { at: '.center', title: tr('Write the text'), text: tr('Fill in the new column. Missing texts are marked.'), done: changed },
     { at: '.center', title: tr('Use it'), text: tr('Write menu.play as the text of an element. Every player sees the line for their language.') },
   ] },
-  code: { kit: KITS[1]!, begin: () => viewing.set({ mode: 'design' }), steps: [
+  code: { kit: kitWith('games'), begin: () => viewing.set({ mode: 'design' }), steps: [
     { at: '[data-tour=modes]', title: tr('Code beside the menu'), text: tr('Choose the third sign.'), done: () => viewing.get().mode !== 'design', help: () => viewing.set({ mode: 'split' }) },
     { at: '.stage', title: tr('Select an element'), text: tr('The code scrolls to it and marks it.'), why: tr('Menus are JSON files in the folder ui. The name before the @ is the element, and the one after it is what it is based on, so a button only writes what is different.'), done: picked, help: pickText },
     { at: '.center', title: tr('Change the code'), text: tr('Change a number in a size, and the menu follows.'), why: tr('A plain number is menu pixels, and 100% is as much as the element around it. Both can stand together: 100% - 8px.'), done: changed },
@@ -191,7 +199,7 @@ export const COURSES: Record<string, Course> = {
     { at: '.right', title: tr('Rows with a condition'), text: tr('Click the slider and look under Conditions: it is only there while the music is on.'), why: tr('Rows cannot be added to an open form. So all of them are there from the beginning, and some are hidden.') },
     { at: '[data-tour=flow]', title: tr('Open the flow view'), text: tr('Flow shows all forms of the pack, and which button opens which.'), why: tr('A press runs a function of your code. It can open the next form, or do its work and leave this one open.'), done: there('.flow'), help: click('[data-tour=flow]') },
   ] },
-  npc: { kit: KITS.find((k) => k.id === 'hud')!, steps: [
+  npc: { kit: HUD_KIT, steps: [
     { at: '[data-tour=add]', title: tr('Add an NPC dialog'), text: tr('Choose Add, then NPC dialog under Vanilla HUD styles.'), why: tr('The game has a window of its own for NPCs. The pack changes that one file, so it counts for every NPC on every server.'), done: () => ws.pack!.has('ui/npc_interact_screen.json'), help: () => { putPart(ws.pack!, GAME_PARTS.find((p) => p.id === 'npc')!, 'sponge'); if (!ws.scenes.some((s) => s.kind === 'npc')) ws.changeScenes([...ws.scenes, structuredClone(NPC)]) } },
     { at: '[data-tour=example]', title: tr('Look at the example'), text: tr('Choose NPC dialog in the list of examples here.'), why: tr('The name, the text and up to six buttons are written in the NPC or in a file of the behavior pack. The pack only gives them a place.'), done: () => ws.currentScene.kind === 'npc', help: show((s) => s.kind === 'npc') },
     { at: '[data-tour=example]', title: tr('Change what it says'), text: tr('Write another text or button in the same window.'), done: wrote, help: () => ws.changeScene((s) => ({ ...s, text: 'Welcome to the lobby!' })) },
@@ -214,7 +222,7 @@ export const COURSES: Record<string, Course> = {
     { at: 'footer.bottom', title: tr('See what is different'), text: tr('At the right stands how many files are not saved. A click compares them with the last time you saved.'), why: tr('Each difference can be taken back alone, while the others stay.') },
     { at: '[data-tour=menu]', title: tr('Give it a new version'), text: tr('In this menu, Export new version makes the number higher before it writes the file.'), why: tr('Players keep the pack they have until a higher number arrives. This is the most common reason why a change does not show.') },
   ] },
-  ai: { kit: KITS[1]!, steps: [
+  ai: { kit: kitWith('games'), steps: [
     { at: '[data-tour=menu]', title: tr('Open Connect with AI'), text: tr('It is in the menu of the logo. Read what it has written about the pack, then close it.'), why: tr('An assistant sees neither your pack nor your server. The prompt tells it what each button is for and which number it has.'), done: there('dialog.ask') },
     { at: '[data-tour=flow]', title: tr('Say where buttons lead'), text: tr('Connect a button in Flow. The prompt then says it as a sentence.'), why: tr('What you have drawn is a plan for the server code. Buttons without an arrow are named as not decided, so that the assistant asks you.') },
     { at: '[data-tour=menu]', title: tr('Take the answer back'), text: tr('Paste answer, in the same window, shows what would change before anything happens.'), why: tr('An assistant can invent properties that the game does not know. Sponge checks the answer with the same rules as your own work.') },
