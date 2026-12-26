@@ -184,3 +184,9 @@ it('another name for a form goes along in the buttons that open it', () => {
   expect(edits.map(([path]) => path)).toEqual(['forms/settings.json'])
   expect(buttonsOf(readForm(edits[0]![1])).map((b) => b.to)).toContain('market')
 })
+
+it('reads a form with wrong kinds of values without breaking', () => {
+  const f = readForm('{"kind":"custom","title":5,"rows":[{"kind":"slider","name":"v","text":0,"min":"a","max":9},{"kind":"dropdown","name":"d","items":[1,null,"x"]},{"kind":"buttons","buttons":[null,{"text":{}}]},{"kind":"dropdown","items":7}]}')
+  expect(f.rows).toMatchObject([{ kind: 'slider', text: '0', max: 9 }, { kind: 'dropdown', items: ['1', '', 'x'] }, { kind: 'buttons', buttons: [{ text: '' }] }, { kind: 'dropdown', text: '' }])
+  expect(f.rows[0]).not.toHaveProperty('min')
+})

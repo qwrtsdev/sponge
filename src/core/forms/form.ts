@@ -1,5 +1,5 @@
 import { tr } from '../i18n.ts'
-import { parse, stringify, type Json } from '../json.ts'
+import { parse, stringify, type Json, type JsonObject } from '../json.ts'
 import type { Pack } from '../pack/pack.ts'
 import { valuesIn } from '../templates/flow.ts'
 import { isObject } from '../ui/library.ts'
@@ -104,15 +104,29 @@ export function newRow(kind: RowKind, form: Pick<DataForm, 'rows'>): FormRow {
   }
 }
 
+const TEXTS = ['text', 'name', 'tooltip', 'picture', 'to', 'description', 'value', 'shown', 'locked'], NUMBERS = ['min', 'max', 'step', 'width'], WITHOUT_TEXT = ['spacer', 'divider', 'image', 'buttons']
+/** A row or button with the right kinds of values. A number is taken as text where one belongs, and what makes no sense is left out. */
+function cleaned(from: JsonObject): JsonObject {
+  const out = { ...from }
+  for (const k of TEXTS) if (typeof out[k] === 'number' || typeof out[k] === 'boolean') out[k] = String(out[k])
+    else if (typeof out[k] !== 'string') delete out[k]
+  for (const k of NUMBERS) if (typeof out[k] !== 'number') delete out[k]
+  if (Array.isArray(out.items)) out.items = out.items.map((x) => (typeof x === 'string' ? x : x === null || typeof x === 'object' ? '' : String(x)))
+  else delete out.items
+  if (Array.isArray(out.buttons)) out.buttons = out.buttons.filter(isObject).map(cleaned)
+  else delete out.buttons
+  if (!WITHOUT_TEXT.includes(String(out.kind))) out.text ??= ''
+  return out
+}
 /** Reads a form, whatever somebody wrote into the file by hand. */
 export function readForm(text: string | undefined): DataForm {
   const v = text === undefined ? undefined : parse(text).value
   if (!isObject(v)) return structuredClone(EMPTY_FORM)
   const str = (x: Json | undefined, d = ''): string => (typeof x === 'string' ? x : d), objects = (x: Json | undefined) => (Array.isArray(x) ? x.filter(isObject) : [])
-  const answers = objects(v.answers).slice(0, 3) as unknown as FormButton[]
+  const answers = objects(v.answers).slice(0, 3).map(cleaned) as unknown as FormButton[]
   return {
     kind: v.kind === 'message' ? 'message' : 'custom', title: str(v.title), text: str(v.text), close: v.close !== false, side: v.side === true,
-    rows: (objects(v.rows) as unknown as FormRow[]).filter((r) => typeof r.kind === 'string'),
+    rows: objects(v.rows).filter((r) => typeof r.kind === 'string').map(cleaned) as unknown as FormRow[],
     answers: answers.length >= 2 ? answers : structuredClone(EMPTY_FORM.answers),
     ...(Array.isArray(v.spot) && v.spot.length === 2 && v.spot.every((n) => typeof n === 'number') ? { spot: v.spot as [number, number] } : {}),
     values: isObject(v.values) ? Object.fromEntries(Object.entries(v.values).map(([k, x]) => [k, String(x)])) : {},

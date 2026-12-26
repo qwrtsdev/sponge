@@ -23,3 +23,8 @@ describe('language table', () => {
     expect(JSON.parse(withLanguage(undefined, 'en_US'))).toEqual(['en_US'])
   })
 })
+
+it('a key that is there twice changes in both lines, so that the game shows the new text', () => {
+  expect(putText('a=1\nb=2\na=3\t#note\n', 'a', 'x')).toBe('a=x\nb=2\na=x\t#note\n')
+  expect(putText('a=1\nb=2\na=3\n', 'a', null)).toBe('b=2\n')
+})

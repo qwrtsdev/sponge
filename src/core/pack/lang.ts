@@ -28,13 +28,12 @@ export function readTable(pack: Pack): { languages: string[]; rows: Row[] } {
 /** Writes one text and leaves everything else in the file alone. Null takes the line away. */
 export function putText(file: string, key: string, value: string | null): string {
   const lines = file.split('\n'), clean = value?.replace(/[\r\n\t]+/g, ' ') ?? null
-  const at = lines.findIndex((l) => LINE.exec(l)?.[1]!.trim() === key)
-  if (at >= 0) {
-    const m = LINE.exec(lines[at]!)!
-    if (clean === null) lines.splice(at, 1)
-    else lines[at] = `${m[1]}=${clean}${m[3] ?? ''}${lines[at]!.endsWith('\r') ? '\r' : ''}`
-    return lines.join('\n')
-  }
+  // a key can be there twice by mistake. All of them change, or the old text of another one would stay
+  const mine = (l: string): boolean => LINE.exec(l)?.[1]!.trim() === key
+  if (lines.some(mine)) return (clean === null ? lines.filter((l) => !mine(l)) : lines.map((l) => {
+    const m = mine(l) && LINE.exec(l)
+    return m ? `${m[1]}=${clean}${m[3] ?? ''}${l.endsWith('\r') ? '\r' : ''}` : l
+  })).join('\n')
   if (clean === null) return file
   const end = lines.at(-1) === '' ? lines.length - 1 : lines.length
   lines.splice(end, 0, `${key}=${clean}`)
