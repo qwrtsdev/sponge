@@ -1917,7 +1917,7 @@ export const TH: Record<string, string> = {
   'Connect forms': 'เชื่อมฟอร์ม',
   'Move a form': 'ย้ายฟอร์ม',
   'closes': 'ปิด',
-  'Prompt for an AI': 'พรอมป์ต์สำหรับ AI',
+  'Connect with AI': 'เชื่อมกับ AI',
   'Copy prompt': 'คัดลอกพรอมป์ต์',
   'Paste answer': 'วางคำตอบ',
   'Such as: the button Shop takes 10 coins and gives wool': 'เช่น ปุ่ม Shop หัก 10 เหรียญแล้วให้ขนแกะ',

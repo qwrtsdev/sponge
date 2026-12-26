@@ -111,7 +111,7 @@ export function App({ settings }: { settings: () => void }) {
     { label: tr('Search files'), icon: 'search', keys: 'Ctrl Shift F', run: () => setSearching(true) },
     { label: tr('Unsaved changes'), icon: 'file-text', off: !unsaved, run: () => setComparing(true) },
     ...(forms.length ? [{ label: tr('Export forms as code'), icon: 'server', run: () => { const f = allFormsCode(forms, general.get().language, String(((pack.json('manifest.json') as JsonObject | undefined)?.header as JsonObject | undefined)?.uuid ?? '')); download(f.name, new TextEncoder().encode(f.text)); tell(tr('{0} is in your downloads', f.name)) } }] : []),
-    { label: tr('Prompt for an AI'), icon: 'message-text', run: () => setAsking(true) },
+    { label: tr('Connect with AI'), icon: 'message-text', run: () => setAsking(true) },
     { label: tr('Export .mcpack'), icon: 'download', run: () => void exportPack(false) },
     { label: tr('Export new version'), icon: 'upload', run: () => void exportPack(true) },
     null,

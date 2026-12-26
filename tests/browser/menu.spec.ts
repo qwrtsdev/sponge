@@ -1414,7 +1414,7 @@ test('a prompt for an AI is copied in English or Thai, and its answer comes back
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   const copied = () => page.evaluate(() => navigator.clipboard.readText()), dialog = page.getByRole('dialog'), before = await text(page)
   await page.getByRole('button', { name: 'Menu', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Prompt for an AI' }).click()
+  await page.getByRole('menuitem', { name: 'Connect with AI' }).click()
   await expect(dialog.getByRole('heading')).toHaveText('Connect your pack with')
   for (const name of ['ChatGPT', 'Gemini', 'Claude']) await expect(dialog.getByRole('img', { name })).toBeVisible()
   await dialog.getByLabel('Your request').fill('Make the title red')
@@ -1433,7 +1433,7 @@ test('a prompt for an AI is copied in English or Thai, and its answer comes back
   // it is still there after closing
   await dialog.getByRole('button', { name: 'Close' }).click()
   await page.getByRole('button', { name: 'Menu', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Prompt for an AI' }).click()
+  await page.getByRole('menuitem', { name: 'Connect with AI' }).click()
   await dialog.getByRole('button', { name: 'Copy prompt' }).click()
   await expect.poll(copied).toContain('# Workflow of my server')
   await dialog.getByRole('button', { name: 'Undo edits' }).click()
