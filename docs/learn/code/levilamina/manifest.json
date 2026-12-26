@@ -1,0 +1,6 @@
+{
+  "name": "MyMenus",
+  "entry": "main.js",
+  "type": "lse-quickjs",
+  "dependencies": [{ "name": "legacy-script-engine-quickjs" }]
+}

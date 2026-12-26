@@ -59,6 +59,10 @@ function mark(): void {
   if (nav.matches(':popover-open')) nav.hidePopover()
   if (at === shown) return
   shown = at
+  // pages that were read are ticked off in the ways of the overview
+  const seen = new Set(kept<string[]>('sponge:read', [])).add(at.hash.slice(1))
+  localStorage.setItem('sponge:read', JSON.stringify([...seen]))
+  for (const li of $$('.routes li')) li.toggleAttribute('data-read', seen.has(li.querySelector('a')!.hash.slice(1)))
   for (const g of groups) g.open = g.contains(at)
   watch(document.getElementById(at.hash.slice(1))!)
 }
@@ -80,6 +84,46 @@ function watch(page: HTMLElement): void {
 addEventListener('hashchange', mark)
 mark()
 
+// ---- explanations ----
+const whys = JSON.parse(document.getElementById('whys')!.textContent!) as string[], note = document.createElement('div')
+note.className = 'why'
+note.id = 'why'
+note.role = 'tooltip'
+document.body.append(note)
+let told: HTMLElement | null = null
+function tell(what: HTMLElement | null): void {
+  if (what === told) return
+  told?.removeAttribute('data-hot')
+  told?.removeAttribute('aria-describedby')
+  told = what
+  note.classList.toggle('on', !!what)
+  if (!what) return
+  what.dataset.hot = ''
+  what.setAttribute('aria-describedby', 'why')
+  note.textContent = whys[Number(what.dataset.w)]!
+  // above it, or below if there is no room. A part over two lines gets its note at the first one
+  const r = what.getClientRects()[0]!, w = note.offsetWidth, h = note.offsetHeight, x = Math.max(10, Math.min(innerWidth - w - 10, r.x + r.width / 2 - w / 2)), below = r.y - h - 8 < 70
+  note.classList.toggle('below', below)
+  note.style.setProperty('--at', `${r.x + r.width / 2 - x}px`)
+  note.style.translate = `${x}px ${below ? r.bottom + 8 : r.y - h - 8}px`
+}
+const partAt = (e: Event): HTMLElement | null => (e.target instanceof Element ? e.target.closest<HTMLElement>('.ex') : null)
+document.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') tell(partAt(e)) })
+document.addEventListener('focusin', (e) => tell(partAt(e)))
+document.addEventListener('click', (e) => tell(partAt(e)))
+document.addEventListener('scroll', () => tell(null), { capture: true, passive: true })
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') tell(null) })
+
+/** A step and its lines belong together, whichever of them is looked at. */
+function light(e: Event): void {
+  const at = e.target instanceof Element ? e.target.closest<HTMLElement>('.walk li, .l') : null, box = at?.closest<HTMLElement>('.walked'), steps = at?.dataset.s!.split(' ') ?? []
+  for (const x of $$('.walked [data-hot]:not(.ex)')) x.removeAttribute('data-hot')
+  if (box) for (const x of $$('.walk li, .l', box)) if (x.dataset.s!.split(' ').some((n) => steps.includes(n))) x.dataset.hot = ''
+}
+for (const kind of ['pointerover', 'focusin', 'click']) document.addEventListener(kind, light)
+/** Some servers do not need every step. */
+const fit = (box: HTMLElement): void => { const pre = $$('pre', box).find((p) => !p.hidden)!, there = new Set($$('.l', pre).flatMap((l) => l.dataset.s!.split(' '))); for (const li of $$('.walk li', box)) li.hidden = !there.has(li.dataset.s!) }
+
 // ---- code: one server for all boxes, the same as in the editor ----
 function choose(engine: string): void {
   for (const f of $$('.many')) {
@@ -87,6 +131,7 @@ function choose(engine: string): void {
     for (const t of $$('[role=tab]', f)) { t.setAttribute('aria-selected', String(t.dataset.engine === engine)); t.tabIndex = t.dataset.engine === engine ? 0 : -1 }
     for (const p of $$('[role=tabpanel]', f)) p.hidden = p.dataset.engine !== engine
   }
+  $$('.walked').forEach(fit)
 }
 choose(kept<{ language?: string }>('sponge:general', {}).language ?? 'js')
 document.addEventListener('click', (e) => {

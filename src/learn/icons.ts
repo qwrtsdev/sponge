@@ -4,7 +4,7 @@ import type { Engine } from '../core/templates/servers.ts'
 export const ICON_NAMES = [
   'start', 'editor', 'menus', 'servers', 'json-ui', 'packs', 'addons',
   'first-menu', 'buttons', 'pictures', 'install', 'layout', 'groups', 'colors', 'pieces', 'borders', 'animation', 'phones',
-  'flow', 'values', 'forms', 'chest', 'screen', 'data-forms', 'npc', 'read-code', 'sounds', 'languages', 'glyphs', 'code', 'history', 'ai', 'script',
+  'flow', 'values', 'forms', 'chest', 'screen', 'data-forms', 'npc', 'read-code', 'sounds', 'languages', 'glyphs', 'code', 'history', 'ai', 'script', 'folder', 'file',
 ] as const
 export type IconName = (typeof ICON_NAMES)[number]
 /** The sign of a server software: its own logo in public/logos/servers, or for Mojang's own software an icon of ours. */

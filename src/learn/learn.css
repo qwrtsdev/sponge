@@ -45,7 +45,7 @@ details[open] { padding-bottom: 10px; }
 /* one page at a time: the one in the address, the one with the part in the address, or the first */
 main { min-width: 0; }
 article { display: none; grid-template-columns: minmax(0, 760px) 208px; justify-content: center; gap: clamp(32px, 5vw, 72px); padding: 44px var(--side) 80px; }
-article:is(:target, :has(:target)), main:not(:has(:target)) article:first-child { display: grid; }
+article:is(:target, :has(:target)), main:not(:has(:target)) article:first-of-type { display: grid; }
 .text { min-width: 0; }
 .toc { position: sticky; top: calc(var(--bar) + 40px); align-self: start; max-height: calc(100dvh - var(--bar) - 60px); overflow: auto; scrollbar-width: none; font-size: 14px; line-height: 1.4; }
 .toc p { margin: 0 0 6px 12px; color: var(--muted); }
@@ -84,6 +84,35 @@ kbd { display: inline-block; min-width: 1.7em; padding: 0 6px 1px; border-radius
 [role='tab']:focus-visible { outline-offset: -2px; }
 .code b { font-weight: inherit; }
 
+/* parts that explain themselves, and the note that does it */
+.ex { cursor: help; text-decoration: underline dotted var(--accent-edge) 2px; text-underline-offset: 0.28em; border-radius: 2px; }
+.ex[data-hot] { background: var(--accent-soft); }
+.why { position: fixed; z-index: 8; left: 0; top: 0; max-width: min(320px, calc(100vw - 20px)); padding: 9px 13px 11px; border: 0; border-radius: 6px; background: var(--raised); color: var(--ink); box-shadow: 0 0 0 1px var(--line), var(--shadow); font: 14.5px/1.45 var(--text); pointer-events: none; opacity: 0; scale: 0.96; transform-origin: var(--at) bottom; transition: opacity var(--fast), scale var(--fast) var(--ease-out), visibility 0s var(--fast); visibility: hidden; }
+.why.below { transform-origin: var(--at) top; }
+.why.on { opacity: 1; scale: 1; visibility: visible; transition-delay: 0s; }
+/* what the code does, step by step. A step lights up its lines, and a line its step */
+.walked { margin-bottom: 24px; }
+.walked > .code { margin-bottom: 0; }
+.walked:has(.walk) > .code { border-end-start-radius: 0; border-end-end-radius: 0; }
+.l { display: inline-block; min-width: calc(100% + 32px); margin-inline: -16px; padding-inline: 16px; transition: background-color var(--fast); }
+.l[data-hot] { background: var(--accent-soft); }
+.text .walk { max-width: none; margin: 0; padding: 6px; list-style: none; border-radius: 0 0 6px 6px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); font-size: 15.5px; line-height: 1.5; }
+.walk li { position: relative; margin: 0; padding: 7px 12px 8px 44px; border-radius: var(--corner); transition: background-color var(--fast); }
+.walk { counter-reset: walk; }
+.walk li { counter-increment: walk; }
+.walk li::before { content: counter(walk); position: absolute; left: 11px; top: 8px; width: 21px; height: 21px; border-radius: var(--corner); background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); font: 600 12.5px/20px var(--text); text-align: center; }
+.walk li[data-hot] { background: var(--accent-soft); }
+.walk li[data-hot]::before { background: var(--accent); color: var(--on-accent); }
+/* folders and files */
+.tree { margin: 0 0 22px; padding: 12px 18px 14px; border-radius: 6px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); font-size: 15px; overflow: auto hidden; }
+.tree ul { margin: 0; padding: 0; list-style: none; }
+.tree ul ul { margin-inline-start: 7px; padding-inline-start: 19px; border-inline-start: 2px solid var(--line); }
+.tree li { margin: 0; }
+.tree .row { min-height: 31px; gap: 10px; }
+.tree .row code { padding: 0; background: none; white-space: nowrap; }
+.tree .folder > .row code { font-weight: 600; }
+.tree .muted { font-size: 14.5px; line-height: 1.4; }
+
 /* a wide table moves sideways in itself, and up and down with the page */
 .wideTable { margin: 0 0 22px; overflow: auto hidden; border-radius: 6px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
 table { width: 100%; border-collapse: collapse; font-size: 15.5px; line-height: 1.5; }
@@ -112,6 +141,7 @@ td code { overflow-wrap: normal; }
 /* the way from one page to the next */
 .routes li::before { content: counter(step); position: absolute; left: 0; top: 2px; width: 22px; height: 22px; border-radius: var(--corner); background: var(--raised); box-shadow: inset 0 -2px 0 var(--edge), inset 0 0 0 1px var(--line); font: 600 12.5px/21px var(--text); text-align: center; font-variant-numeric: tabular-nums; }
 .routes li:not(:last-child)::after { content: ''; position: absolute; left: 10px; top: 24px; bottom: -2px; width: 2px; background: var(--line); }
+.routes li[data-read]::before { content: '✓'; background: var(--accent); color: var(--on-accent); box-shadow: inset 0 -2px 0 var(--accent-edge); }
 .routes a, .index a { color: inherit; text-decoration-color: var(--edge); }
 .learned { max-width: 68ch; }
 #count { margin: 0 0 16px; font-size: 14px; }
@@ -172,6 +202,8 @@ sup { margin-inline-start: 2px; font-size: 12px; line-height: 0; color: var(--mu
   article { padding-top: 28px; }
 }
 @media (max-width: 560px) {
+  .tree .row { flex-wrap: wrap; column-gap: 10px; row-gap: 0; padding-block: 3px; }
+  .tree .muted { width: 100%; padding-inline-start: 26px; }
   body { font-size: 16.5px; }
   header { gap: 8px; }
   .home { gap: 8px; }

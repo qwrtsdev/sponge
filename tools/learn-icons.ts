@@ -9,7 +9,7 @@ import { ICON_NAMES } from '../src/learn/icons.ts'
 
 const COLORS: Record<string, string> = {
   k: '1d1a16', w: 'f6f3e8', g: 'c3bfb1', G: '8b8779', D: '55524a', y: 'f7d654', Y: 'c4902a', r: 'e4524a', R: '9f2d33', b: '55a7ea', B: '2f64a6', c: '7de8e2', C: '2f9f9f',
-  e: '5fcb62', E: '2f8545', o: 'ef9440', O: 'b85f24', n: 'bd8a54', N: '865a33', M: '553720', p: 'b076e0', P: '7343a6', m: 'f29ac4', s: 'e9b48a',
+  e: '5fcb62', E: '3f9d4a', F: '2c6f38', o: 'ef9440', O: 'b85f24', n: 'bd8a54', N: '865a33', M: '553720', p: 'b076e0', P: '7343a6', m: 'f29ac4', s: 'e9b48a',
 }
 const DRAWN: Record<string, string> = {
   // topics
@@ -456,20 +456,45 @@ GgDDDDDDDDDDgG
 ..GGGGGGGGGG..
 ....DDDDDD....`,
   script: `
-DDGDDDGGDDDDGD
-DGGDDDDGDDDDDD
-DDDDDDDDDDGGDD
-GDDyyyDDyyyDDG
-DDDDyDDyDDDDDD
-DDDDyDDyDDDDDD
-DGDDyDDDyyDDGD
-DDDDyDDDDDyDDD
-DDyDyDDDDDyDDD
-GDDyDDDyyyDDDG
-DDDDDDDDDDDDDD
-DDGDDGGDDDGDDD
-DDDDDDGDDDGGDD
-DGDDDDDDDDDDDG`,
+......ee......
+....eeeEee....
+..eeEeeeeeee..
+eeeeeeeeEeeeee
+EEeeeEeeeeeeFF
+EEEEeeeeeeFFFF
+nEnEEEeeFFFNFN
+nnnnEnEFNFNNNN
+nNnnnnnNNNNNMN
+nnnnnNnNNMNNNN
+nnnNnnnNNNNNNN
+..nnnnnNNMNN..
+....nnnNNN....
+......nN......`,
+  folder: `
+.YYYYY........
+YyyyyyY.......
+YyyyyyyYYYYYY.
+YyyyyyyyyyyyyY
+YYYYYYYYYYYYYY
+yyyyyyyyyyyyyy
+yyyyyyyyyyyyyy
+yyyyyyyyyyyyyy
+yyyyyyyyyyyyyy
+yyyyyyyyyyyyyy
+YYYYYYYYYYYYYY`,
+  file: `
+wwwwwww...
+wwwwwwgg..
+wwwwwwggg.
+wwwwwwwwww
+wGGGGwwwww
+wwwwwwwwww
+wGGGGGGGww
+wwwwwwwwww
+wGGGGGwwww
+wwwwwwwwww
+wGGGGGGGww
+wwwwwwwwww`,
 }
 
 const missing = ICON_NAMES.filter((n) => !DRAWN[n]), extra = Object.keys(DRAWN).filter((n) => !(ICON_NAMES as readonly string[]).includes(n))

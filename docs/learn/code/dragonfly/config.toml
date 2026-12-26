@@ -1,0 +1,4 @@
+[Resources]
+AutoBuildPack = true
+Folder = "resources"
+Required = true

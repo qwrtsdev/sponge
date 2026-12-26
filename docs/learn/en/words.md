@@ -23,3 +23,15 @@
 | Sidebar | The scoreboard at the right edge |
 | Toast | A short message at the top of the screen |
 | Variable | A value with a name that begins with `$` |
+| Tick | One step of the game. There are 20 in a second |
+| uuid | A long number that belongs to one thing alone, such as one pack |
+| Packet | One message between the game and the server |
+| Event | Something that happens, and that code can hear of, such as a click |
+| Plugin | A program that adds something to a server |
+| Add-on | A resource pack and a behavior pack that belong together |
+| Component | One ability of an item, block or mob, such as how much damage it does |
+| Molang | Short formulas in the files of the game, such as `query.health` |
+| Geometry | The shape of a model |
+| Realms | Servers that one rents from Mojang |
+| NetherNet | The way in which newer versions of the game connect |
+| Library | Ready code that others have written, for use in a program |

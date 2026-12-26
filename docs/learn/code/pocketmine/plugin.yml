@@ -1,0 +1,12 @@
+name: MyMenus
+version: 1.0.0
+main: me\menus\Main
+src-namespace-prefix: me\menus
+api: 5.0.0
+commands:
+  menu:
+    description: Opens the menu
+    permission: mymenus.open
+permissions:
+  mymenus.open:
+    default: true

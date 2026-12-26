@@ -6,6 +6,7 @@ import { screenCode, toastCode } from '../core/templates/screens.ts'
 import { askCode, formCode, serverCode, type Engine } from '../core/templates/servers.ts'
 import { dataFormCode } from '../core/forms/code.ts'
 import { SAMPLES } from '../core/forms/samples.ts'
+import type { Span } from './explain.ts'
 
 /** Code in the wiki. What a server needs is written by the same functions as in the editor, so a page can never show other calls. */
 const ICONS = 'textures/ui/icons/', empty = { title: '', subtitle: '', actionbar: '', sidebar: { title: '', lines: [] }, boss: { text: '', fill: 0, color: 0 } }
@@ -33,16 +34,36 @@ export const LANGUAGE_OF: Record<Engine, string> = { geyser: 'java', java: 'java
 const LANGUAGES = ['javascript', 'java', 'php', 'python', 'go', 'json', 'yaml', 'ini', 'bash'] as const, NAMED: Record<string, (typeof LANGUAGES)[number]> = { js: 'javascript', java: 'java', php: 'php', python: 'python', go: 'go', json: 'json', yaml: 'yaml', properties: 'ini', sh: 'bash' }
 const shiki = await createHighlighter({ themes: ['vitesse-light', 'vitesse-dark'], langs: [...LANGUAGES] }), pairs = new Map<string, string>()
 const escaped = (s: string): string => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
-/** Code in color, for both themes at once. Colors become short classes, because the same few stand there thousands of times. */
-export function colored(text: string, language: string): string {
-  const lang = NAMED[language]
-  if (!lang) return escaped(text)
-  const { tokens } = shiki.codeToTokens(text, { lang, themes: { light: 'vitesse-light', dark: 'vitesse-dark' }, defaultColor: false })
-  return tokens.map((line) => line.map((t) => {
-    const s = (t.htmlStyle ?? {}) as Record<string, string>, pair = `${s['--shiki-light']},${s['--shiki-dark']}`
-    if (!t.content.trim()) return t.content
-    if (!pairs.has(pair)) pairs.set(pair, `c${pairs.size}`)
-    return `<b class="${pairs.get(pair)}">${escaped(t.content)}</b>`
-  }).join('')).join('\n')
+/** Every explanation once, because most of them stand at many places. */
+const whys: string[] = []
+export const whyOf = (says: string): number => { const at = whys.indexOf(says); return at < 0 ? whys.push(says) - 1 : at }
+export const allWhys = (): readonly string[] => whys
+/**
+ * Code in color, for both themes at once. Colors become short classes, because the same few stand there thousands of times. {@link spans}
+ * are parts that explain themselves, and {@link step} says to which steps of a walk a line belongs.
+ */
+export function colored(text: string, language: string, spans: readonly Span[] = [], step: (line: string) => string = () => ''): string {
+  const lang = NAMED[language], lines = lang ? shiki.codeToTokens(text, { lang, themes: { light: 'vitesse-light', dark: 'vitesse-dark' }, defaultColor: false }).tokens : text.split('\n').map((content) => [{ content, htmlStyle: {} }])
+  let from = 0
+  return lines.map((line) => {
+    const begin = from
+    let html = '', open: Span | undefined
+    for (const t of line) {
+      const s = (t.htmlStyle ?? {}) as Record<string, string>, pair = s['--shiki-light'] ? `${s['--shiki-light']},${s['--shiki-dark']}` : ''
+      if (pair && !pairs.has(pair)) pairs.set(pair, `c${pairs.size}`)
+      // a piece of code can begin and end in the middle of a color
+      for (let i = 0; i < t.content.length;) {
+        const at = from + i, span = spans.find((x) => at >= x.from && at < x.to), next = Math.min(t.content.length, span ? span.to - from : Math.min(...spans.filter((x) => x.from > at).map((x) => x.from - from), Infinity)), bit = escaped(t.content.slice(i, next))
+        if (span !== open) { if (open) html += '</span>'; if (span) html += `<span class="ex" tabindex="0" data-w="${whyOf(span.says)}">`; open = span }
+        html += pair && bit.trim() ? `<b class="${pairs.get(pair)}">${bit}</b>` : bit
+        i = next
+      }
+      from += t.content.length
+    }
+    if (open) html += '</span>'
+    const steps = step(text.slice(begin, from))
+    from++
+    return steps ? `<span class="l" data-s="${steps}">${html}</span>` : html
+  }).join('\n')
 }
 export const colorStyles = (): string => [...pairs].map(([pair, name]) => `.${name}{color:light-dark(${pair})}`).join('')

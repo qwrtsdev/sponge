@@ -1,0 +1,3 @@
+[
+  { "pack_id": "the uuid from the header of the manifest", "version": [1, 0, 0] }
+]

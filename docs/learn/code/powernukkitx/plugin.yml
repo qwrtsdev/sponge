@@ -1,0 +1,7 @@
+name: MyMenus
+version: 1.0.0
+main: me.menus.Main
+api: ["3.0.0"]
+commands:
+  menu:
+    description: Opens the menu

@@ -209,3 +209,29 @@ test('the wiki scrolls also with the pointer over a table or code, and code foll
   // the editor knows it too
   expect(await page.evaluate(() => (JSON.parse(localStorage.getItem('sponge:general')!) as { language: string }).language)).toBe('php')
 })
+
+test('code in the wiki explains itself, and a step shows its lines', async ({ page }) => {
+  await page.setViewportSize({ width: 1300, height: 900 })
+  await page.goto('/learn/#powernukkitx/the-menu')
+  const box = page.locator('article:visible .walked').first(), note = page.getByRole('tooltip')
+  await box.locator('.walk li').nth(1).hover()
+  await expect(box.locator('.l[data-hot]')).toHaveCount(3)
+  await expect(box.locator('.l[data-hot]').first()).toContainText('addButton("Solo"')
+  // the other way round
+  await box.locator('.l', { hasText: 'form.send(player)' }).hover()
+  await expect(box.locator('.walk li[data-hot]')).toContainText('This sends the form')
+  await box.locator('.ex', { hasText: 'ui:list:' }).focus()
+  await expect(note).toBeVisible()
+  await expect(note).toContainText('Your pack looks for it to choose the menu')
+  await page.keyboard.press('Escape')
+  await expect(note).toBeHidden()
+  // a hard word in the text
+  await page.goto('/learn/#bds')
+  await page.locator('article:visible p .ex', { hasText: 'behavior pack' }).first().focus()
+  await expect(note).toContainText('Changes what happens in a world')
+  // pages that were read are ticked off in the overview
+  await page.goto('/learn/#forms')
+  await expect(page).toHaveTitle('How a server menu works - Sponge')
+  await page.goto('/learn/#home')
+  await expect(page.locator('.routes li[data-read]').filter({ hasText: 'How a server menu works' }).first()).toBeVisible()
+})

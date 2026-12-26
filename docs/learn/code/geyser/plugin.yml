@@ -1,0 +1,8 @@
+name: MyMenus
+version: 1.0.0
+main: me.menus.Main
+api-version: "1.21"
+depend: [floodgate]
+commands:
+  menu:
+    description: Opens the menu

@@ -1,10 +1,12 @@
+import { readFileSync } from 'node:fs'
 import { Marked } from 'marked'
 import { ANIMATION, BINDING, FIELDS } from '../core/suggest.ts'
 import { TH } from '../core/th.ts'
 import { ANIMATIONS, BINDINGS, EASINGS, PROPERTIES, TYPES } from '../core/ui/data/schema.ts'
 import { CODES } from '../core/ui/text.ts'
 import { ENGINES, type Engine } from '../core/templates/servers.ts'
-import { colored, colorStyles, LANGUAGE_OF, SAMPLE_NAMES, sampleCode } from './code.ts'
+import { allWhys, colored, colorStyles, LANGUAGE_OF, SAMPLE_NAMES, sampleCode, whyOf } from './code.ts'
+import { explained, WALKS } from './explain.ts'
 import { ICON_NAMES, LOGO_OF, LOGOS, type IconName, type Logo } from './icons.ts'
 import { LESSONS, type Lesson } from './lessons.ts'
 import { SUPPORT, type Feature } from './support.ts'
@@ -51,17 +53,45 @@ function support(language: 'en' | 'th', which: string[]): string {
 
 const keyed = (s: string): boolean => /^(Ctrl|Shift|Alt|Cmd|Del|Esc|Enter|Space|F\d{1,2}|[A-Z])( (Shift|Alt|Space|[A-Z]|F\d{1,2}))*$/.test(s)
 const COPY = ['Copy', 'คัดลอก'] as const
-/** A box with code: what it is above it, and a button that copies it. */
-const box = (text: string, language: string, title: string, at: 0 | 1): string => `<figure class="code"><figcaption><span>${escaped(title)}</span><button type="button" class="copy">${COPY[at]}</button></figcaption><pre><code>${colored(text, language)}</code></pre></figure>`
+/** A box with code: what it is above it, and a button that copies it. Its parts explain themselves. */
+const box = (text: string, language: string, title: string, at: 0 | 1): string => `<figure class="code"><figcaption><span>${escaped(title)}</span><button type="button" class="copy">${COPY[at]}</button></figcaption><pre><code>${colored(text, language, explained(text, language === 'json', at, (t) => (at ? (TH[t] ?? t) : t)))}</code></pre></figure>`
+const ENDINGS: Record<string, string> = { js: 'js', java: 'java', php: 'php', py: 'python', go: 'go', json: 'json', yml: 'yaml', toml: 'properties', md: 'text', mcfunction: 'text' }
 const FILES: Record<string, string> = { js: 'JavaScript', java: 'Java', php: 'PHP', python: 'Python', go: 'Go', json: 'JSON', yaml: 'YAML', sh: 'Terminal', mcfunction: 'mcfunction' }
 
 /** The same code for one server, or for all of them behind tabs. The choice counts for every box on every page, and in the editor. */
 function samples(what: string, engine: string | undefined, at: 0 | 1): string {
   const known = SAMPLE_NAMES.find((n) => n === what)
   if (!known) throw new Error(`There is no code "${what}"`)
-  if (engine) return box(sampleCode(known, engine as Engine), LANGUAGE_OF[engine as Engine], FILES[LANGUAGE_OF[engine as Engine]]!, at)
-  return `<figure class="code many"><figcaption><div role="tablist" aria-label="${at ? 'ซอฟต์แวร์เซิร์ฟเวอร์' : 'Server software'}">${ENGINES.map(([e, name], i) => `<button type="button" role="tab" data-engine="${e}" aria-selected="${i === 1}">${logo(LOGO_OF[e])}${name.replace(/ \(.*/, '')}</button>`).join('')}</div><button type="button" class="copy">${COPY[at]}</button></figcaption>${ENGINES.map(([e], i) => `<pre role="tabpanel" data-engine="${e}"${i === 1 ? '' : ' hidden'}><code>${colored(sampleCode(known, e), LANGUAGE_OF[e])}</code></pre>`).join('')}</figure>`
+  const walk = WALKS[known] ?? [], stepsOf = (line: string): string => walk.flatMap((w, i) => (w.find.test(line) && !/^\s*(import|use|from|\/\/ (?!Round)|#)/.test(line) ? [i + 1] : [])).join(' ')
+  const show = (e: Engine): string => { const text = sampleCode(known, e); return `<code>${colored(text, LANGUAGE_OF[e], explained(text, false, at, (t) => t), stepsOf)}</code>` }
+  const steps = walk.length ? `<ol class="walk">${walk.map((w, i) => `<li data-s="${i + 1}" tabindex="0">${w.says[at].replace(/`([^`]*)`/g, '<code>$1</code>')}</li>`).join('')}</ol>` : ''
+  if (engine) return `<div class="walked"><figure class="code"><figcaption><span>${FILES[LANGUAGE_OF[engine as Engine]]}</span><button type="button" class="copy">${COPY[at]}</button></figcaption><pre>${show(engine as Engine)}</pre></figure>${steps}</div>`
+  return `<div class="walked"><figure class="code many"><figcaption><div role="tablist" aria-label="${at ? 'ซอฟต์แวร์เซิร์ฟเวอร์' : 'Server software'}">${ENGINES.map(([e, name], i) => `<button type="button" role="tab" data-engine="${e}" aria-selected="${i === 1}">${logo(LOGO_OF[e])}${name.replace(/ \(.*/, '')}</button>`).join('')}</div><button type="button" class="copy">${COPY[at]}</button></figcaption>${ENGINES.map(([e], i) => `<pre role="tabpanel" data-engine="${e}"${i === 1 ? '' : ' hidden'}>${show(e)}</pre>`).join('')}</figure>${steps}</div>`
 }
+
+/** Folders and files as a tree. In the text: two spaces for each level, "/" at the end of a folder, and behind two spaces what it is for. */
+function tree(text: string): string {
+  let html = '', depth = -1
+  for (const line of text.trimEnd().split('\n')) {
+    const [, pad, name, note] = /^( *)(\S+(?: \S+)*)(?: {2,}(.*))?$/.exec(line)!, level = pad!.length / 2
+    html += level > depth ? '<ul>'.repeat(level - depth) : `</li>${'</ul></li>'.repeat(depth - level)}`
+    html += `<li class="${name!.endsWith('/') ? 'folder' : 'file'}"><span class="row">${icon(name!.endsWith('/') ? 'folder' : 'file')}<code>${escaped(name!)}</code>${note ? `<span class="muted">${escaped(note)}</span>` : ''}</span>`
+    depth = level
+  }
+  return `<div class="tree">${html}</li>${'</ul></li>'.repeat(depth)}</ul></div>`
+}
+
+/** Hard words explain themselves where they stand first on a page. Their meaning comes from the page "Words". */
+function wordsIn(html: string, words: readonly (readonly [string, string])[]): string {
+  const left = new Map(words.map(([w, m]) => [w.toLowerCase(), m])), skip = /^<\/?(a|code|h1|h2|h3|figure|button|nav|kbd|thead|ol class="walk"|summary)\b/
+  let inside = 0
+  return html.split(/(<[^>]*>)/).map((part) => {
+    if (part.startsWith('<')) { if (skip.test(part)) inside += part.startsWith('</') ? -1 : 1; return part }
+    if (inside > 0 || !left.size) return part
+    return part.replace(new RegExp(`(?<![\\w-])(${[...left.keys()].map((w) => w.replace(/[-/]/g, '\\$&')).join('|')})(s?)(?![\\w-])`, 'gi'), (all, w: string) => { const m = left.get(w.toLowerCase()); if (!m) return all; left.delete(w.toLowerCase()); return `<span class="ex" tabindex="0" data-w="${whyOf(m)}">${all}</span>` })
+  }).join('')
+}
+const HARD = ['actionbar', 'binding', 'collection', 'factory', 'glyph', 'hud', 'manifest', 'namespace', 'nine-slice', 'ore ui', 'behavior pack', 'toast', 'sidebar', 'bds', 'tick', 'uuid', 'packet', 'event', 'plugin', 'add-on', 'component', 'molang', 'geometry', 'realms', 'nethernet', 'library']
 
 const logo = (name: Logo): string => (name === 'script' ? icon('script') : `<img class="mark" src="/logos/servers/${name}.webp" width="64" height="64" alt="" loading="lazy" />`)
 const icon = (name: IconName): string => `<i class="ic" style="--i:${ICON_NAMES.indexOf(name)}"></i>`
@@ -82,29 +112,32 @@ const ALL = TOPICS.flatMap((g) => g.topics)
 /** {@link read} gets the text of a page. */
 export function learnPage(language: 'en' | 'th', read: (language: 'en' | 'th', slug: string) => string): { nav: string; articles: string } {
   const at = language === 'th' ? 1 : 0, ready = { ...tables(language), home: home(at) }, lessons = LESSONS.flatMap((g) => g.lessons)
+  const words = [...read('en', 'words').matchAll(/^\| ([^|]+) \| ([^|]+) \|$/gm)].flatMap(([, en, says], i) => (HARD.includes(en!.toLowerCase()) ? [[en!, (at ? ([...read('th', 'words').matchAll(/^\| ([^|]+) \| ([^|]+) \|$/gm)][i]![2]!) : says!).replaceAll('`', '')] as const] : []))
   const nav = TOPICS.map((g) => `<details open><summary>${icon(g.icon)}${g.title[at]}</summary>${g.topics.map((t) => `<a href="#${t.slug}">${t.logo ? logo(t.logo) : ''}${t.title[at]}</a>`).join('')}</details>`).join('')
   const marked = new Marked({ renderer: {
-    code: ({ text, lang = '' }) => { const [kind = '', ...title] = lang.split(' '); return box(text, kind, title.join(' ') || (FILES[kind] ?? ''), at) },
+    code: ({ text, lang = '' }) => { if (lang === 'tree') return tree(text); const [kind = '', ...title] = lang.split(' '); return box(text, kind, title.join(' ') || (FILES[kind] ?? ''), at) },
     codespan: ({ text }) => (keyed(text) ? `<kbd>${text.split(' ').map(escaped).join('</kbd> <kbd>')}</kbd>` : code(text)),
     link({ href, tokens }) { return `<a href="${escaped(href)}"${href.startsWith('https:') ? ' class="out" rel="noreferrer"' : ''}>${this.parser.parseInline(tokens)}</a>` },
   } })
   const articles = ALL.map((t, i) => {
     // the same address for a part of a page in both languages: from its English heading
     const ids = [...read('en', t.slug).matchAll(/^## (.*)$/gm)].map((m) => `${t.slug}/${m[1]!.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`), titles = ids.values()
-    let body = (marked.parse(read(language, t.slug), { async: false }) as string)
+    let body = (marked.parse(read(language, t.slug).replace(/^\{\{.*\}\}$/gm, '<!--$&-->'), { async: false }) as string)
       .replace(/<h2>/g, () => `<h2 id="${titles.next().value}">`)
       .replace(/<table>/g, '<div class="scroll wideTable"><table>').replace(/<\/table>/g, '</table></div>')
-      .replace(/<p>\{\{support ?([\w ]*)\}\}<\/p>/g, (_, list: string) => support(language, list.split(' ').filter(Boolean)))
-      .replace(/<p>\{\{code (\w+) ?(\w*)\}\}<\/p>/g, (_, what: string, engine: string) => samples(what, engine, at))
-      .replace(/<p>\{\{(\w+)\}\}<\/p>/g, (_, n: string) => { if (!ready[n as keyof typeof ready]) throw new Error(`${t.slug}: there is no table "${n}"`); return ready[n as keyof typeof ready] })
+      .replace(/<!--\{\{support ?([\w ]*)\}\}-->/g, (_, list: string) => support(language, list.split(' ').filter(Boolean)))
+      .replace(/<!--\{\{code (\w+) ?(\w*)\}\}-->/g, (_, what: string, engine: string) => samples(what, engine, at))
+      .replace(/<!--\{\{file ([\w./-]+)\}\}-->/g, (_, path: string) => box(readFileSync(`docs/learn/code/${path}`, 'utf8').trimEnd(), ENDINGS[path.split('.').pop()!] ?? '', path.slice(path.indexOf('/') + 1), at))
+      .replace(/<!--\{\{(\w+)\}\}-->/g, (_, n: string) => { if (!ready[n as keyof typeof ready]) throw new Error(`${t.slug}: there is no table "${n}"`); return ready[n as keyof typeof ready] })
       .replace(/:(\w+):(?= )/g, (all, name: Logo) => (LOGOS.includes(name) ? logo(name) : all))
       .replaceAll('id="@/', `id="${t.slug}/`)
     const parts = [...body.matchAll(/<h2 id="([^"]*)">(.*?)<\/h2>/g)].map(([, id, title]) => `<a href="#${id}">${title}</a>`)
+    if (t.slug !== 'words') body = wordsIn(body, words)
     const own = lessons.filter((l) => l.page === t.slug)
     if (own.length) body = `<p class="handson">${own.map((l) => `${lessonLink(l, at).replace('<a ', '<a class="btn" ')}${at ? 'บทเรียน:' : 'Lesson:'} <b>${l.title[at]}</b></a>`).join('')}</p>${body}`
     const step = (to: (typeof ALL)[number] | undefined, kind: string, word: string): string => (to ? `<a class="${kind}" href="#${to.slug}"><span class="muted">${word}</span>${to.title[at]}</a>` : '')
     const toc = parts.length > 1 ? `<nav class="toc" aria-label="${at ? 'ในหน้านี้' : 'On this page'}"><p>${at ? 'ในหน้านี้' : 'On this page'}</p>${parts.join('')}</nav>` : ''
     return `<article id="${t.slug}"${t.slug === 'home' ? ' class="overview"' : ''}><div class="text"><h1>${t.slug === 'home' ? (at ? 'เรียนรู้' : 'Learn') : `${t.logo ? logo(t.logo) : ''}${t.title[at]}`}</h1>${body}<nav class="steps" aria-label="${at ? 'หน้าถัดไปและก่อนหน้า' : 'Next and previous page'}">${step(ALL[i - 1], 'before', at ? 'ก่อนหน้า' : 'Before')}${step(ALL[i + 1], 'after', at ? 'ถัดไป' : 'Next')}</nav></div>${toc}</article>`
   }).join('\n')
-  return { nav, articles: `<style>${colorStyles()}</style>\n${articles}` }
+  return { nav, articles: `<style>${colorStyles()}</style>\n${articles}\n<script type="application/json" id="whys">${JSON.stringify(allWhys()).replaceAll('<', '\\u003c')}</script>` }
 }

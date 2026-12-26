@@ -1,0 +1,11 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "endstone-my-menus"
+version = "0.1.0"
+description = "Opens the menus of my pack"
+
+[project.entry-points."endstone"]
+my-menus = "endstone_my_menus:MyMenus"
