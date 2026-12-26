@@ -1,4 +1,4 @@
-How to make menus, textures, sounds and add-ons for Minecraft Bedrock, how to use Sponge for it, and what each server software does with them.
+How to make menus, textures, sounds and add-ons for Minecraft Bedrock, how to use Sponge for it, and what each server software does with them. New here? [What is Sponge](#sponge) explains the editor in one page.
 
 {{home}}
 

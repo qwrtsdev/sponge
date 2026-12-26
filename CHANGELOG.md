@@ -14,6 +14,7 @@ The number has three parts. The last one goes up when mistakes are fixed, the mi
 - For the screen while playing: status box, row of values, small map with a dot, tap hint and side notification. A new part goes below the ones that are there
 - More for the Add library: side drawer, speech bubble, ribbon, page dots, moving arrow and light rays
 - Players in the preview look like Steve, in three dimensions. His skin comes from Mojang’s own files once they are loaded
+- What is Sponge, a page in the wiki: what it is for, how it works, where your work is kept, and what it does not do
 - Two pages in the wiki: cards, and how to build like a big server. Two tables say which menu and which part of the HUD to take, where several look alike
 - Clearer names for things that were easy to mix up: Item shop beside Store, Reward reveal beside Daily rewards, Quest tracker beside Quests, Top and Side notification
 - Compared on top of Mojang’s own files: every new menu stands at the same place as in the preview, and the normal forms of the game do not move
