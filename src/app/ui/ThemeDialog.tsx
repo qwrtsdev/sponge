@@ -4,7 +4,7 @@ import { createPack } from '../../core/pack/create.ts'
 import type { Pack } from '../../core/pack/pack.ts'
 import type { Bitmap } from '../../core/pixel/image.ts'
 import { decodePng } from '../../core/pixel/png.ts'
-import { CORNERS, DEFAULT_THEME, LOGO, setLogo, setTheme, themeOf, tooLight, type MenuTheme } from '../../core/templates/art.ts'
+import { CORNERS, DEFAULT_THEME, drawnByHand, LOGO, setLogo, setTheme, themeOf, tooLight, type MenuTheme } from '../../core/templates/art.ts'
 import { isFreeLayout, layoutOf, type LayoutId } from '../../core/templates/menus.ts'
 import { Button, Dialog, Switcher, useVoice } from '../kit.tsx'
 import { readPicture } from '../pixel/stage.ts'
@@ -29,7 +29,7 @@ const W = 340, H = 212
 /** Colors, corners and logo of all menus that began with our look. Nothing changes in the pack before "Apply". */
 export function ThemeDialog({ onClose }: { onClose: () => void }) {
   const pack = ws.pack!, [theme, setTheTheme] = useState(() => themeOf(pack) ?? DEFAULT_THEME), [logo, setTheLogo] = useState<Bitmap | null>(() => (pack.has(LOGO) ? pack.bitmap(LOGO) : null)), { attempt } = useVoice()
-  const canvas = useRef<HTMLCanvasElement>(null), change = (more: Partial<MenuTheme>) => setTheTheme({ ...theme, ...more })
+  const kept = useMemo(() => drawnByHand(pack), []), canvas = useRef<HTMLCanvasElement>(null), change = (more: Partial<MenuTheme>) => setTheTheme({ ...theme, ...more })
   // the menu that is open, or one with a bit of everything
   const layout = useMemo((): LayoutId => { const s = ws.scenes[ws.scene], id = s && layoutOf(s.title); return !id || id === 'real_chest' || id === 'confirm' || isFreeLayout(id) ? 'quests' : id }, [])
   const [sample, setSample] = useState<Pack | null>(null)
@@ -85,7 +85,7 @@ export function ThemeDialog({ onClose }: { onClose: () => void }) {
       </div>
       <div className="seen">
         <canvas ref={canvas} width={W * 2} height={H * 2} role="img" aria-label={tr('Preview')} />
-        <p className="muted small">{tr('Repaints the pictures of the Sponge starter, also for menus you add later. Your own pictures and the Minecraft starter stay as they are.')}</p>
+        <p className="muted small">{tr('Counts for everything from the Sponge starter, and for the frames of cards. What you add later follows too.')}{kept.length > 0 && ` ${tr(kept.length === 1 ? tr('{0} picture that you have changed by hand stays as it is.') : tr('{0} pictures that you have changed by hand stay as they are.'), kept.length)}`}</p>
       </div>
       <div className="ends"><Button onClick={onClose}>{tr('Cancel')}</Button><Button main onClick={apply}>{tr('Apply')}</Button></div>
     </Dialog>

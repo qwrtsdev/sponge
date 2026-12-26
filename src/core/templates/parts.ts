@@ -3,7 +3,7 @@ import type { Pack } from '../pack/pack.ts'
 import { listFile } from './menus.ts'
 import { loadingParts, npcParts } from './npc.ts'
 import { filesFor, putFiles, skinOf } from './art.ts'
-import { pauseChanges, pauseParts, qrFile } from './pause.ts'
+import { EXAMPLE, pauseChanges, pauseParts, qrFile } from './pause.ts'
 import { brand, type Skin, type SkinId } from './skins.ts'
 import { place } from './blocks.ts'
 
@@ -108,7 +108,7 @@ export const GAME_PARTS: GamePart[] = [
   },
   {
     id: 'pause', name: 'Pause menu', help: 'Logo, buttons in your theme, and a button with your Discord', words: 'escape menu resume quit store discord link qr', file: 'ui/pause_screen.json', own: pauseParts,
-    asks: { title: 'Address of your Discord', text: 'Players see it as text and as a QR code. The game does not open web addresses by itself.', label: 'Address', example: 'discord.gg/your-server' },
+    asks: { title: 'Address of your Discord', text: 'Players see it as text and as a QR code. The game does not open web addresses by itself.', label: 'Address', example: EXAMPLE },
     files: (address) => [qrFile(address)],
     shot: (skin) => ({ type: 'panel', size: [120, 90], controls: [{ logo: { ...brand(skin, [100, 26], 26), ...place('top_middle', 0, 2) } }, ...['Resume Game', 'Settings', 'Store'].map((t, i) => ({ [`line${i}`]: { ...(skin.press((ink) => ({ words: label(t, { color: ink, ...skin.onButton }) }))[0]!.default as JsonObject), size: ['100%', 18], ...place('top_middle', 0, 32 + i * 20) } }))] }),
     changes: pauseChanges,

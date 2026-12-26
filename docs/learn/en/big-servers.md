@@ -36,7 +36,7 @@ Tabs without the server are possible too: **Add**, **Tabs**. Then all their cont
 | Status box | `status:Searching for a match` |
 | Row of values | `money:10K`, `gems:25`, `kills:3` |
 | Small map | `map:062038Forest` |
-| Pointing arrow | `tap:Tap here` |
+| Tap hint | `tap:Tap here` |
 | Side notification | `alert:You got a key` |
 
 The numbers of the map are three digits across and three down, from 000 to 100. A mark alone takes a part away again. The normal big title stays hidden for all of them.

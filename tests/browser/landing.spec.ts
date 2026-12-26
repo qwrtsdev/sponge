@@ -250,7 +250,7 @@ test('the wiki has menus to play with, drawn by the engine of the editor', async
   await expect(live.getByRole('status')).toHaveText('The server hears: button 0')
   await live.getByLabel('Title that the server sends').fill('Games')
   await expect(live.getByRole('status')).toContainText('No mark')
-  for (const [slug, some] of [['menus', 17], ['layout', 1], ['colors', 1], ['pictures', 1], ['screen', 1]] as const) {
+  for (const [slug, some] of [['menus', 26], ['layout', 1], ['colors', 1], ['pictures', 1], ['screen', 1]] as const) {
     await page.goto(`/learn/#${slug}`)
     const l = page.locator('article:visible .live')
     await l.scrollIntoViewIfNeeded()

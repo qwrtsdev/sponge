@@ -191,6 +191,8 @@ find.addEventListener('input', () => {
   }))
   document.getElementById('nothing')!.hidden = hits.length > 0
 })
+// somebody may have typed before this script was there
+if (find.value) find.dispatchEvent(new Event('input'))
 find.addEventListener('keydown', (e) => {
   const first = found.querySelector('a')
   if (e.key === 'Enter' && first && !found.hidden) location.hash = first.hash

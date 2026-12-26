@@ -31,7 +31,7 @@ export function allSent(scene: Scene, pack: Pack): Sent[] {
   const out: Sent[] = [], add = (id: string, label: string, value: string, put: Sent['put'], kind: Sent['kind'] = 'text', button?: number) => void (value && out.push({ id, label, kind, value, put, ...(button === undefined ? {} : { button }) }))
   const mark = [...titleMarks(pack), ...hudMarks(pack)].filter((m) => m && scene.title.startsWith(m)).sort((a, b) => b.length - a.length)[0] ?? ''
   add('title', tr('Title'), scene.title.slice(mark.length), (s, v) => ({ ...s, title: mark + v }))
-  if (scene.kind !== 'hud' && scene.kind !== 'input' && scene.kind !== 'chest') add('text', tr('Text'), scene.text, (s, v) => ({ ...s, text: v }))
+  if (scene.kind !== 'hud' && scene.kind !== 'input' && scene.kind !== 'chest') add('text', tr('Text'), withoutProgress(scene.text), (s, v) => { const bar = progressOf(s.text); return { ...s, text: bar === undefined ? v : withProgress(v, bar) } })
   if (scene.kind === 'hud') {
     add('subtitle', tr('Subtitle'), scene.subtitle, (s, v) => ({ ...s, subtitle: v }))
     add('actionbar', tr('Action bar'), scene.actionbar, (s, v) => ({ ...s, actionbar: v }))

@@ -254,7 +254,7 @@ tests.find((t) => t.name === 'Scoreboard, chat and line')!.look += ' A yellow st
 }
 
 /** Not seen right in the game yet, in this order. These come first. */
-const FRESH = ['Menu: store', 'Thai in cards', 'Menu: lobby', 'Menu: pass', 'Menu: reward', 'Menu: featured', 'Menu: news', 'Menu: stats', 'Menu: sections', 'Menu: map', 'Minecraft look: lobby', 'Rank tags', 'Pause menu', 'Status box', 'Row of values', 'Row of values, gems', 'Row of values, kills', 'Small map', 'Pointing arrow', 'Side notification', 'Names of the hotbar', 'Piece: Side drawer', 'Piece: Moving arrow', 'Piece: Light rays', 'Piece: Speech bubble', 'Piece: Ribbon', 'Letters', 'Loading screen', 'Real chest']
+const FRESH = ['Menu: store', 'Thai in cards', 'Menu: lobby', 'Menu: pass', 'Menu: reward', 'Menu: featured', 'Menu: news', 'Menu: stats', 'Menu: sections', 'Menu: map', 'Minecraft look: lobby', 'Rank tags', 'Pause menu', 'Status box', 'Row of values', 'Row of values, gems', 'Row of values, kills', 'Small map', 'Tap hint', 'Side notification', 'Names of the hotbar', 'Piece: Side drawer', 'Piece: Moving arrow', 'Piece: Light rays', 'Piece: Speech bubble', 'Piece: Ribbon', 'Letters', 'Loading screen', 'Real chest']
 for (const name of FRESH) if (!tests.some((t) => t.name === name)) throw new Error(`There is no test "${name}"`)
 const turn = (t: Test): number => (FRESH.indexOf(t.name) + 1 || FRESH.length + 1)
 tests.sort((a, b) => turn(a) - turn(b))

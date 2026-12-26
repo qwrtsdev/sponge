@@ -43,8 +43,16 @@ export const ART = 'textures/ui/menus/'
 
 /** As big as it fits into a box, without another shape. */
 const fit = ([w, h]: [number, number], most: [number, number]): [number, number] => { const k = Math.min(most[0] / w, most[1] / h); return [Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))] }
-/** The logo of the pack where a big picture is wanted, or our star while there is none. */
-export const brand = (skin: Skin, most: [number, number], star: number): JsonObject => (skin.logo ? { type: 'image', texture: `${ART}logo`, size: fit(skin.logo, most) } : { ...skin.star, size: skin.id === 'sponge' ? [star, star] : [Math.floor(star / 16) * 16, Math.floor(star / 16) * 16] })
+/** The logo of the pack where a big picture is wanted, or our star while there is none. "$brand" says how big it may be, so that a logo which is chosen later finds these places, see setLogo in art.ts. */
+export const brand = (skin: Skin, most: [number, number], star: number): JsonObject => {
+  const small = skin.id === 'sponge' ? star : Math.floor(star / 16) * 16
+  return { ...(skin.logo ? { type: 'image', texture: `${ART}logo`, size: fit(skin.logo, most) } : { ...skin.star, size: [small, small] }), $brand: [...most, skin.star.texture!, small] }
+}
+/** The same place with another logo, or with the star again. */
+export function rebrand(old: JsonObject, logo: [number, number] | null): JsonObject {
+  const [w, h, star, small] = old.$brand as [number, number, string, number]
+  return { ...old, texture: logo ? `${ART}logo` : star, size: logo ? fit(logo, [w, h]) : [small, small] }
+}
 /** Puts a logo at the right end of a title bar, and leaves room for it beside the title. */
 export function logoAt(window: JsonObject[], logo: [number, number] | null): JsonObject[] {
   if (!logo) return window

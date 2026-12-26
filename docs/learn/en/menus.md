@@ -28,6 +28,28 @@ Each menu has a mark for the title. Some have a fixed number of places, and the 
 
 {{live gallery}}
 
+## Which one to take
+
+Some of them look alike. This is what each one is best at:
+
+| You want to | Take |
+|---|---|
+| Sell blocks and weapons during a match | Item shop |
+| Sell outfits, ranks and bundles in the lobby | Store |
+| Show up to twelve games with big pictures | Game selector |
+| Put one game first and the others below | Featured games |
+| Offer new games and running ones together | New and open games |
+| Vote for the next map | Map vote |
+| Travel to a place | Places on a map |
+| Show who somebody is, with buttons beside it | Profile |
+| Show many numbers | Statistics |
+| Give a present every day | Daily rewards |
+| Show one thing that somebody has won | Reward reveal |
+| Tell something new | News |
+| Ask before something is deleted | Yes or no |
+
+Menus made of [cards](#cards) can show more in one button. The others need less code, because the server sends only a plain text.
+
 ## A menu of your own
 
 **New pack** begins with a free menu. Its buttons stand anywhere:

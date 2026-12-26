@@ -70,6 +70,11 @@ describe('pieces for the screen', () => {
     const land = box(map.name, 'land'), dot = box(map.name, 'dot')
     expect([(dot.x + dot.w / 2 - land.x) / land.w, (dot.y + dot.h / 2 - land.y) / land.h].map((n) => Math.round(n * 100))).toEqual([25, 50])
   })
+  it('new parts make room for each other', () => {
+    const pack = createPack('A', ''), names = ['logo', 'value', 'bar', 'coins', 'map', 'map', 'status', 'timer'].map((id) => putHudPiece(pack, piece(id), SKINS.sponge).name), all = pack.json('ui/pieces.json') as Record<string, { offset: number[]; size: (number | string)[]; anchor_from: string }>
+    const at = names.map((n) => all[n]!).map((e) => ({ edge: e.anchor_from, y: e.offset[1]!, h: typeof e.size[1] === 'number' ? e.size[1] : 36 }))
+    for (const [i, a] of at.entries()) for (const b of at.slice(i + 1)) if (a.edge === b.edge) expect([a, b, a.y + a.h <= b.y || b.y + b.h <= a.y]).toEqual([a, b, true])
+  })
   it('a time bar is full at first and lasts as long as its title', () => {
     const pack = createPack('A', ''), bar = putHudPiece(pack, piece('timer'), SKINS.sponge), s = show(pack, 'time:Go'), left = findEl(s.root, bar.name, 'left')!
     expect([words(s, bar.name), s.layout.boxes.get(left)!.w]).toEqual(['Go', 120])

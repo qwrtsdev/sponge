@@ -71,7 +71,7 @@ export const HUD_PIECES: HudPiece[] = [
     make: (name, mark, skin) => ({ parts: { latch: LATCH, [name]: skin.box({ size: ['100%c + 12px', 18], ...top(88), bindings: [filled(name, mark)], controls: [pair(skin, label('#t', said(name, mark)))] }) }, screen: [latch(name, mark), { [`${name}@${NS}.${name}`]: {} }] }),
   },
   {
-    id: 'quest', name: 'Quest', help: 'Several lines on the left that stay until the server sends others', words: 'task mission goal tracker objective', mark: 'quest:', value: QUEST,
+    id: 'quest', name: 'Quest tracker', help: 'Several lines on the left that stay until the server sends others', words: 'task mission goal tracker objective', mark: 'quest:', value: QUEST,
     shot: (skin) => skin.box({ size: [120, 40], controls: [{ text: label(QUEST, { size: ['100% - 12px', 'default'] }) }] }),
     make: (name, mark, skin) => ({ parts: { latch: LATCH, [name]: skin.box({ size: [120, '100%c + 10px'], anchor_from: 'left_middle', anchor_to: 'left_middle', offset: [6, -20], bindings: [filled(name, mark)], controls: [{ text: label('#t', { size: ['100% - 12px', 'default'], ...said(name, mark) }) }] }) }, screen: [latch(name, mark), { [`${name}@${NS}.${name}`]: {} }] }),
   },
@@ -81,7 +81,7 @@ export const HUD_PIECES: HudPiece[] = [
     make: (name, mark, skin) => ({ parts: { latch: LATCH, [name]: { ...skin.bar.empty, size: skin.bar.size, ...top(68), bindings: [filled(name, mark)], controls: [{ fill: fill(skin, { bindings: [from(name, `((#saved - '${mark}') - 0)`, '#n'), { binding_type: 'view', source_property_name: '((100 - #n) * .01)', target_property_name: '#clip_ratio' }] }) }] } }, screen: [latch(name, mark), { [`${name}@${NS}.${name}`]: {} }] }),
   },
   {
-    id: 'message', name: 'Slide-in notification', help: 'Comes from the top, stays three seconds and leaves', words: 'notification toast popup news', mark: 'note:', value: '§aQuest done',
+    id: 'message', name: 'Top notification', help: 'Slides in from the top, stays three seconds and leaves', words: 'notification toast popup news', mark: 'note:', value: '§aQuest done',
     shot: (skin) => skin.box({ size: [110, 26], controls: [{ text: label('§aQuest done') }] }),
     make: (name, mark, skin) => ({
       parts: {
@@ -122,7 +122,7 @@ export const HUD_PIECES: HudPiece[] = [
     },
   },
   {
-    id: 'tap', name: 'Pointing arrow', help: 'A word and an arrow that moves above the hotbar, for new players', words: 'hint tutorial tap here guide point', mark: 'tap:', value: 'Tap here',
+    id: 'tap', name: 'Tap hint', help: 'A word and an arrow that moves above the hotbar, for new players', words: 'hint tutorial tap here guide point', mark: 'tap:', value: 'Tap here',
     shot: (skin) => ({ type: 'panel', size: [70, 30], controls: [{ box: skin.box({ size: [60, 14], anchor_from: 'top_middle', anchor_to: 'top_middle', controls: [{ text: label('Tap here') }] }) }, { arrow: { ...skin.arrow, anchor_from: 'bottom_middle', anchor_to: 'bottom_middle' } }] as JsonObject[] }),
     make: (name, mark, skin) => ({
       parts: {
@@ -143,7 +143,7 @@ export const HUD_PIECES: HudPiece[] = [
     make: (name, mark, skin) => {
       const at = new TextEncoder().encode(mark).length, first = (n: number): string => `('%.${n}s' * #saved)`
       return {
-        parts: { latch: LATCH, [name]: skin.box({ size: [84, 66], ...top(112), bindings: [filled(name, mark)], controls: [
+        parts: { latch: LATCH, [name]: skin.box({ size: [84, 66], ...top(12), bindings: [filled(name, mark)], controls: [
           { land: { type: 'image', texture: 'textures/ui/art/map', size: ['100% - 4px', '100% - 16px'], anchor_from: 'top_middle', anchor_to: 'top_middle', offset: [0, 2], keep_ratio: false, layer: 1, controls: [
             { at: { type: 'panel', size: [0, 0], anchor_from: 'top_left', anchor_to: 'top_left', use_anchored_offset: true, property_bag: { '#anchored_offset_value_x': 0, '#anchored_offset_value_y': 0 }, bindings: [
               from(name, `((${first(at + 3)} - ${first(at)}) - 0)`, '#x'), { binding_type: 'view', source_property_name: '(#x * .01)', target_property_name: '#anchored_offset_value_x' },
@@ -179,12 +179,29 @@ export const HUD_PIECES: HudPiece[] = [
 /** Titles with one of these marks belong to a piece. */
 export const hudMarks = (pack: Pack): string[] => [...(/"source_property_name": "(\(+#hud_title_text_string - [^"]*)"/.exec(pack.text(FILE) ?? '')?.[1] ?? '').matchAll(/- '([^']*)'/g)].map((m) => m[1]!)
 
+/** Moves a piece below others that stand at the same edge, so that it does not lie on them. What slides in and leaves again may lie on something. */
+function makeRoom(pack: Pack, piece: Json | undefined): void {
+  const at = (v: Json | undefined): { edge: string; y: number; h: number } | null => {
+    if (!isObject(v) || v.anims || !Array.isArray(v.offset) || !/^top_/.test(String(v.anchor_from))) return null
+    const h = Array.isArray(v.size) ? v.size[1] : 0
+    // a piece that is as high as its text has about three lines
+    return { edge: String(v.anchor_from), y: Number(v.offset[1]), h: typeof h === 'number' ? h : 36 }
+  }
+  const mine = at(piece), all = Object.values((parse(pack.text('ui/pieces.json') ?? '{}').value ?? {}) as JsonObject).flatMap((v) => { const o = at(v); return o && o.edge === mine?.edge ? [o] : [] }).sort((a, b) => a.y - b.y)
+  if (!mine) return
+  for (const o of all) if (mine.y < o.y + o.h && o.y < mine.y + mine.h) mine.y = o.y + o.h + 4
+  const p = piece as JsonObject
+  p.offset = [(p.offset as Json[])[0]!, mine.y]
+}
+
 /** Puts a piece onto the screen. Returns the name of its element and its mark. */
 export function putHudPiece(pack: Pack, piece: HudPiece, skin: Skin): { name: string; mark: string; also: string[] } {
-  const marks = hudMarks(pack), n = freeNumber(pack), name = `${piece.id}${n}`
+  const marks = hudMarks(pack), n = freeNumber(pack, HUD_PIECES.map((p) => p.id)), name = `${piece.id}${n}`
   const free = (wanted: string): string => { let m = wanted; for (let i = 2; m && marks.includes(m); i++) m = `${wanted.slice(0, -1)}${i}:`; return m }
   const mark = free(piece.mark), also = (piece.also ?? []).map(([m]) => free(m)), own = [mark, ...also].filter(Boolean)
-  const { parts, screen } = piece.make(name, mark, skin, also), label = 'Add to the screen', main = parts[name]
+  const { parts, screen } = piece.make(name, mark, skin, also)
+  makeRoom(pack, parts[name])
+  const label = 'Add to the screen', main = parts[name]
   if (isObject(main) && main.controls) main.$grouped = true
   pack.together(label, () => {
     // its definitions

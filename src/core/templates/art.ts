@@ -1,9 +1,9 @@
-import { insert, parse, remove, set, stringify, type Json, type JsonObject } from '../json.ts'
+import { insert, parse, remove, set, stringify, type Json, type JsonObject, type Path } from '../json.ts'
 import type { Pack } from '../pack/pack.ts'
 import { createBitmap, fromHsv, parseHex, paste, toHsv, type Bitmap } from '../pixel/image.ts'
 import { encodePng } from '../pixel/png.ts'
 import { RARITIES } from './rarities.ts'
-import { ART, logoAt, SKINS, type Skin, type SkinId } from './skins.ts'
+import { ART, logoAt, rebrand, SKINS, type Skin, type SkinId } from './skins.ts'
 
 /**
  * The pictures of our look, written as rows of letters. Every letter is a tone of one of three colors, so a menu theme gives all of
@@ -47,6 +47,7 @@ export const PICTURES: Record<string, [string, number]> = { ...MENU_ART, ...SWIT
   ribbon: ['...kkkkkkkkkkkk... ...kyyyyyyyyyyk... ...kYYYYYYYYYYk... kkkkYYYYYYYYYYkkkk kzzkYYYYYYYYYYkzzk .kzkYYYYYYYYYYkzk. .kzkYYYYYYYYYYkzk. kzzkYYYYYYYYYYkzzk kzzkzzzzzzzzzzkzzk kkkkkkkkkkkkkkkkkk', 5], menu: ['1111111111 1111111111 .......... .......... 1111111111 1111111111 .......... .......... 1111111111 1111111111', 0],
   bubble: ['..3333333333.. .311111111113. 31111111111113 31133113311113 31133113311113 31111111111113 31111111111113 .311111111113. ..3111333333.. ..31133....... ..3133........ ..333.........', 0], gem: ['..333333.. .3VVVVVV3. 3V1VVVVUU3 3VVVVVVUU3 .3VVVVUU3. ..3VVUU3.. ...3VU3... ....33....', 0], blade: ['.......333 ......3113 .....3113. ....3113.. 33.3113... 313113.... .3113..... 32313..... 3233.3.... .3........', 0], arrow: ['...kkkkkk... ...kyyyyk... ...kyYYyk... ...kyYYyk... ...kyYYyk... kkkkyYYykkkk kyyyyYYyyyyk .kyYYYYYYyk. ..kyYYYYyk.. ...kyYYyk... ....kyyk.... .....kk.....', 0], fill: ['yyyy yyyy yyyy yyyy', 0], line: ['q', 0],
   // white ones get their color where they are used
+  over: ['yyyyyyyy y......y y......y y......y y......y y......y y......y yyyyyyyy', 3], band: [STRIPES.replaceAll('w', 'y'), 0],
   frame: ['wwwwwwww w......w w......w w......w w......w w......w w......w wwwwwwww', 3],
   tag: ['KKKKKKKK KSSSSSSK KRRRRRRK KRRRRRRK KRRRRRRK KRRRRRRK KRRRRRRK KKKKKKKK', 3],
   lock: ['..333333.. .31111113. .31333313. .313..313. 3313333133 3111111113 3112332113 3112332113 3111221113 3222222223 .33333333.', 0],
@@ -89,7 +90,7 @@ function inksOf(theme: MenuTheme, main = hex(theme.main)): Record<string, number
 const mix = (a: number, b: number, t: number): number => [0, 8, 16].reduce((c, at) => (c | (Math.round(((a >>> at) & 255) * (1 - t) + ((b >>> at) & 255) * t) << at)) >>> 0, 0xff000000)
 
 /** Things with a border that does not stretch. Switches and signs keep their form. */
-const CORNERED = ['window', 'bar', 'button', 'button_hover', 'button_pressed', 'slot', 'frame']
+const CORNERED = ['window', 'bar', 'button', 'button_hover', 'button_pressed', 'slot', 'frame', 'over']
 /** Gold stays gold. */
 const FIXED = ['coin', 'star']
 const WIDE = 64
@@ -174,9 +175,14 @@ export const themeFiles = (pack: Pack): [string, Uint8Array | string][] => [FILE
 /** Changes whenever one of them does. */
 export const themeKey = (pack: Pack): string => themeFiles(pack).map(([, b]) => (typeof b === 'string' ? b : `${b.length} ${b.reduce((a, x) => (a * 31 + x) | 0, 7)}`)).join(' ')
 
-/** Paints all of our pictures in the pack, and remembers the colors for the ones that come later. */
+/** Pictures of ours that somebody has drawn on. */
+export function drawnByHand(pack: Pack): string[] {
+  const now = themeOf(pack) ?? DEFAULT_THEME
+  return [...Object.keys(PICTURES), ...CARD_ART].filter((n) => { const b = pack.has(`${ART}${n}.png`) ? pack.bitmap(`${ART}${n}.png`) : null; if (!b) return false; const ours = pictureOf(n, now).bitmap; return b.width !== ours.width || b.height !== ours.height || b.px.some((c, i) => c !== ours.px[i] && (c >>> 24 || ours.px[i]! >>> 24)) })
+}
+/** Paints all of our pictures in the pack, and remembers the colors for the ones that come later. What was drawn by hand stays. */
 export const setTheme = (pack: Pack, theme: MenuTheme): void => pack.together('Menu theme', () => {
-  const files = artFiles([...Object.keys(PICTURES), ...CARD_ART].filter((n) => pack.has(`${ART}${n}.png`)), theme)
+  const kept = drawnByHand(pack), files = artFiles([...Object.keys(PICTURES), ...CARD_ART].filter((n) => pack.has(`${ART}${n}.png`) && !kept.includes(n)), theme)
   pack.editTexts('Menu theme', [...files.map(([p, bytes]) => [p, p.endsWith('.json') ? new TextDecoder().decode(bytes) : bytes] as const), [FILE, `${stringify({ ...theme })}\n`]])
 })
 
@@ -190,10 +196,18 @@ export function skinOf(pack: Pack, id: SkinId): Skin {
   return { ...skin, logo, window: (title) => logoAt(skin.window(title), logo), ask: { ...skin.ask, frame: (title) => logoAt(skin.ask.frame(title), logo) } }
 }
 
-/** Puts a logo into the title bar of the menus that are there already. New ones get it from {@link skinOf}. */
+const brands = (v: Json | undefined, at: Path = []): [Path, JsonObject][] => Array.isArray(v) ? v.flatMap((x, i) => brands(x, [...at, i])) : v && typeof v === 'object' ? [...(Array.isArray((v as JsonObject).$brand) ? [[at, v as JsonObject] as [Path, JsonObject]] : []), ...Object.entries(v as JsonObject).flatMap(([k, x]) => brands(x, [...at, k]))] : []
+
+/** Puts a logo into everything that has a place for one: title bars, loading screen, scoreboard, pause menu. New ones get it from {@link skinOf}. */
 export const setLogo = (pack: Pack, logo: Bitmap | null): void => pack.together('Menu theme', () => {
   const file = 'ui/menus.json'
   pack.editTexts('Menu theme', [[LOGO, logo && encodePng(logo)]])
+  const size: [number, number] | null = logo && [logo.width, logo.height]
+  for (const path of pack.paths().filter((p) => /^ui\/.*\.json$/.test(p) && pack.text(p)!.includes('"$brand"'))) {
+    let own = pack.text(path)!
+    for (const [at, old] of brands(parse(own).value)) { const now = rebrand(old, size); own = set(set(own, [...at, 'texture'], now.texture!), [...at, 'size'], now.size!) }
+    pack.editText(path, 'Menu theme', own)
+  }
   let text = pack.text(file)
   if (!text) return
   for (const name of ['window', 'mc_window', 'full', 'mc_full', 'confirm_window', 'mc_confirm_window']) {
@@ -201,7 +215,7 @@ export const setLogo = (pack: Pack, logo: Bitmap | null): void => pack.together(
     if (!list || at < 0) continue
     // it always stands right behind the title
     if (list[at + 1] && 'logo' in list[at + 1]!) text = remove(text, [name, 'controls', at + 1])
-    const [title, added] = logoAt([{ title: { max_size: ['100% - 40px', ((list[at] as { title: JsonObject }).title.max_size as Json[])[1]!] } }], logo && [logo.width, logo.height]) as [{ title: JsonObject }, JsonObject?]
+    const [title, added] = logoAt([{ title: { max_size: ['100% - 40px', ((list[at] as { title: JsonObject }).title.max_size as Json[])[1]!] } }], size) as [{ title: JsonObject }, JsonObject?]
     text = set(text, [name, 'controls', at, 'title', 'max_size'], title.title.max_size as Json)
     if (added) text = insert(text, [name, 'controls'], at + 1, added)
   }

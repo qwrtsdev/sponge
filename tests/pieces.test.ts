@@ -98,3 +98,9 @@ describe('pieces', () => {
     expect(insideOf(pack, findEl(open(pack).root, 'progress1')!).map((g) => [g.kind, g.value])).toEqual([['clip_ratio', 0.3]])
   })
 })
+
+it('every kind counts on, so a second one does not take the content of the first', () => {
+  const pack = createPack('A', '')
+  pack.editTexts('x', [['ui/own.json', '{ "namespace": "own", "root": { "type": "panel", "size": [300, 200], "controls": [] } }'], ['ui/_ui_defs.json', '{ "ui_defs": ["ui/own.json"] }']])
+  for (const p of PIECES.filter((x) => x.group !== 'card')) expect([p.id, new Set([1, 2, 3].map(() => add(pack, p.id))).size]).toEqual([p.id, 3])
+})

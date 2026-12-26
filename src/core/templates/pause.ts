@@ -36,7 +36,8 @@ export const pauseChanges = (skin: Skin): Record<string, JsonObject> => {
   }
 }
 
-export function pauseParts(skin: Skin, address: string): Record<string, Json> {
+export const EXAMPLE = 'discord.gg/your-server'
+export function pauseParts(skin: Skin, address = EXAMPLE): Record<string, Json> {
   const face = (picture: string): JsonObject => ({ type: 'image', texture: ART + picture, controls: [
     { bubble: { type: 'image', texture: `${ART}bubble`, size: [14, 12], ...place('left_middle', 6), layer: 1 } },
     { words: label('Join our Discord', { ...place('left_middle', 26), max_size: ['100% - 30px', 10] }) },

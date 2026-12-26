@@ -68,7 +68,7 @@ export function cardElements(skin: Skin): Record<string, Json> {
   const ink: JsonObject = skin.id === 'sponge' ? {} : { color: [0.3, 0.3, 0.3], shadow: false }, faint: JsonObject = skin.id === 'sponge' ? {} : { color: [0.33, 0.33, 0.33], shadow: false }
   /** In the middle of a line. A row puts everything at its top. */
   const middle = (inside: JsonObject, width: Json): JsonObject => ({ type: 'panel', size: [width, '100%'], controls: [inside] })
-  const [plain, , down] = skin.press(() => ({})).map((c) => { const { controls, ...look } = Object.values(c)[0] as JsonObject, all = (controls as JsonObject[]).filter((x) => Object.keys(x).length); return all.length ? { ...look, controls: all } : look }) as [JsonObject, JsonObject, JsonObject], over = own('frame', { layer: 9, color: skin.id === 'sponge' ? [0.88, 0.75, 0.3] : [1, 1, 1] })
+  const [plain, , down] = skin.press(() => ({})).map((c) => { const { controls, ...look } = Object.values(c)[0] as JsonObject, all = (controls as JsonObject[]).filter((x) => Object.keys(x).length); return all.length ? { ...look, controls: all } : look }) as [JsonObject, JsonObject, JsonObject], over = skin.id === 'sponge' ? own('over', { layer: 9 }) : own('frame', { layer: 9, color: [1, 1, 1] })
   return {
     card_name: label('name', { max_size: ['100% - 8px', 10] }),
     card_second: label('second', { max_size: ['100% - 8px', 10], color: [0.75, 0.75, 0.75] }),

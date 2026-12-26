@@ -9,7 +9,7 @@ import { Button, Dialog, Icon, Tool, useVoice, mix } from '../kit.tsx'
 import { startOf } from '../../core/forms/form.ts'
 import { SAMPLES } from '../../core/forms/samples.ts'
 import { FormView } from '../forms/FormView.tsx'
-import { dressed, EMPTY, FORMS_KIT, FREE, fillKit, KITS, type Kit } from './kits.ts'
+import { dressed, EMPTY, FORMS_KIT, FREE, fillKit, KITS, type Kit, linked } from './kits.ts'
 import { LookSwitch } from './LookSwitch.tsx'
 import { general } from '../prefs.ts'
 import { menuPainter } from '../ui/preview.ts'
@@ -169,7 +169,7 @@ function NewPack({ kit: asked, onClose }: { kit: Kit; onClose: () => void }) {
 /** Makes a pack from a kit and opens it. */
 export async function newPack(kit: Kit, name: string, about: string, style: SkinId = 'sponge'): Promise<void> {
   await ws.create(name, about, (pack) => fillKit(pack, kit, style))
-  if (kit.scenes.length) ws.setScenes(kit.scenes.map((s) => dressed(s, style)), 0)
+  if (kit.scenes.length) ws.setScenes(linked(kit.scenes.map((s) => dressed(s, style))), 0)
   if (kit.open) ws.open(kit.open)
   await ws.save()
 }

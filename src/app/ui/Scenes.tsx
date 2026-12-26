@@ -59,7 +59,8 @@ export function ScenePanel({ scene }: { scene: Scene }) {
       {scene.kind !== 'input' && scene.kind !== 'hud' && scene.kind !== 'chest' && scene.kind !== 'pause' && (
         <div className="label">
           <span>{tr('Text')}</span>
-          <RichText label={tr('Text')} area value={scene.text} onChange={(text, more) => put({ text }, more)} />
+          <RichText label={tr('Text')} area value={layout === 'pass' ? withoutProgress(scene.text) : scene.text} onChange={(text, more) => put({ text: layout === 'pass' ? withProgress(text, progressOf(scene.text) ?? 0) : text }, more)} />
+          {layout === 'pass' && <div className="row small nowrap"><span className="muted">{tr('Bar')}</span><input type="range" className="grow" min={0} max={100} aria-label={tr('Progress')} value={progressOf(scene.text) ?? 0} onChange={(e) => put({ text: withProgress(scene.text, Number(e.target.value)) }, 'soon')} /><span className="muted num" style={{ width: 26 }}>{progressOf(scene.text) ?? 0}</span></div>}
         </div>
       )}
       {scene.kind === 'hud' && (

@@ -14,13 +14,26 @@ The pack shows `120 coins` in a small box and hides the big title. Other titles 
 |---|---|---|
 | Persistent value | Until the next value | `coins:120` |
 | Coin counter | Until the next value | `gold:340` |
-| Quest | Until the next one | `quest:Gather wood` |
+| Quest tracker | Until the next one | `quest:Gather wood` |
 | Value bar | Until the next value, 0 to 100 | `bar:65` |
-| Slide-in notification | Three seconds | `note:Quest done` |
+| Top notification | Three seconds | `note:Quest done` |
 | Countdown bar | As long as the title | `time:The round begins` |
+| Status box | Until the next one | `status:Searching for a match` |
+| Row of values | Until the next values | `money:10K` |
+| Small map | Until the next place | `map:062038Forest` |
+| Tap hint | Until you take it away | `tap:Tap here` |
+| Side notification | Three seconds | `alert:You got a key` |
 | Logo | Always | Needs no title |
 
 Send only the mark, such as `coins:`, and the box goes away.
+
+Some of them look alike:
+
+- One number: **Persistent value**. With a picture: **Coin counter**. Several beside each other: **Row of values**
+- Several lines at the left: **Quest tracker**. Two lines at the top: **Status box**
+- Short news: **Top notification** or **Side notification**. The toast of the game looks the same everywhere, but not every server can send it
+
+A new part goes below the ones that stand at the same edge. At the top left a computer also shows the chat, so look at **View** with the size of a computer too.
 
 **The limits.** The game shows one title at a time. Two titles in the same moment: only the last one arrives, so wait a moment between them. A new title also ends a message or a time bar.
 

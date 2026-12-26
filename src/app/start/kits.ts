@@ -42,7 +42,7 @@ const SCENES: Record<LayoutId, Scene> = {
   featured: newScene({ name: 'Featured games', title: `${markOf('featured')}Free for all`, text: '§76 games in total', buttons: [c('Islands', art('islands'), { second: 'Everybody against everybody', count: '107 playing', tag: 'New!', rarity: 3 }), c('Bed Wars', icon('bedwars'), { second: '49 playing', rarity: 1, note: '§aBed Wars\n§749 playing\n\n§eMap changes in\n§f47 minutes' }), c('Duels', icon('duels'), { second: '41 playing', rarity: 3 }), c('Sumo', icon('sumo'), { second: '35 playing', rarity: 5 }), c('Archery', icon('archer'), { second: '33 playing', rarity: 2, tag: 'Double XP' }), c('Build', icon('lobby'), { second: '9 playing', rarity: 4 })] }),
   news: newScene({ name: 'News', title: `${markOf('news')}Winter update!`, text: '§fVisit the winter lobby, play Snowball fight, and find the ten hidden gifts.\n\n§7Everybody who plays this week gets a hat of snow.', buttons: [c('Take me there', art('snow')), c('Not now', '', {}, '<')] }),
   stats: newScene({ name: 'Statistics', title: `${markOf('stats')}Statistics`, text: '§e§lAlex\n§r§7Level: §f12\n§7Rank: §bVIP', buttons: [c('Season 3', '', { state: 'chosen' }), c('All time'), ...([['Games', '128'], ['Kills', '342'], ['Wins', '51'], ['Deaths', '207'], ['Losses', '77'], ['Best streak', '9'], ['Win rate', '40 %'], ['Beds broken', '96'], ['Time played', '31 h'], ['Assists', '88']] as const).map(([n, price]) => c(n, '', { price }))] }),
-  reward: newScene({ name: 'Reward', title: `${markOf('reward')}You got something`, text: '§6§lGold crown\n§r§7Legendary', buttons: [c('Open another', icon('crown'), { count: 'x2' }), c('Done', '', {}, '<')] }),
+  reward: newScene({ name: 'Reward reveal', title: `${markOf('reward')}You got something`, text: '§6§lGold crown\n§r§7Legendary', buttons: [c('Open another', icon('crown'), { count: 'x2' }), c('Done', '', {}, '<')] }),
   sections: newScene({ name: 'New and open games', title: `${markOf('sections')}Choose a map`, buttons: [c('Forest', art('forest'), { tag: 'Free', rarity: 1 }), c('Desert', art('desert'), { rarity: 4 }), c('Snow', art('snow'), { rarity: 2 }), c('Join Alex', icon('profile'), { second: 'Forest', count: '1 / 4', rarity: 1 }), c('Join Sam', icon('profile'), { second: 'Snow', count: '3 / 4', rarity: 1 })] }),
   map: newScene({ name: 'Places on a map', title: `${markOf('map')}Where do you want to live?`, buttons: ([['Spawn', 'lobby', '129'], ['Forest', 'archer', '41'], ['Desert', 'sumo', '18'], ['Snow', 'crown', '27'], ['Islands', 'bedwars', '33']] as const).map(([n, i, players]) => c(n, icon(i), { note: `§eTravel to ${n}\n§7Players there: §f${players}` })) }),
   maps: newScene({ name: 'Map vote', title: `${markOf('maps')}Choose a map`, buttons: [b('§lForest\n§r§a5 votes, yours', art('forest')), b('§lDesert\n§r§72 votes', art('desert')), b('§lSnow\n§r§70 votes', art('snow')), b('§lIslands\n§r§73 votes', art('islands'))] }),
@@ -70,7 +70,7 @@ export const LAYOUT_NAMES: Record<LayoutId, string> = {
   free: tr('Free menu'),
   maps: tr('Map vote'),
   overview: tr('Overview'),
-  shop: tr('Shop'),
+  shop: tr('Item shop'),
   rewards: tr('Daily rewards'),
   chest: tr('Chest'),
   large_chest: tr('Large chest'),
@@ -88,13 +88,16 @@ export const LAYOUT_NAMES: Record<LayoutId, string> = {
   featured: tr('Featured games'),
   news: tr('News'),
   stats: tr('Statistics'),
-  reward: tr('Reward'),
+  reward: tr('Reward reveal'),
   sections: tr('New and open games'),
   map: tr('Places on a map'),
 }
 /** For menus with entries inside entries. */
 export const LAYOUT_GROUPS: readonly (readonly [string, LayoutId[]])[] = [[tr('Pictures'), ['grid', 'games', 'maps', 'overview', 'rewards', 'free', 'featured', 'sections', 'map']], [tr('Full screen'), ['lobby', 'store', 'pass', 'reward']], [tr('Shops and chests'), ['shop', 'chest', 'large_chest', 'real_chest']], [tr('Lists'), ['list', 'wide', 'quests', 'profile', 'stats']], [tr('Questions and forms'), ['question', 'confirm', 'input', 'news']]]
 export const sceneFor = (id: LayoutId, style: SkinId = 'sponge'): Scene => dressed(SCENES[id], style)
+
+/** Examples lead to each other by name. A way to one that is not in the pack is left out, or Flow and the prompt for an AI would call it missing. */
+export const linked = (scenes: Scene[], there: readonly string[] = []): Scene[] => { const names = new Set([...there, ...scenes.map((s) => s.name)]); return scenes.map((s) => ({ ...s, buttons: s.buttons.map((b) => { if (!b.to || b.to === '<' || names.has(b.to)) return b; const { to: _, ...rest } = b; return rest }) })) }
 
 /** Example texts in colors that can be read on the light buttons of the game. */
 export function dressed(scene: Scene, style: SkinId): Scene {

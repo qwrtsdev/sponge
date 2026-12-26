@@ -1,5 +1,5 @@
 import { isFreeLayout, type LayoutId } from '../../core/templates/menus.ts'
-import { fillKit, sceneFor } from '../start/kits.ts'
+import { fillKit, linked, sceneFor } from '../start/kits.ts'
 import { general } from '../prefs.ts'
 import { titleMarks } from './scenes.ts'
 import { ws } from '../workspace.ts'
@@ -14,5 +14,5 @@ export async function addMenuTo(id: LayoutId): Promise<void> {
   let name = scene.name
   // buttons find their menu by its name
   for (let n = 2; names.has(name); n++) name = `${scene.name} ${n}`
-  ws.setScenes([...ws.scenes, { ...scene, name, title }], ws.scenes.length)
+  ws.setScenes([...ws.scenes, ...linked([{ ...scene, name, title }], ws.scenes.map((s) => s.name))], ws.scenes.length)
 }

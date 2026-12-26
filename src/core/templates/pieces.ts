@@ -131,9 +131,9 @@ export const PIECES: Piece[] = [
     [`rays${n}_grow`]: { anim_type: 'size', from: ['88%', '88%'], to: ['100%', '100%'], duration: 1.4, easing: 'in_out_sine', next: `@${NS}.rays${n}_shrink` },
     [`rays${n}_shrink`]: { anim_type: 'size', from: ['100%', '100%'], to: ['88%', '88%'], duration: 1.4, easing: 'in_out_sine', next: `@${NS}.rays${n}_grow` },
   }) },
-  { id: 'stripes', group: 'move', name: 'Animated pattern', help: 'Stripes that go on and on, behind other things', words: 'pattern tiles', make: (n) => make(`stripes${n}`, '', { type: 'panel', size: [120, 60], clips_children: true, controls: [
+  { id: 'stripes', group: 'move', name: 'Animated pattern', help: 'Stripes that go on and on, behind other things', words: 'pattern tiles', make: (n, { id }) => make(`stripes${n}`, '', { type: 'panel', size: [120, 60], clips_children: true, controls: [
     // one tile bigger than its box, so there is never an empty edge
-    { tiles: { type: 'image', texture: 'textures/ui/menus/stripes', tiled: true, uv_size: [16, 16], size: ['100% + 16px', '100% + 16px'], ...place('top_left'), color: [0.88, 0.75, 0.3], alpha: 0.18, offset: `@${NS}.stripes${n}_move` } },
+    { tiles: { type: 'image', ...(id === 'sponge' ? { texture: 'textures/ui/menus/band' } : { texture: 'textures/ui/menus/stripes', color: [0.88, 0.75, 0.3] }), tiled: true, uv_size: [16, 16], size: ['100% + 16px', '100% + 16px'], ...place('top_left'), alpha: 0.18, offset: `@${NS}.stripes${n}_move` } },
   ] }, { [`stripes${n}_move`]: { anim_type: 'offset', from: [-16, 0], to: [0, 0], duration: 1.5, easing: 'linear', next: `@${NS}.stripes${n}_move` } }) },
   { id: 'news', group: 'move', name: 'News ticker', help: 'One line at a time, such as tips or news', words: 'ticker text tips', make: (n) => {
     const lines = ['First line', 'Second line', 'Third line'], steps = lines.flatMap((_, i): [string, JsonObject][] => [
@@ -143,7 +143,7 @@ export const PIECES: Piece[] = [
     // the first line stands at the end once more, so that the beginning follows without a jump
     return make(`news${n}`, '', { type: 'panel', size: [130, 10], clips_children: true, controls: [{ lines: { type: 'stack_panel', size: ['100%', '100%c'], ...place('top_left'), offset: `@${NS}.news${n}_hold0`, controls: [...lines, lines[0]!].map((t, i) => ({ [`line${i}`]: { type: 'panel', size: ['100%', 10], controls: [{ text: label(t, place('left_middle')) }] } })) } }] }, Object.fromEntries(steps))
   } },
-  { id: 'glow', group: 'move', name: 'Pulsing border', help: 'Shows what is important. Lay it around something', words: 'glow frame highlight', make: (n) => make(`glow${n}`, '', { type: 'image', texture: 'textures/ui/focus_border_white', size: [94, 30], color: [0.96, 0.82, 0.35], layer: 10, alpha: `@${NS}.glow${n}_in` }, {
+  { id: 'glow', group: 'move', name: 'Pulsing border', help: 'Shows what is important. Lay it around something', words: 'glow frame highlight', make: (n, { id }) => make(`glow${n}`, '', { type: 'image', ...(id === 'sponge' ? { texture: 'textures/ui/menus/over' } : { texture: 'textures/ui/focus_border_white', color: [0.96, 0.82, 0.35] }), size: [94, 30], layer: 10, alpha: `@${NS}.glow${n}_in` }, {
     [`glow${n}_in`]: { anim_type: 'alpha', from: 0.3, to: 1, duration: 0.6, easing: 'in_out_sine', next: `@${NS}.glow${n}_out` },
     [`glow${n}_out`]: { anim_type: 'alpha', from: 1, to: 0.3, duration: 0.6, easing: 'in_out_sine', next: `@${NS}.glow${n}_in` },
   }) },
@@ -171,9 +171,10 @@ export const PIECES: Piece[] = [
   { id: 'player', group: 'game', name: 'Player', help: 'The model of whoever looks at the menu', words: 'skin model', make: (n) => make(`player${n}`, '', { type: 'custom', renderer: 'live_player_renderer', size: [40, 70], layer: 5, property_bag: { '#look_at_cursor': true } }) },
 ]
 
-/** The first number that no piece of the pack uses yet. */
-export function freeNumber(pack: Pack): number {
-  const all = pack.paths().filter((p) => /^ui\/.*\.json$/.test(p)).map((p) => pack.text(p)!).join('\n'), used = new Set([...all.matchAll(/"(?:window|scroll|grid|frame|line|button|switch|check|tabs|progress|gradient|item|player|hint|popup|value|coins|quest|bar|message|timer|logo|ring|shine|stripes|news|glow|sparkle|typing)(\d+)/g)].map((m) => Number(m[1])))
+/** The first number that no piece of the pack uses yet. {@link more} are the names of other kinds of pieces. */
+export function freeNumber(pack: Pack, more: readonly string[] = []): number {
+  const names = [...PIECES.map((p) => p.id), 'button', ...more].join('|'), all = pack.paths().filter((p) => /^ui\/.*\.json$/.test(p)).map((p) => pack.text(p)!).join('\n')
+  const used = new Set([...all.matchAll(new RegExp(`"(?:${names})(\\d+)`, 'g'))].map((m) => Number(m[1])))
   let n = 1
   while (used.has(n)) n++
   return n
