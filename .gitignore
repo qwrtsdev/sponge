@@ -1,10 +1,14 @@
 node_modules/
 dist/
-*.local
-.env
-.vscode/
-.idea/
 test-results/
 playwright-report/
+*.local
+.env
 .bridge.json
 *.mcaddon
+.vscode/
+.idea/
+
+# notes and scratch files of the person who works on it, never public
+/notes/
+/.session/
