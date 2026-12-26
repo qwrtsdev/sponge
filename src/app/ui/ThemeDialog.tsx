@@ -12,7 +12,7 @@ import { general } from '../prefs.ts'
 import { fillKit, sceneFor } from '../start/kits.ts'
 import { ws } from '../workspace.ts'
 import { menuPainter } from './preview.ts'
-import { drawWorld } from './world.ts'
+import { drawWorld } from './background.ts'
 
 const PRESETS: readonly (readonly [string, MenuTheme])[] = [
   ['Sponge', DEFAULT_THEME],

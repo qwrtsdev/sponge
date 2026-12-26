@@ -7,7 +7,7 @@ import { onPinch } from '../pinch.ts'
 import { menuPainter } from './preview.ts'
 import type { Scene } from './scenes.ts'
 import { useWorkspace, ws } from '../workspace.ts'
-import { drawWorld } from './world.ts'
+import { drawWorld } from './background.ts'
 import type { LayoutId } from '../../core/templates/menus.ts'
 
 const W = 230, HEAD = 34, SHOT = (W * 9) / 16, ROW = 28, GAP = 70, MOST = 14

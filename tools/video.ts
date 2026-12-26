@@ -88,7 +88,7 @@ class Film {
 
 /** Runs in the second page: puts window, landscape and pointer together. */
 const STUDIO = async ({ w, h, inner, W, H }: { w: number; h: number; inner: number; W: number; H: number }): Promise<void> => {
-  const { drawWorld } = (await import(/* @vite-ignore */ '/src/app/ui/world.ts' as string)) as { drawWorld: (w: number, h: number) => OffscreenCanvas }
+  const { drawWorld } = (await import(/* @vite-ignore */ '/src/app/ui/background.ts' as string)) as { drawWorld: (w: number, h: number) => OffscreenCanvas }
   const canvas = document.createElement('canvas'), pen = canvas.getContext('2d')!, world = drawWorld(w / 4, h / 4), s = inner / W, left = (w - inner) / 2, top = (h - H * s) / 2
   canvas.width = w
   canvas.height = h

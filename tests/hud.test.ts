@@ -61,7 +61,7 @@ describe('pieces for the screen', () => {
     }
   })
   it('a row has a title for each value, and a map moves its dot', () => {
-    const pack = createPack('A', ''), row = putHudPiece(pack, piece('row'), SKINS.sponge), map = putHudPiece(pack, piece('map'), SKINS.sponge)
+    const pack = createPack('A', ''), row = putHudPiece(pack, piece('values'), SKINS.sponge), map = putHudPiece(pack, piece('map'), SKINS.sponge)
     expect([row.also, map.mark]).toEqual([['gems:', 'kills:'], 'map:'])
     const s = show(pack, 'map:025050Forest', 'money:10K', 'kills:3'), box = (...at: string[]) => s.layout.boxes.get(findEl(s.root, ...at)!)!
     // what was not sent takes no place

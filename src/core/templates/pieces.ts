@@ -171,9 +171,9 @@ export const PIECES: Piece[] = [
   { id: 'player', group: 'game', name: 'Player', help: 'The model of whoever looks at the menu', words: 'skin model', make: (n) => make(`player${n}`, '', { type: 'custom', renderer: 'live_player_renderer', size: [40, 70], layer: 5, property_bag: { '#look_at_cursor': true } }) },
 ]
 
-/** The first number that no piece of the pack uses yet. {@link more} are the names of other kinds of pieces. */
-export function freeNumber(pack: Pack, more: readonly string[] = []): number {
-  const names = [...PIECES.map((p) => p.id), 'button', ...more].join('|'), all = pack.paths().filter((p) => /^ui\/.*\.json$/.test(p)).map((p) => pack.text(p)!).join('\n')
+/** The first number that no piece of the pack uses yet. {@link more} are the names of other kinds of pieces, and {@link where} the files in which they can be. */
+export function freeNumber(pack: Pack, more: readonly string[] = [], where = /^ui\/.*\.json$/): number {
+  const names = [...PIECES.map((p) => p.id), 'button', ...more].join('|'), all = pack.paths().filter((p) => where.test(p)).map((p) => pack.text(p)!).join('\n')
   const used = new Set([...all.matchAll(new RegExp(`"(?:${names})(\\d+)`, 'g'))].map((m) => Number(m[1])))
   let n = 1
   while (used.has(n)) n++

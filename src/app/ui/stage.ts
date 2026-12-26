@@ -18,7 +18,7 @@ import type { Sample } from '../../core/ui/build.ts'
 import { onPinch } from '../pinch.ts'
 import { rowOf, sortRow } from './sent.ts'
 import { ws } from '../workspace.ts'
-import { drawWorld } from './world.ts'
+import { drawWorld } from './background.ts'
 
 export interface View {
   /** Size of the pretended game screen, in its own pixels. */

@@ -174,7 +174,7 @@ const SEEN: Record<string, string> = {
   timer: 'At the top: a text with a yellow bar below it, which becomes empty within four seconds. Then both are gone.',
 }
 Object.assign(SEEN, {
-  status: 'At the top in the middle: a box with Duels and a second line. It stays.', row: 'At the top left: a coin and 10K.', tap: 'Above the hotbar: a box with Tap here, and a yellow arrow that moves up and down.',
+  status: 'At the top in the middle: a box with Duels and a second line. It stays.', values: 'At the top left: a coin and 10K.', tap: 'Above the hotbar: a box with Tap here, and a yellow arrow that moves up and down.',
   map: 'On the right: a small map with a red dot a bit right of its middle, and Forest below it.', alert: 'A box slides in from the right with a star and two lines, stays three seconds and leaves.',
 })
 for (const p of HUD_PIECES) {

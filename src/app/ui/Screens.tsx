@@ -9,7 +9,7 @@ import { useWorkspace, ws } from '../workspace.ts'
 import { covered, drawSafe } from '../../core/ui/safe.ts'
 import { mine } from './stage.ts'
 import { DEVICES, screenFor } from './UiEditor.tsx'
-import { drawWorld } from './world.ts'
+import { drawWorld } from './background.ts'
 
 /** The same menu on every device, to see at once where something is cut off. A click goes on with that one. */
 export function Screens({ path, scene, onClose }: { path: string; scene: Scene; onClose: () => void }) {

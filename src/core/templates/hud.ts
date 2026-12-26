@@ -111,7 +111,7 @@ export const HUD_PIECES: HudPiece[] = [
     make: (name, mark, skin) => ({ parts: { latch: LATCH, [name]: skin.box({ size: ['100%c + 20px', '100%c + 10px'], anchor_from: 'top_middle', anchor_to: 'top_middle', offset: [0, 34], bindings: [filled(name, mark)], controls: [{ text: label('#t', { ...said(name, mark), text_alignment: 'center' }) }] }) }, screen: [latch(name, mark), { [`${name}@${NS}.${name}`]: {} }] }),
   },
   {
-    id: 'row', name: 'Row of values', help: 'Money, gems and kills in one row. Each has a title of its own', words: 'stats money gems kills counters several bar', mark: 'money:', value: '§a10K', also: [['gems:', '§d25'], ['kills:', '§b0 kills']],
+    id: 'values', name: 'Row of values', help: 'Money, gems and kills in one row. Each has a title of its own', words: 'stats money gems kills counters several bar', mark: 'money:', value: '§a10K', also: [['gems:', '§d25'], ['kills:', '§b0 kills']],
     shot: (skin) => ({ type: 'stack_panel', orientation: 'horizontal', size: [150, 16], controls: ['§a10K', '§d25', '§b0 kills'].map((t, i) => ({ [`cell${i}`]: { type: 'panel', size: [50, 16], controls: [{ box: skin.box({ size: ['100% - 3px', '100%'], controls: [{ text: label(t) }] }) }] } })) }),
     make: (name, mark, skin, also) => {
       const all = [mark, ...also], one = (i: number): string => (i ? `${name}_${i + 1}` : `${name}_1`)
@@ -196,7 +196,7 @@ function makeRoom(pack: Pack, piece: Json | undefined): void {
 
 /** Puts a piece onto the screen. Returns the name of its element and its mark. */
 export function putHudPiece(pack: Pack, piece: HudPiece, skin: Skin): { name: string; mark: string; also: string[] } {
-  const marks = hudMarks(pack), n = freeNumber(pack, HUD_PIECES.map((p) => p.id)), name = `${piece.id}${n}`
+  const marks = hudMarks(pack), n = freeNumber(pack, HUD_PIECES.map((p) => p.id), /^ui\/(pieces|hud_screen)\.json$/), name = `${piece.id}${n}`
   const free = (wanted: string): string => { let m = wanted; for (let i = 2; m && marks.includes(m); i++) m = `${wanted.slice(0, -1)}${i}:`; return m }
   const mark = free(piece.mark), also = (piece.also ?? []).map(([m]) => free(m)), own = [mark, ...also].filter(Boolean)
   const { parts, screen } = piece.make(name, mark, skin, also)

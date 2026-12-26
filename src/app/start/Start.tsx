@@ -15,7 +15,7 @@ import { general } from '../prefs.ts'
 import { menuPainter } from '../ui/preview.ts'
 import { learnUrl } from '../wiki/learn.ts'
 import { SITE } from '../site.ts'
-import { drawWorld } from '../ui/world.ts'
+import { drawWorld } from '../ui/background.ts'
 import { ws } from '../workspace.ts'
 
 const ago = (t: number): string => {

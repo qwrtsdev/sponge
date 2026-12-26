@@ -806,7 +806,7 @@ test('safe areas show what the game keeps for itself, and what lies under its bu
   }
   const at = (name: string) => page.evaluate((n) => { const { stage } = window, b = stage.boxOf(stage.screen.all.find((e: Any) => e.name === n)); return [Math.round(b.x), Math.round(b.y)] }, name)
   await page.locator('.bar').getByRole('button', { name: 'Add', exact: true }).click()
-  await page.locator('.library').getByRole('button', { name: 'Add quest', exact: true }).last().click()
+  await page.locator('.library').getByRole('button', { name: 'Add quest tracker', exact: true }).last().click()
   await view('Screen size', 'Tablet, 2360 x 1640')
   await expect.poll(() => at('quest1')).toEqual([6, 165])
   await view('Safe areas')
@@ -964,7 +964,7 @@ test('pieces are found, clicked or dragged into the menu, and work in Try it', a
   const at = (id: string) => page.evaluate((id) => { const { stage } = window, b = stage.boxOf(stage.find(id)), r = document.querySelector('.stage')!.getBoundingClientRect(); return [r.x + stage.pan.x + (b.x + b.w / 2) * stage.zoom, r.y + stage.pan.y + (b.y + b.h / 2) * stage.zoom] as [number, number] }, id)
   await page.evaluate(() => window.ws.select([]))
   await open()
-  await expect(page.locator('.library .shot img')).toHaveCount(39)
+  await expect(page.locator('.library .shot img')).toHaveCount(58)
   // by a word that is not in its name
   await page.getByPlaceholder('Search components').fill('toggle pages')
   await expect(page.locator('.library .tile')).toHaveCount(1)
@@ -1116,7 +1116,7 @@ test('pieces for the screen keep their value, come with an example and the code 
   // selected, so that it can be moved at once
   await expect.poll(() => page.evaluate(() => window.ws.selected.at(-1)?.split('/').pop())).toBe('value1')
   // a message comes later, and the coins are still there
-  await add('Add slide-in notification')
+  await add('Add top notification')
   await expect.poll(() => page.evaluate(() => window.ws.currentScene.title)).toBe('note:§aQuest done')
   await expect.poll(() => seen('value1')).toBe('120 coins')
   await expect.poll(() => seen('message2')).toBe('Quest done')
