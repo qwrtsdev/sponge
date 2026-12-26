@@ -55,8 +55,8 @@ export function wrapThem(pack: Pack, library: Library, els: readonly El[], boxOf
       }
     }
     inside = [{ [one.key]: body }]
-  } else if ((around === 'group' || around === 'panel') && !stacked && differs(parent, els[0]!, outer, boxOf)) {
-    // places of another size share this. A box over all of it moves nothing in any of them
+  } else if ((around === 'group' || around === 'panel') && !stacked && (differs(parent, els[0]!, outer, boxOf) || all.some(({ box }) => [box.x - outer.x, box.y - outer.y, box.w, box.h].some((v) => Math.abs(v - Math.round(v)) > 0.01)))) {
+    // places of another size share this, or something stands between two pixels. A box over all of it moves nothing
     size = ['100%', '100%']
     inside = all.map((a) => ({ [a.key]: a.body }))
   } else {
