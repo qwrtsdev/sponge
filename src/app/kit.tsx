@@ -53,10 +53,6 @@ function place(pop: HTMLElement, at: DOMRect | { x: number; y: number }, side = 
   pop.style.transformOrigin = `${box.left + box.width / 2 - x}px ${below ? 'top' : 'bottom'}`
 }
 
-export interface PopHandle {
-  close: () => void
-}
-
 /** Opens next to the button. {@link children} gets a function that closes it. */
 export function Pop({ button, children, width, menu = false }: { button: (p: { ref: RefObject<HTMLButtonElement | null>; onClick: () => void; 'aria-expanded': boolean; 'aria-haspopup': 'menu' | 'dialog' }) => ReactNode; children: (close: () => void) => ReactNode; width?: number; menu?: boolean }) {
   const [open, setOpen] = useState(false), trigger = useRef<HTMLButtonElement>(null)

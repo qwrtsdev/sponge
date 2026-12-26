@@ -19,8 +19,5 @@ export interface Store {
   deploy?(onText: (text: string) => void): Promise<boolean>
 }
 
-export const sameBytes = (a: Uint8Array | null | undefined, b: Uint8Array | null | undefined): boolean =>
-  a === b || (!!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]))
-
 const SKIP = new Set(['node_modules', '.git', '.DS_Store', 'Thumbs.db'])
 export const isHidden = (name: string): boolean => SKIP.has(name) || name.endsWith('.crswap') || name.endsWith('.sponge-tmp')

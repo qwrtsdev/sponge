@@ -48,10 +48,19 @@ export function takeComponent(pack: Pack, library: Library, el: El, name: string
       follow({ [own]: body }, from)
     }
   }
-  // a base without a namespace means the file it stood in, which another file would not know
-  const { base } = splitKey(key)
-  if (base && !base.includes('.')) out.key = `${splitKey(key).name}@${home}.${base}`
+  // a base without a namespace means the file it stood in, which another file would not know. A variable is known only where it stood
+  const { name: own, base } = splitKey(key), meant = base?.startsWith('$') ? el.scope.get(base) : base
+  if (base && typeof meant === 'string') out.key = `${own}@${meant.includes('.') ? meant.replace(/^@/, '') : `${home}.${meant}`}`
   follow({ [out.key]: out.body }, home)
+  // values that came from around it go along, but not those that the game sets everywhere
+  let game = el.scope
+  while (game.parent) game = game.parent
+  for (const s of new Set([...texts(out.body), ...texts(out.parts)].flatMap((x) => x.match(/\$[\w.]+/g) ?? []))) {
+    const v = el.scope.parent?.get(s)
+    if (v !== undefined && out.body[s] === undefined && game.get(s) === undefined) out.body[s] = v
+  }
+  // what they name has to be there too
+  follow(out.body, home)
   return out
 }
 

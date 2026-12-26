@@ -7,6 +7,8 @@ import { isVanillaFile } from '../src/core/ui/data/vanilla.ts'
 import { Library } from '../src/core/ui/library.ts'
 import { builtinLibrary, findEl, openScreen, packSources } from '../src/core/ui/screen.ts'
 import type { Pack } from '../src/core/pack/pack.ts'
+import { sceneFor } from '../src/app/start/kits.ts'
+import { sampleOf } from '../src/app/ui/scenes.ts'
 
 const open = (pack: Pack, root: string, title = '') => {
   const library = new Library(packSources(pack), builtinLibrary())
@@ -38,4 +40,18 @@ describe('my components', () => {
     expect(putComponent(to, after.library, after.screen.root!, c)).toBe(`${name}2`)
     expect(to.text('ui/menus.json')).toBe(text)
   })
+})
+
+it('a part that gets its content through a variable brings it along', () => {
+  const pack = createPack('A', '')
+  addMenu(pack, 'maps')
+  const { sample, root } = sampleOf(sceneFor('maps'), {}), library = new Library(packSources(pack), builtinLibrary()), s = openScreen(library, root, { width: 480, height: 270, sample })
+  const el = s.all.find((e) => e.id.endsWith('/maps/body/content'))!, c = takeComponent(pack, library, el, 'c')!
+  expect(c.key).not.toContain('$')
+  const other = createPack('B', '')
+  other.editText('ui/mine.json', 'x', '{"namespace":"mine","root":{"type":"panel","size":["100%","100%"]}}')
+  other.editText('ui/_ui_defs.json', 'x', '{"ui_defs":["ui/mine.json"]}')
+  const open = () => { const l = new Library(packSources(other), builtinLibrary()); return { l, s: openScreen(l, 'mine.root', { width: 480, height: 270, sample }) } }, before = open()
+  putComponent(other, before.l, before.s.root!, c)
+  expect(open().s.all.length).toBeGreaterThan(20)
 })

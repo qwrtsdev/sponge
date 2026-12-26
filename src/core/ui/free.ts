@@ -62,5 +62,3 @@ function all(v: Json | undefined, path: Path = []): { path: Path; body: JsonObje
   if (!isObject(v)) return []
   return [...(isFree(v) ? [{ path, body: v }] : []), ...Object.entries(v).flatMap(([k, x]) => all(x, [...path, k]))]
 }
-/** How many buttons the free menu with this mark has. */
-export const freeCount = (text: string, mark: string): number => { const f = all(parse(text).value).find(({ body }) => body.$free === mark); return f ? buttonsOf(f.body).length : 0 }

@@ -686,7 +686,3 @@ export function gridSize(el: El, sample: Sample): [number, number] {
   const m = /^(\d+)\D+(\d+)$/.exec(bound)
   return m ? [Math.max(1, Number(m[1])), Number(m[2])] : [0, 0]
 }
-
-export function buildScreen(library: Library, reference: string, options: BuildOptions): Built {
-  return new Builder(library, options).build(reference)
-}

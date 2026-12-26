@@ -87,13 +87,6 @@ export function intersect(a: Rect, b: Rect): Rect {
   return { x, y, w: Math.max(0, Math.min(a.x + a.w, b.x + b.w) - x), h: Math.max(0, Math.min(a.y + a.h, b.y + b.h) - y) }
 }
 
-export function union(a: Rect | null, b: Rect): Rect {
-  if (!a || !a.w || !a.h) return b
-  if (!b.w || !b.h) return a
-  const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y)
-  return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y }
-}
-
 export const inside = (r: Rect, x: number, y: number): boolean => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h
 
 /** Copies a part out. What lies outside the picture is transparent. */

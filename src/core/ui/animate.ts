@@ -170,4 +170,3 @@ export function motionsIn(library: Library, props: JsonObject, namespace: string
   }
   return out
 }
-export const isAnimation = (v: Json | undefined): boolean => isObject(v) && v.anim_type !== undefined

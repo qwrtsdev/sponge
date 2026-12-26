@@ -170,8 +170,7 @@ export class Pack {
   /** Files that are really different from the saved ones. Some that count as unsaved were only changed back. */
   differing(): string[] {
     return [...this.unsaved].filter((p) => {
-      const a = this.files.get(p), b = this.disk.get(p)
-      return a !== b && !(a && b && a.length === b.length && a.every((v, i) => v === b[i]))
+      return !sameBytes(this.files.get(p), this.disk.get(p))
     }).sort()
   }
 
@@ -304,6 +303,14 @@ export class Pack {
   get history(): { steps: PastStep[]; done: number; savedAtStart: boolean } {
     return { steps: this.steps.map((s) => ({ label: s.label, at: s.at, paths: [...s.files.keys()], saved: s === this.savedAt })), done: this.done, savedAtStart: this.savedAt === null }
   }
+}
+
+/** Two files with the same content, or none twice. */
+export const sameBytes = (a: ArrayLike<number> | null | undefined, b: ArrayLike<number> | null | undefined): boolean => {
+  if (a === b || !a || !b) return a === b
+  if (a.length !== b.length) return false
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false
+  return true
 }
 
 /** Paths come from zip files of strangers, so nothing may point outside the pack. */

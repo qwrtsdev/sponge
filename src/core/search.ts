@@ -57,6 +57,9 @@ export function searchPack(pack: Pack, find: RegExp): { path: string; hits: Hit[
 /** Replaces in one text. In patterns, $1 stands for the first group. */
 export function replaceIn(text: string, find: RegExp, by: string, o: SearchOptions, only?: Hit): string {
   if (!only) return o.pattern ? text.replace(find, by) : text.replace(find, () => by)
-  const one = text.slice(only.from, only.to), next = o.pattern ? one.replace(new RegExp(find.source, find.flags.replace('g', '')), by) : by
-  return text.slice(0, only.from) + next + text.slice(only.to)
+  if (!o.pattern) return text.slice(0, only.from) + by + text.slice(only.to)
+  // in the whole text, because a pattern can ask for what stands around it
+  const here = new RegExp(find.source, `${find.flags.replace('g', '')}y`)
+  here.lastIndex = only.from
+  return text.replace(here, by)
 }

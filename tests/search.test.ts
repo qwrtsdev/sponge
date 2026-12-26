@@ -30,3 +30,8 @@ describe('search in all files', () => {
     expect(searchPack(pack, searcher('title', plain)).map((f) => [f.path, f.hits.length])).toEqual([['texts/en_US.lang', 1], ['ui/a.json', 4]])
   })
 })
+
+it('replaces one hit of a pattern that looks at what stands around it', () => {
+  const o = { exact: true, word: false, pattern: true }, find = searcher('(\\w+)(?= two)', o), text = 'one one two', hit = hitsIn(text, find)[0]!
+  expect(replaceIn(text, find, '<$1>', o, hit)).toBe('one <one> two')
+})

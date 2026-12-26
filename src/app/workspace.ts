@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react'
 import { tr } from '../core/i18n.ts'
 import type { Path } from '../core/json.ts'
 import { createPack } from '../core/pack/create.ts'
-import { kindOf, manifestOf, Pack, raiseVersion, type Files } from '../core/pack/pack.ts'
+import { kindOf, manifestOf, Pack, raiseVersion, sameBytes, type Files } from '../core/pack/pack.ts'
 import { findPacks, subFiles, unzip, zipPack } from '../core/pack/zip.ts'
 import { bytesOf } from '../core/pixel/image.ts'
 import { PixelDoc } from '../core/pixel/doc.ts'
@@ -346,7 +346,7 @@ class Workspace {
     const pack = this.pack!
     for (const c of changes) {
       const mine = pack.bytes(c.path)
-      if (mine && c.bytes && mine.length === c.bytes.length && mine.every((v, i) => v === c.bytes![i])) continue
+      if (mine && sameBytes(mine, c.bytes)) continue
       if (pack.unsaved.has(c.path)) {
         if (!this.conflicts.includes(c.path)) this.conflicts = [...this.conflicts, c.path]
         continue
@@ -538,7 +538,7 @@ class Workspace {
     if (!bitmap) return null
     const doc = new PixelDoc({ ...bitmap, px: bitmap.px.slice() })
     const kept = await db.get<KeptArt>('art', [this.project!.id, path]).catch(() => undefined)
-    if (kept && kept.width === bitmap.width && kept.height === bitmap.height && same(kept.flat, bytesOf(bitmap))) {
+    if (kept && kept.width === bitmap.width && kept.height === bitmap.height && sameBytes(kept.flat, bytesOf(bitmap))) {
       doc.restore(kept.layers.map((l) => ({ ...l, bitmap: { width: kept.width, height: kept.height, px: l.px } })), kept.cells)
     } else if (kindOf(path) === 'glyphs') doc.restore(null, { kind: 'glyphs', w: bitmap.width / 16, h: bitmap.height / 16 })
     if (this.docs.has(path)) return this.docs.get(path)!.doc
@@ -564,7 +564,7 @@ class Workspace {
   /** Which of these pictures have layers that a change from outside would lose. */
   async layered(paths: string[]): Promise<string[]> {
     const kept = await Promise.all(paths.map((p) => db.get<KeptArt>('art', [this.project!.id, p]).catch(() => undefined)))
-    return paths.filter((p, i) => (this.docs.get(p)?.doc.layers.length ?? (kept[i] && same(kept[i].flat, bytesOf(this.pack!.bitmap(p) ?? { width: 0, height: 0, px: new Uint32Array() })) ? kept[i].layers.length : 1)) > 1)
+    return paths.filter((p, i) => (this.docs.get(p)?.doc.layers.length ?? (kept[i] && sameBytes(kept[i].flat, bytesOf(this.pack!.bitmap(p) ?? { width: 0, height: 0, px: new Uint32Array() })) ? kept[i].layers.length : 1)) > 1)
   }
 
   /** Writes an open drawing into the pack. */
@@ -682,12 +682,6 @@ class Workspace {
     const m = manifestOf(this.pack!)
     return { name: `${(m?.name || this.project!.name).replace(/[^\w.-]+/g, '-')}${m?.version && /^\d/.test(m.version) ? `-${m.version}` : ''}.mcpack`, bytes: await zipPack(this.pack!) }
   }
-}
-
-const same = (a: ArrayLike<number>, b: ArrayLike<number>): boolean => {
-  if (a.length !== b.length) return false
-  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false
-  return true
 }
 
 export const ws = new Workspace()
