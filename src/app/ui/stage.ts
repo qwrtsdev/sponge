@@ -249,6 +249,9 @@ export class Stage {
     return { width: this.view.width, height: this.view.height, inset: this.view.safe?.inset, sample: this.view.sample, scroll: this.scroll, chosen: this.toggles, translate: (key: string) => (lang && key ? langLine(lang, key) : undefined) ?? ws.gameWords.get(key) }
   }
 
+  /** The screen as it will be after a change, before it is drawn. */
+  next = (): Screen => openScreen(ws.library, this.view.root, this.options())
+
   private build(): void {
     if (!ws.pack) return
     this.basis = this.basisNow()

@@ -2,7 +2,7 @@ import { tr } from '../i18n.ts'
 import { nodeAt, parse, set, type Json, type JsonObject, type Path } from '../json.ts'
 import type { Pack } from '../pack/pack.ts'
 import type { El } from './build.ts'
-import { entryOf, freeName, targetOf, type Edits } from './edit.ts'
+import { entryOf, freeName, isState, targetOf, type Edits } from './edit.ts'
 import { isObject, splitKey } from './library.ts'
 import type { Box } from './layout.ts'
 
@@ -88,6 +88,18 @@ export function neighbors(pack: Pack, els: readonly El[], boxOf: (el: El) => Box
   }).sort((a, b) => a.index - b.index)
   return { parent, outer, file, list, array: path(root, list) as Json[], all }
 }
+/**
+ * A button finds its states by name, so a box around one takes over the name. With others in one box, they would only be there at times.
+ * Null: there is no state among them.
+ */
+export function asState(all: { el: El; key: string }[]): string | null {
+  const state = all.find(({ el }) => isState(el))
+  if (!state) return null
+  const { name, base } = splitKey(state.key)
+  if (all.length > 1) throw new Error(tr('"{0}" is a state of "{1}" and only shown at times, so it cannot be in one box with others', name, state.el.parent!.name))
+  state.key = `${name}_inside${base === null ? '' : `@${base}`}`
+  return name
+}
 /** Parts of what was around it mean something else in another box, so such a size becomes what is seen. */
 export function measured(body: JsonObject, el: El, box: Box): JsonObject {
   const size = body.size ?? el.props.size
@@ -104,6 +116,7 @@ export function stackThem(pack: Pack, els: readonly El[], boxOf: (el: El) => Box
   const found = neighbors(pack, els, boxOf)
   if (!found) return null
   const { parent, outer, file, list, array, all } = found
+  name = asState(all) ?? name
   const middle = (b: Box, n: 0 | 1): number => (n ? b.y + b.h / 2 : b.x + b.w / 2), range = (f: (b: Box) => number): number => Math.max(...all.map(({ box }) => f(box))) - Math.min(...all.map(({ box }) => f(box)))
   const vertical = els.length > 1 && range((b) => middle(b, 1)) >= range((b) => middle(b, 0)), n = vertical ? 1 : 0, across = vertical ? 0 : 1
   const start = (b: Box, k: number): number => (k ? b.y : b.x), long = (b: Box, k: number): number => (k ? b.h : b.w)
@@ -114,6 +127,8 @@ export function stackThem(pack: Pack, els: readonly El[], boxOf: (el: El) => Box
   const text = pack.text(file)!, controls = all.map(({ key, el, box, body }) => ({ [key]: measured(body, el, box) }))
   const x = Math.min(...all.map(({ box }) => box.x)), y = Math.min(...all.map(({ box }) => box.y)), gone = new Set(all.map((a) => a.index)), last = Math.max(...gone)
   const stack: JsonObject = { type: 'stack_panel', ...autoBody({ direction: vertical ? 'vertical' : 'horizontal', gap: gaps.length ? Math.max(0, Math.round(gaps[Math.floor((gaps.length - 1) / 2)]!)) : 4, padding: 0, align }), size: ['100%c', '100%c'], anchor_from: 'top_left', anchor_to: 'top_left', offset: [Math.round(x - outer.x), Math.round(y - outer.y)], controls }
+  // in a stack, its order is the place
+  if (parent.type === 'stack_panel') for (const k of ['anchor_from', 'anchor_to', 'offset']) delete stack[k]
   const next = array.flatMap((c, i) => [...(gone.has(i) ? [] : [c]), ...(i === last ? [{ [name]: stack }] : [])])
   return { edits: new Map([[file, tidyStacks(set(text, list, next))]]), id: `${parent.id}/${name}` }
 }

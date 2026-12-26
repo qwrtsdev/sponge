@@ -6,7 +6,8 @@ import { createPack } from '../src/core/pack/create.ts'
 import { Library, splitKey } from '../src/core/ui/library.ts'
 import { checkPack } from '../src/core/ui/check.ts'
 import { isVanillaFile } from '../src/core/ui/data/vanilla.ts'
-import { builtinLibrary, findEl, openScreen, packSources } from '../src/core/ui/screen.ts'
+import { builtinLibrary, drawnOn, findEl, openScreen, packSources } from '../src/core/ui/screen.ts'
+import { relocate, unwrap, wrapThem } from '../src/core/ui/wrap.ts'
 
 const GAME = '{"namespace":"server_form","form@common.x":{"size":[9,9],"controls":[{"title":{"type":"label","text":"a"}}]},"other":{"type":"panel"}}'
 const MINE = `{
@@ -146,4 +147,34 @@ describe('another name', () => {
   it('is refused if it is there already', () => {
     expect(() => go(open(), 'm.menu', 'a', 'text')).toThrow(/already an element "text"/)
   })
+})
+
+describe('states of a button', () => {
+  const file = JSON.stringify({ namespace: 'm', root: { type: 'panel', controls: [{ press: { type: 'button', size: [50, 20], default_control: 'default', hover_control: 'hover', controls: [{ default: { type: 'image', texture: 'a', size: [10, 10] } }, { hover: { type: 'image', texture: 'b', size: [10, 10] } }, { words: { type: 'label', text: 'x', size: [9, 9] } }] } }, { aside: { type: 'panel', size: [20, 20] } }] } }, null, 2)
+  const open = (pack: Pack) => { const library = new Library(packSources(pack), builtinLibrary()); return { library, s: openScreen(library, 'm.root', { width: 100, height: 100, sample: { values: {}, collections: {} } }) } }
+  const start = () => { const pack = new Pack([['ui/m.json', new TextEncoder().encode(file)]]), o = open(pack), el = (n: string) => o.s.all.find((e) => e.name === n)!; return { pack, ...o, el, box: (e: Parameters<typeof o.s.layout.boxes.get>[0]) => o.s.layout.boxes.get(e) } }
+  it('a box around one takes over its name, and unwrapping gives it back', () => {
+    const t = start(), before = drawnOn(t.s)
+    t.pack.editTexts('x', wrapThem(t.pack, t.library, [t.el('default')], t.box, 'group').edits)
+    const now = open(t.pack), group = now.s.all.find((e) => e.name === 'default')!
+    expect([group.type, group.children[0]!.type, group.offState]).toEqual(['panel', 'image', false])
+    expect(drawnOn(now.s)).toEqual(before)
+    t.pack.editTexts('x', unwrap(t.pack, group, (e) => now.s.layout.boxes.get(e)).edits)
+    expect(drawnOn(open(t.pack).s)).toEqual(before)
+  })
+  it('it cannot leave the button, or go into one box with what is always there', () => {
+    const t = start()
+    expect(() => wrapThem(t.pack, t.library, [t.el('default'), t.el('words')], t.box, 'group')).toThrow('only shown at times')
+    expect(() => moveEl(t.pack, t.el('default'), t.el('aside'), 0)).toThrow('needs it')
+    expect(() => relocate(t.pack, [t.el('hover')], t.el('aside'), t.box, { dx: 0, dy: 0 })).toThrow('needs it')
+    expect(moveEl(t.pack, t.el('words'), t.el('aside'), 0).size).toBe(1)
+  })
+})
+
+it('a new name reaches the bindings of the same part, also when another part has something of that name', () => {
+  const pack = new Pack([['ui/m.json', new TextEncoder().encode(JSON.stringify({ namespace: 'm', list: { type: 'panel' }, root: { type: 'panel', controls: [{ 'list@m.list': {} }, { t: { type: 'label', text: '#a', bindings: [{ binding_type: 'view', source_control_name: 'list', source_property_name: '#x', target_property_name: '#a' }] } }] } }))]])
+  const s = openScreen(new Library(packSources(pack), builtinLibrary()), 'm.root', { width: 100, height: 100, sample: { values: {}, collections: {} } })
+  pack.editTexts('x', renameEl(pack, s.all.find((e) => e.name === 'list')!, 'games', 'm.list').edits)
+  expect(pack.text('ui/m.json')).toContain('"source_control_name":"games"')
+  expect(pack.text('ui/m.json')).toContain('"list":{"type":"panel"}')
 })

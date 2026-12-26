@@ -127,8 +127,16 @@ export function duplicateEl(pack: Pack, el: El): { edits: Edits; path: Path } {
   return { edits: new Map([[t.file, insert(text, list, index + 1, { [key]: body })]]), path: [...list, index + 1, key] }
 }
 
+/** A button shows one of its states, and knows them by their names: "default_control": "default". A scroll area does the same with its parts. */
+export const isState = (el: El): boolean => !!el.parent && Object.entries(el.parent.props).some(([k, v]) => v === el.name && /control$|^scroll/.test(k))
+/** For whatever would take a state away from its button, which would then show nothing. */
+export function mayLeave(el: El): void {
+  if (isState(el)) throw new Error(tr('"{0}" is a state of "{1}", which needs it. Move what is inside it instead', el.name, el.parent!.name))
+}
+
 /** Moves an element into another list, or to another place in the same one. */
 export function moveEl(pack: Pack, el: El, into: El, index: number): Edits {
+  if (into.id !== el.parent?.id) mayLeave(el)
   const from = targetOf(pack, el), to = listTarget(pack, into), entry = from && entryOf(from.path)
   if (!from || !to || from.borrowed || to.borrowed || !entry) throw new Error(tr('The game decides about this place. Elements that you add yourself can be moved'))
   if (from.file !== to.file) {
@@ -152,7 +160,8 @@ export function renameEl(pack: Pack, el: El, name: string, base: string | null):
   const ns = String((pack.json(t.file) as JsonObject).namespace ?? '')
   for (const file of top ? pack.paths().filter((f) => /^ui\/.*\.json$/.test(f)) : [t.file]) {
     const values: [Path, string][] = [], keys: [Path, string][] = [], sources: Path[] = []
-    let same = 0
+    // everywhere in the file, and only in the definition that the element is a part of
+    let same = 0, near = 0
     // "@menus.tile", and in its own file also "@tile"
     const called = (ref: string): string | null => (!top ? null : ref === `${ns}.${was}` ? `${ns}.${name}` : file === t.file && ref === was ? name : null)
     const visit = (v: Json, at: Path): void => {
@@ -166,14 +175,17 @@ export function renameEl(pack: Pack, el: El, name: string, base: string | null):
       if (!isObject(v)) return
       for (const [k, x] of Object.entries(v)) {
         const s = splitKey(k), to = s.base && called(s.base)
-        if (s.name === was && isObject(x)) same++
+        if (s.name === was && isObject(x)) {
+          same++
+          if (at.length && at[0] === t.path[0]) near++
+        }
         if (to && !(file === t.file && at.length === 0 && k === t.path[0])) keys.push([[...at, k], `${s.name}@${to}`])
         visit(x, [...at, k])
       }
     }
     visit(pack.json(file) ?? null, [])
     // bindings name another element. With two of that name it is not known which one they mean
-    if (same === 1) for (const at of sources) values.push([at, name])
+    for (const at of sources) if (same === 1 || (near === 1 && at[0] === t.path[0])) values.push([at, name])
     // a button calls its looks by name, a scroll area its parts
     if (!top && t.path.at(-3) === 'controls') for (const [k, v] of Object.entries(el.parent?.props ?? {})) if (v === was && /control$|^scroll/.test(k)) values.push([[...t.path.slice(0, -3), k], name])
     let text = pack.text(file)!

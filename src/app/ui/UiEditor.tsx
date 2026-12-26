@@ -17,7 +17,7 @@ import { expand } from '../../core/templates/flow.ts'
 import { stackAxis } from '../../core/ui/layout.ts'
 import { keepComponent } from '../../storage/components.ts'
 import { safeOf, type Safe } from '../../core/ui/safe.ts'
-import { guiSize, type Screen } from '../../core/ui/screen.ts'
+import { drawnOn, guiSize, type Screen } from '../../core/ui/screen.ts'
 import { Choice, Edge, Floating, Button, MenuList, Pop, Tool, useNarrow, useVoice, type MenuItem } from '../kit.tsx'
 import { addMenuTo } from './addMenu.ts'
 import { canBeQr } from '../../core/templates/pause.ts'
@@ -467,6 +467,13 @@ function actions(get: () => Stage | null, attempt: Attempt, say: ReturnType<type
     const el = main(), s = get()
     if (el && s) void attempt(() => work(el, s))
   }
+  /** For a change after which everything should still stand where it was. In a part that is shared, places of another size can shift. */
+  const inPlace = (s: Stage, change: () => void): void => {
+    const before = drawnOn(s.next())
+    change()
+    const at = ws.pack!.version, after = drawnOn(s.next())
+    if ([...before].some((x) => !after.has(x))) say(tr('Something has moved: the part is used in several places, or the order in a stack is another one now'), false, { label: tr('Undo'), run: () => ws.pack?.version === at && ws.undo() })
+  }
   return {
     parent: () => run((el) => { const up = aroundOf(el); ws.select(up ? [up.id] : []) }),
     code: () => run((el) => {
@@ -592,13 +599,13 @@ function actions(get: () => Stage | null, attempt: Attempt, say: ReturnType<type
     /** Puts something around the chosen elements. */
     wrap: (around: Around) => run((_, s) => {
       const r = wrapThem(ws.pack!, ws.library, s.chosen, s.boxOf, around)
-      ws.apply(tr('Wrap'), r.edits)
+      around === 'group' || around === 'panel' ? inPlace(s, () => ws.apply(tr('Wrap'), r.edits)) : ws.apply(tr('Wrap'), r.edits)
       ws.select([r.id])
       if (around === 'scroll') say(tr('Make it lower now. What does not fit is scrolled'))
     }),
     unwrap: () => run((el, s) => {
       const r = unwrap(ws.pack!, el, s.boxOf)
-      ws.apply(tr('Unwrap'), r.edits)
+      inPlace(s, () => ws.apply(tr('Unwrap'), r.edits))
       ws.select(r.ids)
     }),
     /** Moves the element to the top of the file, so that others can be based on it. */

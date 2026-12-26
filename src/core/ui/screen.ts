@@ -4,6 +4,7 @@ import { Builder, type Built, type El, type Sample } from './build.ts'
 import { BUILTIN } from './data/builtin.ts'
 import { Layout, type LayoutOptions } from './layout.ts'
 import { Library, type SourceFile } from './library.ts'
+import { drawList } from './paint.ts'
 
 /** One finished screen: what is there, where it is, and what is wrong with it. */
 export interface Screen extends Built {
@@ -40,6 +41,9 @@ export function openScreen(library: Library, reference: string, o: ScreenOptions
   if (built.root) layout.run(built.root)
   return { ...built, builder, layout }
 }
+
+/** Everything that is drawn: what it is and where. Two screens can be compared with it, whatever their elements are called. */
+export const drawnOn = (s: Screen): Set<string> => new Set(s.root ? drawList(s.root, s.layout).map(({ el, box, kind }) => `${kind} ${box.text ?? ''} ${String(s.builder.value(el, '#texture') ?? el.props.texture ?? '')} ${[box.x, box.y, box.w, box.h].map(Math.round).join()}`) : [])
 
 /** What the game enlarges its pixels by, and the size of the screen in those pixels. Without {@link at} it is the biggest it would take. */
 export function guiSize(width: number, height: number, desktop: boolean, at = 0): { scale: number; w: number; h: number } {

@@ -1,9 +1,9 @@
 import { tr } from '../i18n.ts'
 import { nodeAt, parse, set, type Json, type JsonObject } from '../json.ts'
 import type { Pack } from '../pack/pack.ts'
-import { loose, measured, neighbors, SPACE, tidyStacks } from './auto.ts'
+import { asState, loose, measured, neighbors, SPACE, tidyStacks } from './auto.ts'
 import type { El } from './build.ts'
-import { entryOf, freeName, listTarget, namesIn, targetOf, type Edits } from './edit.ts'
+import { entryOf, freeName, isState, listTarget, mayLeave, namesIn, targetOf, type Edits } from './edit.ts'
 import { isObject, splitKey, type Library } from './library.ts'
 import type { Box } from './layout.ts'
 
@@ -15,7 +15,7 @@ type BoxOf = (el: El) => Box | undefined
 export function wrapThem(pack: Pack, library: Library, els: readonly El[], boxOf: BoxOf, around: Around): { edits: Edits; id: string } {
   const found = neighbors(pack, els, boxOf)
   if (!found) throw new Error(tr('Only for elements of your pack that stand beside each other'))
-  const { parent, outer, all, file, list, array } = found, name = freeName(new Set(parent.children.map((c) => c.name)), around), stacked = parent.type === 'stack_panel'
+  const { parent, outer, all, file, list, array } = found, name = asState(all) ?? freeName(new Set(parent.children.map((c) => c.name)), around), stacked = parent.type === 'stack_panel'
   const x = Math.min(...all.map(({ box }) => box.x)), y = Math.min(...all.map(({ box }) => box.y)), w = Math.round(Math.max(...all.map(({ box }) => box.x + box.w)) - x), h = Math.round(Math.max(...all.map(({ box }) => box.y + box.h)) - y)
   const one = all.length === 1 ? all[0]! : null, place: JsonObject = {}
   let size: Json = [w, h], inside: Json[]
@@ -23,7 +23,16 @@ export function wrapThem(pack: Pack, library: Library, els: readonly El[], boxOf
     // what is around it takes over its place and its size, also a size in percent
     const body = { ...one.body }
     for (const k of ['anchor_from', 'anchor_to', 'offset', 'layer']) if (body[k] !== undefined) (place[k] = body[k]!), delete body[k]
-    if (Array.isArray(body.size ?? one.el.props.size) && !/%[cxys]|default/.test(JSON.stringify(body.size ?? one.el.props.size))) (size = (body.size ?? one.el.props.size)!), (body.size = ['100%', '100%'])
+const said = body.size ?? one.el.props.size, was = said ?? (one.el.type === 'label' ? ['default', 'default'] : one.el.type === 'panel' ? ['100%', '100%'] : null)
+    // a limit such as "100% - 40px" counts from what is around it, and that cannot count from the text again
+    const limited = [0, 1].map((i) => ['max_size', 'min_size'].some((k) => { const m = body[k] ?? one.el.props[k]; return Array.isArray(m) && /%(?![cxys])/.test(String(m[i])) }))
+    // the box is as big as what is in it, or that fills the box, so both keep their size in every place that shares them
+    if (Array.isArray(was) && was.length === 2) {
+      const own = was.map((v) => /%(c|x|y)|default/.test(String(v)))
+      // a button and a scroll area have more in them than this one, so they get what is seen here
+      size = was.map((v, i) => (!own[i] ? v : (around === 'group' || around === 'panel') && !limited[i] ? '100%c' : i ? h : w))
+      if (said !== undefined && own.includes(false)) body.size = was.map((v, i) => (own[i] ? v : '100%'))
+    }
     inside = [{ [one.key]: body }]
   } else {
     inside = all.map((a) => ({ [a.key]: { ...loose(a.body, a.el, a.box, { x, y }), ...(around === 'reveal' ? { size: [Math.round(a.box.w), Math.round(a.box.h)] } : {}) } }))
@@ -62,10 +71,13 @@ export function unwrap(pack: Pack, el: El, boxOf: BoxOf): { edits: Edits; ids: s
   const text = pack.text(t.file)!, list = entry.slice(0, -1), own = nodeAt(parse(text).root, [...t.path, 'controls'])
   const inner = own ? (valueOf(text, [...t.path, 'controls']) as Json[]).filter((c) => isObject(c) && !SPACE.test(splitKey(Object.keys(c)[0] ?? '').name)) as JsonObject[] : []
   if (!inner.length) throw new Error(tr('There is nothing in it that could be taken out'))
+  // the only thing in the state of a button can take its place, but several cannot
+  const state = isState(el)
+  if (state && inner.length > 1) mayLeave(el)
   const used = namesIn(text, list), ids: string[] = []
   used.delete(el.name)
   const out = inner.map((c) => {
-    const [key, was] = Object.entries(c)[0]!, { name, base } = splitKey(key), child = el.children.find((x) => x.name === name), box = child && boxOf(child), next = freeName(used, name)
+    const [key, was] = Object.entries(c)[0]!, { name, base } = splitKey(key), child = el.children.find((x) => x.name === name), box = child && boxOf(child), next = state ? el.name : freeName(used, name)
     used.add(next)
     ids.push(`${parent.id}/${next}`)
     const body = isObject(was) ? was : {}
@@ -81,6 +93,7 @@ const valueOf = (text: string, path: readonly (string | number)[]): Json => path
  * in the order of a stack.
  */
 export function relocate(pack: Pack, els: readonly El[], into: El, boxOf: BoxOf, to: { dx: number; dy: number } | { index: number }): { edits: Edits; ids: string[] } {
+  for (const el of els) if (into.id !== el.parent?.id) mayLeave(el)
   const t = listTarget(pack, into), all = els.map((el) => ({ el, box: boxOf(el), at: targetOf(pack, el) })), outer = boxOf(into)
   if (!t || t.borrowed || !outer || all.some(({ at, box }) => !at || at.borrowed || !box || !entryOf(at.path))) throw new Error(tr('The game decides about this place. Elements that you add yourself can be moved'))
   const roots = new Map<string, JsonObject>(), touched = new Set<string>(), root = (file: string): JsonObject => { if (!roots.has(file)) roots.set(file, structuredClone(parse(pack.text(file)!).value) as JsonObject); return roots.get(file)! }
