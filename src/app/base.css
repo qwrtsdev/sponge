@@ -82,6 +82,8 @@ button { cursor: pointer; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .icon { flex: none; display: block; shape-rendering: crispEdges; }
 .scroll { overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+/* what lies in something that scrolls itself passes the wheel on */
+:is(.scroll, dialog, article) .scroll { overscroll-behavior: auto; }
 /* pictures made of pixels stay sharp */
 .pixels { image-rendering: pixelated; }
 .checker { background: repeating-conic-gradient(light-dark(#d9d8d2, #3a3934) 0 25%, light-dark(#f4f3ee, #2c2b27) 0 50%) 0 0 / 12px 12px; }
