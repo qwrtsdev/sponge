@@ -18,7 +18,7 @@ export class Net extends Component<{ children: ReactNode }, { why: string | null
     if (this.state.why === null) return this.props.children
     return (
       <main className="stack" style={{ maxWidth: '60ch', margin: '18dvh auto', padding: 16 }}>
-        <h1>{tr('Sponge has stumbled')}</h1>
+        <h1>{tr('Something went wrong')}</h1>
         <p>{tr('Your pack is still here, with all changes. Export it to be safe, or go back and open it again.')}</p>
         <p className="mono small muted">{this.state.why}</p>
         <div className="ends">

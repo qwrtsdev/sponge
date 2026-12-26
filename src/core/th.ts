@@ -2157,7 +2157,6 @@ export const TH: Record<string, string> = {
   'One forward, one backward': 'ไปข้างหน้าหรือข้างหลังหนึ่งขั้น',
   'Your changes are not kept': 'การเปลี่ยนแปลงของคุณไม่ถูกเก็บไว้',
   'Export the pack now, or the changes are gone when you close this tab. Deleting old packs on the start page makes room.': 'ส่งออกแพ็กตอนนี้ ไม่อย่างนั้นการเปลี่ยนแปลงจะหายไปเมื่อปิดแท็บ การลบแพ็กเก่าในหน้าแรกช่วยเพิ่มพื้นที่',
-  'Sponge has stumbled': 'Sponge สะดุด',
   'Your pack is still here, with all changes. Export it to be safe, or go back and open it again.': 'แพ็กของคุณยังอยู่พร้อมการเปลี่ยนแปลงทั้งหมด ส่งออกไว้เพื่อความปลอดภัย หรือกลับไปแล้วเปิดใหม่',
   '"{0}" is a state of "{1}", which needs it. Move what is inside it instead': '"{0}" คือสถานะหนึ่งของ "{1}" ซึ่งต้องใช้มัน ให้ย้ายสิ่งที่อยู่ข้างในแทน',
   '"{0}" is a state of "{1}" and only shown at times, so it cannot be in one box with others': '"{0}" คือสถานะหนึ่งของ "{1}" และแสดงแค่บางครั้ง จึงอยู่ในกล่องเดียวกับชิ้นอื่นไม่ได้',
@@ -2165,4 +2164,5 @@ export const TH: Record<string, string> = {
   'Open in another tab': 'เปิดอยู่ในแท็บอื่น',
   'This pack is open in another tab too. What is saved last replaces the other. Close one of them.': 'แพ็กนี้เปิดอยู่ในแท็บอื่นด้วย อันที่บันทึกทีหลังจะทับอีกอัน ปิดไปหนึ่งแท็บ',
   'Continue here': 'ทำต่อที่นี่',
+  'Something went wrong': 'เกิดข้อผิดพลาด',
 }

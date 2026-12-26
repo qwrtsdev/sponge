@@ -115,7 +115,7 @@ test('a picture keeps its layers under a new name', async ({ page }) => {
 test('an error while drawing leaves the pack and a way out, and no empty page', async ({ page }) => {
   await pack(page)
   await page.evaluate(() => { Object.defineProperty(window.ws, 'findings', { configurable: true, get() { throw new Error('for the test') } }); window.ws.changed() })
-  await expect(page.getByRole('heading', { name: 'Sponge has stumbled' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Export .mcpack' })).toBeVisible()
   await page.evaluate(() => { delete window.ws.findings })
   await page.getByRole('button', { name: 'All packs' }).click()
