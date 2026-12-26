@@ -3,6 +3,7 @@ import { parse, type JsonObject } from '../src/core/json.ts'
 import { createPack } from '../src/core/pack/create.ts'
 import { createBitmap, parseHex, toHex } from '../src/core/pixel/image.ts'
 import { CORNERS, DEFAULT_THEME, MENU_ART, pictureOf, PICTURES, setLogo, setTheme, skinOf, themeOf, tooLight } from '../src/core/templates/art.ts'
+import { frameComponent } from '../src/core/templates/frames.ts'
 import { addMenu } from '../src/core/templates/menus.ts'
 import { addHud } from '../src/core/templates/parts.ts'
 
@@ -58,3 +59,11 @@ test('the logo stands beside the title and can go again', () => {
 })
 
 test('says when white letters would be hard to read', () => expect(['#ffffff', '#e4c4de', '#ffdd33', '#8a7226', '#cc1122', '#2f2c24'].map(tooLight)).toEqual([true, true, true, false, false, false]))
+
+test('a frame of your own brings its pictures, and a second one gets another name', () => {
+  const p = make(), look = { color: '#336699', edge: '#ffcc00', end: null, corners: 'step' } as const, b = frameComponent(p, 'button', look, 'Buy now!')
+  expect([b.key, b.files.map(([f]) => f)]).toEqual(['buy_now@common.button', ['', '_hover', '_pressed'].flatMap((e) => ['png', 'json'].map((x) => `textures/ui/my/buy_now${e}.${x}`))])
+  p.editTexts('x', b.files.map(([f, bytes]) => [f, f.endsWith('.json') ? new TextDecoder().decode(bytes) : bytes]))
+  expect(toHex(p.bitmap('textures/ui/my/buy_now.png')!.px[5 * 10 + 5]!).slice(0, 7)).toBe('#336699')
+  expect(frameComponent(p, 'bar', { ...look, end: '#ff0000' }, 'Buy now').body.texture).toBe('textures/ui/my/buy_now2')
+})

@@ -1,7 +1,8 @@
 import type { Json, JsonObject } from '../json.ts'
 import type { Pack } from '../pack/pack.ts'
 import type { Component } from '../ui/components.ts'
-import { filesFor } from './art.ts'
+import { artFiles, CARD_ART, filesFor } from './art.ts'
+import { cardElements } from './cards.ts'
 import type { Skin } from './skins.ts'
 
 /**
@@ -17,8 +18,10 @@ export interface Piece {
   words?: string
   /** {@link n} makes the names of its own definitions new, so that two of a kind do not share their content. */
   make: (n: number, skin: Skin) => Component
+  /** Something else for its picture, for a piece that shows nothing without values from the server. */
+  shot?: (skin: Skin) => JsonObject
 }
-export const GROUPS = { box: 'Containers', button: 'Buttons', choice: 'Toggles and tabs', look: 'Bars and gradients', move: 'Animated objects', game: 'Game renderers' } as const
+export const GROUPS = { box: 'Containers', button: 'Buttons', choice: 'Toggles and tabs', look: 'Bars and gradients', move: 'Animated objects', game: 'Game renderers', card: 'Card values' } as const
 
 const NS = 'pieces'
 
@@ -45,6 +48,12 @@ const LOOKS: JsonObject = {
 const toggle = (name: string, more: JsonObject): JsonObject => ({ type: 'toggle', toggle_name: name, sound_name: 'random.click', button_mappings: PRESS, ...LOOKS, ...more })
 const words = (text: string, ink: Json, skin: Skin): JsonObject => ({ type: 'label', text, color: ink, ...skin.onButton, layer: 1 })
 const button = (n: number, size: Json, controls: JsonObject[]): Component => make(`button${n}`, 'common.button', { size, $pressed_button_name: 'button.form_button_click', controls })
+
+/** One value of a card, for faces of your own. It reads the text of the button that it is in, see cards.ts. */
+const cardPiece = (id: string, name: string, help: string, words: string, sample: string, more: JsonObject = {}): Piece => ({
+  id: `card_${id}`, group: 'card', name, help, words: `card value field ${words}`, shot: (): JsonObject => (sample ? { type: 'panel', size: [70, 20], controls: [{ text: label(sample, more) }] } : { type: 'image', texture: `textures/ui/menus/${id === 'state' ? 'state_7' : 'rare_4'}`, size: [40, 34] }),
+  make: (_, skin) => ({ name: id, key: `${id}@menus.card_${id}`, body: { ...more, ...(sample ? {} : { size: ['100%', '100%'] }) }, parts: { menus: { [`card_${id}`]: cardElements(skin)[`card_${id}`]! } }, files: sample ? [] : artFiles(CARD_ART) }),
+})
 
 export const PIECES: Piece[] = [
   // boxes and lists
@@ -176,6 +185,13 @@ export const PIECES: Piece[] = [
   ] }, { [`typing${n}_write`]: { anim_type: 'size', from: [0, '100%'], to: ['100%', '100%'], duration: 1.6, easing: 'linear' } }) },
   // drawn by the game
   { id: 'item', group: 'game', name: 'Item', help: 'An item or block as in the inventory', words: 'icon sword block', make: (n) => make(`item${n}`, '', { type: 'custom', renderer: 'inventory_item_renderer', size: [16, 16], layer: 5, property_bag: { '#item_name': 'minecraft:diamond_sword', '#item_id_aux': 0 } }) },
+  cardPiece('name', 'Card name', 'The name of a card, in a button of your own', 'title', 'Crown', {}),
+  cardPiece('second', 'Second line', 'The line below the name', 'subtitle description', 'Hat', { color: [0.75, 0.75, 0.75] }),
+  cardPiece('price', 'Price', 'Gone while the server sends none', 'cost money', '§e1080'),
+  cardPiece('count', 'Count', 'Such as x3 or 1 / 4', 'amount number players', 'x3'),
+  cardPiece('tag', 'Tag', 'A short word such as New!', 'badge new sale', 'New!'),
+  cardPiece('rarity', 'Rarity frame', 'Another picture for each of six rarities', 'border color legendary', ''),
+  cardPiece('state', 'State', 'Locked, chosen or done, as a layer over the card', 'lock check selected', ''),
   { id: 'player', group: 'game', name: 'Player', help: 'The model of whoever looks at the menu', words: 'skin model', make: (n) => make(`player${n}`, '', { type: 'custom', renderer: 'live_player_renderer', size: [40, 70], layer: 5, property_bag: { '#look_at_cursor': true } }) },
 ]
 

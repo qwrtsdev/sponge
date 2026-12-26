@@ -26,6 +26,15 @@ const prompt = (open: { menu?: number; form?: string } | null, code = false, req
 }
 
 describe('a prompt for an assistant', () => {
+  it('tells how several values get into one button', () => {
+    const pack = createPack('My pack', '')
+    addMenu(pack, 'store')
+    const scene = sceneFor('store'), text = (language: 'en' | 'th') => buildPrompt({ language, request: '', pack: { name: 'A', description: '', version: '1.0.0', id: 'x' }, ...factsOf(pack, library(pack), [scene], null) })
+    expect(text('en')).toContain('with exactly 61, 61, 25, 25, 19 bytes')
+    expect(text('en')).toContain('Button 8 shows `Crown of kings` with the picture `textures/ui/icons/crown`, second line `Hat`, price `§e1080`, tag `New!`, note `§6Crown of kings\\n§7Only this week\\n\\n§fTap to buy`, rarity 4.')
+    expect(text('en')).toContain('state 7 (locked)')
+    expect(text('th')).toContain('ยาว 61, 61, 25, 25, 19 ไบต์พอดี')
+  })
   it('says of every part what it does', () => {
     const p = prompt(null)
     for (const part of [

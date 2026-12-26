@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createPack } from '../src/core/pack/create.ts'
 import type { Pack } from '../src/core/pack/pack.ts'
+import { CARD_ART } from '../src/core/templates/art.ts'
 import { freeNumber, PIECES } from '../src/core/templates/pieces.ts'
 import { SKINS, type SkinId } from '../src/core/templates/skins.ts'
 import { putComponent } from '../src/core/ui/components.ts'
@@ -18,20 +19,21 @@ const start = (): Pack => {
 const library = (pack: Pack): Library => new Library(packSources(pack), builtinLibrary())
 const open = (pack: Pack, chosen = new Map<string, number>()): Screen => openScreen(library(pack), 'own.root', { width: 480, height: 270, sample: { values: {}, collections: {} }, chosen })
 /** The game has nothing like these, so they are ours in both looks. */
-const OWN: Record<string, string[]> = { stripes: ['stripes'], drawer: ['menu'], speech: ['speech', 'tail'], ribbon: ['ribbon'], point: ['arrow'], rays: ['rays'] }
+const OWN: Record<string, string[]> = { stripes: ['stripes'], drawer: ['menu'], speech: ['speech', 'tail'], ribbon: ['ribbon'], point: ['arrow'], rays: ['rays'], card_rarity: CARD_ART.toSorted(), card_state: CARD_ART.toSorted() }
 const add = (pack: Pack, id: string, style: SkinId = 'sponge'): string => putComponent(pack, library(pack), open(pack).root!, PIECES.find((p) => p.id === id)!.make(freeNumber(pack), SKINS[style]))
 
 describe('pieces', () => {
   it.each(PIECES.flatMap((p) => [[p.id, 'sponge'], [p.id, 'minecraft']] as [string, SkinId][]))('%s works twice in one pack, without a mistake, as %s', (id, style) => {
     const pack = start(), names = [add(pack, id, style), add(pack, id, style)], s = open(pack)
     // the look of the game needs none of our pictures
-    if (style === 'minecraft') expect(pack.paths().filter((p) => p.endsWith('.png') && p !== 'pack_icon.png')).toEqual((OWN[id] ?? []).map((n) => `textures/ui/menus/${n}.png`))
+    if (style === 'minecraft') expect(pack.paths().filter((p) => p.endsWith('.png') && p !== 'pack_icon.png').sort()).toEqual((OWN[id] ?? []).map((n) => `textures/ui/menus/${n}.png`))
     expect(new Set(names).size).toBe(2)
     expect(s.notes).toEqual([])
     expect(checkPack(pack, library(pack), isVanillaFile, false).filter((f) => f.level !== 'info').map((f) => f.message)).toEqual([])
     // every picture that is named is there, and everything has a size
     for (const el of s.all) if (typeof el.props.texture === 'string' && el.props.texture.startsWith('textures/ui/menus/')) expect(pack.texturePath(el.props.texture)).toBeTruthy()
-    for (const n of names) expect(Math.min(...Object.values(s.layout.boxes.get(findEl(s.root, n)!)!).slice(2, 4) as number[])).toBeGreaterThan(0)
+    // a value of a card has no size before the server sends it
+    if (!id.startsWith('card_')) for (const n of names) expect(Math.min(...Object.values(s.layout.boxes.get(findEl(s.root, n)!)!).slice(2, 4) as number[])).toBeGreaterThan(0)
   })
   it('two scroll areas have their own content', () => {
     const pack = start()

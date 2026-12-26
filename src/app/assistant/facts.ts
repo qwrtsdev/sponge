@@ -6,6 +6,7 @@ import { readTable } from '../../core/pack/lang.ts'
 import type { Pack } from '../../core/pack/pack.ts'
 import { soundsOf } from '../../core/pack/sounds.ts'
 import { isAlphabet, pageOf, usedFields } from '../../core/pixel/glyphs.ts'
+import { FIELDS, STATES, WIDTHS, type Card } from '../../core/templates/cards.ts'
 import { layoutOf, placesOf, withoutProgress, type LayoutId } from '../../core/templates/menus.ts'
 import { openingOf } from '../../core/templates/opening.ts'
 import type { Input } from '../../core/templates/servers.ts'
@@ -14,6 +15,7 @@ import type { Finding } from '../../core/ui/check.ts'
 import { isObject, type Library } from '../../core/ui/library.ts'
 import { openScreen } from '../../core/ui/screen.ts'
 import { sampleOf, type Scene } from '../ui/scenes.ts'
+import { CARD_TEXTS } from '../ui/sent.ts'
 
 /** What a player sees in each menu, and which button is which. */
 const ABOUT: Record<LayoutId, Both> = {
@@ -62,9 +64,22 @@ function rowFacts(r: Input, i: number): Both {
   }
 }
 
+const CARD_WORDS: Record<(typeof CARD_TEXTS)[number], Both> = { second: ['second line', 'บรรทัดที่สอง'], price: ['price', 'ราคา'], count: ['count', 'จำนวน'], tag: ['tag', 'ป้าย'], note: ['note', 'โน้ต'] }
+/** What a card has besides its name, as the end of a sentence. */
+function cardFacts(c: Card): Both {
+  const all = CARD_TEXTS.filter((f) => c[f]), said = (at: 0 | 1): string => [...all.map((f) => `${CARD_WORDS[f][at]} ${quoted(c[f]!)}`), ...(c.rarity ? [`rarity ${c.rarity}`] : []), ...(c.state && c.state !== 'normal' ? [`state ${6 + STATES.indexOf(c.state)} (${c.state})`] : [])].join(', ')
+  return all.length || c.rarity || c.state ? [`, ${said(0)}`, ` ${said(1)}`] : ['', '']
+}
+/** How the values get into one text. An assistant needs every number, or nothing fits. */
+const HOW_CARDS: Both = [
+  `The buttons are cards: the text of each button holds several values, and the pack cuts it apart by its length in UTF-8 bytes. Build it like this: \`§\` and the rarity (0 to 5), \`§\` and the state (6 normal, 7 locked, 8 chosen, 9 done), then ${FIELDS.join(', ')} with exactly ${FIELDS.map((f) => WIDTHS[f]).join(', ')} bytes, then the note with any length. Each of the ${FIELDS.length} fields begins with \`§r\`. Cut a value that is too long at a whole letter, and fill a short one up with spaces. If an odd number of bytes is missing, put one more \`§r\` before the spaces. An empty place is an empty text. Write one function for this, and use it for every button.`,
+  `ปุ่มเป็นการ์ด ข้อความของแต่ละปุ่มมีหลายค่า และแพ็กตัดแยกตามความยาวเป็นไบต์ UTF-8 สร้างแบบนี้: \`§\` กับความหายาก (0 ถึง 5) \`§\` กับสถานะ (6 ปกติ 7 ล็อก 8 เลือกอยู่ 9 เสร็จแล้ว) ตามด้วย ${FIELDS.join(', ')} ยาว ${FIELDS.map((f) => WIDTHS[f]).join(', ')} ไบต์พอดี แล้วต่อด้วยโน้ตยาวเท่าไรก็ได้ ทั้ง ${FIELDS.length} ช่องขึ้นต้นด้วย \`§r\` ค่าที่ยาวเกินให้ตัดที่ตัวอักษรเต็มตัว ค่าที่สั้นให้เติมช่องว่าง ถ้าขาดเป็นจำนวนคี่ให้ใส่ \`§r\` เพิ่มหนึ่งครั้งก่อนช่องว่าง ช่องที่ว่างส่งข้อความว่าง เขียนฟังก์ชันเดียวแล้วใช้กับทุกปุ่ม`,
+]
+
 function menuFacts(s: Scene, scenes: readonly Scene[]): MenuFacts {
   const more: Both[] = [], layout = layoutOf(s.title)
-  const buttons = numbered(s).map(({ number, b }) => ({ number, text: b.text, picture: b.picture, to: b.to ?? '', missing: !!b.to && b.to !== '<' && !scenes.some((x) => x.name === b.to), when: b.when, each: b.each }))
+  const buttons = numbered(s).map(({ number, b }) => ({ number, text: b.text, picture: b.picture, ...(b.card ? { card: cardFacts(b.card) } : {}), to: b.to ?? '', missing: !!b.to && b.to !== '<' && !scenes.some((x) => x.name === b.to), when: b.when, each: b.each }))
+  if (s.buttons.some((b) => b.card)) more.push(HOW_CARDS)
   // empty places at the end are told in one sentence
   while (buttons.length && !buttons.at(-1)!.text && !buttons.at(-1)!.picture) buttons.pop()
   if (s.kind === 'input') s.inputs?.forEach((r, i) => more.push(rowFacts(r, i)))

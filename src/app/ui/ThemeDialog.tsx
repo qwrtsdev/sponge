@@ -22,7 +22,7 @@ const PRESETS: readonly (readonly [string, MenuTheme])[] = [
   [tr('Gold'), { main: '#a87914', end: null, panel: '#14151a', button: '#2a2b33', corners: 'step' }],
   [tr('Forest'), { main: '#3f7a35', end: null, panel: '#23281f', button: '#3d4635', corners: 'round' }],
 ]
-const CORNER_NAMES: Record<MenuTheme['corners'], string> = { square: tr('Square'), round: tr('Round'), step: tr('Notched'), block: tr('Blocks') }
+export const CORNER_NAMES: Record<MenuTheme['corners'], string> = { square: tr('Square'), round: tr('Round'), step: tr('Notched'), block: tr('Blocks') }
 const PARTS = [['main', tr('Main color')], ['panel', tr('Panel')], ['button', tr('Buttons')]] as const
 const W = 340, H = 212
 

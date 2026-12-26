@@ -561,6 +561,7 @@ button, a, label, select, summary { touch-action: manipulation; }
 .next { font-size: 13px; }
 .next ul { margin: 6px 0 0; padding-left: 18px; }
 .next li { overflow-wrap: anywhere; }
+.frame-shown { width: 100%; height: auto; border-radius: var(--corner); background: oklch(0.42 0.03 230); image-rendering: pixelated; }
 /* a rank as it looks in the chat */
 .tag-shown { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 0 16px; border-radius: var(--corner); background: oklch(0.27 0.012 95); overflow: hidden; }
 .tag-shown .muted { color: oklch(0.8 0.01 95); }

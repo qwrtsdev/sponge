@@ -30,7 +30,7 @@ export interface MenuFacts {
   /** The number of places that the layout always needs, 0 for any number. */
   places: number
   /** Headings and lines between the buttons have no number. */
-  buttons: ({ number: number | 'first' | 'second' | null; text: string; picture: string } & Way)[]
+  buttons: ({ number: number | 'first' | 'second' | null; text: string; picture: string; card?: Both } & Way)[]
   /** Everything else, one sentence each. */
   more: Both[]
   openers: Opener[]
@@ -86,7 +86,7 @@ function menu(say: Say, m: MenuFacts): string {
     `${say('It shows', 'แสดง')}${say(' ', '')}${say(...m.about)}${say('.', '')}`,
     [say(`It appears when the server sends ${m.sends[0]} with the title ${code(m.title)}${m.text ? ` and the text ${code(m.text)}` : ''}.`, `ปรากฏเมื่อเซิร์ฟเวอร์ส่ง${m.sends[1]} ชื่อ ${code(m.title)}${m.text ? ` และข้อความ ${code(m.text)}` : ''}`), m.places ? say(`The server always sends ${m.places} buttons.`, `เซิร์ฟเวอร์ส่งปุ่ม ${m.places} ปุ่มเสมอ`) : '', openers(say, m.openers), start].filter(Boolean).join(' '),
     ...m.buttons.map((b) => b.number === null ? `- ${say(`${code(b.text) || 'A line'} stands between the buttons. It cannot be pressed and has no number.`, `${code(b.text)} อยู่ระหว่างปุ่ม กดไม่ได้และไม่มีหมายเลข`)}`
-      : `- ${nth(b.number)} ${b.text ? say(`shows ${code(b.text)}`, `แสดง ${code(b.text)}`) : say('is an empty place', 'เป็นช่องว่าง')}${b.picture ? say(` with the picture ${code(b.picture)}`, ` พร้อมรูป ${code(b.picture)}`) : ''}${say('.', '')} ${press(say, b)}`.trimEnd()),
+      : `- ${nth(b.number)} ${b.text ? say(`shows ${code(b.text)}`, `แสดง ${code(b.text)}`) : say('is an empty place', 'เป็นช่องว่าง')}${b.picture ? say(` with the picture ${code(b.picture)}`, ` พร้อมรูป ${code(b.picture)}`) : ''}${b.card ? say(...b.card) : ''}${say('.', '')} ${press(say, b)}`.trimEnd()),
     ...(m.places && typeof last === 'number' && last < m.places - 1 ? [`- ${say(`Buttons ${last + 1} to ${m.places - 1} have no text, so their places stay empty.`, `ปุ่ม ${last + 1} ถึง ${m.places - 1} ไม่มีข้อความ ช่องจึงว่าง`)}`] : []),
     ...m.more.map((l) => `- ${say(...l)}`),
     ...(open.length ? [`- ${say(`What ${open.length === 1 ? nth(open[0]!.number).replace(/^./, (c) => c.toLowerCase()) : `buttons ${open.map((b) => b.number).join(', ')}`} should do is not decided yet. Work it out from the text and from my code, and ask me if it is not clear.`, `ยังไม่ได้กำหนดว่า${open.length === 1 ? nth(open[0]!.number) : `ปุ่ม ${open.map((b) => b.number).join(', ')}`} ควรทำอะไร ให้ดูจากข้อความและโค้ด และถามถ้าไม่ชัดเจน`)}`] : []),

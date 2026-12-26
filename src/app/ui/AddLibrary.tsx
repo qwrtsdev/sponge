@@ -11,6 +11,7 @@ import { builtinLibrary, openScreen, packSources } from '../../core/ui/screen.ts
 import { dropComponent, listComponents } from '../../storage/components.ts'
 import { Icon, Tool, useVoice } from '../kit.tsx'
 import { LookSwitch } from '../start/LookSwitch.tsx'
+import { FrameMaker } from './FrameMaker.tsx'
 import { general, viewing } from '../prefs.ts'
 import { menuPainter } from './preview.ts'
 import { newScene } from './scenes.ts'
@@ -31,6 +32,8 @@ interface Entry {
   words: string
   icon?: string
   make?: () => Component
+  /** Another component for its picture. */
+  shot?: () => Component
   /** For the screen while playing, where it has its own place. */
   hud?: HudPiece
   /** Something that the game has already and that gets another look. */
@@ -77,12 +80,12 @@ export function AddLibrary({ basics, close, onDraw, onPut, onScreen, onPart, onA
   /** While something is dragged: shows where it would go. Tells whether it can go there. */
   onAim: (at: PointerEvent | null, need: Need) => boolean
 }) {
-  const { style } = general.use(), { version } = useWorkspace(), skin = useMemo(() => skinOf(ws.pack!, style), [version, style]), { attempt } = useVoice(), [typed, setTyped] = useState(''), [own, setOwn] = useState<Component[]>([]), look = () => attempt(async () => setOwn(await listComponents()))
+  const { style } = general.use(), { version } = useWorkspace(), skin = useMemo(() => skinOf(ws.pack!, style), [version, style]), { attempt } = useVoice(), [typed, setTyped] = useState(''), [framing, setFraming] = useState(false), [own, setOwn] = useState<Component[]>([]), look = () => attempt(async () => setOwn(await listComponents()))
   useEffect(() => void look(), [])
   const all = useMemo((): Entry[] => [
     ...basics.map((b) => ({ id: b.kind, group: tr('Basic'), name: b.label, help: b.key, words: b.kind, icon: b.icon })),
     ...own.map((c) => ({ id: `own:${c.name}`, group: tr('My components'), name: c.name, help: '', words: '', make: () => c })),
-    ...PIECES.map((p) => ({ id: p.id, group: tr(GROUPS[p.group]), name: tr(p.name), help: tr(p.help), words: `${p.name} ${p.words ?? ''}`, make: () => p.make(freeNumber(ws.pack!), skin) })),
+    ...PIECES.map((p) => ({ id: p.id, group: tr(GROUPS[p.group]), name: tr(p.name), help: tr(p.help), words: `${p.name} ${p.words ?? ''}`, make: () => p.make(freeNumber(ws.pack!), skin), ...(p.shot ? { shot: () => ({ name: p.id, key: p.id, body: p.shot!(skin), parts: {}, files: filesFor(p.shot!(skin)) }) } : {}) })),
     ...HUD_PIECES.map((p) => ({ id: `hud:${p.id}`, group: tr('HUD elements'), name: tr(p.name), help: tr(p.help), words: `${p.name} ${p.words} hud`, hud: p, make: () => ({ name: p.id, key: p.id, body: p.shot(skin), parts: {}, files: filesFor(p.shot(skin)) }) })),
     ...GAME_PARTS.map((p) => ({ id: `part:${p.id}`, group: tr('Vanilla HUD styles'), name: tr(p.name), help: tr(p.help), words: `${p.name} ${p.words} hud`, part: p, make: () => ({ name: p.id, key: p.id, body: p.shot(skin), parts: {}, files: filesFor(p.shot(skin)) }) })),
   ], [basics, own, skin])
@@ -142,7 +145,8 @@ export function AddLibrary({ basics, close, onDraw, onPut, onScreen, onPart, onA
   return (
     <div className="library">
       <input className="field" type="search" autoFocus placeholder={tr('Search components')} aria-label={tr('Search components')} value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && found[0] && add(found[0])} />
-      <div className="row"><LookSwitch /><span className="grow" />{style === 'sponge' && <Tool tiny icon="colors-swatch" label={tr('Menu theme')} onClick={() => (close(), document.dispatchEvent(new Event('sponge:theme')))} />}</div>
+      <div className="row"><LookSwitch /><span className="grow" /><Tool tiny icon="frame" label={tr('Draw a frame')} onClick={() => setFraming(true)} />{style === 'sponge' && <Tool tiny icon="colors-swatch" label={tr('Menu theme')} onClick={() => (close(), document.dispatchEvent(new Event('sponge:theme')))} />}</div>
+      {framing && <FrameMaker onClose={() => setFraming(false)} onDone={(c) => (setFraming(false), close(), onPut(c))} />}
       <div className="scroll">
         {last.length > 0 && <section><h4>{tr('Recently used')}</h4><div className="tiles">{last.map(tile)}</div></section>}
         {groups.map((g) => <section key={g}><h4>{g}</h4><div className="tiles">{found.filter((e) => e.group === g).map(tile)}</div></section>)}
@@ -165,7 +169,7 @@ function Shot({ entry, id }: { entry: Entry; id: string }) {
     if (drawn.has(key) || (shot?.key === key && shot.done)) return
     const wait = setTimeout(() => {
       try {
-        const now = pictureOf(entry.make!(), entry.group === tr(GROUPS.move) ? 0.6 : undefined)
+        const now = pictureOf((entry.shot ?? entry.make)!(), entry.group === tr(GROUPS.move) ? 0.6 : undefined)
         if (!own && now.done) drawn.set(key, now.src)
         setShot({ key, ...now })
       } catch {
