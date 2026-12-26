@@ -203,12 +203,13 @@ class Workspace {
         if (p !== this.flushing && this.docs.delete(p)) this.redrawn.set(p, (this.redrawn.get(p) ?? 0) + 1)
         if (/^ui\//.test(p)) this.uiVersion++
         this.packVersion++
+        this.unkept.add(p)
         this.textures.delete(p.replace(/\.\w+$/, ''))
       }
       this.selected = this.selected.slice()
       clearTimeout(this.draftTimer)
-      // unsaved work must survive a closed tab
-      this.draftTimer = window.setTimeout(this.keepWork, 400)
+      // unsaved work must survive a closed tab. What a tab writes while it closes gets lost, so this may not wait long
+      this.draftTimer = window.setTimeout(this.keepWork, 100)
       this.changed()
     })
     this.stopWatching = store.watch?.((changes) => this.takeOver(changes)) ?? null
@@ -294,8 +295,15 @@ class Workspace {
     this.draftTimer = 0
     if (!this.kept || !this.pack) return
     const { project } = this, told = (why: string | null): void => { if (this.project === project) this.setLost(why) }
-    void keepDrafts(project!.id, this.pack).then(() => told(null), (e: unknown) => told(e instanceof Error ? e.message : String(e)))
+    const paths = [...this.unkept]
+    this.unkept.clear()
+    void keepDrafts(project!.id, this.pack, paths).then(() => told(null), (e: unknown) => {
+      if (this.project === project) for (const p of paths) this.unkept.add(p)
+      told(e instanceof Error ? e.message : String(e))
+    })
   }
+  /** Files that changed since the last draft. */
+  private readonly unkept = new Set<string>()
   /** Why the browser cannot keep the changes, or null. Somebody who does not know would close the tab and lose them. */
   lost: string | null = null
   private setLost(why: string | null): void {
@@ -320,6 +328,7 @@ class Workspace {
     this.locked.clear()
     this.hidden.clear()
     this.reference = null
+    this.unkept.clear()
     this.conflicts = []
     this.lost = null
     this.tabs = []
@@ -531,7 +540,8 @@ class Workspace {
         this.changed()
       }
       clearTimeout(this.artTimer)
-      this.artTimer = window.setTimeout(() => this.flushAll(), 700)
+      // writing a big picture takes longer, and should not happen between two strokes
+      this.artTimer = window.setTimeout(() => this.flushAll(), Math.min(700, 120 + (doc.width * doc.height) / 200))
     })
     return doc
   }

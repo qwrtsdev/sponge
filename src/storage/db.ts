@@ -3,7 +3,7 @@ import { tr } from '../core/i18n.ts'
 const TABLES = ['projects', 'files', 'drafts', 'art'] as const
 type Table = (typeof TABLES)[number]
 
-let opening: Promise<IDBDatabase> | null = null
+let opening: Promise<IDBDatabase> | null = null, opened: IDBDatabase | null = null
 
 function open(): Promise<IDBDatabase> {
   return (opening ??= new Promise((done, fail) => {
@@ -11,7 +11,13 @@ function open(): Promise<IDBDatabase> {
     r.onupgradeneeded = () => TABLES.forEach((t) => r.result.createObjectStore(t))
     r.onsuccess = () => {
       // another tab wants to upgrade
-      r.result.onversionchange = () => r.result.close()
+      r.result.onversionchange = () => {
+        r.result.close()
+        opened = opening = null
+      }
+      // the browser closes it when it clears the data of the page
+      r.result.onclose = () => void (opened = opening = null)
+      opened = r.result
       done(r.result)
     }
     r.onerror = () => {
@@ -22,7 +28,8 @@ function open(): Promise<IDBDatabase> {
 }
 
 async function run<T>(table: Table, mode: IDBTransactionMode, work: (s: IDBObjectStore) => IDBRequest<T> | void): Promise<T> {
-  const db = await open()
+  // at once if it is open already, because a tab can be closing
+  const db = opened ?? (await open())
   return new Promise((done, fail) => {
     const t = db.transaction(table, mode, { durability: 'relaxed' }), r = work(t.objectStore(table))
     t.oncomplete = () => done(r?.result as T)
@@ -48,6 +55,8 @@ export const db = {
     run<void>(table, 'readwrite', (s) => {
       for (const [k, v] of entries) if (v === undefined) s.delete(k)
       else s.put(v, k)
+      // without waiting: a tab that closes now would give up what is not on its way
+      s.transaction.commit()
     }),
   async entriesOf<T>(table: Table, project: string): Promise<[string, T][]> {
     const [keys, values] = await Promise.all([run<IDBValidKey[]>(table, 'readonly', (s) => s.getAllKeys(ofProject(project))), run<T[]>(table, 'readonly', (s) => s.getAll(ofProject(project)) as IDBRequest<T[]>)])

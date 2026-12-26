@@ -12,6 +12,7 @@ const pack = async (page: Page): Promise<void> => {
 /** Draws a line near the upper edge of the open picture, where it is empty. */
 const stroke = async (page: Page): Promise<void> => {
   await page.waitForFunction(() => window.ws.drawing && document.querySelector('[role=toolbar][aria-label=Tools]'))
+  await page.waitForTimeout(250) // the canvas of the new picture comes a moment after it
   const b = (await page.locator('.stage').boundingBox())!, [w, h] = await page.evaluate(() => [window.ws.drawing.width, window.ws.drawing.height] as [number, number]), z = Math.floor(Math.min((b.width - 48) / w, (b.height - 48) / h))
   const x = b.x + (b.width - w * z) / 2, y = b.y + (b.height - h * z) / 2 + 1.5 * z
   await page.mouse.move(x + 2.5 * z, y)
@@ -21,40 +22,51 @@ const stroke = async (page: Page): Promise<void> => {
 }
 const drafts = (page: Page) => page.evaluate(async () => {
   const db = await new Promise<IDBDatabase>((ok) => { const r = indexedDB.open('sponge'); r.onsuccess = () => ok(r.result) })
-  const keys = await new Promise<string[][]>((ok) => { const r = db.transaction('drafts').objectStore('drafts').getAllKeys(); r.onsuccess = () => ok(r.result as string[][]) })
+  const all = <T,>(what: 'getAll' | 'getAllKeys') => new Promise<T[]>((ok) => { const r = db.transaction('drafts').objectStore('drafts')[what](); r.onsuccess = () => ok(r.result as T[]) })
+  const keys = await all<string[]>('getAllKeys'), values = await all<{ bytes: Uint8Array }>('getAll')
   db.close()
-  return keys.map((k) => k[1])
+  return keys.map((k, i) => ({ path: k[1]!, content: [...values[i]!.bytes].join() }))
 })
+/** The draft of a file has something else in it than the file had. */
+const changed = async (page: Page, path: string, was: string): Promise<boolean> => (await drafts(page)).some((d) => d.path === path && d.content !== was)
+const content = (page: Page, path: string): Promise<string> => page.evaluate((p) => [...window.ws.pack.bytes(p)].join(), path)
 const crown = 'textures/ui/icons/crown.png'
 
 test('what was drawn a moment before leaving the pack is kept', async ({ page }) => {
   await pack(page)
   await page.evaluate((p) => window.ws.open(p), crown)
   await expect(page.getByRole('toolbar', { name: 'Tools' })).toBeVisible()
+  const was = await content(page, crown)
   await stroke(page)
   expect(await page.evaluate((p) => window.ws.pack.unsaved.has(p), crown)).toBe(true)
   // at once, without waiting for the timers
   await page.evaluate(() => window.ws.close())
-  await expect.poll(() => drafts(page)).toContain(crown)
+  await expect.poll(() => changed(page, crown, was)).toBe(true)
 })
 
 test('what was drawn a moment before the tab closes is kept', async ({ page }) => {
   await pack(page)
   await page.evaluate((p) => window.ws.open(p), crown)
   await expect(page.getByRole('toolbar', { name: 'Tools' })).toBeVisible()
+  const was = await content(page, crown)
   await stroke(page)
+  await page.waitForTimeout(300)
   await page.goto('/learn/')
   await page.waitForTimeout(300)
-  expect(await drafts(page)).toContain(crown)
+  expect(await changed(page, crown, was)).toBe(true)
 })
 
 test('two pictures drawn one right after the other are both kept', async ({ page }) => {
   await pack(page)
-  for (const p of [crown, 'textures/ui/icons/duels.png']) {
+  const two = [crown, 'textures/ui/icons/duels.png'], was = await Promise.all(two.map((p) => content(page, p)))
+  for (const p of two) {
     await page.evaluate((x) => window.ws.open(x), p)
     await stroke(page)
   }
-  await expect.poll(async () => (await drafts(page)).filter((p) => p!.includes('icons'))).toHaveLength(2)
+  await page.waitForTimeout(300)
+  await page.goto('/learn/')
+  await page.waitForTimeout(300)
+  for (const [i, p] of two.entries()) expect(await changed(page, p, was[i]!), p).toBe(true)
 })
 
 test('says so when the browser cannot keep the changes', async ({ page }) => {
@@ -79,10 +91,12 @@ test('a drawn TGA picture is changed itself, because the game takes it before a 
 
 test('a changed text is kept when the tab closes right after it', async ({ page }) => {
   await pack(page)
+  const was = await content(page, 'ui/menus.json')
   await page.evaluate(() => window.ws.pack.editText('ui/menus.json', 'x', `${window.ws.pack.text('ui/menus.json')}\n`))
+  await page.waitForTimeout(150)
   await page.goto('/learn/')
   await page.waitForTimeout(300)
-  expect(await drafts(page)).toContain('ui/menus.json')
+  expect(await changed(page, 'ui/menus.json', was)).toBe(true)
 })
 
 test('a picture keeps its layers under a new name', async ({ page }) => {
