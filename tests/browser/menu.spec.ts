@@ -1197,6 +1197,7 @@ test('the wiki opens in a window beside the work, moves and closes', async ({ pa
   expect([Math.round(to.x - from.x), Math.round(to.y - from.y)]).toEqual([-300, 60])
   // another page in the same window, chosen in it
   await inside.getByRole('button', { name: 'Topics' }).click()
+  await inside.locator('summary', { hasText: 'JSON UI' }).click()
   await inside.getByRole('link', { name: 'Calculating' }).first().click()
   await expect(inside.getByRole('heading', { level: 1, name: 'Calculating' })).toBeVisible()
   const [tab] = await Promise.all([context.waitForEvent('page'), box.getByRole('button', { name: 'Open in a new tab' }).click()])
