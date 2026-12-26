@@ -26,7 +26,9 @@ The pack never decides anything. It cannot run commands, and it knows only what 
 | Fields | Text, switches, sliders, lists | `ModalFormData` | Custom form |
 | Two buttons | Yes or no | `MessageFormData` | Modal form |
 
-The button with the server sign above the preview writes the code for your server.
+The button with the server sign above the preview writes the code for your server. This is a menu with three buttons:
+
+{{code menu}}
 
 {{support buttons fields question}}
 

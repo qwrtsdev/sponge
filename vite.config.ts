@@ -72,7 +72,7 @@ function learn(): Plugin {
       order: 'pre',
       handler(html) {
         if (!html.includes('<!--articles-->')) return
-        const language = html.includes('lang="th" data-lang') ? 'th' : 'en', { nav, articles } = learnPage(language, (slug) => readFileSync(`docs/learn/${language}/${slug}.md`, 'utf8'))
+        const language = html.includes('lang="th" data-lang') ? 'th' : 'en', { nav, articles } = learnPage(language, (l, slug) => readFileSync(`docs/learn/${l}/${slug}.md`, 'utf8'))
         return html.replace('<!--nav-->', () => nav).replace('<!--articles-->', () => articles)
       },
     },

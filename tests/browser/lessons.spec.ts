@@ -26,7 +26,7 @@ for (const { slug, title } of LESSONS.flatMap((g) => g.lessons)) test(`the lesso
   expect(reasons.size).toBeGreaterThanOrEqual(2)
   // back to the list, where it is ticked off
   await expect(page).toHaveURL(/\/learn\/#lessons$/)
-  await expect(page.locator(`a[data-lesson=${slug}]`)).toHaveAttribute('data-done', '')
+  await expect(page.locator(`.lessons a[data-lesson=${slug}]`)).toHaveAttribute('data-done', '')
   expect(seen.size).toBeGreaterThan(2)
   expect(wrong).toEqual([])
 })
@@ -74,7 +74,7 @@ test('a lesson goes on by itself, uses a pack of its own, and gets a check mark 
   expect(await left()).toEqual([0, []])
   await tip.getByRole('button', { name: 'End lesson' }).click()
   await expect(page).toHaveURL(/\/learn\/#lessons$/)
-  await expect(page.locator('a[data-lesson=first-menu]')).not.toHaveAttribute('data-done', '')
+  await expect(page.locator('.lessons a[data-lesson=first-menu]')).not.toHaveAttribute('data-done', '')
   await page.goto('/app/')
   await expect(page.locator('.kits .card').first()).toBeVisible()
   await expect(page.locator('.recent')).toHaveCount(0)

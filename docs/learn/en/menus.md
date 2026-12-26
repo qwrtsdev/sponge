@@ -59,13 +59,11 @@ This one is not a form. The server opens a chest, and what lies in it are real i
 
 Click a place in the preview to choose the item, its name and how many there are. The game has one chest screen for computers and one for phones, and the pack changes both.
 
-{{support chest}}
-
 ## Two looks
 
 **Sponge** brings its own pictures into your pack. **Minecraft** looks like the menus of the game and uses the pictures that every player already has. You choose when you create a pack, and above the library of pieces.
 
-{{support buttons headings question fields}}
+{{support buttons headings question fields chest}}
 
 ## References
 

@@ -5,6 +5,7 @@ import { ENGINES } from '../src/core/templates/servers.ts'
 import { PROPERTIES } from '../src/core/ui/data/schema.ts'
 import { learnPage } from '../src/learn/render.ts'
 import { SUPPORT } from '../src/learn/support.ts'
+import { LESSONS } from '../src/learn/lessons.ts'
 import { TOPICS } from '../src/learn/topics.ts'
 
 const slugs = TOPICS.flatMap((g) => g.topics.map((t) => t.slug)), read = (language: string, slug: string): string => readFileSync(`docs/learn/${language}/${slug}.md`, 'utf8')
@@ -22,16 +23,23 @@ describe('the wiki', () => {
     // the title comes from the list, so a page has none of its own
     expect(en).not.toMatch(/^# /m)
     // links go to pages that exist, or to safe addresses
-    for (const to of parts(en).links) expect(to!.startsWith('#') ? slugs.includes(to!.slice(1)) : to!.startsWith('https://'), to).toBe(true)
+    for (const to of parts(en).links) expect(to!.startsWith('#') ? slugs.includes(to!.slice(1).split('/')[0]!) : to!.startsWith('https://'), to).toBe(true)
     // outside sources stand at the end, except for words
     if (slug !== 'words') expect(en.slice(en.lastIndexOf('\n## '))).toMatch(/^\n## References\n/)
   })
   it.each(['en', 'th'] as const)('becomes pages with full tables: %s', (language) => {
-    const { nav, articles } = learnPage(language, (slug) => read(language, slug))
-    for (const s of slugs) expect([nav.includes(`href="#${s}"`), articles.includes(`<article id="${s}">`)], s).toEqual([true, true])
+    const { nav, articles } = learnPage(language, read)
+    for (const s of slugs) expect([nav.includes(`href="#${s}"`), articles.includes(`<article id="${s}"`)], s).toEqual([true, true])
     expect(articles).not.toMatch(/\{\{|undefined/)
+    // every part of a page has an address of its own, and every link to one leads somewhere
+    const ids = [...articles.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]!)
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([])
+    expect([...articles.matchAll(/href="#([^"]*)"/g)].map((m) => m[1]!).filter((to) => !ids.includes(to))).toEqual([])
     for (const p of PROPERTIES) expect(articles).toContain(`<code>${p.name}</code>`)
     expect(count(articles, /class="can /g)).toBeGreaterThan(Object.keys(SUPPORT).length * ENGINES.length)
+  })
+  it('has a page for every lesson', () => {
+    for (const l of LESSONS.flatMap((g) => g.lessons)) expect(slugs, l.slug).toContain(l.page)
   })
   it('knows every menu, with the right number of buttons', () => {
     for (const l of ['en', 'th']) for (const [id, places] of Object.entries(PLACES)) {
