@@ -357,7 +357,7 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
                   { label: tr('Safe areas'), icon: 'crop', on: o.safe, run: () => option({ safe: !o.safe }) },
                 ]} />}
               </Pop>
-              {screen?.all.some((e) => e.motions.length > 0) && <Tool data-tour="play" icon="sparkles" label={tr('Play animations')} disabled={play} onClick={() => stage.current?.playAnimations()} />}
+              {screen?.all.some((e) => e.motions.length > 0 && isThere(e)) && <Tool data-tour="play" icon="sparkles" label={tr('Play animations')} disabled={play} onClick={() => stage.current?.playAnimations()} />}
               <Pop menu button={(b) => <Button plain className="word less" icon="more-vertical" {...b}>{tr('More')}</Button>}>{(close) => <MenuList close={close} items={more} />}</Pop>
               <Button plain data-tour="flow" className="word hide-phone" icon="git-branch" disabled={play} onClick={() => setFlow(true)}>{tr('Flow')}</Button>
               <Button data-tour="try" className="word" icon={play ? 'pause' : 'play'} title={`${play ? tr('Back to editing') : tr('Try it')} (P)`} aria-pressed={play} onClick={() => setPlay(!play)}>{play ? tr('Back to editing') : tr('Try it')}</Button>
@@ -452,6 +452,9 @@ function create(s: Stage, kind: string, parent: El, box: { x: number; y: number;
   ws.apply(tr('Add {0}', within(NEW[kind]!.label)), r.edits)
   ws.select([`${parent.id}/${key.split('@')[0]}`])
 }
+
+/** Whether it can be seen, and not only one of the other menus in the same file. */
+const isThere = (el: El): boolean => { for (let e: El | null = el; e; e = e.parent) if (!e.visible || e.offState) return false; return true }
 
 function actions(get: () => Stage | null, attempt: Attempt, say: (text: string) => void, ask: ReturnType<typeof useVoice>['ask']) {
   const main = () => get()?.chosen.at(-1), run = (work: (el: El, s: Stage) => void) => {

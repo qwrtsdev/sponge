@@ -9,7 +9,7 @@ import { putComponent, type Component } from '../../core/ui/components.ts'
 import { Library } from '../../core/ui/library.ts'
 import { builtinLibrary, openScreen, packSources } from '../../core/ui/screen.ts'
 import { dropComponent, listComponents } from '../../storage/components.ts'
-import { Icon, Tool, useVoice } from '../kit.tsx'
+import { Button, Icon, Tool, useVoice } from '../kit.tsx'
 import { LookSwitch } from '../start/LookSwitch.tsx'
 import { FrameMaker } from './FrameMaker.tsx'
 import { general, viewing } from '../prefs.ts'
@@ -145,7 +145,8 @@ export function AddLibrary({ basics, close, onDraw, onPut, onScreen, onPart, onA
   return (
     <div className="library">
       <input className="field" type="search" autoFocus placeholder={tr('Search components')} aria-label={tr('Search components')} value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && found[0] && add(found[0])} />
-      <div className="row"><LookSwitch /><span className="grow" /><Tool tiny icon="frame" label={tr('Draw a frame')} onClick={() => setFraming(true)} />{style === 'sponge' && <Tool tiny icon="colors-swatch" label={tr('Menu theme')} onClick={() => (close(), document.dispatchEvent(new Event('sponge:theme')))} />}</div>
+      <LookSwitch />
+      <div className="row makers"><Button plain icon="frame" onClick={() => setFraming(true)}>{tr('Draw a frame')}</Button><Button plain icon="colors-swatch" onClick={() => (close(), document.dispatchEvent(new Event('sponge:theme')))}>{tr('Menu theme')}</Button></div>
       {framing && <FrameMaker onClose={() => setFraming(false)} onDone={(c) => (setFraming(false), close(), onPut(c))} />}
       <div className="scroll">
         {last.length > 0 && <section><h4>{tr('Recently used')}</h4><div className="tiles">{last.map(tile)}</div></section>}

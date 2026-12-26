@@ -14,6 +14,7 @@ const FLOW: FlowMenu[] = [
   { name: 'Lobby', kind: 'form', title: 'ui:list:Lobby', text: 'You have §e{coins}§r coins.', buttons: [{ text: 'Shop', picture: `${ICONS}chest`, to: 'Shop' }, { text: 'Staff tools', picture: `${ICONS}settings`, when: 'is_staff' }], values: { coins: '340' } },
   { name: 'Shop', kind: 'form', title: 'ui:list:Shop', text: 'What do you need?', buttons: [{ text: 'Wool', picture: 'textures/blocks/wool_colored_white' }, { text: 'Back', picture: `${ICONS}back`, to: '<' }] },
 ]
+const STORE: FlowMenu = { name: 'Store', kind: 'form', title: 'ui:store:Store', text: '§e340 coins', buttons: [{ text: 'Gold crown', picture: `${ICONS}crown`, card: { second: 'Hat', price: '§e1080', tag: 'New!', rarity: 4, note: '§6Gold crown\n§7Only this week' } }] }
 const WRITE = {
   menu: (e) => serverCode({ title: 'ui:list:Bed Wars', text: 'Pick a mode.', buttons: [{ text: 'Solo', picture: `${ICONS}bedwars` }, { text: 'Duo', picture: `${ICONS}bedwars` }, { text: 'Back', picture: `${ICONS}back` }] }, e),
   fields: (e) => formCode('ui:input:Settings', [{ kind: 'input', text: 'Nickname', value: 'Alex' }, { kind: 'toggle', text: 'Music', value: 'true' }, { kind: 'slider', text: 'Volume', value: '60', options: ['0', '100'] }, { kind: 'dropdown', text: 'Color', value: 'Red', options: ['Red', 'Blue'] }], e),
@@ -24,6 +25,7 @@ const WRITE = {
   chest: (e) => chestCode('ui:real_chest:Loot', Array.from({ length: 12 }, (_, i) => (i === 11 ? { text: '§0§6§4§rWool', picture: 'white_wool' } : { text: '', picture: '' })), e),
   npc: (e) => npcCode({ title: 'Mira the smith', text: 'What do you need?', buttons: [{ text: 'A sword', picture: '' }, { text: 'Nothing', picture: '' }] }, e),
   flow: (e) => flowCode(FLOW, FLOW[0]!, e),
+  cards: (e) => flowCode([STORE], STORE, e),
   forms: (e) => dataFormCode(Object.entries(SAMPLES).filter(([name]) => name === 'settings').map(([name, form]) => ({ name, form: { ...form, rows: form.rows.filter((r) => r.kind !== 'button') } })), { name: 'settings', form: { ...SAMPLES.settings!, rows: SAMPLES.settings!.rows.filter((r) => r.kind !== 'button') } }, e, '00000000-0000-0000-0000-000000000000'),
 } satisfies Record<string, (e: Engine) => string>
 export type Sample = keyof typeof WRITE
