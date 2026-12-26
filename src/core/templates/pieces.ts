@@ -1,7 +1,7 @@
 import type { Json, JsonObject } from '../json.ts'
 import type { Pack } from '../pack/pack.ts'
 import type { Component } from '../ui/components.ts'
-import { artFiles } from './art.ts'
+import { filesFor } from './art.ts'
 import type { Skin } from './skins.ts'
 
 /**
@@ -21,9 +21,6 @@ export interface Piece {
 export const GROUPS = { box: 'Containers', button: 'Buttons', choice: 'Toggles and tabs', look: 'Bars and gradients', move: 'Animated objects', game: 'Game renderers' } as const
 
 const NS = 'pieces'
-
-/** The pictures of ours that something uses, with the files beside them. */
-export const filesFor = (v: Json): [string, Uint8Array][] => artFiles(new Set([...JSON.stringify(v).matchAll(/"textures\/ui\/menus\/(\w+)"/g)].map((m) => m[1]!)))
 
 // ---- building blocks ----
 
@@ -74,6 +71,23 @@ export const PIECES: Piece[] = [
       } },
     ] })
   } },
+  { id: 'drawer', group: 'box', name: 'Side drawer', help: 'A button that opens a panel at the left edge, without the server', words: 'hamburger sidebar menu slide navigation', make: (n, skin) => {
+    const [plain, over] = skin.press((ink) => ({ sign: { type: 'image', texture: 'textures/ui/menus/menu', color: ink, size: [10, 10], layer: 1 } })) as [JsonObject, JsonObject], cross = (name: string): JsonObject => ({ type: 'panel', controls: [{ cross: { type: 'image', texture: `textures/ui/close_button_${name}${skin.id === 'sponge' ? '_light' : ''}`, size: [15, 15] } }] })
+    const choice = (index: number, more: JsonObject): JsonObject => toggle(`drawer${n}`, { radio_toggle_group: true, toggle_group_forced_index: index, toggle_group_default_selected: 0, ...more })
+    return make(`drawer${n}`, '', { type: 'panel', size: [24, 24], controls: [
+      { [`drawer${n}_open`]: choice(1, { controls: [{ on: plain.default! }, { off: plain.default! }, { on_over: over.hover! }, { off_over: over.hover! }] }) },
+      { [`drawer${n}_panel`]: {
+        type: 'input_panel', modal: true, size: [130, 170], ...place('top_left', -4, -4), layer: 25,
+        button_mappings: [{ from_button_id: 'button.menu_cancel', to_button_id: 'button.menu_exit', mapping_type: 'global' }],
+        bindings: [{ binding_type: 'view', source_control_name: `drawer${n}_open`, source_property_name: '#toggle_state', target_property_name: '#visible' }],
+        controls: [
+          ...skin.window({ text: 'Menu' }).map((p): JsonObject => (p.inside ? { inside: { ...(p.inside as JsonObject), alpha: 1 } } : p)),
+          { [`drawer${n}_close`]: choice(0, { size: [21, 21], ...place('top_right', -3, 3), layer: 6, controls: [{ on: cross('default') }, { off: cross('default') }, { on_over: cross('hover') }, { off_over: cross('hover') }] }) },
+          { content: { type: 'stack_panel', ...FRAME, size: ['100% - 16px', '100% - 34px'], ...place('bottom_middle', 0, -8), layer: 3, controls: [{ text: label('Text', skin.onWindow) }] } },
+        ],
+      } },
+    ] })
+  } },
   { id: 'scroll', group: 'box', name: 'Scroll area', help: 'What does not fit can be scrolled', words: 'list', make: (n) => make(`scroll${n}`, 'common.scrolling_panel', {
     size: [120, 70], $show_background: false, $scrolling_content: `${NS}.scroll${n}_content`, $scroll_size: [5, '100% - 2px'], $scrolling_pane_size: ['100% - 8px', '100%'],
   }, { [`scroll${n}_content`]: { type: 'stack_panel', ...FRAME, size: ['100%', '100%c'], ...place('top_left'), controls: [1, 2, 3, 4, 5, 6].map((i) => ({ [`entry${i}`]: { type: 'panel', size: ['100%', 16], controls: [{ text: label(`Line ${i}`, place('left_middle', 4)) }] } })) } }) },
@@ -107,6 +121,12 @@ export const PIECES: Piece[] = [
   // pictures and colors
   { id: 'progress', group: 'look', name: 'Progress bar', help: 'clip ratio is the part that is still empty', words: 'loading level health', make: (n, { bar }) => make(`progress${n}`, '', { ...bar.empty, size: bar.size, controls: [{ fill: { ...bar.full, layer: 1, clip_direction: 'left', clip_ratio: 0.3 } }] }) },
   { id: 'gradient', group: 'look', name: 'Gradient', help: 'From one color to another, also see-through', words: 'fade shade', make: (n) => make(`gradient${n}`, '', { type: 'custom', renderer: 'gradient_renderer', size: [120, 50], color1: [0, 0, 0, 0], color2: [0, 0, 0, 0.85], gradient_direction: 'vertical' }) },
+  { id: 'speech', group: 'look', name: 'Speech bubble', help: 'A light box with a tail, for a figure or a picture beside it', words: 'comic talk say balloon', make: (n) => make(`speech${n}`, '', { type: 'panel', size: [130, 34], controls: [
+    { box: { type: 'image', texture: 'textures/ui/menus/speech', size: ['100% - 6px', '100%'], ...place('right_middle'), controls: [{ text: { type: 'label', text: 'Something to say', color: [0.13, 0.13, 0.15], size: ['100% - 12px', 'default'], layer: 1 } }] } },
+    { tail: { type: 'image', texture: 'textures/ui/menus/tail', size: [7, 7], ...place('left_middle', 0, 3), layer: 1 } },
+  ] }) },
+  { id: 'ribbon', group: 'look', name: 'Ribbon', help: 'A band with folded ends, over the edge of a box', words: 'banner title label heading', make: (n) => make(`ribbon${n}`, '', { type: 'image', texture: 'textures/ui/menus/ribbon', size: [90, 16], controls: [{ text: label('Ribbon', { layer: 1, offset: [0, -1] }) }] }) },
+  { id: 'dots', group: 'look', name: 'Page dots', help: 'Shows which of several pages is open', words: 'pagination pages indicator', make: (n) => make(`dots${n}`, '', { type: 'stack_panel', orientation: 'horizontal', size: ['100%c', 6], controls: [0, 1, 2, 3, 4].map((i) => ({ [`dot${i}`]: { type: 'panel', size: [10, 6], controls: [{ dot: { type: 'image', texture: 'textures/ui/White', color: i ? [0.5, 0.5, 0.52] : [1, 1, 1], size: i ? [4, 4] : [6, 6] } }] } })) }) },
   // things that move. The chains are written so that they are right in the game, which holds the last value while it waits
   { id: 'ring', group: 'move', name: 'Loading spinner', help: 'Turns until the menu is closed', words: 'wait spinner busy', make: (n, { id }) => make(`ring${n}`, '', { type: 'image', ...(id === 'sponge' ? { texture: 'textures/ui/menus/ring', uv_size: [14, 14] } : { texture: 'textures/ui/loading_spin', uv_size: [7, 7] }), size: [14, 14], uv: `@${NS}.ring${n}_turn` }, {
     [`ring${n}_turn`]: { anim_type: 'flip_book', initial_uv: [0, 0], ...(id === 'sponge' ? { frame_count: 8, frame_step: 14 } : { frame_count: 10, frame_step: 7 }), fps: 10, orientation: 'horizontal' },
@@ -118,6 +138,14 @@ export const PIECES: Piece[] = [
       [`shine${n}_wait`]: { anim_type: 'wait', duration: 3, next: `@${NS}.shine${n}_run` },
     })
   } },
+  { id: 'point', group: 'move', name: 'Moving arrow', help: 'Points down at something, for the first steps of new players', words: 'hint tutorial tap here guide', make: (n, skin) => make(`point${n}`, '', { type: 'panel', size: [14, 18], layer: 12, controls: [{ arrow: { ...skin.arrow, ...place('bottom_middle'), offset: `@${NS}.point${n}_down` } }] }, {
+    [`point${n}_down`]: { anim_type: 'offset', from: [0, -5], to: [0, 0], duration: 0.45, easing: 'in_out_sine', next: `@${NS}.point${n}_up` },
+    [`point${n}_up`]: { anim_type: 'offset', from: [0, 0], to: [0, -5], duration: 0.45, easing: 'in_out_sine', next: `@${NS}.point${n}_down` },
+  }) },
+  { id: 'rays', group: 'move', name: 'Light rays', help: 'Grow and shrink slowly behind something precious', words: 'sun burst glow reward shine', make: (n) => make(`rays${n}`, '', { type: 'panel', size: [96, 96], controls: [{ light: { type: 'image', texture: 'textures/ui/menus/rays', size: `@${NS}.rays${n}_grow` } }] }, {
+    [`rays${n}_grow`]: { anim_type: 'size', from: ['88%', '88%'], to: ['100%', '100%'], duration: 1.4, easing: 'in_out_sine', next: `@${NS}.rays${n}_shrink` },
+    [`rays${n}_shrink`]: { anim_type: 'size', from: ['100%', '100%'], to: ['88%', '88%'], duration: 1.4, easing: 'in_out_sine', next: `@${NS}.rays${n}_grow` },
+  }) },
   { id: 'stripes', group: 'move', name: 'Animated pattern', help: 'Stripes that go on and on, behind other things', words: 'pattern tiles', make: (n) => make(`stripes${n}`, '', { type: 'panel', size: [120, 60], clips_children: true, controls: [
     // one tile bigger than its box, so there is never an empty edge
     { tiles: { type: 'image', texture: 'textures/ui/menus/stripes', tiled: true, uv_size: [16, 16], size: ['100% + 16px', '100% + 16px'], ...place('top_left'), color: [0.88, 0.75, 0.3], alpha: 0.18, offset: `@${NS}.stripes${n}_move` } },
