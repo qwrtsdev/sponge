@@ -561,6 +561,14 @@ button, a, label, select, summary { touch-action: manipulation; }
 .next { font-size: 13px; }
 .next ul { margin: 6px 0 0; padding-left: 18px; }
 .next li { overflow-wrap: anywhere; }
+/* a rank as it looks in the chat */
+.tag-shown { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 0 16px; border-radius: var(--corner); background: oklch(0.27 0.012 95); overflow: hidden; }
+.tag-shown .muted { color: oklch(0.8 0.01 95); }
+.tag-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag-presets i { width: 14px; height: 14px; border-radius: 2px; }
+/* several values in one button */
+.card-fields { display: grid; gap: 8px; padding-top: 4px; }
+.card-fields .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 /* colors on the left, a menu in these colors on the right */
 dialog.theme { width: min(860px, calc(100vw - 32px)); }
 .theme > .stack { grid-template: 'title title' auto 'wants seen' auto 'ends ends' auto / minmax(0, 300px) minmax(0, 1fr); gap: 16px 28px; align-items: start; }

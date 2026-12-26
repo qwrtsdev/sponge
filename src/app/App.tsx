@@ -17,6 +17,7 @@ import { SoundFile } from './files/Sounds.tsx'
 import { UiEditor } from './ui/UiEditor.tsx'
 import { Wiki } from './wiki/Wiki.tsx'
 import { useWorkspace, ws } from './workspace.ts'
+import { TagMaker } from './pixel/TagMaker.tsx'
 
 const Assistant = lazy(() => import('./assistant/Assistant.tsx')), ThemeDialog = lazy(async () => ({ default: (await import('./ui/ThemeDialog.tsx')).ThemeDialog })), Code = lazy(() => import('./files/Code.tsx')), PixelEditor = lazy(() => import('./pixel/PixelEditor.tsx')), FormEditor = lazy(() => import('./forms/FormEditor.tsx'))
 
@@ -33,7 +34,7 @@ const HOME = document.title
 
 export function App({ settings }: { settings: () => void }) {
   const w = useWorkspace(), { attempt, tell, ask } = useVoice(), pack = w.pack!
-  const { side } = viewing.use(), setSide = (on: boolean) => viewing.set({ side: on }), [problems, setProblems] = useState(false), [commands, setCommands] = useState(false), [deploying, setDeploying] = useState(false), [comparing, setComparing] = useState(false), [asking, setAsking] = useState(false), [theming, setTheming] = useState(false), [searching, setSearching] = useState(false), [page, setPage] = useState<string | null>(null)
+  const { side } = viewing.use(), setSide = (on: boolean) => viewing.set({ side: on }), [problems, setProblems] = useState(false), [commands, setCommands] = useState(false), [deploying, setDeploying] = useState(false), [comparing, setComparing] = useState(false), [asking, setAsking] = useState(false), [theming, setTheming] = useState(false), [tagging, setTagging] = useState(false), [searching, setSearching] = useState(false), [page, setPage] = useState<string | null>(null)
   const active = w.active && pack.has(w.active) ? w.active : null, kind = active ? kindOf(active, pack.has) : null, title = manifestOf(pack)?.name || w.project!.name
   const errors = w.findings.filter((f) => f.level === 'error').length, warnings = w.findings.filter((f) => f.level === 'warning').length, unsaved = pack.unsaved.size, forms = formsOf(pack)
 
@@ -114,6 +115,7 @@ export function App({ settings }: { settings: () => void }) {
     { label: tr('Unsaved changes'), icon: 'file-text', off: !unsaved, run: () => setComparing(true) },
     ...(forms.length ? [{ label: tr('Export forms as code'), icon: 'server', run: () => { const f = allFormsCode(forms, general.get().language, String(((pack.json('manifest.json') as JsonObject | undefined)?.header as JsonObject | undefined)?.uuid ?? '')); download(f.name, new TextEncoder().encode(f.text)); tell(tr('{0} is in your downloads', f.name)) } }] : []),
     { label: tr('Menu theme'), icon: 'colors-swatch', run: () => setTheming(true) },
+    { label: tr('Rank tag'), icon: 'badge', run: () => setTagging(true) },
     { label: tr('Connect with AI'), icon: 'message-text', run: () => setAsking(true) },
     { label: tr('Export .mcpack'), icon: 'download', run: () => void exportPack(false) },
     { label: tr('Export new version'), icon: 'upload', run: () => void exportPack(true) },
@@ -190,6 +192,7 @@ export function App({ settings }: { settings: () => void }) {
       {searching && <Search onClose={() => setSearching(false)} />}
       {comparing && <Compare onClose={() => setComparing(false)} />}
       {theming && <Suspense fallback={null}><ThemeDialog onClose={() => setTheming(false)} /></Suspense>}
+      {tagging && <TagMaker onClose={() => setTagging(false)} />}
       {asking && <Suspense fallback={null}><Assistant onClose={() => setAsking(false)} /></Suspense>}
       {deploying && <Deploy onClose={() => setDeploying(false)} />}
       {w.conflicts.length > 0 && (

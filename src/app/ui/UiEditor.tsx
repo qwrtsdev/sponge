@@ -18,7 +18,8 @@ import { safeOf, type Safe } from '../../core/ui/safe.ts'
 import { guiSize, type Screen } from '../../core/ui/screen.ts'
 import { Choice, Edge, Floating, Button, MenuList, Pop, Tool, useNarrow, useVoice, type MenuItem } from '../kit.tsx'
 import { addMenuTo } from './addMenu.ts'
-import { HUD, LOADING, NPC, TOAST } from '../start/kits.ts'
+import { canBeQr } from '../../core/templates/pause.ts'
+import { fillPictures, HUD, LOADING, NPC, PAUSE, TOAST } from '../start/kits.ts'
 import { theStage } from '../wiki/lessons.ts'
 import { Flow } from './Flow.tsx'
 import { Conditions } from './Rules.tsx'
@@ -163,7 +164,7 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
     }
   }, [attempt])
 
-  const act = useMemo(() => actions(() => stage.current, attempt, tell), [attempt, tell])
+  const act = useMemo(() => actions(() => stage.current, attempt, tell, ask), [attempt, tell, ask])
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const s = stage.current, t = e.target as HTMLElement
@@ -363,7 +364,7 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
             </>
           )}
           <span className="grow" />
-          {scene.kind !== 'element' && scene.kind !== 'loading' && <Tool data-tour="code" icon="server" className={o.mode === 'code' ? '' : 'hide-phone'} label={tr('Code for the server')} onClick={() => setCoding(true)} />}
+          {scene.kind !== 'element' && scene.kind !== 'loading' && scene.kind !== 'pause' && <Tool data-tour="code" icon="server" className={o.mode === 'code' ? '' : 'hide-phone'} label={tr('Code for the server')} onClick={() => setCoding(true)} />}
           <div className={`group ${o.mode === 'code' ? '' : 'hide-phone'}`} data-tour="modes" role="group" aria-label={tr('View')}>
             {MODES.map(([m, icon, label]) => <Tool key={m} icon={icon} label={label} on={o.mode === m} onClick={() => show(m)} />)}
           </div>
@@ -436,7 +437,7 @@ function create(s: Stage, kind: string, parent: El, box: { x: number; y: number;
   if (!stacked && drawn) Object.assign(body, { anchor_from: 'top_left', anchor_to: 'top_left', offset: [Math.round(box.x - pb.x), Math.round(box.y - pb.y)] })
   let key = freeName(used, kind === 'label' ? 'text' : kind)
   // in a free menu it is one that the server knows. It gets its number afterwards, see renumber
-  const mark = kind === 'button' && isFreeBody(parent) ? parent.chain.map((p) => JSON.stringify(p.body.controls ?? []).match(/@(menus\.(?:mc_)?free_button)"/)?.[1]).find(Boolean) ?? 'menus.free_button' : null
+  const mark = kind === 'button' && isFreeBody(parent) ? parent.chain.map((p) => JSON.stringify(p.body.controls ?? []).match(/@(menus\.(?:mc_)?(?:card_)?free_button)"/)?.[1]).find(Boolean) ?? 'menus.free_button' : null
   if (mark) {
     key += `@${mark}`
     body.collection_index = -1
@@ -452,7 +453,7 @@ function create(s: Stage, kind: string, parent: El, box: { x: number; y: number;
   ws.select([`${parent.id}/${key.split('@')[0]}`])
 }
 
-function actions(get: () => Stage | null, attempt: Attempt, say: (text: string) => void) {
+function actions(get: () => Stage | null, attempt: Attempt, say: (text: string) => void, ask: ReturnType<typeof useVoice>['ask']) {
   const main = () => get()?.chosen.at(-1), run = (work: (el: El, s: Stage) => void) => {
     const el = main(), s = get()
     if (el && s) void attempt(() => work(el, s))
@@ -510,11 +511,11 @@ function actions(get: () => Stage | null, attempt: Attempt, say: (text: string) 
     }),
     /** A piece for the screen while playing has its own place there. An example shows it at once. */
     screen: (piece: HudPiece) => void attempt(() => {
-      const { name, mark } = putHudPiece(ws.pack!, piece, skinOf(ws.pack!, general.get().style)), used = new Set(ws.scenes.map((s) => s.name)), title = tr(piece.name)
-      let own = title
-      for (let n = 2; used.has(own); n++) own = `${title} ${n}`
+      const { name, mark, also } = putHudPiece(ws.pack!, piece, skinOf(ws.pack!, general.get().style)), used = new Set(ws.scenes.map((s) => s.name)), title = tr(piece.name)
+      const free = (wanted: string): string => { let own = wanted; for (let n = 2; used.has(own); n++) own = `${wanted} ${n}`; used.add(own); return own }
       ws.open('ui/hud_screen.json')
-      ws.setScenes([...ws.scenes, newScene({ name: own, kind: 'hud', title: mark + piece.value })], ws.scenes.length)
+      ws.setScenes([...ws.scenes, newScene({ name: free(title), kind: 'hud', title: mark + piece.value }), ...also.map((m, i) => newScene({ name: free(`${title}, ${m.slice(0, -1)}`), kind: 'hud', title: m + piece.also![i]![1] }))], ws.scenes.length)
+      if (piece.id === 'map') void attempt(() => fillPictures(ws.pack!))
       // it can only be selected when the new example is drawn
       requestAnimationFrame(() => requestAnimationFrame(() => {
         const el = get()?.screen?.all.find((e) => e.name === name)
@@ -523,10 +524,12 @@ function actions(get: () => Stage | null, attempt: Attempt, say: (text: string) 
       say(mark ? tr('Titles that begin with {0} show it now', mark) : tr('It is always on the screen now'))
     }),
     /** Another look for something the game has. The example that shows it comes up, or a new one. */
-    part: (part: GamePart) => void attempt(() => {
-      putPart(ws.pack!, part, general.get().style)
+    part: (part: GamePart) => void attempt(async () => {
+      const q = part.asks, said = q ? await ask({ title: tr(q.title), text: tr(q.text), yes: tr('Add'), field: { label: tr(q.label), value: q.example, check: (v) => (canBeQr(v) ? null : tr('Up to 90 letters')) } }) : ''
+      if (said === null) return
+      putPart(ws.pack!, part, general.get().style, said || undefined)
       ws.open(part.file)
-      const alone = { toast: TOAST, npc: NPC, loading: LOADING }[part.id as 'toast']
+      const alone = { toast: TOAST, npc: NPC, loading: LOADING, pause: PAUSE }[part.id as 'toast']
       const shows = (s: Scene): boolean => (alone ? s.kind === part.id : s.kind === 'hud' && Boolean({ sidebar: s.sidebar.title, sidebar_logo: s.sidebar.title, actionbar: s.actionbar, boss: s.boss.text, chat: s.chat.length }[part.id as 'chat']))
       if (!ws.scenes.some(shows)) ws.setScenes([...ws.scenes, structuredClone(alone ?? HUD)], ws.scenes.length)
       else if (!shows(ws.currentScene)) ws.setScenes(ws.scenes, ws.scenes.findIndex(shows))

@@ -5,7 +5,7 @@ import type { Pack } from '../../core/pack/pack.ts'
 import type { Bitmap } from '../../core/pixel/image.ts'
 import { decodePng } from '../../core/pixel/png.ts'
 import { CORNERS, DEFAULT_THEME, LOGO, setLogo, setTheme, themeOf, tooLight, type MenuTheme } from '../../core/templates/art.ts'
-import { layoutOf, type LayoutId } from '../../core/templates/menus.ts'
+import { isFreeLayout, layoutOf, type LayoutId } from '../../core/templates/menus.ts'
 import { Button, Dialog, Switcher, useVoice } from '../kit.tsx'
 import { readPicture } from '../pixel/stage.ts'
 import { general } from '../prefs.ts'
@@ -31,7 +31,7 @@ export function ThemeDialog({ onClose }: { onClose: () => void }) {
   const pack = ws.pack!, [theme, setTheTheme] = useState(() => themeOf(pack) ?? DEFAULT_THEME), [logo, setTheLogo] = useState<Bitmap | null>(() => (pack.has(LOGO) ? pack.bitmap(LOGO) : null)), { attempt } = useVoice()
   const canvas = useRef<HTMLCanvasElement>(null), change = (more: Partial<MenuTheme>) => setTheTheme({ ...theme, ...more })
   // the menu that is open, or one with a bit of everything
-  const layout = useMemo((): LayoutId => { const s = ws.scenes[ws.scene], id = s && layoutOf(s.title); return !id || id === 'real_chest' || id === 'confirm' || id === 'free' ? 'quests' : id }, [])
+  const layout = useMemo((): LayoutId => { const s = ws.scenes[ws.scene], id = s && layoutOf(s.title); return !id || id === 'real_chest' || id === 'confirm' || isFreeLayout(id) ? 'quests' : id }, [])
   const [sample, setSample] = useState<Pack | null>(null)
   useEffect(() => {
     const p = createPack('x', '', () => '')

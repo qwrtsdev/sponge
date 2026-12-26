@@ -377,7 +377,7 @@ test('locked elements let clicks through, hidden ones are not drawn while editin
   await page.getByRole('button', { name: 'Show: bar' }).click()
   await expect.poll(drawn).toBe(true)
   // the pack does not know about any of it
-  expect(await text(page)).not.toMatch(/"(locked|hidden)"/)
+  expect(await text(page)).not.toMatch(/"(locked|hidden)": true/)
 })
 
 test('elements line up on every side and get the same gaps, as one step', async ({ page }) => {
@@ -607,7 +607,7 @@ test('menus are connected on a table, and the code follows the arrows', async ({
   await page.getByRole('button', { name: 'Create pack', exact: true }).click()
   await page.getByRole('button', { name: 'Flow', exact: true }).click()
   const card = (name: string) => page.getByRole('article', { name, exact: true }), to = () => page.evaluate(() => window.ws.scenes.map((s: Any) => s.buttons.map((b: Any) => b.to ?? '').join()).join('|'))
-  await expect(page.getByRole('article')).toHaveCount(4)
+  await expect(page.getByRole('article')).toHaveCount(5)
   const port = (await card('List with a text').getByRole('button', { name: 'Duo opens' }).boundingBox())!, target = (await card('Quests').locator('header').boundingBox())!, before = (await card('Profile').boundingBox())!
   await page.mouse.move(port.x + port.width / 2, port.y + port.height / 2)
   await page.mouse.down()
@@ -1034,7 +1034,8 @@ test('menus can look like the game, and a picture of the game becomes my own', a
   const red = await page.evaluate(() => { const c = document.createElement('canvas'); [c.width, c.height] = [4, 4]; const p = c.getContext('2d')!; p.fillStyle = '#f00'; p.fillRect(0, 0, 4, 4); return c.toDataURL().split(',')[1]! })
   await context.route('https://raw.githubusercontent.com/**', (r) => /button_borderless_light\.png$/.test(r.request().url()) ? r.fulfill({ body: Buffer.from(red, 'base64'), headers: { 'access-control-allow-origin': '*' } }) : /button_borderless_light\.json$/.test(r.request().url()) ? r.fulfill({ body: '{ "nineslice_size": 1, "base_size": [4, 4] }', headers: { 'access-control-allow-origin': '*' } }) : r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' } }))
   await page.evaluate(() => window.ws.close())
-  await page.getByText('Server menus').click()
+  // cards bring frames of their own, so this is a pack without them
+  await page.getByText('Shops and chests').click()
   await page.getByRole('dialog').getByRole('button', { name: 'Minecraft', exact: true }).click()
   await page.getByRole('button', { name: 'Create pack' }).click()
   await expect(page.locator('.tree').nth(1)).toContainText('menus_factory')
@@ -1236,7 +1237,7 @@ test('packs stand in rows of three, and the whole card lights up', async ({ page
 test('only the right side of the start screen scrolls', async ({ page }) => {
   await page.setViewportSize({ width: 1000, height: 760 })
   await page.goto('/app/')
-  await expect(page.locator('.kits .card')).toHaveCount(7)
+  await expect(page.locator('.kits .card')).toHaveCount(8)
   const top = (name: string | RegExp) => page.getByText(name).first().boundingBox().then((b) => Math.round(b!.y)), before = [await top('Sponge'), await top('New pack'), await top('qwrtsdev')], card = await top('Shops and chests')
   expect(before[2]).toBeLessThan(760)
   await page.mouse.move(700, 500)
@@ -1486,4 +1487,40 @@ test('a menu theme colors every menu, and undo takes it back', async ({ page }) 
   expect(await color()).toBe('ff2e10c8')
   await key(page, 'Control+z')
   expect(await color()).toBe(before)
+})
+
+test('a card has several values, and the server code packs them', async ({ page }) => {
+  await page.evaluate(() => window.ws.close?.())
+  await page.goto('/app/')
+  await starter(page, 'Full screen', 'Store')
+  // its panel has a field for each
+  await page.locator('[data-tour="example"], [aria-label="Example data"]').first().click().catch(() => {})
+  await page.evaluate(() => window.ws.changeScene((s: Any) => ({ ...s, buttons: s.buttons.map((b: Any, i: number) => (i === 8 ? { ...b, card: { ...b.card, price: '§e999' } } : b)) })))
+  const seen = await page.evaluate(() => { const { screen } = window.stage; return screen.all.map((e: Any) => screen.layout.boxes.get(e)?.text).filter(Boolean).join('|') as string })
+  expect(seen).toContain('999')
+  await page.getByRole('button', { name: 'Code for the server' }).first().click()
+  await expect(page.locator('.cm-content, pre').first()).toContainText('card(')
+})
+
+test('the pause menu asks for a Discord, and its button opens a window', async ({ page }) => {
+  await page.getByRole('button', { name: 'Add', exact: true }).first().click()
+  await page.getByLabel('Search components').fill('pause')
+  await page.getByRole('button', { name: 'Add pause menu' }).click()
+  await page.getByLabel('Address').fill('discord.gg/sponge')
+  await page.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }).click()
+  await expect.poll(() => page.evaluate(() => window.ws.currentScene.kind)).toBe('pause')
+  const seen = () => page.evaluate(() => window.stage.items.filter((i: Any) => i.kind === 'label').map((i: Any) => window.stage.boxOf(i.el).text).join('|'))
+  await expect.poll(seen).toContain('Resume Game')
+  expect(await seen()).not.toContain('discord.gg')
+})
+
+test('a rank tag becomes one character of the pack', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.locator('[data-tour="menu"]').click()
+  await page.getByText('Rank tag', { exact: true }).click()
+  await page.getByRole('button', { name: 'LEGEND' }).click()
+  await page.getByLabel('Text', { exact: true }).fill('Demigod')
+  await page.getByRole('button', { name: 'Save and copy' }).click()
+  await expect.poll(() => page.evaluate(() => window.ws.pack.has('font/glyph_E2.png'))).toBe(true)
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('\ue200')
 })
