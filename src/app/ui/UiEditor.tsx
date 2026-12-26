@@ -25,7 +25,7 @@ import { fillPictures, HUD, LOADING, NPC, PAUSE, TOAST } from '../start/kits.ts'
 import { theStage } from '../wiki/lessons.ts'
 import { Flow } from './Flow.tsx'
 import { Conditions } from './Rules.tsx'
-import { newScene, nextScene, sampleOf, type Scene } from './scenes.ts'
+import { freeSceneName, newScene, nextScene, sampleOf, type Scene } from './scenes.ts'
 import { useWorkspace, ws } from '../workspace.ts'
 import { ARRANGE, Inspector } from './Inspector.tsx'
 import { ScenePanel } from './Scenes.tsx'
@@ -527,10 +527,12 @@ function actions(get: () => Stage | null, attempt: Attempt, say: ReturnType<type
     }),
     /** A piece for the screen while playing has its own place there. An example shows it at once. */
     screen: (piece: HudPiece) => void attempt(() => {
-      const { name, mark, also } = putHudPiece(ws.pack!, piece, skinOf(ws.pack!, general.get().style)), used = new Set(ws.scenes.map((s) => s.name)), title = tr(piece.name)
-      const free = (wanted: string): string => { let own = wanted; for (let n = 2; used.has(own); n++) own = `${wanted} ${n}`; used.add(own); return own }
+      const { name, mark, also } = putHudPiece(ws.pack!, piece, skinOf(ws.pack!, general.get().style)), title = tr(piece.name), all = [...ws.scenes], at = all.length
+      const show = (name: string, words: string): unknown => all.push(newScene({ name: freeSceneName(all, name), kind: 'hud', title: words }))
+      show(title, mark + piece.value)
+      also.forEach((m, i) => show(`${title}, ${m.slice(0, -1)}`, m + piece.also![i]![1]))
       ws.open('ui/hud_screen.json')
-      ws.setScenes([...ws.scenes, newScene({ name: free(title), kind: 'hud', title: mark + piece.value }), ...also.map((m, i) => newScene({ name: free(`${title}, ${m.slice(0, -1)}`), kind: 'hud', title: m + piece.also![i]![1] }))], ws.scenes.length)
+      ws.setScenes(all, at)
       if (piece.id === 'map') void attempt(() => fillPictures(ws.pack!))
       // it can only be selected when the new example is drawn
       requestAnimationFrame(() => requestAnimationFrame(() => {

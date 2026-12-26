@@ -5,7 +5,7 @@ import { layoutOf, placesOf, progressOf, takesCards, withoutProgress, withProgre
 import { fieldsOf, wordsOf } from '../../core/templates/flow.ts'
 import type { Between, Input } from '../../core/templates/servers.ts'
 import { Button, Choice, Dialog, Icon, MenuList, Picker, Pop, Text, Tool } from '../kit.tsx'
-import { BOSS_COLORS, newScene, titleMarks, type Scene } from './scenes.ts'
+import { BOSS_COLORS, freeSceneName, newScene, titleMarks, type Scene } from './scenes.ts'
 import { ws } from '../workspace.ts'
 import { RichText } from './RichText.tsx'
 import { TexturePicker } from './TexturePicker.tsx'
@@ -26,8 +26,8 @@ export function ScenePanel({ scene }: { scene: Scene }) {
   return (
     <div className="stack scroll" style={{ gap: 12, padding: '4px 8px 8px', maxHeight: '62dvh' }}>
       <div className="row">
-        <Text label={tr('Name of this example')} value={scene.name} onChange={(name) => ws.changeScenes(ws.scenes.map((s, i) => ({ ...s, ...(i === ws.scene ? { name } : {}), buttons: s.buttons.map((b) => (b.to === scene.name ? { ...b, to: name } : b)) })))} />
-        <Tool icon="copy" label={tr('Copy this example')} onClick={() => ws.changeScenes([...ws.scenes, { ...structuredClone(scene), name: `${scene.name} copy` }], { at: ws.scenes.length })} />
+        <Text label={tr('Name of this example')} value={scene.name} onChange={(typed) => ((name) => ws.changeScenes(ws.scenes.map((s, i) => ({ ...s, ...(i === ws.scene ? { name } : {}), buttons: s.buttons.map((b) => (b.to === scene.name ? { ...b, to: name } : b)) }))))(freeSceneName(ws.scenes.filter((x) => x !== scene), typed))} />
+        <Tool icon="copy" label={tr('Copy this example')} onClick={() => ws.changeScenes([...ws.scenes, { ...structuredClone(scene), name: freeSceneName(ws.scenes, `${scene.name} copy`) }], { at: ws.scenes.length })} />
         <Tool icon="trash" label={tr('Delete this example')} disabled={ws.scenes.length < 2} onClick={() => ws.changeScenes(ws.scenes.filter((_, i) => i !== ws.scene), { at: 0, label: tr('Delete this example') })} />
       </div>
       <label className="label">
@@ -97,7 +97,7 @@ export function ScenePanel({ scene }: { scene: Scene }) {
           {layout && !asks && !free && <p className={`small ${places && used > places ? 'bad' : 'muted'}`} style={{ marginBottom: 8 }}>{!places ? tr('As many as you like. The list scrolls.') : used > places ? tr('Only the first {0} are shown. This menu has no room for more.', places) : tr('This menu has {0} fixed places. Leave out what you do not need, and nothing is shown there.', places)}</p>}
           <div style={{ display: 'grid', gap: 6 }}>
             {scene.buttons.map((b, at) => {
-              const progress = progressOf(b.text), set = (change: Partial<typeof b>, more?: boolean) => put({ buttons: scene.buttons.map((x, n) => (n === at ? { ...x, ...change } : x)) }, more), i = b.kind ? -1 : count++
+              const progress = progressOf(b.text), set = (change: Partial<typeof b>, more?: boolean | 'soon') => put({ buttons: scene.buttons.map((x, n) => (n === at ? { ...x, ...change } : x)) }, more), i = b.kind ? -1 : count++
               const remove = () => put({ buttons: scene.buttons.filter((_, n) => n !== at) }), up = <Tool tiny icon="arrow-up" label={tr('Move row {0} up', at)} disabled={at === 0} onClick={() => put({ buttons: scene.buttons.map((x, n) => (n === at - 1 ? b : n === at ? scene.buttons[at - 1]! : x)) })} />
               // the question has two buttons without pictures. The other ones stay for when it becomes a menu again
               if (asks && (b.kind || i > 1)) return null
@@ -120,7 +120,7 @@ export function ScenePanel({ scene }: { scene: Scene }) {
                       <div className="row small nowrap">
                         <label className="row"><input type="checkbox" className="check" checked={progress !== undefined} onChange={(e) => set({ text: e.target.checked ? withProgress(b.text, 50) : withoutProgress(b.text) })} />
                         {tr('Bar')}</label>
-                        {progress !== undefined && <><input type="range" className="grow" min={0} max={100} aria-label={tr('Progress of button {0}', i)} value={progress} onChange={(e) => set({ text: withProgress(b.text, Number(e.target.value)) })} /><span className="muted num" style={{ width: 26 }}>{progress}</span></>}
+                        {progress !== undefined && <><input type="range" className="grow" min={0} max={100} aria-label={tr('Progress of button {0}', i)} value={progress} onChange={(e) => set({ text: withProgress(b.text, Number(e.target.value)) }, 'soon')} /><span className="muted num" style={{ width: 26 }}>{progress}</span></>}
                       </div>
                     )}
                     {b.card && <details><summary className="small muted">{tr('Card')}</summary><CardFields of={tr('button {0}', i)} name={b.text} card={b.card} set={(card, more) => set({ card }, more)} /></details>}

@@ -37,6 +37,14 @@ const EMPTY: Scene = { name: 'Menu', kind: 'form', title: 'Menu', text: '', butt
 export const BOSS_COLORS: readonly (readonly [string, string])[] = [['#ec00b8', tr('Pink')], ['#00b7ec', tr('Blue')], ['#ec3500', tr('Red')], ['#1dec00', tr('Green')], ['#e9ec00', tr('Yellow')], ['#7b00ec', tr('Purple')], ['#ececec', tr('White')]]
 export const newScene = (more: Partial<Scene>): Scene => ({ ...EMPTY, ...more })
 
+/** Buttons lead to an example by its name, so no two may have the same. */
+export function freeSceneName(others: readonly Scene[], wanted: string): string {
+  const used = new Set(others.map((s) => s.name))
+  let own = wanted
+  for (let n = 2; used.has(own); n++) own = `${wanted} ${n}`
+  return own
+}
+
 export const DEFAULT_SCENES: Scene[] = [
   newScene({ name: 'Menu', text: 'Pick a game.', buttons: ['§lBed Wars\n§r§712 playing', '§lDuels\n§r§74 playing', '§lLobby\n§r§72 online', '', '', '', '', '', ''].map((text) => ({ text, picture: '' })) }),
   newScene({ name: 'Screen texts', kind: 'hud', title: '§aVICTORY', subtitle: '§7You were the last one standing', actionbar: '§ePress jump twice to fly', sidebar: { title: '§l§eSPONGE', lines: ['§7Lobby 1', '', 'Players: §a12', 'Coins: §6340'] }, chat: ['<Alex> Well played', '§7Sam joined the game'], boss: { text: 'Round 2 of 3', fill: 60, color: '#ec3500' } }),
