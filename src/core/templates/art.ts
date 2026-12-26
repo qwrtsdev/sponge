@@ -1,7 +1,8 @@
 import { insert, parse, remove, set, stringify, type Json, type JsonObject } from '../json.ts'
 import type { Pack } from '../pack/pack.ts'
-import { createBitmap, fromHsv, parseHex, toHsv, type Bitmap } from '../pixel/image.ts'
+import { createBitmap, fromHsv, parseHex, paste, toHsv, type Bitmap } from '../pixel/image.ts'
 import { encodePng } from '../pixel/png.ts'
+import { RARITIES } from './rarities.ts'
 import { ART, logoAt, SKINS, type Skin, type SkinId } from './skins.ts'
 
 /**
@@ -38,7 +39,18 @@ const RING = ((dots, tones) => Array.from({ length: 14 }, (_, y) => Array.from({
 }).join('')).join(' '))([[6, 0], [10, 2], [12, 6], [10, 10], [6, 12], [2, 10], [0, 6], [2, 2]], 'yyYYzzzz')
 /** Diagonal stripes that fit to themselves on all sides. */
 const STRIPES = Array.from({ length: 16 }, (_, y) => Array.from({ length: 16 }, (_, x) => ((x + y) % 16 < 8 ? 'w' : '.')).join('')).join(' ')
-export const PICTURES: Record<string, [string, number]> = { ...MENU_ART, ...SWITCH_ART, check_on: [box(true), 0], check_off: [box(false), 0], star: [STAR, 0], coin: [COIN, 0], ring: [RING, 0], stripes: [STRIPES, 0], fill: ['yyyy yyyy yyyy yyyy', 0], line: ['q', 0] }
+/** Rays that become fainter to the outside. */
+const RAYS = Array.from({ length: 96 }, (_, y) => Array.from({ length: 96 }, (_, x) => { const dx = x - 47.5, dy = y - 47.5, far = Math.hypot(dx, dy) / 48; return far > 1 || Math.floor(((Math.atan2(dy, dx) / Math.PI + 1) * 8 + 0.25) % 1 * 2) ? '.' : far < 0.4 ? 'A' : far < 0.65 ? 'B' : 'C' }).join('')).join(' ')
+export const PICTURES: Record<string, [string, number]> = { ...MENU_ART, ...SWITCH_ART, check_on: [box(true), 0], check_off: [box(false), 0], star: [STAR, 0], coin: [COIN, 0], ring: [RING, 0], stripes: [STRIPES, 0], rays: [RAYS, 0],
+  // speech: a box and the tail that hangs on it. ribbon: a band whose ends are folded back. dots: a page of a list
+  speech: ['.3333333. 311111113 311111113 311111113 311111113 311111113 311111113 311111113 .3333333.', 3], tail: ['1111113 3111113 .311113 ..31113 ...3113 ....313 .....33', 0],
+  ribbon: ['...kkkkkkkkkkkk... ...kyyyyyyyyyyk... ...kYYYYYYYYYYk... kkkkYYYYYYYYYYkkkk kzzkYYYYYYYYYYkzzk .kzkYYYYYYYYYYkzk. .kzkYYYYYYYYYYkzk. kzzkYYYYYYYYYYkzzk kzzkzzzzzzzzzzkzzk kkkkkkkkkkkkkkkkkk', 5], menu: ['1111111111 1111111111 .......... .......... 1111111111 1111111111 .......... .......... 1111111111 1111111111', 0],
+  bubble: ['..3333333333.. .311111111113. 31111111111113 31133113311113 31133113311113 31111111111113 31111111111113 .311111111113. ..3111333333.. ..31133....... ..3133........ ..333.........', 0], gem: ['..333333.. .3VVVVVV3. 3V1VVVVUU3 3VVVVVVUU3 .3VVVVUU3. ..3VVUU3.. ...3VU3... ....33....', 0], blade: ['.......333 ......3113 .....3113. ....3113.. 33.3113... 313113.... .3113..... 32313..... 3233.3.... .3........', 0], arrow: ['...kkkkkk... ...kyyyyk... ...kyYYyk... ...kyYYyk... ...kyYYyk... kkkkyYYykkkk kyyyyYYyyyyk .kyYYYYYYyk. ..kyYYYYyk.. ...kyYYyk... ....kyyk.... .....kk.....', 0], fill: ['yyyy yyyy yyyy yyyy', 0], line: ['q', 0],
+  // white ones get their color where they are used
+  frame: ['wwwwwwww w......w w......w w......w w......w w......w w......w wwwwwwww', 3],
+  tag: ['KKKKKKKK KSSSSSSK KRRRRRRK KRRRRRRK KRRRRRRK KRRRRRRK KRRRRRRK KKKKKKKK', 3],
+  lock: ['..333333.. .31111113. .31333313. .313..313. 3313333133 3111111113 3112332113 3112332113 3111221113 3222222223 .33333333.', 0],
+  done: ['.........3 ........31 .......313 33....313. 313..313.. .313313... ..3113.... ...33..... ..........'.replaceAll('1', 'G'), 0] }
 
 // ---- the theme ----
 
@@ -59,12 +71,14 @@ const FILE = `${ART}theme.json`
 
 /** The tones of each color. The first one is the color itself. */
 const TONES = { main: 'Yyz', panel: 'bakclmq', button: 'edfghij' } as const
-const INKS: Record<string, string> = { k: '17150f', a: '4a463a', b: '2f2c24', c: '211f19', y: 'e0c04c', Y: '8a7226', z: '5e4d18', d: '6a6453', e: '524d3f', f: '37342a', g: '8d8569', h: '6e674f', i: '4b4636', j: '3d3a2f', l: '211f19', m: '4a463a', q: '8c856b', w: 'ffffff' }
+const INKS: Record<string, string> = { k: '17150f', a: '4a463a', b: '2f2c24', c: '211f19', y: 'e0c04c', Y: '8a7226', z: '5e4d18', d: '6a6453', e: '524d3f', f: '37342a', g: '8d8569', h: '6e674f', i: '4b4636', j: '3d3a2f', l: '211f19', m: '4a463a', q: '8c856b' }
+/** Colors that no theme changes. */
+const ALWAYS: Record<string, string> = { w: 'ffffff', K: '1a0d0d', R: 'b8282c', S: 'dc5a5a', G: '5fdc55', V: 'b98af5', U: '7a3fc0', A: 'fff2b080', B: 'fff2b055', C: 'fff2b02a', 1: 'f2f2f2', 2: '9a9a9a', 3: '2a2a2e' }
 const hex = (c: string): number => parseHex(c)!
 const unit = (n: number): number => Math.max(0, Math.min(1, n))
 
 function inksOf(theme: MenuTheme, main = hex(theme.main)): Record<string, number> {
-  const out: Record<string, number> = { w: hex('ffffff') }
+  const out: Record<string, number> = Object.fromEntries(Object.entries(ALWAYS).map(([k, c]) => [k, hex(c)]))
   for (const part of ['main', 'panel', 'button'] as const) {
     const to = part === 'main' ? main : hex(theme[part]), base = TONES[part][0]!, [, s0, v0] = toHsv(hex(INKS[base]!)), [h, s, v] = toHsv(to)
     // a tone is as much lighter and paler than its color as it was before
@@ -75,7 +89,7 @@ function inksOf(theme: MenuTheme, main = hex(theme.main)): Record<string, number
 const mix = (a: number, b: number, t: number): number => [0, 8, 16].reduce((c, at) => (c | (Math.round(((a >>> at) & 255) * (1 - t) + ((b >>> at) & 255) * t) << at)) >>> 0, 0xff000000)
 
 /** Things with a border that does not stretch. Switches and signs keep their form. */
-const CORNERED = ['window', 'bar', 'button', 'button_hover', 'button_pressed', 'slot']
+const CORNERED = ['window', 'bar', 'button', 'button_hover', 'button_pressed', 'slot', 'frame']
 /** Gold stays gold. */
 const FIXED = ['coin', 'star']
 const WIDE = 64
@@ -91,7 +105,8 @@ function cornered(b: Bitmap, corners: MenuTheme['corners']): void {
   }
 }
 
-export function pictureOf(name: string, theme: MenuTheme = DEFAULT_THEME): { bitmap: Bitmap; slices: number } {
+export function pictureOf(name: string, theme: MenuTheme = DEFAULT_THEME): { bitmap: Bitmap; slices: number | [number, number, number, number] } {
+  if (CARD_ART.includes(name)) return cardPicture(name, theme)
   if (FIXED.includes(name)) theme = DEFAULT_THEME
   const [rows, slices] = PICTURES[name]!
   const lines = rows.split(' '), width = lines[0]!.length, wide = name === 'bar' && theme.end !== null, plain = inksOf(theme)
@@ -104,6 +119,30 @@ export function pictureOf(name: string, theme: MenuTheme = DEFAULT_THEME): { bit
   cornered(bitmap, theme.corners)
   return { bitmap, slices: Math.max(3, slices) }
 }
+/**
+ * What the code in front of a card says, as one picture for each digit: rare_0 to rare_5 with the light behind the picture, edge_0 to
+ * edge_5 only as a frame, state_6 to state_9 for normal, locked, chosen and done. They can be drawn anew like any other picture.
+ */
+export const CARD_ART = [...RARITIES.flatMap((_, i) => [`rare_${i}`, `edge_${i}`]), 'state_6', 'state_7', 'state_8', 'state_9']
+function cardPicture(name: string, theme: MenuTheme): { bitmap: Bitmap; slices: number | [number, number, number, number] } {
+  const [kind, digit] = name.split('_') as [string, string], n = Number(digit)
+  if (kind === 'state') {
+    const b = createBitmap(24, 24), sign = n === 7 ? 'lock' : n === 9 ? 'done' : null
+    if (n === 7) b.px.fill(hex('00000080'))
+    if (n === 8) paste(b, scaled(pictureOf('frame', theme).bitmap, 24, 24), 0, 0)
+    // the sign stands in a corner that does not stretch
+    if (sign) { const s = pictureOf(sign, theme).bitmap; s.px.forEach((c, i) => { if (c >>> 24) b.px[(3 + Math.floor(i / s.width)) * 24 + 3 + (i % s.width)] = c }) }
+    return { bitmap: b, slices: [16, 16, 4, 4] }
+  }
+  const h = kind === 'rare' ? 24 : 8, b = createBitmap(8, h), rare = hex(RARITIES[n]!), dark = hex('0c0c10'), frame = scaled(pictureOf('frame', theme).bitmap, 8, h)
+  // the light becomes stronger to the bottom
+  if (kind === 'rare') b.px.forEach((_, i) => { if (frame.px[i] !== 0 || (Math.min(i % 8, 7 - (i % 8)) > 1) || (Math.floor(i / 8) > 1 && Math.floor(i / 8) < h - 2)) b.px[i] = mix(dark, rare, 0.1 + (Math.floor(i / 8 / 2) * 2 / h) * 0.34) })
+  if (kind === 'rare' || n > 0) frame.px.forEach((c, i) => { if (c) b.px[i] = rare })
+  return { bitmap: b, slices: 3 }
+}
+/** Larger, with borders of three pixels as they are. */
+const scaled = (b: Bitmap, w: number, h: number): Bitmap => { const at = (i: number, to: number, from: number): number => (i < 3 ? i : i >= to - 3 ? i - to + from : 3), out = createBitmap(w, h); out.px.forEach((_, i) => { out.px[i] = b.px[at(Math.floor(i / w), h, b.height) * b.width + at(i % w, w, b.width)]! }); return out }
+
 /** Whether white letters are hard to read on a color. */
 export const tooLight = (color: string): boolean => { const c = hex(color), [r, g, b] = [c & 255, (c >>> 8) & 255, (c >>> 16) & 255].map((n) => ((n / 255 + 0.055) / 1.055) ** 2.4); return 1.05 / (0.2126 * r! + 0.7152 * g! + 0.0722 * b! + 0.05) < 3 }
 
@@ -116,10 +155,12 @@ export function themeOf(pack: Pack): MenuTheme | null {
 
 /** Files of our pictures, by their names. The one beside a picture says how it stretches. */
 export const artFiles = (names: Iterable<string>, theme?: MenuTheme | null): [string, Uint8Array][] => [...names].flatMap((name) => {
-  if (!PICTURES[name]) return []
+  if (!PICTURES[name] && !CARD_ART.includes(name)) return []
   const { bitmap, slices } = pictureOf(name, theme ?? undefined), side = `${stringify({ nineslice_size: slices, base_size: [bitmap.width, bitmap.height] })}\n`
   return [[`${ART}${name}.png`, encodePng(bitmap)], ...(slices ? [[`${ART}${name}.json`, new TextEncoder().encode(side)]] : [])] as [string, Uint8Array][]
 })
+/** The pictures of ours that something uses, with the files beside them. */
+export const filesFor = (v: Json): [string, Uint8Array][] => artFiles(new Set([...JSON.stringify(v).matchAll(/"textures\/ui\/menus\/(\w+)"/g)].map((m) => m[1]!)))
 const nameOf = (path: string): string => (path.startsWith(ART) ? path.slice(ART.length).replace(/\.\w+$/, '') : '')
 
 /** Writes pictures that the pack does not have yet. Our own ones come in the colors of its theme. */
@@ -135,7 +176,7 @@ export const themeKey = (pack: Pack): string => themeFiles(pack).map(([, b]) => 
 
 /** Paints all of our pictures in the pack, and remembers the colors for the ones that come later. */
 export const setTheme = (pack: Pack, theme: MenuTheme): void => pack.together('Menu theme', () => {
-  const files = artFiles(Object.keys(PICTURES).filter((n) => pack.has(`${ART}${n}.png`)), theme)
+  const files = artFiles([...Object.keys(PICTURES), ...CARD_ART].filter((n) => pack.has(`${ART}${n}.png`)), theme)
   pack.editTexts('Menu theme', [...files.map(([p, bytes]) => [p, p.endsWith('.json') ? new TextDecoder().decode(bytes) : bytes] as const), [FILE, `${stringify({ ...theme })}\n`]])
 })
 
@@ -155,12 +196,12 @@ export const setLogo = (pack: Pack, logo: Bitmap | null): void => pack.together(
   pack.editTexts('Menu theme', [[LOGO, logo && encodePng(logo)]])
   let text = pack.text(file)
   if (!text) return
-  for (const name of ['window', 'mc_window', 'confirm_window', 'mc_confirm_window']) {
+  for (const name of ['window', 'mc_window', 'full', 'mc_full', 'confirm_window', 'mc_confirm_window']) {
     const list = ((parse(text).value ?? {}) as Record<string, JsonObject>)[name]?.controls as JsonObject[] | undefined, at = list?.findIndex((c) => 'title' in c) ?? -1
     if (!list || at < 0) continue
     // it always stands right behind the title
     if (list[at + 1] && 'logo' in list[at + 1]!) text = remove(text, [name, 'controls', at + 1])
-    const [title, added] = logoAt([{ title: { max_size: ['100% - 40px', 10] } }], logo && [logo.width, logo.height]) as [{ title: JsonObject }, JsonObject?]
+    const [title, added] = logoAt([{ title: { max_size: ['100% - 40px', ((list[at] as { title: JsonObject }).title.max_size as Json[])[1]!] } }], logo && [logo.width, logo.height]) as [{ title: JsonObject }, JsonObject?]
     text = set(text, [name, 'controls', at, 'title', 'max_size'], title.title.max_size as Json)
     if (added) text = insert(text, [name, 'controls'], at + 1, added)
   }

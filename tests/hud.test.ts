@@ -5,6 +5,7 @@ import type { Pack } from '../src/core/pack/pack.ts'
 import { HUD_PIECES, hudMarks, putHudPiece } from '../src/core/templates/hud.ts'
 import { npcCode } from '../src/core/templates/npc.ts'
 import { addHud, GAME_PARTS, putPart } from '../src/core/templates/parts.ts'
+import { qrCode } from '../src/core/pixel/qr.ts'
 import { SKINS } from '../src/core/templates/skins.ts'
 import { checkPack } from '../src/core/ui/check.ts'
 import { isVanillaFile } from '../src/core/ui/data/vanilla.ts'
@@ -27,7 +28,7 @@ describe('pieces for the screen', () => {
     const before = pack.history.done
     for (const p of [...HUD_PIECES, ...HUD_PIECES]) putHudPiece(pack, p, skin)
     expect(pack.history.done).toBe(before + 2 * HUD_PIECES.length)
-    expect(hudMarks(pack)).toEqual(['coins:', 'gold:', 'quest:', 'bar:', 'note:', 'time:', 'coins2:', 'gold2:', 'quest2:', 'bar2:', 'note2:', 'time2:'])
+    expect(hudMarks(pack)).toEqual(['', '2'].flatMap((n) => ['coins', 'gold', 'quest', 'bar', 'note', 'time', 'status', 'money', 'gems', 'kills', 'tap', 'map', 'alert'].map((m) => `${m}${n}:`)))
     expect(checkPack(pack, library(pack), isVanillaFile, false).filter((f) => f.level !== 'info').map((f) => f.message)).toEqual([])
     expect(pack.text('ui/hud_screen.json')).toContain('hud_actionbar_text')
     for (let i = 0; i < 2 * HUD_PIECES.length; i++) pack.undo()
@@ -49,7 +50,7 @@ describe('pieces for the screen', () => {
   })
   it('a quest has several lines, coins stand beside their picture, a logo needs no title', () => {
     for (const skin of Object.values(SKINS)) {
-      const pack = createPack('A', ''), [quest, coins, logo] = ['quest', 'coins', 'logo'].map((id) => putHudPiece(pack, piece(id), skin)) as [{ name: string }, { name: string }, { name: string; mark: string }]
+      const pack = createPack('A', ''), [quest, coins, logo] = ['quest', 'coins', 'logo'].map((id) => putHudPiece(pack, piece(id), skin)) as unknown as [{ name: string }, { name: string }, { name: string; mark: string }]
       expect([logo.mark, hudMarks(pack)]).toEqual(['', ['quest:', 'gold:']])
       const s = show(pack, 'gold:7', 'quest:One\nTwo'), box = (...at: string[]) => s.layout.boxes.get(findEl(s.root, ...at)!)!
       expect([words(s, quest.name), words(s, coins.name)]).toEqual(['One|Two', '7'])
@@ -58,6 +59,16 @@ describe('pieces for the screen', () => {
       expect(Math.abs(picture.y + picture.h / 2 - (text.y + text.h / 2))).toBeLessThanOrEqual(1)
       expect(findEl(s.root, logo.name)!.visible).toBe(true)
     }
+  })
+  it('a row has a title for each value, and a map moves its dot', () => {
+    const pack = createPack('A', ''), row = putHudPiece(pack, piece('row'), SKINS.sponge), map = putHudPiece(pack, piece('map'), SKINS.sponge)
+    expect([row.also, map.mark]).toEqual([['gems:', 'kills:'], 'map:'])
+    const s = show(pack, 'map:025050Forest', 'money:10K', 'kills:3'), box = (...at: string[]) => s.layout.boxes.get(findEl(s.root, ...at)!)!
+    // what was not sent takes no place
+    const said = (...at: string[]): string => s.layout.boxes.get(findEl(s.root, ...at)!)?.text ?? ''
+    expect([said(`${row.name}_1`, 'text'), said(`${row.name}_2`, 'text'), said(`${row.name}_3`, 'text'), said(map.name, 'place')]).toEqual(['§r10K', '', '§r3', '§rForest'])
+    const land = box(map.name, 'land'), dot = box(map.name, 'dot')
+    expect([(dot.x + dot.w / 2 - land.x) / land.w, (dot.y + dot.h / 2 - land.y) / land.h].map((n) => Math.round(n * 100))).toEqual([25, 50])
   })
   it('a time bar is full at first and lasts as long as its title', () => {
     const pack = createPack('A', ''), bar = putHudPiece(pack, piece('timer'), SKINS.sponge), s = show(pack, 'time:Go'), left = findEl(s.root, bar.name, 'left')!
@@ -84,7 +95,7 @@ describe('parts of the game', () => {
     const pack = createPack('A', '')
     pack.editText('ui/scoreboards.json', 'x', '{ "namespace": "scoreboard", "scoreboard_sidebar/main": { "layer": 7 }, "mine": { "type": "panel" } }')
     const before = pack.history.done
-    const parts = GAME_PARTS.filter((p) => !['sidebar_logo', 'npc', 'loading'].includes(p.id))
+    const parts = GAME_PARTS.filter((p) => !['sidebar_logo', 'npc', 'loading', 'pause'].includes(p.id))
     for (const p of [...parts, ...parts]) putPart(pack, p, skin.id)
     // the second time changes nothing
     expect(pack.history.done).toBe(before + parts.length)
@@ -124,6 +135,21 @@ describe('parts of the game', () => {
     expect([at('answer1').y, at('answer2').x, at('answer1').x > at('answer0').x + at('answer0').w]).toEqual([at('answer0').y, at('answer0').x, true])
     const l = draw(pack, newScene({ kind: 'loading', title: 'Joining', text: 'Building terrain' }))
     expect([l.notes, seen(l).sort()]).toEqual([[], ['Building terrain', 'Joining']])
+  })
+  it.each(Object.values(SKINS))('the pause menu keeps what the game needs, and the Discord button opens a window: $id', (skin) => {
+    const pack = createPack('A', '')
+    putPart(pack, GAME_PARTS.find((p) => p.id === 'pause')!, skin.id, 'https://discord.gg/sponge/')
+    expect(checkPack(pack, library(pack), isVanillaFile, false).filter((f) => f.level !== 'info').map((f) => f.message)).toEqual([])
+    const text = pack.text('ui/pause_screen.json')!
+    // never the whole screen: without these two a player is trapped
+    for (const name of ['return_to_game_button', 'quit_button', 'pause_screen"']) expect(text).not.toContain(name)
+    const s = draw(pack, newScene({ kind: 'pause', title: '' })), window = (x: Screen) => findEl(x.root, 'links_window')!.visible
+    expect([s.notes, seen(s).sort(), window(s)]).toEqual([[], ['Join our Discord', 'Resume Game', 'Save & Quit', 'Settings', 'Store'], false])
+    const address = findEl(s.root, 'links_window', 'address')!
+    expect(address.props.text).toBe('discord.gg/sponge')
+    // the picture is the code with a white border of four dots
+    const qr = pack.bitmap('textures/ui/menus/qr.png')!, code = qrCode('https://discord.gg/sponge')!
+    expect([qr.width, qr.px[4 * qr.width + 4], qr.px[0]]).toEqual([code.length + 8, 0xff000000, 0xffffffff])
   })
   it('code for the dialog of an NPC, or a menu where there is none', () => {
     const s = { title: 'Mira', text: 'Hello', buttons: [{ text: '§aYes', picture: '' }, { text: 'No', picture: '' }] }

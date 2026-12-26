@@ -30,6 +30,8 @@ export interface Skin {
   line: JsonObject
   star: JsonObject
   coin: JsonObject
+  /** Points down. */
+  arrow: JsonObject
   /** Width and height of the pack's own logo, see skinOf in art.ts. */
   logo?: [number, number]
   /** The question with two buttons: its size and frame, the text that scrolls, and where the two answers are. */
@@ -46,7 +48,7 @@ export const brand = (skin: Skin, most: [number, number], star: number): JsonObj
 export function logoAt(window: JsonObject[], logo: [number, number] | null): JsonObject[] {
   if (!logo) return window
   const [w, h] = fit(logo, [70, 15])
-  return window.flatMap((c): JsonObject[] => ('title' in c ? [{ title: { ...(c.title as JsonObject), max_size: [`100% - ${46 + w}px`, 10] } }, { logo: { type: 'image', texture: `${ART}logo`, size: [w, h], ...place('top_right', -24, 5 + Math.floor((15 - h) / 2)), layer: 3 } }] : [c]))
+  return window.flatMap((c): JsonObject[] => ('title' in c ? [{ title: { ...(c.title as JsonObject), max_size: [`100% - ${46 + w}px`, (c.title as { max_size: number[] }).max_size[1]!] } }, { logo: { type: 'image', texture: `${ART}logo`, size: [w, h], ...place('top_right', -24, 5 + Math.floor((15 - h) / 2)), layer: 3 } }] : [c]))
 }
 const place = (at: string, x = 0, y = 0): JsonObject => ({ anchor_from: at, anchor_to: at, ...(x || y ? { offset: [x, y] } : {}) })
 const own = (name: string, more: JsonObject = {}): JsonObject => ({ type: 'image', texture: ART + name, ...more })
@@ -73,6 +75,7 @@ const sponge: Skin = {
   line: { type: 'image', texture: `${ART}line`, size: ['100% - 8px', 1], keep_ratio: false },
   star: own('star', { size: [18, 18] }),
   coin: own('coin', { size: [10, 10] }),
+  arrow: own('arrow', { size: [12, 12] }),
   ask: {
     size: [230, 120],
     frame: spongeWindow,
@@ -108,6 +111,7 @@ const minecraft: Skin = {
   line: game('divider', { size: ['100% - 8px', 1] }),
   star: game('filledStar', { size: [16, 16] }),
   coin: { type: 'image', texture: 'textures/items/gold_nugget', size: [16, 16] },
+  arrow: own('arrow', { size: [12, 12] }),
   // the numbers of popup_dialog.modal_dialog_popup
   ask: {
     size: [214, 175],
