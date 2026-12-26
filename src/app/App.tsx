@@ -37,7 +37,7 @@ export function App({ settings }: { settings: () => void }) {
   const w = useWorkspace(), { attempt, tell, ask } = useVoice(), pack = w.pack!
   const { side } = viewing.use(), setSide = (on: boolean) => viewing.set({ side: on }), [problems, setProblems] = useState(false), [commands, setCommands] = useState(false), [deploying, setDeploying] = useState(false), [comparing, setComparing] = useState(false), [asking, setAsking] = useState(false), [theming, setTheming] = useState(false), [tagging, setTagging] = useState(false), [searching, setSearching] = useState(false), [page, setPage] = useState<string | null>(null)
   const active = w.active && pack.has(w.active) ? w.active : null, kind = active ? kindOf(active, pack.has) : null, title = manifestOf(pack)?.name || w.project!.name
-  const errors = w.findings.filter((f) => f.level === 'error').length, warnings = w.findings.filter((f) => f.level === 'warning').length, unsaved = pack.unsaved.size, forms = formsOf(pack)
+  const errors = w.checked.filter((f) => f.level === 'error').length, warnings = w.checked.filter((f) => f.level === 'warning').length, unsaved = pack.unsaved.size, forms = formsOf(pack)
 
   const save = () => (ws.kept ? attempt(async () => (await ws.save(), tell(tr('Saved')))) : tell(tr('This is only practice, so nothing is saved')))
   const exportPack = (raise: boolean) => attempt(async () => {
@@ -245,7 +245,7 @@ function Side({ split }: { split: boolean }) {
 }
 
 function Problems({ onClose }: { onClose: () => void }) {
-  const { findings } = useWorkspace(), order = { error: 0, warning: 1, info: 2 }, { tell } = useVoice(), safe = findings.filter((f) => f.fix?.safe).length
+  const { checked: findings } = useWorkspace(), order = { error: 0, warning: 1, info: 2 }, { tell } = useVoice(), safe = findings.filter((f) => f.fix?.safe).length
   return (
     <section className="sheet" style={{ bottom: 28 }} aria-label={tr('Mistakes')}>
       <div className="head">

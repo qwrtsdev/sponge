@@ -79,12 +79,24 @@ const MOST_DEPTH = 120
 
 // ---- variables ----
 
+// most elements have no variables of their own, and there are thousands of elements
+const NOTHING: ReadonlyMap<string, Json> = new Map(), NOBODY: ReadonlySet<string> = new Set()
+/** Whether there is a variable anywhere in a value. What has none is the same for every element, so it does not have to be copied. */
+const variable = new WeakMap<object, boolean>()
+function hasVariable(v: Json): boolean {
+  if (typeof v === 'string') return v.includes('$')
+  if (v === null || typeof v !== 'object') return false
+  let found = variable.get(v)
+  if (found === undefined) variable.set(v, (found = Array.isArray(v) ? v.some(hasVariable) : Object.values(v).some(hasVariable)))
+  return found
+}
+
 export class Scope {
-  readonly own = new Map<string, Json>()
+  private own: ReadonlyMap<string, Json> = NOTHING
   /** From "$name|default". Any plain value further out wins over these. */
-  readonly defaults = new Map<string, Json>()
-  private readonly ready = new Map<string, Json | undefined>()
-  private readonly busy = new Set<string>()
+  private defaults: ReadonlyMap<string, Json> = NOTHING
+  private ready: ReadonlyMap<string, Json | undefined> = NOTHING
+  private busy: ReadonlySet<string> = NOBODY
   readonly parent: Scope | null
 
   constructor(parent: Scope | null) {
@@ -104,7 +116,7 @@ export class Scope {
   }
 
   private keep(name: string, v: Json | undefined, sure: boolean): Json | undefined {
-    if (sure && !this.busy.size) this.ready.set(name, v)
+    if (sure && !this.busy.size) (this.ready === NOTHING ? (this.ready = new Map()) : (this.ready as Map<string, Json | undefined>)).set(name, v)
     return v
   }
 
@@ -112,25 +124,29 @@ export class Scope {
     if (this.ready.has(name)) return this.ready.get(name)
     if (typeof raw !== 'object' && !(typeof raw === 'string' && raw.includes('$'))) return raw
     if (this.busy.has(name)) return undefined
-    this.busy.add(name)
+    const busy = (this.busy === NOBODY ? (this.busy = new Set<string>()) : this.busy) as Set<string>
+    busy.add(name)
     const v = this.fill(raw)
-    this.busy.delete(name)
+    busy.delete(name)
     return v
   }
 
   set(name: string, value: Json): void {
-    this.own.set(name, value)
-    this.ready.clear()
+    if (this.own === NOTHING) this.own = new Map()
+    ;(this.own as Map<string, Json>).set(name, value)
+    this.ready = NOTHING
   }
 
   setDefault(name: string, value: Json): void {
-    this.defaults.set(name, value)
-    this.ready.clear()
+    if (this.defaults === NOTHING) this.defaults = new Map()
+    ;(this.defaults as Map<string, Json>).set(name, value)
+    this.ready = NOTHING
   }
 
   /** Replaces variables in any value. Expressions that only need variables are calculated; the ones with "#" wait for the data. */
   fill(v: Json): Json | undefined {
     if (typeof v === 'string') return this.fillText(v)
+    if (!hasVariable(v)) return v
     if (Array.isArray(v)) return v.map((i) => this.fill(i) ?? null)
     if (!isObject(v)) return v
     const out = bare()
@@ -206,7 +222,10 @@ export class Builder {
     if (!def) return { root: null, notes: [{ level: 'error', message: tr('There is no element "{0}"', reference), where: null }], all: [] }
     const root = this.element(`${def.name}@${def.id}`, null, null, def.namespace, top, null, {}, '')
     for (const el of this.all) this.bind(el)
-    for (const el of this.all) this.states(el)
+    // what lies in something hidden is not worth calculating: a pack with many menus shows one of them. Values are still there when asked for
+    const away = new Set<El>()
+    for (const el of this.all) if (el.parent && (away.has(el.parent) || !el.parent.visible || el.parent.offState)) away.add(el)
+      else this.states(el)
     return { root, notes: this.notes, all: this.all }
   }
 
@@ -217,8 +236,16 @@ export class Builder {
     this.notes.push({ level, message, where })
   }
 
-  /** The definitions behind a reference, the most basic one first. */
+  private readonly chains = new Map<string, { levels: Level[]; parts: Part[] }>()
+  /** The definitions behind a reference, the most basic one first. The same few are asked for thousands of times. */
   private chain(reference: string, namespace: string, where: Where | null): { levels: Level[]; parts: Part[] } | null {
+    const key = `${namespace}@${reference}`, known = this.chains.get(key)
+    if (known) return known
+    const made = this.follow(reference, namespace, where)
+    if (made) this.chains.set(key, made)
+    return made
+  }
+  private follow(reference: string, namespace: string, where: Where | null): { levels: Level[]; parts: Part[] } | null {
     const levels: Level[] = [], parts: Part[] = [], seen = new Set<string>()
     let def = this.library.find(reference, namespace)
     if (!def) {
@@ -269,9 +296,9 @@ export class Builder {
     const raw = bare()
     let controlsOf = namespace, controlsWhere = where
     for (const l of levels) {
-      for (const [k, v] of Object.entries(l.body)) {
-        if (k.startsWith('$') || k === 'modifications') continue
-        raw[k] = v
+      for (const k in l.body) {
+        if (k.charCodeAt(0) === 36 || k === 'modifications') continue
+        raw[k] = l.body[k]!
         if (k === 'controls') controlsOf = l.namespace
       }
     }
@@ -285,9 +312,9 @@ export class Builder {
     }
 
     const props = bare()
-    for (const [k, v] of Object.entries(raw)) {
+    for (const k in raw) {
       if (k === 'controls' || k === 'variables' || k === 'ignored') continue
-      const f = scope.fill(v)
+      const v = raw[k]!, f = scope.fill(v)
       if (f !== undefined) props[k] = f
       else if (typeof v === 'string' && k !== 'text') this.note('warning', tr('The variable {0} has no value', v), where && { file: where.file, path: body && k in body ? [...where.path, k] : where.path })
     }
@@ -476,12 +503,12 @@ export class Builder {
     this.waiting.set(el, all)
   }
 
-  /** The value of a "#" name of an element. Works out bindings when they are needed, in whatever order that is. */
   /** Which entry of a collection an element belongs to. Without a name: of the closest one around it. */
   indexOf(el: El, collection = ''): number | undefined {
     return this.indices.get(el)?.[collection]
   }
 
+  /** The value of a "#" name of an element. Works out bindings when they are needed, in whatever order that is. */
   value(el: El, name: string): Value {
     return name === '#toggle_state' && el.type in SWITCHES ? this.toggled(el) : this.own(el, name)
   }

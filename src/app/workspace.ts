@@ -328,6 +328,7 @@ class Workspace {
     this.locked.clear()
     this.hidden.clear()
     this.reference = null
+    clearTimeout(this.checkTimer)
     this.unkept.clear()
     this.conflicts = []
     this.lost = null
@@ -335,7 +336,7 @@ class Workspace {
     this.active = null
     this.selected = []
     this.pack = this.project = this.store = null
-    this.library_ = this.findings_ = null
+    this.library_ = this.findings_ = this.files_ = null
     this.changed()
   }
 
@@ -407,6 +408,16 @@ class Workspace {
     if (!this.pack) return []
     if (this.findings_?.version !== this.uiVersion || this.findings_.game !== this.gameLibrary) this.findings_ = { version: this.uiVersion, game: this.gameLibrary, findings: checkPack(this.pack, this.library, isVanillaFile, !!this.gameLibrary) }
     if (this.files_?.version !== this.packVersion) this.files_ = { version: this.packVersion, findings: checkFiles(this.pack) }
+    return [...this.findings_.findings, ...this.files_.findings]
+  }
+
+  private checkTimer = 0
+  /** The mistakes for the page. While somebody types they come a moment later: looking through all menus takes longer than drawing one. */
+  get checked(): Finding[] {
+    if (!this.pack || !this.findings_ || !this.files_) return this.findings
+    if (this.findings_.version === this.uiVersion && this.findings_.game === this.gameLibrary && this.files_.version === this.packVersion) return this.findings
+    clearTimeout(this.checkTimer)
+    this.checkTimer = window.setTimeout(() => void (this.findings, this.changed()), 250)
     return [...this.findings_.findings, ...this.files_.findings]
   }
 
