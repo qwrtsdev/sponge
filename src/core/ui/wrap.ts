@@ -11,6 +11,18 @@ import type { Box } from './layout.ts'
 export type Around = 'group' | 'panel' | 'scroll' | 'button' | 'reveal'
 type BoxOf = (el: El) => Box | undefined
 
+/** Whether what is written here also stands in a box of another size, or in one that is hidden now, so that nobody knows. */
+function differs(parent: El, child: El, outer: Box, boxOf: BoxOf): boolean {
+  const same = (a: El): boolean => !!a.where && a.where.file === child.where?.file && a.where.path.join('/') === child.where.path.join('/')
+  let top = parent
+  while (top.parent) top = top.parent
+  const visit = (e: El): boolean => {
+    const box = e !== parent && e.children.some(same) ? boxOf(e) : outer
+    return !box || Math.abs(box.w - outer.w) > 0.5 || Math.abs(box.h - outer.h) > 0.5 || e.children.some(visit)
+  }
+  return visit(top)
+}
+
 /** Puts something around elements that stand beside each other. They stay where they are seen. */
 export function wrapThem(pack: Pack, library: Library, els: readonly El[], boxOf: BoxOf, around: Around): { edits: Edits; id: string } {
   const found = neighbors(pack, els, boxOf)
@@ -23,17 +35,30 @@ export function wrapThem(pack: Pack, library: Library, els: readonly El[], boxOf
     // what is around it takes over its place and its size, also a size in percent
     const body = { ...one.body }
     for (const k of ['anchor_from', 'anchor_to', 'offset', 'layer']) if (body[k] !== undefined) (place[k] = body[k]!), delete body[k]
-const said = body.size ?? one.el.props.size, was = said ?? (one.el.type === 'label' ? ['default', 'default'] : one.el.type === 'panel' ? ['100%', '100%'] : null)
-    // a limit such as "100% - 40px" counts from what is around it, and that cannot count from the text again
-    const limited = [0, 1].map((i) => ['max_size', 'min_size'].some((k) => { const m = body[k] ?? one.el.props[k]; return Array.isArray(m) && /%(?![cxys])/.test(String(m[i])) }))
+    // what it inherits counts for the box too, and no longer inside of it
+    const { props } = one.el, stand = place.anchor_to ?? props.anchor_to ?? 'center'
+    for (const k of ['anchor_from', 'anchor_to', 'offset']) if (place[k] === undefined && props[k] !== undefined && !stacked) (place[k] = props[k]!), (body[k] = k === 'offset' ? [0, 0] : stand)
+    const said = body.size ?? props.size, along = props.orientation === 'horizontal' ? 0 : 1, was = said ?? [0, 1].map((n) => (['label', 'grid'].includes(one.el.type) || (one.el.type === 'stack_panel' && n === along) ? 'default' : '100%'))
     // the box is as big as what is in it, or that fills the box, so both keep their size in every place that shares them
     if (Array.isArray(was) && was.length === 2) {
-      const own = was.map((v) => /%(c|x|y)|default/.test(String(v)))
+      const own = was.map((v) => /%(c|x|y)|default/.test(String(v))), hugs = around === 'group' || around === 'panel'
+      // a limit such as "100% - 40px" counts from what is around it, so the box takes it over, and the text stands in it as before
+      const most = ['max_size', 'min_size'].map((k) => body[k] ?? props[k]).map((v) => [0, 1].map((n) => (Array.isArray(v) && /%(?![cxys])/.test(String(v[n])) ? v[n]! : null))) as [Json[], Json[]], limit = own.map((o, n) => (o ? most[0][n]! : null))
       // a button and a scroll area have more in them than this one, so they get what is seen here
-      size = was.map((v, i) => (!own[i] ? v : (around === 'group' || around === 'panel') && !limited[i] ? '100%c' : i ? h : w))
-      if (said !== undefined && own.includes(false)) body.size = was.map((v, i) => (own[i] ? v : '100%'))
+      size = was.map((v, n) => (!own[n] ? v : !hugs ? (n ? h : w) : (limit[n] ?? '100%c')))
+      if (said !== undefined && own.includes(false)) body.size = was.map((v, n) => (own[n] ? v : '100%'))
+      if (hugs && limit.some((l) => l !== null)) Object.assign(body, { anchor_from: stand, anchor_to: stand })
+      for (const [i, k] of ['max_size', 'min_size'].entries()) if (hugs && most[i]!.some((l) => l !== null)) {
+        const outside = most[i]!.map((l, n) => (l === null || own[n] ? 'default' : l))
+        if (outside.some((l) => l !== 'default')) place[k] = outside
+        body[k] = ((body[k] ?? props[k]) as Json[]).map((v, n) => (most[i]![n] === null ? v : '100%'))
+      }
     }
     inside = [{ [one.key]: body }]
+  } else if ((around === 'group' || around === 'panel') && !stacked && differs(parent, els[0]!, outer, boxOf)) {
+    // places of another size share this. A box over all of it moves nothing in any of them
+    size = ['100%', '100%']
+    inside = all.map((a) => ({ [a.key]: a.body }))
   } else {
     inside = all.map((a) => ({ [a.key]: { ...loose(a.body, a.el, a.box, { x, y }), ...(around === 'reveal' ? { size: [Math.round(a.box.w), Math.round(a.box.h)] } : {}) } }))
     if (!stacked) Object.assign(place, { anchor_from: 'top_left', anchor_to: 'top_left', offset: [Math.round(x - outer.x), Math.round(y - outer.y)] })

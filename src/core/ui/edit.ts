@@ -149,6 +149,21 @@ export function moveEl(pack: Pack, el: El, into: El, index: number): Edits {
   return new Map([[from.file, move(pack.text(from.file)!, entry, [...to.path, 'controls'], index)]])
 }
 
+/** Where bindings are written that read from this element on the screen that is open. The game takes the first one of a name, from the top. */
+function readersOf(el: El): Set<string> {
+  let top = el
+  while (top.parent) top = top.parent
+  const every: El[] = [], collect = (e: El): void => { every.push(e); e.children.forEach(collect) }, reads = (v: Json | undefined): JsonObject[] => (Array.isArray(v) ? v.filter(isObject).filter((b) => b.source_control_name === el.name) : [])
+  collect(top)
+  const named = every.filter((e) => e.name === el.name).sort((a, b) => a.depth - b.depth), key = (w: Where | null | undefined): string => (w ? `${w.file}/${w.path.join('/')}` : ''), within = (e: El, box: El | null): boolean => { for (let at: El | null = e; at; at = at.parent) if (at === box) return true; return false }
+  const out = new Set<string>()
+  for (const e of every) for (const b of reads(e.props.bindings)) {
+    const from = b.resolve_sibling_scope === true ? named.find((n) => within(n, e.parent)) : named[0]
+    if (from && key(placeOfEl(from)) === key(placeOfEl(el))) for (const p of e.chain) if (reads(p.body.bindings).length) out.add(key(p))
+  }
+  return out
+}
+
 /** Changes the name of an element or what it is based on, and with the name everything in the pack that calls it by the old one. */
 export function renameEl(pack: Pack, el: El, name: string, base: string | null): { edits: Edits; path: Path } {
   const t = targetOf(pack, el)
@@ -158,7 +173,8 @@ export function renameEl(pack: Pack, el: El, name: string, base: string | null):
   if (name === was) return { edits: new Map([[t.file, rename(own, t.path, key)]]), path: [...t.path.slice(0, -1), key] }
   if (namesIn(own, t.path.slice(0, -2)).has(name)) throw new Error(tr('There is already an element "{0}" here', name))
   const ns = String((pack.json(t.file) as JsonObject).namespace ?? '')
-  for (const file of top ? pack.paths().filter((f) => /^ui\/.*\.json$/.test(f)) : [t.file]) {
+  const readers = top ? new Set<string>() : readersOf(el)
+  for (const file of pack.paths().filter((f) => (top ? /^ui\/.*\.json$/.test(f) : f === t.file || [...readers].some((r) => r.startsWith(`${f}/`))))) {
     const values: [Path, string][] = [], keys: [Path, string][] = [], sources: Path[] = []
     // everywhere in the file, and only in the definition that the element is a part of
     let same = 0, near = 0
@@ -185,7 +201,7 @@ export function renameEl(pack: Pack, el: El, name: string, base: string | null):
     }
     visit(pack.json(file) ?? null, [])
     // bindings name another element. With two of that name it is not known which one they mean
-    for (const at of sources) if (same === 1 || (near === 1 && at[0] === t.path[0])) values.push([at, name])
+    for (const at of sources) if ((file === t.file && (same === 1 || (near === 1 && at[0] === t.path[0]))) || readers.has(`${file}/${at.slice(0, -3).join('/')}`)) values.push([at, name])
     // a button calls its looks by name, a scroll area its parts
     if (!top && t.path.at(-3) === 'controls') for (const [k, v] of Object.entries(el.parent?.props ?? {})) if (v === was && /control$|^scroll/.test(k)) values.push([[...t.path.slice(0, -3), k], name])
     let text = pack.text(file)!

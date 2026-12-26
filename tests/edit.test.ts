@@ -178,3 +178,17 @@ it('a new name reaches the bindings of the same part, also when another part has
   expect(pack.text('ui/m.json')).toContain('"source_control_name":"games"')
   expect(pack.text('ui/m.json')).toContain('"list":{"type":"panel"}')
 })
+
+describe('a box around one element moves nothing, also where the part is used in another size', () => {
+  const file = JSON.stringify({ namespace: 'm', root: { type: 'panel', controls: [{ 'a@m.card': { size: [80, 40], anchor_from: 'top_left', anchor_to: 'top_left' } }, { 'b@m.card': { size: [50, 60] } }] },
+    base: { type: 'image', texture: 't', anchor_from: 'top_left', anchor_to: 'top_left', offset: [3, 4] },
+    card: { type: 'panel', controls: [{ words: { type: 'label', text: 'Some words', max_size: ['100% - 10px', 10], offset: [2, 1], anchor_from: 'bottom_middle', anchor_to: 'bottom_middle' } }, { 'back@m.base': {} }, { 'corner@m.base': { size: ['50%', 8] } }, { wide: { type: 'label', text: 'x', size: ['100% - 6px', 'default'], max_size: ['100% - 6px', 20] } }] } })
+  const open = (pack: Pack) => { const library = new Library(packSources(pack), builtinLibrary()); return { library, s: openScreen(library, 'm.root', { width: 200, height: 100, sample: { values: {}, collections: {} } }) } }
+  it.each([['words'], ['back'], ['corner'], ['wide'], ['words', 'corner']])('%s %s', (...names) => {
+    const pack = new Pack([['ui/m.json', new TextEncoder().encode(file)]]), { s, library } = open(pack), first = s.all.find((e) => e.name === 'a')!
+    pack.editTexts('x', wrapThem(pack, library, first.children.filter((c) => names.includes(c.name)), (e) => s.layout.boxes.get(e), 'group').edits)
+    const now = open(pack).s
+    expect(now.all.filter((e) => e.name === 'group')).toHaveLength(2)
+    expect(drawnOn(now)).toEqual(drawnOn(s))
+  })
+})
