@@ -2,9 +2,13 @@ import { tr } from '../../core/i18n.ts'
 import { LESSONS } from '../../learn/lessons.ts'
 import { freeButton } from '../../core/ui/free.ts'
 import type { El } from '../../core/ui/build.ts'
-import { fillKit, FREE, KITS, type Kit } from '../start/kits.ts'
+import { newSheet } from '../../core/pixel/glyphs.ts'
+import { encodePng } from '../../core/pixel/png.ts'
+import { GAME_PARTS, putPart } from '../../core/templates/parts.ts'
+import { readForms } from '../../core/templates/read.ts'
+import { fillKit, FORMS_KIT, FREE, KITS, NPC, type Kit } from '../start/kits.ts'
 import { viewing } from '../prefs.ts'
-import type { Scene } from '../ui/scenes.ts'
+import { newScene, type Scene } from '../ui/scenes.ts'
 import type { Stage } from '../ui/stage.ts'
 import { ws } from '../workspace.ts'
 
@@ -43,6 +47,7 @@ const some = (test: (b: Scene['buttons'][number]) => boolean): boolean => ws.cur
 export const theStage: { now: Stage | null } = { now: null }
 const pick = (find: (e: El) => boolean) => (): void => { const e = theStage.now?.screen?.all.find((x) => find(x) && !!theStage.now!.boxOf(x) && theStage.now!.reallyShown(x)); if (e) ws.select([e.id]) }
 const pickButton = pick((e) => freeButton(e) === e)
+const selectTwo = (): void => { const all = theStage.now?.screen?.all.filter((e) => freeButton(e) === e && theStage.now!.reallyShown(e)) ?? []; ws.select(all.slice(-2).map((e) => e.id)) }
 const pickText = pick((e) => e.type === 'label' && theStage.now!.screen!.builder.indexOf(e, 'form_buttons') !== undefined)
 const click = (what: string) => (): void => document.querySelector<HTMLElement>(what)?.click()
 const press = (key: string, more: KeyboardEventInit = {}) => (): void => void document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...more }))
@@ -89,7 +94,7 @@ export const COURSES: Record<string, Course> = {
     { at: '[data-tour=menu]', title: tr('Update the pack'), text: tr('Choose Export new version. Minecraft keeps the old one when the number is the same.'), why: tr('Minecraft compares only the id and the version. The same number means the same pack, so it does not look at the new files.') },
   ] },
   layout: { kit: FREE, steps: [
-    { at: '.stage', title: tr('Select two buttons'), text: tr('Click one, hold Shift and click another one.'), done: () => ws.selected.length > 1, help: () => { const all = theStage.now?.screen?.all.filter((e) => freeButton(e) === e && theStage.now!.reallyShown(e)) ?? []; ws.select(all.slice(-2).map((e) => e.id)) } },
+    { at: '.stage', title: tr('Select two buttons'), text: tr('Click one, hold Shift and click another one.'), done: () => ws.selected.length > 1, help: () => selectTwo() },
     { at: '[data-tour=arrange]', title: tr('Apply auto layout'), text: tr('Choose Auto layout here.'), why: tr('This is a stack: the game puts its elements one after the other and decides their place itself. What an element says about its own place does not count there.'), done: () => inUi('"$gap"'), help: press('A', { shiftKey: true }) },
     { at: '.right', title: tr('Gap and padding'), text: tr('Write another number for Gap, and they move apart. Padding keeps the edge free.'), why: tr('The game\'s stacks know no gap and no padding. Sponge puts empty panels in between, as people do by hand.'), done: changed },
     { at: '.stage', title: tr('Change the order'), text: tr('Dragging moves the whole. Double click a button in it, then drag that one past the other.'), why: tr('In a stack, the order in the file is the order on the screen.'), done: changed },
@@ -166,6 +171,53 @@ export const COURSES: Record<string, Course> = {
     { at: '.stage', title: tr('Select an element'), text: tr('The code scrolls to it and marks it.'), why: tr('Menus are JSON files in the folder ui. The name before the @ is the element, and the one after it is what it is based on, so a button only writes what is different.'), done: picked, help: pickText },
     { at: '.center', title: tr('Change the code'), text: tr('Change a number in a size, and the menu follows.'), why: tr('A plain number is menu pixels, and 100% is as much as the element around it. Both can stand together: 100% - 8px.'), done: changed },
     { at: 'footer.bottom', title: tr('Solve a mistake'), text: tr('There is a mistake in the file now. Click here: the list explains it and solves it with one click.'), why: tr('The game hardly says anything about mistakes. It skips what it does not understand, sometimes a whole file, and the menu just looks wrong.'), begin: () => { const t = ws.pack!.text('ui/menus.json')!; ws.pack!.editText('ui/menus.json', 'Typing', t.replace('"size"', '"sise"')) }, done: () => !ws.findings.some((f) => f.level === 'error'), help: () => ws.fixAll(), leave: () => viewing.set({ mode: 'design' }) },
+  ] },
+  groups: { kit: FREE, steps: [
+    { at: '.stage', title: tr('Click a button'), text: tr('One click takes the whole button, with its picture and text.'), why: tr('A button is a group from the start. In the file its parts lie inside of it, so they move together with it.'), done: picked, help: pickButton },
+    { at: '.stage', title: tr('Go into the group'), text: tr('Double click its text. Now only this part is selected, and Esc leads out again.'), why: tr('Places in the game are counted from the element around. So the text keeps its place in the button, wherever the button goes.'), done: () => ws.selected.some((id) => theStage.now?.screen?.all.find((e) => e.id === id)?.type === 'label'), help: pickText },
+    { at: '[data-tour=arrange]', title: tr('Make a group'), text: tr('Click a button, hold Shift, click another one, and press Ctrl G.'), why: tr('A group is an empty panel around both. The game knows no groups, only elements inside of elements.'), done: changed, help: () => { selectTwo(); setTimeout(press('g', { ctrlKey: true }), 50) } },
+    { at: '.stage', title: tr('Drag the group'), text: tr('Both buttons move together.'), done: changed },
+    { at: '[data-tour=arrange]', title: tr('Take it apart'), text: tr('Ctrl Shift G, or Ungroup here. The buttons stay where they are.'), why: tr('Without the panel, both count from the window again. Sponge writes the new numbers, so that nothing jumps.'), done: changed, help: press('G', { ctrlKey: true, shiftKey: true }) },
+  ] },
+  borders: { kit: FREE, begin: () => ws.open('textures/ui/menus/window.png'), steps: [
+    { at: '.center', title: tr('The frame of your menu'), text: tr('This small picture is the window of every menu in the pack.'), why: tr('The game enlarges one small picture to the size of each window. That saves memory, and one change counts everywhere.') },
+    { at: '.right', title: tr('Find the borders'), text: tr('Scroll the panel down to Nine-slice borders. Its numbers say how wide the edges are.'), why: tr('Two lines down and two across cut the picture into nine parts. The corners keep their size, and only the rest is stretched.') },
+    { at: '.right', title: tr('Change a number'), text: tr('Write a bigger number, such as 6.'), why: tr('The numbers are not in the picture but in a small .json file with the same name beside it.'), done: changed },
+    { at: '.tabs', title: tr('Back to the menu'), text: tr('The tab menus.json shows the window with its new border.'), done: () => ws.active === 'ui/menus.json', help: () => ws.open('ui/menus.json') },
+  ] },
+  'data-forms': { kit: FORMS_KIT, steps: [
+    { at: '.dd-form', title: tr('Click a row'), text: tr('This form is made of rows. The panel on the right has everything about the one you click.'), why: tr('The game draws these forms itself, so a pack cannot change their look. In return they stay open and can change while somebody uses them.') },
+    { at: '.dd-form', title: tr('Texts that follow'), text: tr('Click the yellow text. It says {volume}, the name of the slider, and shows its number.'), why: tr('The code gives the form a value that both share. When the slider moves, the game changes the text by itself.') },
+    { at: '.right', title: tr('Rows with a condition'), text: tr('Click the slider and look under Conditions: it is only there while the music is on.'), why: tr('Rows cannot be added to an open form. So all of them are there from the beginning, and some are hidden.') },
+    { at: '[data-tour=flow]', title: tr('Open the flow view'), text: tr('Flow shows all forms of the pack, and which button opens which.'), why: tr('A press runs a function of your code. It can open the next form, or do its work and leave this one open.'), done: there('.flow'), help: click('[data-tour=flow]') },
+  ] },
+  npc: { kit: KITS.find((k) => k.id === 'hud')!, steps: [
+    { at: '[data-tour=add]', title: tr('Add an NPC dialog'), text: tr('Choose Add, then NPC dialog under Vanilla HUD styles.'), why: tr('The game has a window of its own for NPCs. The pack changes that one file, so it counts for every NPC on every server.'), done: () => ws.pack!.has('ui/npc_interact_screen.json'), help: () => { putPart(ws.pack!, GAME_PARTS.find((p) => p.id === 'npc')!, 'sponge'); if (!ws.scenes.some((s) => s.kind === 'npc')) ws.changeScenes([...ws.scenes, structuredClone(NPC)]) } },
+    { at: '[data-tour=example]', title: tr('Look at the example'), text: tr('Choose NPC dialog in the list of examples here.'), why: tr('The name, the text and up to six buttons are written in the NPC or in a file of the behavior pack. The pack only gives them a place.'), done: () => ws.currentScene.kind === 'npc', help: show((s) => s.kind === 'npc') },
+    { at: '[data-tour=example]', title: tr('Change what it says'), text: tr('Write another text or button in the same window.'), done: wrote, help: () => ws.changeScene((s) => ({ ...s, text: 'Welcome to the lobby!' })) },
+    CODE(tr('It opens the dialog, or a form that does the same where a server has no NPCs of the game.')),
+  ] },
+  'read-code': { kit: FREE, steps: [
+    { at: '[data-tour=example]', title: tr('Open the examples'), text: tr('Click the name of the menu. Below the examples is Examples from server code.'), why: tr('Your server may have forms already, only gray ones. Their code says everything a menu needs: title, buttons and pictures.') },
+    { at: '[data-tour=example]', title: tr('Paste the code'), text: tr('Paste a plugin or script that opens a form. Next takes a small one, if you have none.'), why: tr('Sponge only reads the calls, such as addButton, and never runs the code. So texts that the server puts together show as they stand there.'), done: wrote, help: () => { const [f] = readForms("new ActionFormData().title('Warps').body('Where to?').button('Spawn').button('Arena').button('Shop')"); ws.changeScenes([...ws.scenes, newScene({ name: 'Warps', title: f!.title, text: f!.text, buttons: f!.buttons.map((b) => ({ ...b })) })]); ws.setScenes(ws.scenes, ws.scenes.length - 1) } },
+    { at: '[data-tour=example]', title: tr('Give it a mark'), text: tr('Write ui:free: in front of the title. The gray form becomes a menu of the pack.'), why: tr('This is the only line that has to change in your server: the title. Everything else in the code stays as it is.'), done: () => /^ui:\w+:/.test(ws.currentScene.title) && ws.scene > 0, help: () => ws.changeScene((s) => ({ ...s, title: `ui:free:${s.title.replace(/^ui:\w+:/, '')}` })) },
+  ] },
+  glyphs: { kit: FREE, begin: () => { ws.pack!.editTexts('New file', [['font/glyph_E2.png', encodePng(newSheet(16, false))]]); ws.open('font/glyph_E2.png') }, steps: [
+    { at: '.center', title: tr('Draw an icon'), text: tr('Every field of this sheet is one character. Draw something into the first one, such as a coin.'), why: tr('The game looks up letters in such sheets. Most of them are free, so your icon becomes a letter that nobody else uses.'), done: changed, help: () => { const s = newSheet(16, false); for (let y = 3; y < 13; y++) for (let x = 3; x < 13; x++) if ((x - 7.5) ** 2 + (y - 7.5) ** 2 < 27) s.px[y * s.width + x] = 0xff40c8f0; ws.pack!.editTexts('New file', [['font/glyph_E2.png', encodePng(s)]]) } },
+    { at: '.right', title: tr('Copy the character'), text: tr('The panel shows the character of the field that you point at or have chosen, ready to copy.'), why: tr('The first field of glyph_E2 has the number E200. In a chat or a plugin you can paste it like any other letter.') },
+    { at: '.tabs', title: tr('Back to the menu'), text: tr('Now the icon goes into a text.'), done: () => ws.active === 'ui/menus.json', help: () => ws.open('ui/menus.json') },
+    { at: '.right', title: tr('Put it into a text'), text: tr('Click a button in the menu. The colored sign beside its text opens an editor that has your icons.'), why: tr('For the game it is only a letter. So it works in names, in the chat and on the scoreboard too, for everybody who has the pack.'), done: () => some((b) => /[\ue200-\uf8ff]/.test(b.text)), help: button(1, { text: '\ue200 Shop' }), begin: pickButton },
+  ] },
+  history: { kit: FREE, steps: [
+    { at: '.stage', title: tr('Change something'), text: tr('Drag a button somewhere else.'), why: tr('Sponge writes only the lines that change. Comments, order and everything you wrote by hand stay as they are.'), done: changed, begin: () => picked() || pickButton() },
+    { at: `[aria-label="${tr('History')}"]`, title: tr('Open the history'), text: tr('The clock lists every step. A click goes back to it, and forward again.'), why: tr('A step is one change to the text of a file. Undo puts back exactly the old text, so nothing gets a little different each time.') },
+    { at: 'footer.bottom', title: tr('See what is different'), text: tr('At the right stands how many files are not saved. A click compares them with the last time you saved.'), why: tr('Each difference can be taken back alone, while the others stay.') },
+    { at: '[data-tour=menu]', title: tr('Give it a new version'), text: tr('In this menu, Export new version makes the number higher before it writes the file.'), why: tr('Players keep the pack they have until a higher number arrives. This is the most common reason why a change does not show.') },
+  ] },
+  ai: { kit: KITS[1]!, steps: [
+    { at: '[data-tour=menu]', title: tr('Open Connect with AI'), text: tr('It is in the menu of the logo. Read what it has written about the pack, then close it.'), why: tr('An assistant sees neither your pack nor your server. The prompt tells it what each button is for and which number it has.'), done: there('dialog.ask') },
+    { at: '[data-tour=flow]', title: tr('Say where buttons lead'), text: tr('Connect a button in Flow. The prompt then says it as a sentence.'), why: tr('What you have drawn is a plan for the server code. Buttons without an arrow are named as not decided, so that the assistant asks you.') },
+    { at: '[data-tour=menu]', title: tr('Take the answer back'), text: tr('Paste answer, in the same window, shows what would change before anything happens.'), why: tr('An assistant can invent properties that the game does not know. Sponge checks the answer with the same rules as your own work.') },
   ] },
 }
 export const titleOf = (slug: string, at: 0 | 1): string => LESSONS.flatMap((g) => g.lessons).find((l) => l.slug === slug)?.title[at] ?? ''

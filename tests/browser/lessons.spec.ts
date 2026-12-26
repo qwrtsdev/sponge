@@ -24,8 +24,9 @@ for (const { slug, title } of LESSONS.flatMap((g) => g.lessons)) test(`the lesso
   }
   // nearly every step says why Minecraft is like that
   expect(reasons.size).toBeGreaterThanOrEqual(2)
-  // back to the list, where it is ticked off
+  // back to the list, where it is ticked off and gets its achievement
   await expect(page).toHaveURL(/\/learn\/#lessons$/)
+  await expect(page.locator('.award')).toContainText(`Lesson done!${LESSONS.flatMap((g) => g.lessons).find((l) => l.slug === slug)!.award[0]}`)
   await expect(page.locator(`.lessons a[data-lesson=${slug}]`)).toHaveAttribute('data-done', '')
   expect(seen.size).toBeGreaterThan(2)
   expect(wrong).toEqual([])
