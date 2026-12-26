@@ -4,12 +4,40 @@ The number has three parts. The last one goes up when mistakes are fixed, the mi
 
 ## 1.8.0 (2026-12-26)
 
+New:
+
 - **Sort by layer**, the sign above the list of elements: what lies in front stands on top, and dragging a row changes only that, never the place in the file. If something else of the menu gets covered by it, Sponge says so and offers Undo
 - **Bring forward** and **Send backward**, one step at a time, with `Ctrl ]` and `Ctrl [`. `]` and `[` go all the way
-- **Bring to front** also passes what lies inside the other elements, and **Send to back** no longer puts something behind the window itself
 - What is Sponge, a page in the wiki: what it is for, how it works, where your work is kept, and what it does not do
+
+Work that could get lost:
+
+- What was drawn or changed a moment before the tab closed. It is written at once now
+- Layers of a picture that got a new name
+- Elements beside a removed one, in files with `/* comments */`
+- Files of a pack on the bridge, when the bridge stopped for a moment
+- A full browser storage and the same pack in two tabs are told now. An error while drawing shows a way to export the pack, and no empty page
+
+Menus:
+
+- Boxes and groups around something move nothing any more, also where the part is used in another size. The states of a button stay in their button. If a change moves something anyway, Sponge says so and offers Undo
+- **Bring to front** also passes what lies inside the other elements, and **Send to back** no longer puts something behind the window itself
+- A new name for an element reaches every binding that reads from it
+- A saved component brings the values that came from around it, so it is no longer empty in another pack
+- Two examples cannot have the same name, which mixed up their arrows
+
+Everything else:
+
+- Keys work with a Thai or any other keyboard, and with Caps Lock
+- A drawn `.tga` picture is changed itself. Before, a `.png` appeared beside it, which the game ignores
+- Undo with a full history, a language key that is there twice, form files with wrong values, and replacing one hit of a pattern
 - Five lessons opened the wrong example: flow, changing values, forms, chests, and what is on the screen
 - The editor opens without a network again
+
+Faster:
+
+- Clicking in a menu no longer builds it again, and building takes a third less. The picture is the same on 632 compared screens
+- Packs with thousands of files: a change took seconds with 5,000 files
 
 ## 1.7.0 (2026-12-26)
 
