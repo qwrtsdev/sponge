@@ -6,6 +6,7 @@ import type { El } from '../../core/ui/build.ts'
 import { arrange, type Arrange } from '../../core/ui/arrange.ts'
 import { addChild, addPixels, duplicateEl, freeName, listTarget, nodeValue, ownValue, removeEl, renameEl, setProps, targetOf } from '../../core/ui/edit.ts'
 import { relayer, type Way } from '../../core/ui/layers.ts'
+import { keyOf } from '../../core/keys.ts'
 import { putComponent, takeComponent, type Component } from '../../core/ui/components.ts'
 import { freeButton, isFreeBody } from '../../core/ui/free.ts'
 import { autoLayout, swapEntries } from '../../core/ui/auto.ts'
@@ -168,38 +169,38 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
   const act = useMemo(() => actions(() => stage.current, attempt, tell, ask), [attempt, tell, ask])
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      const s = stage.current, t = e.target as HTMLElement
+      const s = stage.current, t = e.target as HTMLElement, key = keyOf(e)
       if (!s || t.closest('input, textarea, select, .cm-editor, dialog, .pop')) return
       s.key(e, true)
       const mod = e.ctrlKey || e.metaKey, far = e.shiftKey ? 10 : 1
       const arrows: Record<string, [number, number]> = { ArrowLeft: [-far, 0], ArrowRight: [far, 0], ArrowUp: [0, -far], ArrowDown: [0, far] }
-      if (e.key === 'Escape') {
+      if (key === 'Escape') {
         if (drawing) s.cancel(), setDrawing(null)
         else if (hand) setHand(false)
         else if (play) setPlay(false)
         else act.parent()
-      } else if (e.key === 'Enter' && !t.closest('button, summary, a')) {
+      } else if (key === 'Enter' && !t.closest('button, summary, a')) {
         const el = s.chosen.at(-1), name = el && s.pictureIn(el)
         if (!name) return
         draw_.current(name)
-      } else if (e.key === 'Delete' || e.key === 'Backspace') act.remove()
-      else if (e.key === 'F2') { const el = s.find(ws.selected.at(-1) ?? ''); if (el) void renaming.current(el) }
-      else if (mod && e.key === 'd') act.duplicate()
-      else if (mod && e.key.toLowerCase() === 'g') e.shiftKey ? act.unwrap() : act.wrap('group')
-      else if (!e.altKey && (e.key === ']' || e.key === '[')) act.layer(e.key === ']' ? (mod ? 'forward' : 'front') : mod ? 'backward' : 'back')
-      else if (mod && e.key === 'c') act.copy()
-      else if (mod && e.key === 'v') act.paste()
-      else if (mod && e.key === 'x') act.copy(), act.remove()
-      else if (mod && (e.key === '0' || e.key === '1')) e.key === '0' ? s.fit() : s.setZoom(1)
-      else if (arrows[e.key] && ws.selected.length && !t.closest('[role=tree]')) void attempt(() => s.nudge(...arrows[e.key]!))
-      else if (!mod && !e.altKey && e.key === 'p') setPlay((p) => !p)
-      else if (!mod && !e.altKey && (e.key === 'l' || e.key === 'H') && ws.selected.length) ws.toggleMark(e.key === 'l' ? 'locked' : 'hidden', ws.selected)
-      else if (!mod && !e.altKey && e.key === 'A') act.auto()
-      else if (!mod && !e.altKey && e.key === 'X') act.swap()
-      else if (!mod && !e.altKey && e.key === 'h') setHand((h) => !h)
-      else if (!mod && !e.altKey && e.key === 'v') setHand(false)
-      else if (!mod && { r: 'panel', t: 'label', i: 'image', s: 'stack', b: 'button' }[e.key]) draw({ r: 'panel', t: 'label', i: 'image', s: 'stack', b: 'button' }[e.key]!)
-      else if (e.key === ' ') void 0
+      } else if (key === 'Delete' || key === 'Backspace') act.remove()
+      else if (key === 'F2') { const el = s.find(ws.selected.at(-1) ?? ''); if (el) void renaming.current(el) }
+      else if (mod && key === 'd') act.duplicate()
+      else if (mod && key.toLowerCase() === 'g') e.shiftKey ? act.unwrap() : act.wrap('group')
+      else if (!e.altKey && (key === ']' || key === '[')) act.layer(key === ']' ? (mod ? 'forward' : 'front') : mod ? 'backward' : 'back')
+      else if (mod && key === 'c') act.copy()
+      else if (mod && key === 'v') act.paste()
+      else if (mod && key === 'x') act.copy(), act.remove()
+      else if (mod && (key === '0' || key === '1')) key === '0' ? s.fit() : s.setZoom(1)
+      else if (arrows[key] && ws.selected.length && !t.closest('[role=tree]')) void attempt(() => s.nudge(...arrows[key]!))
+      else if (!mod && !e.altKey && key === 'p') setPlay((p) => !p)
+      else if (!mod && !e.altKey && (key === 'l' || key === 'H') && ws.selected.length) ws.toggleMark(key === 'l' ? 'locked' : 'hidden', ws.selected)
+      else if (!mod && !e.altKey && key === 'A') act.auto()
+      else if (!mod && !e.altKey && key === 'X') act.swap()
+      else if (!mod && !e.altKey && key === 'h') setHand((h) => !h)
+      else if (!mod && !e.altKey && key === 'v') setHand(false)
+      else if (!mod && { r: 'panel', t: 'label', i: 'image', s: 'stack', b: 'button' }[key]) draw({ r: 'panel', t: 'label', i: 'image', s: 'stack', b: 'button' }[key]!)
+      else if (key === ' ') void 0
       else return
       e.preventDefault()
     }

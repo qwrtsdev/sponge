@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { tr } from '../core/i18n.ts'
+import { keyOf } from '../core/keys.ts'
 import { allFormsCode } from '../core/forms/code.ts'
 import { formsOf } from '../core/forms/form.ts'
 import type { JsonObject } from '../core/json.ts'
@@ -89,7 +90,7 @@ export function App({ settings }: { settings: () => void }) {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return
-      const key = e.key.toLowerCase(), typing = (e.target as Element).closest?.('.cm-editor, input, textarea')
+      const key = keyOf(e).toLowerCase(), typing = (e.target as Element).closest?.('.cm-editor, input, textarea')
       if (key === 's') void latest.current.save()
       else if (key === 'k') setCommands((c) => !c)
       else if (key === 'f' && e.shiftKey) setProblems(false), setSearching((s) => !s)

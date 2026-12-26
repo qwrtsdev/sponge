@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { tr } from '../../core/i18n.ts'
+import { keyOf } from '../../core/keys.ts'
 import { parse, set, stringify, type Json, type JsonObject } from '../../core/json.ts'
 import type { PixelDoc } from '../../core/pixel/doc.ts'
 import { alpha, blue, bytesOf, cloneBitmap, contentRect, createBitmap, cut, fromHsv, green, parseHex, paste, red, rgba, toHex, toHsv, type Bitmap } from '../../core/pixel/image.ts'
@@ -110,7 +111,7 @@ function Editor({ doc, path }: { doc: PixelDoc; path: string }) {
     const typing = (e: Event) => (e.target as Element).closest?.('input:not([type=range]):not([type=checkbox]), textarea, select, dialog, .pop')
     const down = (e: KeyboardEvent) => {
       if (typing(e)) return
-      const { o, doc, option, copy, inArea } = act.current, mod = e.ctrlKey || e.metaKey, key = e.key.toLowerCase(), s = stage.current!
+      const { o, doc, option, copy, inArea } = act.current, mod = e.ctrlKey || e.metaKey, key = keyOf(e).toLowerCase(), s = stage.current!
       s.key(e, true)
       const tool = TOOLS.find((t) => t[3].toLowerCase() === key)
       if (!mod && !e.altKey && tool) option({ tool: tool[0] })

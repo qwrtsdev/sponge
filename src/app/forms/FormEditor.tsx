@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { tr } from '../../core/i18n.ts'
+import { keyOf } from '../../core/keys.ts'
 import { canLock, formName, formsOf, FORMS, fromServer, isInput, newRow, readForm, renameInput, startOf, troubleOf, writeForm, type DataForm, type FormButton, type FormRow, type RowKind, type State } from '../../core/forms/form.ts'
 import { dataFormCode } from '../../core/forms/code.ts'
 import type { JsonObject } from '../../core/json.ts'
@@ -78,11 +79,11 @@ export default function FormEditor({ path }: { path: string }) {
 
   const key = (e: React.KeyboardEvent): void => {
     if ((e.target as HTMLElement).closest('input, textarea')) return
-    const mod = e.ctrlKey || e.metaKey
-    if (!mod && e.key === 'p') begin(!play)
+    const mod = e.ctrlKey || e.metaKey, pressed = keyOf(e)
+    if (!mod && pressed === 'p') begin(!play)
     else if (play) return
     else if (e.key === 'Delete' || e.key === 'Backspace') drop()
-    else if (mod && e.key === 'd') copy()
+    else if (mod && pressed === 'd') copy()
     else if (e.key === 'Escape') setChosen(-1)
     else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       const by = e.key === 'ArrowUp' ? -1 : 1, to = Math.max(0, Math.min(rows - 1, chosen + by))

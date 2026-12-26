@@ -11,6 +11,7 @@ import { Tour, Welcome } from './start/Welcome.tsx'
 import { KITS } from './start/kits.ts'
 import { listProjects, type Project } from '../storage/projects.ts'
 import { language } from '../core/i18n.ts'
+import { keyOf } from '../core/keys.ts'
 import { learnUrl } from './wiki/learn.ts'
 import { practice, prepareLesson, type Step } from './wiki/lessons.ts'
 import { useWorkspace, ws } from './workspace.ts'
@@ -77,7 +78,7 @@ function Root() {
   }, [attempt])
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (e.key !== ',' || !(e.ctrlKey || e.metaKey)) return
+      if (keyOf(e) !== ',' || !(e.ctrlKey || e.metaKey)) return
       e.preventDefault()
       setOpen((o) => !o)
     }

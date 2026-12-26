@@ -7,3 +7,21 @@ export const KEYS: [string, [string, string][]][] = [
   [tr('Menus'), [[tr('Add panel, text, picture, stack, button'), 'R T I S B'], [tr('To the front, to the back'), '] ['], [tr('One forward, one backward'), 'Ctrl ] ['], [tr('Move by one pixel, by ten'), tr('Arrows, Shift')], [tr('Select several: click, or draw a box'), 'Shift'], [tr('Edit picture'), tr('Double click, Enter')], [tr('Duplicate'), 'Ctrl D'], [tr('Rename'), 'F2'], [tr('Copy, cut, paste'), 'Ctrl C X V'], [tr('Delete'), 'Del'], [tr('Scroll a list while editing'), tr('Alt and scroll')], [tr('Lock, hide while editing'), 'L, Shift H'], [tr('Try it'), 'P']]],
   [tr('Drawing'), [[tr('Pencil, eraser, fill, pick color'), 'B E G I'], [tr('Line, rectangle, ellipse, lighten, text'), 'L U O D T'], [tr('Select, freely, by color, move'), 'M Q W V'], [tr('Brush size'), '[ ]'], [tr('Swap colors'), 'X'], [tr('Previous, next frame'), ', .'], [tr('Select all, nothing'), 'Ctrl A, Esc']]],
 ]
+
+const SIGNS: Record<string, string> = { BracketLeft: '[', BracketRight: ']', Comma: ',', Period: '.' }
+/** The last letter came from a keyboard with other letters, such as a Thai one. */
+let foreign = false
+/**
+ * The key as on an English keyboard. With a Thai one, Ctrl Z arrives as "ผ" and Ctrl Shift Z as "(", and Caps Lock turns every letter
+ * into a big one, although nobody held Shift.
+ */
+export function keyOf(e: Pick<KeyboardEvent, 'key' | 'code' | 'shiftKey'>): string {
+  let k = e.key
+  const letter = /^Key([A-Z])$/.exec(e.code ?? '')?.[1]
+  if (k.length === 1) {
+    if (letter && (/[a-z]/i.test(k) || k > '~')) foreign = k > '~'
+    if (k > '~') k = letter ?? /^Digit(\d)$/.exec(e.code)?.[1] ?? SIGNS[e.code] ?? k
+    else if (foreign && letter) k = letter
+  }
+  return /^[a-z]$/i.test(k) ? (e.shiftKey ? k.toUpperCase() : k.toLowerCase()) : k
+}

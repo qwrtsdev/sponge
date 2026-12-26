@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { tr } from '../../core/i18n.ts'
+import { keyOf } from '../../core/keys.ts'
 import { kindOf } from '../../core/pack/pack.ts'
 import { bytesOf, contentRect, cut, type Bitmap } from '../../core/pixel/image.ts'
 import { GAME_GLYPHS, gameSheet } from '../../core/ui/data/gameGlyphs.ts'
@@ -92,10 +93,11 @@ function Editor({ value, label, onClose, onDone }: { value: string; label: strin
               setNext(null)
             }}
             onKeyDown={(e) => {
-              if (!(e.ctrlKey || e.metaKey) || (e.key !== 'b' && e.key !== 'i' && e.key !== 'Enter')) return
+              const key = keyOf(e)
+              if (!(e.ctrlKey || e.metaKey) || (key !== 'b' && key !== 'i' && key !== 'Enter')) return
               e.preventDefault()
-              if (e.key === 'Enter') onDone(raw)
-              else look(e.key === 'b' ? { bold: !at.bold } : { italic: !at.italic })
+              if (key === 'Enter') onDone(raw)
+              else look(key === 'b' ? { bold: !at.bold } : { italic: !at.italic })
             }}
           />
         </div>
