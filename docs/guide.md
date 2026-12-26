@@ -36,7 +36,7 @@ Minecraft downloads a pack again only when its version is higher. If a build scr
 
 ## Menus
 
-Bedrock servers can only send plain forms. A pack can draw a form differently when its title begins with a mark. Sponge brings 15 layouts that work this way:
+Bedrock servers can only send plain forms. A pack can draw a form differently when its title begins with a mark. Sponge brings 26 layouts that work this way:
 
 | Title begins with | Layout | Buttons to send |
 |---|---|---|
@@ -57,6 +57,19 @@ Bedrock servers can only send plain forms. A pack can draw a form differently wh
 | `ui:question:` | A text and up to three answers | 3 |
 | `ui:confirm:` | A question with two buttons | None, it is a question form |
 | `ui:input:` | Text fields, switches, sliders and lists | None, it is a form with fields |
+| `ui:store:` | Cards over the whole screen, with categories at the side | 38 |
+| `ui:pass:` | Battle pass over the whole screen: five steps, a bar, two wide buttons | 9 |
+| `ui:reward:` | A reward that appears with light | 2 |
+| `ui:featured:` | One wide picture, below it cards in rows of two | 9 |
+| `ui:news:` | A picture, a text that scrolls, and two buttons | 2 |
+| `ui:stats:` | The model of the player, two tabs, and lines with numbers | 26 |
+
+**Lobby**, **New and open games** and **Places on a map** are free menus too, made of cards.
+
+- **Cards** have several values in one button: name, second line, price, count, tag, a note at the pointer, a rarity and a state. Click one, and the panel has a field for each. The code for the server has a function that packs them.
+- **Menu theme**, in the menu of the logo, colors all menus of the Sponge starter and puts your logo into them. **Draw a frame** in the Add library makes single boxes and buttons.
+- **Rank tag**, in the menu of the logo, makes a word on a colored plate into one character for chat, names and the scoreboard.
+- **Pause menu** in the Add library changes the menu that comes with Esc, with a button for your Discord.
 
 Layouts with a fixed number of places need that many buttons. Fill up with empty ones, which stay invisible. **Code for the server** writes this for PowerNukkitX, the Script API, PocketMine, Nukkit, Endstone, LeviLamina, Dragonfly or Geyser (Bedrock players on Java servers), with the title and buttons of the preview. Players without the pack see an ordinary form that still works.
 

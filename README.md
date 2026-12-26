@@ -47,7 +47,8 @@ Double click a picture, paint it, and the menu has it:
 
 - **Visual menu editor.** Move, resize, align and sort elements. Sponge writes only the lines you changed and keeps your comments.
 - **Pieces to drag in.** Windows, scroll areas, tabs, switches, buttons, progress bars, gradients, items and the player model.
-- **Four ready-made server menus.** Tiles, list, shop and question, in Sponge's look or in the normal look of Minecraft, with the code for your server.
+- **26 ready-made server menus.** Lobby, store, battle pass, game selector, chests, questions and more, in Sponge's look, in your own colors or in the normal look of Minecraft, with the code for your server.
+- **Helpers for a style of your own.** A theme for all menus, a frame maker, rank tags, and buttons that hold several values.
 - **Try it like a player.** Hover, press and scroll without starting the game, on phone, tablet and PC sizes.
 - **Read your server code.** Paste code for any of eight server types, and the preview shows the forms that it sends.
 - **Pixel editor.** Layers, palettes, animation frames, stretchable borders and glyph sheets, in the same pack.

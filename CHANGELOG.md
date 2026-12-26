@@ -2,6 +2,21 @@
 
 The number has three parts. The last one goes up when mistakes are fixed, the middle one when something new is added, and the first one when old packs or habits stop working. It is set in `package.json`, and Sponge shows it in the settings under **Help**.
 
+## 1.7.0 (2026-12-26)
+
+- **Cards**: a button can have several values, each with a field of its own: name, second line, price, count, tag, a note at the pointer, a rarity and a state such as locked. The code for all eight kinds of servers has a function that puts them together, and the prompt for an AI explains them
+- Nine menus made of cards. Four fill the whole screen: lobby, store, battle pass and reward. The others are featured games, news, statistics, new and open games, and places on a map. Everything in them can be moved, copied and deleted
+- **Card values** in the Add library: every value as a part, for cards of your own
+- **Menu theme**, in the menu of the logo: three colors, a gradient, four kinds of corners and your logo, for all menus at once and for those that come later
+- **Draw a frame**, in the Add library: buttons in all their states, panels, title bars and slots, drawn from a few settings
+- **Rank tag**: type a word, choose the colors, and paste the tag as one character into the chat, a name or the scoreboard
+- **Pause menu** in the Add library: your logo, buttons in your theme, and a button with the address of your Discord and a QR code
+- For the screen while playing: status box, row of values, small map with a dot, pointing arrow and side notification
+- More for the Add library: side drawer, speech bubble, ribbon, page dots, moving arrow and light rays
+- Players in the preview look like Steve, in three dimensions. His skin comes from Mojang’s own files once they are loaded
+- Two pages in the wiki: cards, and how to build like a big server
+- Compared on top of Mojang’s own files: every new menu stands at the same place as in the preview, and the normal forms of the game do not move
+
 ## 1.6.0 (2026-12-26)
 
 - **Learn** is a new place: 62 pages instead of 30, an overview with ways for four goals, topics that fold, the parts of each page at its side, and a search that finds single paragraphs. Pages that you have read are ticked off
