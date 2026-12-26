@@ -33,7 +33,7 @@ test('the landing page shows a live menu and leads to the editor', async ({ page
   await page.getByRole('button', { name: 'Script API' }).click()
   await expect(page.locator('#code')).toContainText('ActionFormData')
 
-  await page.getByRole('link', { name: 'Open the editor' }).first().click()
+  await page.getByRole('link', { name: 'Open editor' }).first().click()
   await expect(page).toHaveURL(/\/app\/$/)
   await page.getByRole('link', { name: 'Sponge' }).click()
   await expect(page).toHaveURL(/:\d+\/$/)

@@ -1184,7 +1184,7 @@ test('the wiki opens in a window beside the work, moves and closes', async ({ pa
   const box = page.getByRole('dialog', { name: 'Learn' }), inside = page.frameLocator('.wiki iframe')
   await expect(inside.getByRole('heading', { level: 1, name: 'What your server can send' })).toBeVisible()
   // only the page: the editor around it is there already
-  await expect(inside.getByText('Open the editor')).toBeHidden()
+  await expect(inside.getByText('Open editor')).toBeHidden()
   // the work goes on: something can be selected and changed while it is open
   await page.evaluate(() => window.ws.select([window.stage.screen.all.find((e: Any) => e.name === 'quests').id]))
   await expect(page.locator('.right')).toContainText('menus.window')
