@@ -8,6 +8,10 @@ import type { Library } from '../../core/ui/library.ts'
 import { openScreen } from '../../core/ui/screen.ts'
 import { sampleOf, titleMarks, type Scene } from './scenes.ts'
 
+/** What a card says besides its name. */
+export const CARD_TEXTS = ['second', 'price', 'count', 'tag', 'note'] as const
+export const CARD_NAMES: Record<(typeof CARD_TEXTS)[number], string> = { second: tr('Second line'), price: tr('Price'), count: tr('Count'), tag: tr('Tag'), note: tr('Note at the pointer') }
+
 /** One text or picture that the server sends, and how the example gets another one. */
 export interface Sent {
   /** The same as long as the example has the same parts. */
@@ -18,6 +22,8 @@ export interface Sent {
   /** The button it belongs to. */
   button?: number
   put: (s: Scene, value: string) => Scene
+  /** The value has a fixed length and may be cut at its end, see cards.ts. */
+  cut?: true
 }
 
 /** Everything the example has. A title is given without the mark that chooses the menu, so that nobody deletes it by mistake. */
@@ -39,6 +45,10 @@ export function allSent(scene: Scene, pack: Pack): Sent[] {
     scene.buttons.forEach((b, i) => {
       const change = (s: Scene, more: Partial<typeof b>): Scene => ({ ...s, buttons: s.buttons.map((x, n) => (n === i ? { ...x, ...more } : x)) }), bar = progressOf(b.text)
       add(`button${i}`, b.kind === 'header' ? tr('Heading') : b.kind ? tr('Text') : tr('Button'), withoutProgress(b.text), (s, v) => change(s, { text: bar === undefined ? v : withProgress(v, bar) }), 'text', i)
+      if (b.card) {
+        out.at(-1)!.cut = true
+        for (const f of CARD_TEXTS) if (b.card[f]) out.push({ id: `card${i}.${f}`, label: CARD_NAMES[f], kind: 'text', value: b.card[f]!, button: i, cut: true, put: (s, v) => change(s, { card: { ...s.buttons[i]!.card, [f]: v } }) })
+      }
       add(`picture${i}`, tr('Picture'), b.picture, (s, v) => change(s, { picture: v }), 'picture', i)
     })
   }
@@ -53,7 +63,7 @@ const SIGN = (i: number): string => `⟦${i}⟧`
  * one comes out, that text was shown. So it works in every pack, whatever its bindings and expressions do on the way.
  */
 export function sentTo(el: El, scene: Scene, others: readonly Scene[], pack: Pack, library: Library, view: Shown): Sent[] {
-  const all = allSent(scene, pack), marked = all.reduce((s, x, i) => x.put(s, x.value + SIGN(i)), scene)
+  const all = allSent(scene, pack), marked = all.reduce((s, x, i) => x.put(s, x.cut ? SIGN(i) + x.value : x.value + SIGN(i)), scene)
   const { sample, root } = sampleOf(marked, view.vars, others), screen = openScreen(library, root || view.root, { width: view.width, height: view.height, sample }), found = new Set<number>()
   const visit = (e: El): void => {
     if (!e.visible || e.offState) return

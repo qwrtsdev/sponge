@@ -1,7 +1,8 @@
 import { addChest } from './chests.ts'
 import { insert, nodeAt, parse, set, type Json, type JsonObject } from '../json.ts'
 import type { Pack } from '../pack/pack.ts'
-import { artFiles, MENU_ART, putFiles, skinOf, SWITCH_ART } from './art.ts'
+import { artFiles, CARD_ART, filesFor, MENU_ART, putFiles, skinOf, SWITCH_ART } from './art.ts'
+import { cardShapes, type CardLayout, type Shape } from './full.ts'
 import type { Skin, SkinId } from './skins.ts'
 
 /**
@@ -9,12 +10,22 @@ import type { Skin, SkinId } from './skins.ts'
  * of its own layouts for it and hides the game's form. Forms without a marker stay as they are, and players without the pack still
  * get a form that works.
  */
-export type LayoutId = 'grid' | 'games' | 'maps' | 'overview' | 'shop' | 'rewards' | 'chest' | 'large_chest' | 'list' | 'wide' | 'quests' | 'profile' | 'question' | 'confirm' | 'input' | 'free' | 'real_chest'
+export type LayoutId = 'grid' | 'games' | 'maps' | 'overview' | 'shop' | 'rewards' | 'chest' | 'large_chest' | 'list' | 'wide' | 'quests' | 'profile' | 'question' | 'confirm' | 'input' | 'free' | 'real_chest' | CardLayout
 export const MARK = 'ui:'
-export const markOf = (id: LayoutId): string => `${MARK}${id}:`
+export const markOf = (id: LayoutId): string => `${MARK}${isFreeLayout(id) ? 'free' : id}:`
 
 /** How many buttons each layout always needs; the server fills up with empty ones. 0: any number. */
-export const PLACES: Record<LayoutId, number> = { grid: 9, games: 12, maps: 4, overview: 4, shop: 17, rewards: 7, chest: 27, large_chest: 54, list: 0, wide: 0, quests: 0, profile: 0, question: 3, confirm: 2, input: 0, free: 0, real_chest: 27 }
+export const PLACES: Record<LayoutId, number> = { grid: 9, games: 12, maps: 4, overview: 4, shop: 17, rewards: 7, chest: 27, large_chest: 54, list: 0, wide: 0, quests: 0, profile: 0, question: 3, confirm: 2, input: 0, free: 0, real_chest: 27, lobby: 0, sections: 0, map: 0, store: 38, pass: 9, featured: 9, news: 2, stats: 26, reward: 2 }
+
+/** Menus whose buttons stand anywhere. For the server they are all "ui:free…:". */
+export const isFreeLayout = (id: LayoutId): boolean => id === 'free' || id === 'lobby' || id === 'sections' || id === 'map'
+/** The menu for a title is made of cards, see cards.ts. */
+export function takesCards(pack: Pack, title: string): boolean {
+  const id = layoutOf(title)
+  if (id !== 'free') return !!id && ['store', 'pass', 'featured', 'news', 'stats', 'reward'].includes(id)
+  const mark = /^ui:free\d*:/.exec(title)![0]
+  return Object.values((parse(pack.text(FILE) ?? '{}').value ?? {}) as Record<string, JsonObject>).some((v) => v?.$free === mark && v.$cards === true)
+}
 
 /** The layout that a title asks for. */
 export const layoutOf = (title: string): LayoutId | undefined => (/^ui:free\d*:/.test(title) ? 'free' : (Object.keys(PLACES) as LayoutId[]).find((id) => title.startsWith(markOf(id))))
@@ -79,6 +90,13 @@ const scrolled = (content: string, more: JsonObject = {}): JsonObject => ({ 'lis
 const endless = (line: string): JsonObject => ({ type: 'stack_panel', size: ['100%', '100%c'], ...place('top_left'), factory: { name: 'buttons', control_ids: { button: `@${NS}.${line}`, label: '@server_form.dynamic_label', header: '@server_form.dynamic_header', divider: `@${ROWS.divider}` } }, collection_name: 'form_buttons', bindings: [{ binding_name: '#form_button_contents', binding_name_override: '#collection_length' }] })
 const pressLine = (height: number, face: string): JsonObject => ({ type: 'panel', size: ['100%', height], controls: [{ [`press@${NS}.button`]: { size: ['100%', height - 2], $face: `${NS}.${face}` } }] })
 
+/** Only for a title with its mark, which is taken off. */
+const SHOWN: JsonObject[] = [
+  { binding_type: 'view', source_control_name: 'menus_root', source_property_name: '(not ((#title_text - $mark) = #title_text))', target_property_name: '#visible' },
+  { binding_type: 'view', source_property_name: '(#visible)', target_property_name: '#enabled' },
+]
+const NAMED: JsonObject = { text: '#menu_title', bindings: [{ binding_type: 'view', source_control_name: 'menus_root', source_property_name: '(#title_text - $mark)', target_property_name: '#menu_title' }] }
+
 const shared = (skin: Skin): JsonObject => ({
   /** The outer size must be fixed, because the element around it in the game's file has the size zero. */
   window: {
@@ -86,14 +104,26 @@ const shared = (skin: Skin): JsonObject => ({
     '$size|default': [280, 190],
     size: '$size',
     layer: 2,
-    bindings: [
-      { binding_type: 'view', source_control_name: 'menus_root', source_property_name: '(not ((#title_text - $mark) = #title_text))', target_property_name: '#visible' },
-      { binding_type: 'view', source_property_name: '(#visible)', target_property_name: '#enabled' },
-    ],
+    bindings: SHOWN,
     controls: [
-      ...skin.window({ text: '#menu_title', bindings: [{ binding_type: 'view', source_control_name: 'menus_root', source_property_name: '(#title_text - $mark)', target_property_name: '#menu_title' }] }),
+      ...skin.window(NAMED),
       skin.close,
       { body: { type: 'panel', size: ['100% - 16px', '100% - 34px'], ...place('bottom_middle', 0, -8), layer: 3, controls: [{ 'content@$body': {} }] } },
+    ],
+  },
+  /** The same without a window: over the whole screen, with the world dark behind it. */
+  full: {
+    type: 'panel',
+    size: ['100%', '100%'],
+    layer: 2,
+    bindings: SHOWN,
+    controls: [
+      { dark: { type: 'image', texture: 'textures/ui/White', color: [0.03, 0.03, 0.05], alpha: 0.82, size: ['100% + 400px', '100% + 400px'], keep_ratio: false } },
+      { title: { type: 'label', ...NAMED, font_type: 'MinecraftTen', color: [1, 1, 1], shadow: true, layer: 3, max_size: ['100% - 40px', 16], ...place('top_left', 10, 7) } },
+      { edge: { type: 'image', texture: 'textures/ui/White', color: [1, 1, 1], alpha: 0.2, size: ['100% - 16px', 1], keep_ratio: false, ...place('top_middle', 0, 25), layer: 1 } },
+      // the light one, because everything behind it is dark
+      { 'close@common.light_close_button': { $close_button_offset: [-3, 3], $close_button_visible_binding_type: 'none', layer: 6 } },
+      { body: { type: 'panel', size: ['100% - 16px', '100% - 38px'], ...place('bottom_middle', 0, -7), layer: 3, controls: [{ 'content@$body': {} }] } },
     ],
   },
   'button@common.button': {
@@ -116,7 +146,8 @@ const shared = (skin: Skin): JsonObject => ({
   tab_face: { type: 'panel', controls: [{ [`text@${NS}.button_text`]: lines(1) }] },
 })
 
-const partsOf = (skin: Skin): Record<Exclude<LayoutId, 'input' | 'confirm' | 'real_chest'>, { window: JsonObject; elements: JsonObject }> => ({
+const partsOf = (skin: Skin): Record<Exclude<LayoutId, 'input' | 'confirm' | 'real_chest'>, Shape> => ({
+  ...cardShapes(skin),
   grid: {
     window: {},
     elements: {
@@ -331,7 +362,7 @@ const confirmParts = ({ ask, press, onButton }: Skin): { window: JsonObject; ele
 export function addMenu(pack: Pack, id: LayoutId, style: SkinId = 'sponge'): string {
   let mark = markOf(id)
   // there can be many free ones, each with a title of its own
-  for (let n = 2; id === 'free' && (pack.text(FILE) ?? '').includes(`"${mark}"`); n++) mark = `${MARK}free${n}:`
+  for (let n = 2; isFreeLayout(id) && (pack.text(FILE) ?? '').includes(`"${mark}"`); n++) mark = `${MARK}free${n}:`
   pack.together('Add menu', () => (id === 'real_chest' ? addChest(pack, style) : putMenu(pack, id, skinOf(pack, style), mark)))
   return mark
 }
@@ -341,21 +372,25 @@ const renamed = (v: Json, skin: Skin): Json => (skin.id === 'sponge' ? v : (JSON
 
 function putMenu(pack: Pack, layout: LayoutId, skin: Skin, mark: string): void {
   const id = mark.slice(MARK.length, -1)
-  const label = 'Add menu', { window, elements } = id === 'input' ? inputParts(skin) : id === 'confirm' ? confirmParts(skin) : partsOf(skin)[layout as Exclude<LayoutId, 'input' | 'confirm' | 'real_chest'>], mc = skin.id === 'sponge' ? '' : 'mc_'
+  const label = 'Add menu', { window, elements, full }: Shape = id === 'input' ? inputParts(skin) : id === 'confirm' ? confirmParts(skin) : partsOf(skin)[layout as Exclude<LayoutId, 'input' | 'confirm' | 'real_chest'>], mc = skin.id === 'sponge' ? '' : 'mc_'
   let text = pack.text(FILE) ?? `{\n  // Menus for forms whose title begins with "${MARK}". Made with Sponge, change what you like.\n  "namespace": "${NS}"\n}\n`
   if (id !== 'confirm' && !nodeAt(parse(text).root, ['menus_root'])) text = set(text, ['menus_root'], { type: 'panel', bindings: [{ binding_name: '#title_text' }], controls: [] })
   // a form with fields is another form of the game with a place of its own. The window looks for the title in "menus_root"
   const root = id === 'input' ? ['input_root', 'controls', 0, 'menus_root', 'controls'] : [id === 'confirm' ? 'confirm_root' : 'menus_root', 'controls']
   if (id === 'input' && !nodeAt(parse(text).root, ['input_root'])) text = set(text, ['input_root'], { type: 'panel', controls: [{ menus_root: { type: 'panel', bindings: [{ binding_name: '#title_text' }], controls: [] } }] })
   if (id === 'confirm' && !nodeAt(parse(text).root, ['confirm_root'])) text = set(text, ['confirm_root'], { type: 'panel', controls: [] })
-  if (!hasChild(text, root, id)) text = insert(text, root, 99, renamed(id === 'confirm' ? { [`confirm@${NS}.confirm_window`]: { $mark: mark } } : { [`${id}@${NS}.window`]: { $mark: mark, $body: `${NS}.${id}_body`, ...window } }, skin) as JsonObject)
-  for (const [name, body] of Object.entries(renamed({ ...(id === layout ? elements : { ...elements, [`${id}_body`]: { ...(elements.free_body as JsonObject), $free: mark } }), ...(id === 'confirm' ? {} : shared(skin)) }, skin) as JsonObject).map(([k, v]) => [mc + k, v] as const)) if (!nodeAt(parse(text).root, [name]) && !Object.keys(parse(text).value as JsonObject).some((k) => k.split('@')[0] === name.split('@')[0])) text = set(text, [name], body)
+  if (!hasChild(text, root, id)) text = insert(text, root, 99, renamed(id === 'confirm' ? { [`confirm@${NS}.confirm_window`]: { $mark: mark } } : { [`${id}@${NS}.${full ? 'full' : 'window'}`]: { $mark: mark, $body: `${NS}.${id}_body`, ...window } }, skin) as JsonObject)
+  for (const [name, body] of Object.entries(renamed({ ...(id === layout ? elements : Object.fromEntries(Object.entries(elements).map(([k, v]) => (k === `${layout}_body` ? [`${id}_body`, { ...(v as JsonObject), $free: mark }] : [k, v])))), ...(id === 'confirm' ? {} : shared(skin)) }, skin) as JsonObject).map(([k, v]) => [mc + k, v] as const)) if (!nodeAt(parse(text).root, [name]) && !Object.keys(parse(text).value as JsonObject).some((k) => k.split('@')[0] === name.split('@')[0])) text = set(text, [name], body)
   pack.editText(FILE, label, text)
   listFile(pack, FILE, label)
   if (id === 'confirm') hookPopup(pack, label)
   else hookForms(pack, label)
+  // the place for forms has no size in the game, so nothing could be as big as the screen
+  if (full) pack.editText('ui/server_form.json', label, set(pack.text('ui/server_form.json')!, ['main_screen_content', 'size'], ['100%', '100%']))
   if (id === 'input') hookInputs(pack, label)
   if (skin.id === 'sponge') putArt(pack, label, [...Object.keys(MENU_ART), ...(id === 'input' ? Object.keys(SWITCH_ART) : [])])
+  // the frames, locks and tags of the cards are ours in every look
+  putFiles(pack, label, [...filesFor(elements as JsonObject), ...('card_press@common.button' in elements ? artFiles(CARD_ART) : [])])
 }
 
 /** The pictures of our look, as far as the pack does not have them yet. */

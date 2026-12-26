@@ -1,4 +1,5 @@
 import { tidyStacks } from '../core/ui/auto.ts'
+import { takesCards } from '../core/templates/menus.ts'
 import { renumber, type Renumbered } from '../core/ui/free.ts'
 import { useSyncExternalStore } from 'react'
 import { tr } from '../core/i18n.ts'
@@ -549,7 +550,7 @@ class Workspace {
       pack.editTexts(label, files, { selected: this.selected })
       this.changeScenes(this.scenes.map((s) => {
         const m = moves.find((x) => s.title.startsWith(x.mark))
-        return m ? { ...s, buttons: m.from.map((from, n) => (from === null ? undefined : s.buttons[from]) ?? { text: `Button ${n + 1}`, picture: '' }) } : s
+        return m ? { ...s, buttons: m.from.map((from, n) => (from === null ? undefined : s.buttons[from]) ?? { text: `Button ${n + 1}`, picture: '', ...(takesCards(pack, s.title) ? { card: {} } : {}) }) } : s
       }))
     })
   }

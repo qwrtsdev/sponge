@@ -19,6 +19,12 @@ Each menu has a mark for the title. Some have a fixed number of places, and the 
 | `ui:question:` | A text and up to three answers | 3 |
 | `ui:confirm:` | Yes or no | Form with two buttons |
 | `ui:input:` | Text fields, switches, sliders, lists | Form with fields |
+| `ui:store:` | Store over the whole screen, with categories and cards | 38 |
+| `ui:pass:` | Battle pass over the whole screen | 9 |
+| `ui:reward:` | A reward that appears with light | 2 |
+| `ui:featured:` | One big game above, others below | 9 |
+| `ui:news:` | News with a picture and a big button | 2 |
+| `ui:stats:` | Statistics in lines beside the player | 26 |
 
 {{live gallery}}
 

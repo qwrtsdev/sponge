@@ -1,4 +1,4 @@
-import type { LayoutId } from '../../core/templates/menus.ts'
+import { isFreeLayout, type LayoutId } from '../../core/templates/menus.ts'
 import { fillKit, sceneFor } from '../start/kits.ts'
 import { general } from '../prefs.ts'
 import { titleMarks } from './scenes.ts'
@@ -10,7 +10,7 @@ export async function addMenuTo(id: LayoutId): Promise<void> {
   // a second free menu has a title of its own
   const marks = titleMarks(ws.pack!)
   await fillKit(ws.pack!, { layouts: [id], hud: false }, style)
-  const fresh = titleMarks(ws.pack!).find((m) => !marks.includes(m)), title = id === 'free' && fresh ? scene.title.replace(/^ui:free:/, fresh) : scene.title
+  const fresh = titleMarks(ws.pack!).find((m) => !marks.includes(m)), title = isFreeLayout(id) && fresh ? scene.title.replace(/^ui:free:/, fresh) : scene.title
   let name = scene.name
   // buttons find their menu by its name
   for (let n = 2; names.has(name); n++) name = `${scene.name} ${n}`

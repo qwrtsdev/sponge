@@ -1,24 +1,25 @@
 import { useMemo, useState } from 'react'
 import { tr } from '../../core/i18n.ts'
 import { readForms } from '../../core/templates/read.ts'
-import { layoutOf, placesOf, progressOf, withoutProgress, withProgress } from '../../core/templates/menus.ts'
-import { fieldsOf } from '../../core/templates/flow.ts'
+import { layoutOf, placesOf, progressOf, takesCards, withoutProgress, withProgress } from '../../core/templates/menus.ts'
+import { fieldsOf, wordsOf } from '../../core/templates/flow.ts'
 import type { Between, Input } from '../../core/templates/servers.ts'
 import { Button, Choice, Dialog, Icon, MenuList, Picker, Pop, Text, Tool } from '../kit.tsx'
 import { BOSS_COLORS, newScene, titleMarks, type Scene } from './scenes.ts'
 import { ws } from '../workspace.ts'
 import { RichText } from './RichText.tsx'
 import { TexturePicker } from './TexturePicker.tsx'
+import { CardFields } from './CardFields.tsx'
 import { Slots } from './Slots.tsx'
 import { Opens, Rules, Values } from './Rules.tsx'
 
-const KINDS = [['form', tr('Server menu')], ['confirm', tr('Yes or no')], ['input', tr('Form with fields')], ['chest', tr('Chest with real items')], ['hud', tr('Screen texts and scoreboard')], ['toast', tr('Toast')], ['npc', tr('NPC dialog')], ['loading', tr('Loading screen')], ['element', tr('One element or screen')]] as const
+const KINDS = [['form', tr('Server menu')], ['confirm', tr('Yes or no')], ['input', tr('Form with fields')], ['chest', tr('Chest with real items')], ['hud', tr('Screen texts and scoreboard')], ['toast', tr('Toast')], ['npc', tr('NPC dialog')], ['loading', tr('Loading screen')], ['pause', tr('Pause menu')], ['element', tr('One element or screen')]] as const
 
 /** Lets the user decide what the server "sends", so that menus can be tried without a server. */
 export function ScenePanel({ scene }: { scene: Scene }) {
   const put = (more: Partial<Scene>, join: boolean | 'soon' = false) => ws.changeScene((s) => ({ ...s, ...more }), join)
   const marks = titleMarks(ws.pack!), [reading, setReading] = useState(false)
-  const layout = layoutOf(scene.title), add = (b: Scene['buttons'][number]) => put({ buttons: [...scene.buttons, b] }), addButton = () => add({ text: `Button ${scene.buttons.filter((b) => !b.kind).length + 1}`, picture: '' })
+  const layout = layoutOf(scene.title), add = (b: Scene['buttons'][number]) => put({ buttons: [...scene.buttons, b] }), addButton = () => add({ text: `Button ${scene.buttons.filter((b) => !b.kind).length + 1}`, picture: '', ...(takesCards(ws.pack!, scene.title) ? { card: {} } : {}) })
   const asks = scene.kind === 'confirm', places = placesOf(scene.title, scene.buttons.length), free = layout === 'free', last = scene.buttons.findLastIndex((b) => b.text || b.picture), used = places ? Math.max(scene.buttons.filter((b) => b.text || b.picture).length, last >= places ? last + 1 : 0) : scene.buttons.filter((b) => !b.kind).length
   // servers count only the buttons
   let count = 0
@@ -55,7 +56,7 @@ export function ScenePanel({ scene }: { scene: Scene }) {
         </div>
       )}
       {scene.kind === 'chest' && <Slots scene={scene} />}
-      {scene.kind !== 'input' && scene.kind !== 'hud' && scene.kind !== 'chest' && (
+      {scene.kind !== 'input' && scene.kind !== 'hud' && scene.kind !== 'chest' && scene.kind !== 'pause' && (
         <div className="label">
           <span>{tr('Text')}</span>
           <RichText label={tr('Text')} area value={scene.text} onChange={(text, more) => put({ text }, more)} />
@@ -121,8 +122,9 @@ export function ScenePanel({ scene }: { scene: Scene }) {
                         {progress !== undefined && <><input type="range" className="grow" min={0} max={100} aria-label={tr('Progress of button {0}', i)} value={progress} onChange={(e) => set({ text: withProgress(b.text, Number(e.target.value)) })} /><span className="muted num" style={{ width: 26 }}>{progress}</span></>}
                       </div>
                     )}
+                    {b.card && <details><summary className="small muted">{tr('Card')}</summary><CardFields of={tr('button {0}', i)} name={b.text} card={b.card} set={(card, more) => set({ card }, more)} /></details>}
                     {!asks && <TexturePicker value={b.picture} onChange={(picture) => set({ picture })} />}
-                    <Values texts={[b.text]} own={fieldsOf(b, scene)} />
+                    <Values texts={wordsOf(b)} own={fieldsOf(b, scene)} />
                     {ws.scenes.length > 1 && <Opens scene={scene} index={at} label={tr('Button {0} opens', i)} />}
                     {!asks && <details><summary className="small muted">{tr('Rules')}{(b.when || b.each) && <span className="mono"> {[b.when, b.each].filter(Boolean).join(', ')}</span>}</summary><Rules scene={scene} index={at} /></details>}
                   </div>

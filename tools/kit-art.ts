@@ -81,3 +81,15 @@ mkdirSync('public/kits/art', { recursive: true })
 const icon = (name: string): Bitmap => decodePng(readFileSync(`public/kits/${name}.png`)), save = (name: string, b: Bitmap): void => writeFileSync(`public/kits/art/${name}.png`, encodePng(b))
 for (const [name, land, seed] of [['bedwars', 'islands', 4], ['duels', 'evening', 2], ['archer', 'forest', 7], ['sumo', 'snow', 3], ['chest', 'desert', 5], ['lobby', 'night', 6]] as const) save(name, draw(LANDS[land]!, 64, 64, seed, icon(name)))
 for (const [name, seed] of [['forest', 11], ['desert', 12], ['snow', 14], ['islands', 15]] as const) save(name, draw(LANDS[name]!, 96, 54, seed))
+
+/** A map seen from above: land and water by height, with the kinds of land where the points of the example stand. */
+function chart(w: number, h: number): Bitmap {
+  const out = createBitmap(w, h), field = (x: number, y: number, seed: number): number => { const i = Math.floor(x), j = Math.floor(y), s = (t: number) => t * t * (3 - 2 * t), a = s(x - i), b = s(y - j), n = (p: number, q: number) => noise(p, q, seed); return (n(i, j) * (1 - a) + n(i + 1, j) * a) * (1 - b) + (n(i, j + 1) * (1 - a) + n(i + 1, j + 1) * a) * b }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const edge = Math.min(x, y, w - 1 - x, h - 1 - y) / 26, high = field(x / 19, y / 19, 21) * 0.65 + field(x / 7, y / 7, 22) * 0.35 + Math.min(0, edge - 0.55) * 0.5
+    const cold = y / h + field(x / 23, y / 23, 23) * 0.35, color = high < 0.3 ? '23446e' : high < 0.4 ? '2f5d8f' : high < 0.44 ? 'd9c48a' : high > 0.72 ? '8f9499' : cold < 0.42 && x > w * 0.45 ? 'e6eef4' : cold > 0.78 && x > w * 0.5 ? 'dfc07a' : (x + y) % 2 && noise(x, y, 24) > 0.72 ? '4c7f36' : '5d9643'
+    out.px[y * w + x] = parseHex(color)!
+  }
+  return out
+}
+save('map', chart(148, 88))

@@ -19,6 +19,7 @@ import { SoundField } from '../files/Sounds.tsx'
 import { RichText } from './RichText.tsx'
 import { freeButton } from '../../core/ui/free.ts'
 import { autoOf, isAuto, setAuto, type Auto } from '../../core/ui/auto.ts'
+import { CardFields } from './CardFields.tsx'
 import { sentTo, type Sent } from './sent.ts'
 import { fieldsOf } from '../../core/templates/flow.ts'
 import { Slots } from './Slots.tsx'
@@ -263,11 +264,12 @@ function Spacing({ el }: { el: El }) {
 }
 
 const FACES = [['tile_face', tr('Icon on top')], ['line_face', tr('Icon on the left')], ['art_face', tr('Full background')], ['plain_face', tr('Text only')]] as const
+const CARD_FACES = [['card_face', tr('Icon on top')], ['card_row_face', tr('Icon on the left')], ['card_banner_face', tr('Full background')], ['card_main_face', tr('Main button')], ['card_tab_face', tr('Tab')], ['card_point_face', tr('Icon only')]] as const
 /** How a button of a free menu shows its picture and text. */
 function Face({ el, change }: { el: El; change: Change }) {
   if (freeButton(el) !== el) return null
-  const now = String(el.scope.get('$face') ?? ''), look = now.replace(/\w+_face$/, '')
-  return <div className="section"><div className="label"><span>{tr('Button layout')}</span><Choice label={tr('Button layout')} value={now.slice(look.length)} options={FACES} onChange={(v) => change({ $face: look + v }, tr('Button layout'))} /></div></div>
+  const [, look = '', now = ''] = /^(.*\.(?:mc_)?)(\w+)$/.exec(String(el.scope.get('$face') ?? '')) ?? []
+  return <div className="section"><div className="label"><span>{tr('Button layout')}</span><Choice label={tr('Button layout')} value={now} options={now.startsWith('card_') ? CARD_FACES : FACES} onChange={(v) => change({ $face: look + v }, tr('Button layout'))} /></div></div>
 }
 
 /** What the server fills in, right where it is seen. It changes the example, because the pack does not hold these words. */
@@ -287,13 +289,14 @@ function Sentences({ el, stage }: { el: El; stage: Stage }) {
   return (
     <div className="section sent">
       <div className="title">{tr('Example data')}</div>
-      {found.map((f) => (
+      {found.filter((f) => one === undefined || !f.id.startsWith('card')).map((f) => (
         <div key={f.id} className="label">
           <span>{f.label}</span>
           {f.kind === 'text' ? <RichText area label={tr('Example: {0}', f.label)} value={f.value} onChange={(v, more) => put(f, v, more)} /> : <TexturePicker value={f.value} onChange={(v) => put(f, v)} />}
           {f.kind === 'text' && <Values texts={[f.value]} own={f.button === undefined ? [] : fieldsOf(scenes[scene]!.buttons[f.button]!, scenes[scene]!)} {...(found.length < 4 ? { onAdd: (sign: string) => put(f, `${f.value} ${sign}`) } : {})} />}
         </div>
       ))}
+      {one !== undefined && scenes[scene]!.buttons[one]!.card && <CardFields of={tr('button {0}', one)} name={scenes[scene]!.buttons[one]!.text} card={scenes[scene]!.buttons[one]!.card!} set={(card, more) => ws.changeScene((s) => ({ ...s, buttons: s.buttons.map((x, n) => (n === one ? { ...x, card } : x)) }), more)} />}
       {one !== undefined && <><div className="label"><span>{tr('On press')}</span><Opens scene={scenes[scene]!} index={one} label={tr('On press')} /></div>{scenes[scene]!.kind !== 'confirm' && <Rules scene={scenes[scene]!} index={one} />}</>}
       <p className="muted small">{tr('In the game your server sends this. The code for it has your words in it.')}</p>
     </div>

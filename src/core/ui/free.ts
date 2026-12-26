@@ -44,7 +44,7 @@ export function renumber(text: string, before = ''): { text: string; moves: Renu
   return { text, moves }
 }
 
-const BASE = /(^|\.)(mc_)?free_button$/
+const BASE = /(^|\.)(mc_)?(card_)?free_button$/
 interface Found { at: number; path: Path; body: JsonObject }
 /** Every element that is in the menu, without looking into its buttons. */
 const inside = (body: JsonObject, path: Path = []): { path: Path; key: string; body: JsonObject }[] => (Array.isArray(body.controls) ? body.controls : []).flatMap((c, i) => {

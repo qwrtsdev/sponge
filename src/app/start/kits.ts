@@ -2,6 +2,7 @@ import { tr } from '../../core/i18n.ts'
 import type { Pack } from '../../core/pack/pack.ts'
 import { addMenu, markOf, PLACES, withProgress, type LayoutId } from '../../core/templates/menus.ts'
 import { addHud } from '../../core/templates/parts.ts'
+import type { Card } from '../../core/templates/cards.ts'
 import type { SkinId } from '../../core/templates/skins.ts'
 import { addSamples } from '../../core/forms/samples.ts'
 import { DEFAULT_SCENES, newScene, type Scene } from '../ui/scenes.ts'
@@ -21,6 +22,9 @@ export interface Kit {
 
 const icon = (name: string) => `textures/ui/icons/${name}`, art = (name: string) => `textures/ui/art/${name}`
 const fill = (id: LayoutId, buttons: Scene['buttons']) => [...buttons, ...Array.from({ length: Math.max(0, PLACES[id] - buttons.length) }, () => ({ text: '', picture: '' }))]
+/** A button with several values, see cards.ts. */
+const c = (text: string, picture = '', card: Card = {}, to?: string) => ({ text, picture, card, ...(to ? { to } : {}) })
+const TABS = (on: number) => ['Play', 'Store', 'Pass', 'Friends', 'Stats'].map((t, i) => c(t, '', i === on ? { state: 'chosen' } : {}, [undefined, 'Store', 'Battle pass', undefined, 'Statistics'][i]))
 const b = (text: string, picture = '', to?: string) => ({ text, picture, ...(to ? { to } : {}) })
 
 /** Places of a chest, most of them empty. */
@@ -30,6 +34,17 @@ const SCENES: Record<LayoutId, Scene> = {
   grid: newScene({ name: 'Choose a game', title: `${markOf('grid')}Games`, buttons: fill('grid', [b('§lBed Wars\n§r§e24 playing', icon('bedwars'), 'List with a text'), b('§lDuels\n§r§e8 playing', icon('duels')), b('§lArchery\n§r§e2 playing', icon('archer')), b('Lobbies', icon('lobby')), b('Best players', icon('crown')), b('Rewards', icon('chest'), 'Shop'), b('Profile', icon('profile')), b('My numbers', icon('stats')), b('Settings', icon('settings'))]) }),
   free: newScene({ name: 'Free menu', title: `${markOf('free')}My menu`, buttons: [b('§lPlay\n§r§e54 online', icon('bedwars')), b('Shop', icon('chest')), b('Friends', icon('profile')), b('Rewards', icon('crown')), b('Settings', icon('settings'))] }),
   games: newScene({ name: 'Game selector', title: `${markOf('games')}Games`, buttons: fill('games', [b('§lBed Wars\n§r§e24 playing', art('bedwars')), b('§lDuels\n§r§e8 playing', art('duels')), b('§lArchery\n§r§e2 playing', art('archer')), b('§lSumo\n§r§e6 playing', art('sumo')), b('§lTreasure\n§r§e11 playing', art('chest')), b('§lLobby\n§r§e3 online', art('lobby'))]) }),
+  lobby: newScene({ name: 'Lobby', title: `${markOf('lobby')}Sponge`, buttons: [...TABS(0), c('Knight', icon('duels'), { second: 'Outfit of the day', price: '§61080', tag: 'New!', rarity: 4 }), c('Season 3', icon('crown'), { second: 'Step 4 of 30', rarity: 4 }), c('Teams of three', icon('bedwars'), { second: 'Tap to change', count: '3v3' }), c('Play', '', { second: '54 online' }), c('Friends', art('lobby'), { second: '2 are online', rarity: 2 }), c('Join our Discord', icon('profile'), { second: '500 coins for you', rarity: 2 }), c('What is new', icon('stats'), { second: 'Winter update', rarity: 3 }, 'News')] }),
+  store: newScene({ name: 'Store', title: `${markOf('store')}Store`, text: '§e340 coins', buttons: [...[['crown', 'Featured'], ['duels', 'Weapons'], ['archer', 'Bows'], ['profile', 'Outfits'], ['chest', 'Bundles']].map(([i, note], n) => c(note!, icon(i!), { note: note!, ...(n === 0 ? { state: 'chosen' as const } : {}) })), ...[0, 1, 2].map(() => b('')),
+    c('Crown of kings', icon('crown'), { second: 'Hat', price: '§e1080', tag: 'New!', rarity: 4, note: '§6Crown of kings\n§7Only this week\n\n§fTap to buy' }), c('Royal swords', icon('duels'), { second: 'Weapon', price: '§e575', rarity: 3 }), c('Hunter bow', icon('archer'), { second: 'Bow', price: '§e310', rarity: 2 }), c('Starter chest', icon('chest'), { second: 'Bundle', price: '§e400', count: 'x3', tag: '-33%', rarity: 1 }), c('Night cap', icon('sumo'), { second: 'Hat', price: '§e140', rarity: 0 }),
+    c('Bed of clouds', icon('bedwars'), { second: 'Bed', price: '§e745', rarity: 3 }), c('Golden stats', icon('stats'), { second: 'Card', price: '§e310', rarity: 2, state: 'locked' }), c('Your figure', icon('profile'), { second: 'Yours', rarity: 1, state: 'done' })] }),
+  pass: newScene({ name: 'Battle pass', title: `${markOf('pass')}Battle pass`, text: withProgress('1300 of 2000 XP', 65), buttons: [c('50 coins', icon('chest'), { count: '1', rarity: 1, state: 'done' }), c('Crown', icon('crown'), { count: '2', rarity: 4, state: 'chosen' }), c('Double XP', icon('stats'), { count: '3', rarity: 2, state: 'locked' }), c('Swords', icon('duels'), { count: '4', rarity: 3, state: 'locked' }), c('Mystery chest', icon('chest'), { count: '5', rarity: 5, state: 'locked' }), c('<'), c('>'), c('Collect all', icon('chest'), { second: '1 reward is waiting', rarity: 1 }), c('Premium pass', icon('crown'), { second: 'Twice the rewards', count: '950', rarity: 4 })] }),
+  featured: newScene({ name: 'Featured games', title: `${markOf('featured')}Free for all`, text: '§76 games in total', buttons: [c('Islands', art('islands'), { second: 'Everybody against everybody', count: '107 playing', tag: 'New!', rarity: 3 }), c('Bed Wars', icon('bedwars'), { second: '49 playing', rarity: 1, note: '§aBed Wars\n§749 playing\n\n§eMap changes in\n§f47 minutes' }), c('Duels', icon('duels'), { second: '41 playing', rarity: 3 }), c('Sumo', icon('sumo'), { second: '35 playing', rarity: 5 }), c('Archery', icon('archer'), { second: '33 playing', rarity: 2, tag: 'Double XP' }), c('Build', icon('lobby'), { second: '9 playing', rarity: 4 })] }),
+  news: newScene({ name: 'News', title: `${markOf('news')}Winter update!`, text: '§fVisit the winter lobby, play Snowball fight, and find the ten hidden gifts.\n\n§7Everybody who plays this week gets a hat of snow.', buttons: [c('Take me there', art('snow')), c('Not now', '', {}, '<')] }),
+  stats: newScene({ name: 'Statistics', title: `${markOf('stats')}Statistics`, text: '§e§lAlex\n§r§7Level: §f12\n§7Rank: §bVIP', buttons: [c('Season 3', '', { state: 'chosen' }), c('All time'), ...([['Games', '128'], ['Kills', '342'], ['Wins', '51'], ['Deaths', '207'], ['Losses', '77'], ['Best streak', '9'], ['Win rate', '40 %'], ['Beds broken', '96'], ['Time played', '31 h'], ['Assists', '88']] as const).map(([n, price]) => c(n, '', { price }))] }),
+  reward: newScene({ name: 'Reward', title: `${markOf('reward')}You got something`, text: '§6§lCrown of kings\n§r§7Legendary', buttons: [c('Open another', icon('crown'), { count: 'x2' }), c('Done', '', {}, '<')] }),
+  sections: newScene({ name: 'New and open games', title: `${markOf('sections')}Choose a map`, buttons: [c('Forest', art('forest'), { tag: 'Free', rarity: 1 }), c('Desert', art('desert'), { rarity: 4 }), c('Snow', art('snow'), { rarity: 2 }), c('Join Alex', icon('profile'), { second: 'Forest', count: '1 / 4', rarity: 1 }), c('Join Sam', icon('profile'), { second: 'Snow', count: '3 / 4', rarity: 1 })] }),
+  map: newScene({ name: 'Places on a map', title: `${markOf('map')}Where do you want to live?`, buttons: ([['Spawn', 'lobby', '129'], ['Forest', 'archer', '41'], ['Desert', 'sumo', '18'], ['Snow', 'crown', '27'], ['Islands', 'bedwars', '33']] as const).map(([n, i, players]) => c(n, icon(i), { note: `§eTravel to ${n}\n§7Players there: §f${players}` })) }),
   maps: newScene({ name: 'Map vote', title: `${markOf('maps')}Choose a map`, buttons: [b('§lForest\n§r§a5 votes, yours', art('forest')), b('§lDesert\n§r§72 votes', art('desert')), b('§lSnow\n§r§70 votes', art('snow')), b('§lIslands\n§r§73 votes', art('islands'))] }),
   overview: newScene({ name: 'Overview', title: `${markOf('overview')}Welcome`, buttons: [b('§lPlay\n§r§e54 online', art('bedwars')), b('§lMap of the week\n§r§7Islands', art('islands')), b('§lShop', art('chest')), b('§lLobbies', art('lobby'))] }),
   rewards: newScene({ name: 'Daily rewards', title: `${markOf('rewards')}Daily rewards`, buttons: [b('§7Day 1\n§7taken', icon('chest')), b('§7Day 2\n§7taken', icon('chest')), b('§e§lDay 3\n§r§a50 coins', icon('chest')), b('Day 4\n§750 coins', icon('chest')), b('Day 5\n§7Bow', icon('archer')), b('Day 6\n§7100 coins', icon('chest')), b('§lDay 7\n§r§b500 coins and a crown', icon('crown'))] }),
@@ -48,6 +63,7 @@ const SCENES: Record<LayoutId, Scene> = {
 export const HUD = newScene({ ...DEFAULT_SCENES[1]! }), TOAST = newScene({ name: 'Toast', kind: 'toast', title: 'Quest done', text: 'You get 50 coins' })
 export const NPC = newScene({ name: 'NPC dialog', kind: 'npc', title: 'Mira the smith', text: 'Good to see you, {player}! Bring me five iron ingots, and I will make a sword for you.', buttons: ['Here they are', 'What do you sell?', 'See you later'].map((text) => ({ text, picture: '' })), values: { player: 'Alex' } })
 export const LOADING = newScene({ name: 'Loading screen', kind: 'loading', title: 'Joining the lobby', text: 'Building terrain' })
+export const PAUSE = newScene({ name: 'Pause menu', kind: 'pause', title: '', text: '' })
 export const LAYOUT_NAMES: Record<LayoutId, string> = {
   grid: tr('Tiles'),
   games: tr('Game selector'),
@@ -66,9 +82,18 @@ export const LAYOUT_NAMES: Record<LayoutId, string> = {
   question: tr('Question'),
   confirm: tr('Yes or no'),
   input: tr('Form with fields'),
+  lobby: tr('Lobby'),
+  store: tr('Store'),
+  pass: tr('Battle pass'),
+  featured: tr('Featured games'),
+  news: tr('News'),
+  stats: tr('Statistics'),
+  reward: tr('Reward'),
+  sections: tr('New and open games'),
+  map: tr('Places on a map'),
 }
 /** For menus with entries inside entries. */
-export const LAYOUT_GROUPS: readonly (readonly [string, LayoutId[]])[] = [[tr('Pictures'), ['grid', 'games', 'maps', 'overview', 'rewards', 'free']], [tr('Shops and chests'), ['shop', 'chest', 'large_chest', 'real_chest']], [tr('Lists'), ['list', 'wide', 'quests', 'profile']], [tr('Questions and forms'), ['question', 'confirm', 'input']]]
+export const LAYOUT_GROUPS: readonly (readonly [string, LayoutId[]])[] = [[tr('Pictures'), ['grid', 'games', 'maps', 'overview', 'rewards', 'free', 'featured', 'sections', 'map']], [tr('Full screen'), ['lobby', 'store', 'pass', 'reward']], [tr('Shops and chests'), ['shop', 'chest', 'large_chest', 'real_chest']], [tr('Lists'), ['list', 'wide', 'quests', 'profile', 'stats']], [tr('Questions and forms'), ['question', 'confirm', 'input', 'news']]]
 export const sceneFor = (id: LayoutId, style: SkinId = 'sponge'): Scene => dressed(SCENES[id], style)
 
 /** Example texts in colors that can be read on the light buttons of the game. */
@@ -101,8 +126,12 @@ export async function fillKit(pack: Pack, kit: Pick<Kit, 'layouts' | 'hud' | 'fo
   for (const id of kit.layouts) addMenu(pack, id, style)
   if (kit.hud) addHud(pack, style)
   if (kit.forms) addSamples(pack)
-  // the pictures of their examples
-  const pictures = new Set(kit.layouts.flatMap((id) => SCENES[id].buttons.map((x) => x.picture)).filter((x) => /^textures\/ui\/(icons|art)\//.test(x)))
+  await fillPictures(pack, kit.layouts.flatMap((id) => SCENES[id].buttons.map((x) => x.picture)))
+}
+/** Our pictures for examples come with the editor: those that are named, and those that a menu or piece has in it. */
+export async function fillPictures(pack: Pack, names: string[] = []): Promise<void> {
+  const inside = ['ui/menus.json', 'ui/pieces.json'].flatMap((f) => [...(pack.text(f) ?? '').matchAll(/"(textures\/ui\/art\/\w+)"/g)].map((m) => m[1]!))
+  const pictures = new Set([...names, ...inside].filter((x) => /^textures\/ui\/(icons|art)\//.test(x)))
   await Promise.all([...pictures].map(async (name) => {
     const path = `${name}.png`
     if (!pack.has(path)) pack.write(path, new Uint8Array(await (await fetch(`${SITE}kits/${path.replace(/^textures\/ui\/(icons\/)?/, '')}`)).arrayBuffer()))

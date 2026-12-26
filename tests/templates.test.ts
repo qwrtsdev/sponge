@@ -2,6 +2,7 @@ import type { El } from '../src/core/ui/build.ts'
 import { describe, expect, it } from 'vitest'
 import { createPack } from '../src/core/pack/create.ts'
 import { addMenu, markOf, PLACES, progressOf, withoutProgress, withProgress, type LayoutId } from '../src/core/templates/menus.ts'
+import { cardText } from '../src/core/templates/cards.ts'
 import { addHud } from '../src/core/templates/parts.ts'
 import { askCode, ENGINES, formCode, serverCode, type Input } from '../src/core/templates/servers.ts'
 import { newScene, sampleOf, titleMarks } from '../src/app/ui/scenes.ts'
@@ -10,13 +11,16 @@ import { isVanillaFile } from '../src/core/ui/data/vanilla.ts'
 import { Library } from '../src/core/ui/library.ts'
 import { builtinLibrary, findEl, guiSize, openScreen, packSources } from '../src/core/ui/screen.ts'
 
+/** All free ones have the same mark, so only one of them is "free". */
+const nameOf = (id: LayoutId): string => markOf(id).slice(3, -1)
+const CARDS: LayoutId[] = ['lobby', 'store', 'pass', 'featured', 'news', 'stats', 'reward', 'sections', 'map'], FULL: LayoutId[] = ['lobby', 'store', 'pass', 'reward']
 const ALL = (Object.keys(PLACES) as LayoutId[]).filter((id) => id !== 'input')
 const show = (pack: ReturnType<typeof createPack>, title: string, count: number, w = 480, h = 270) =>
   openScreen(new Library(packSources(pack), builtinLibrary()), 'server_form.main_screen_content', { width: w, height: h, sample: { values: { '#title_text': title, '#form_text': 'Text' }, collections: { form_buttons: Array.from({ length: count }, (_, i) => ({ '#form_button_text': `Button\n${i}`, '#form_button_texture': 'textures/a' })) }, factories: { server_form_factory: [{ control: 'long_form' }] } } })
 
 describe('templates', () => {
   it('work alone and all together, without mistakes', () => {
-    for (const some of [...ALL.map((a) => [a]), ALL]) {
+    for (const some of [...ALL.map((a) => [a]), ALL.filter((id) => nameOf(id) === id)]) {
       const pack = createPack('T', '')
       for (const id of some) addMenu(pack, id)
       addHud(pack)
@@ -24,14 +28,14 @@ describe('templates', () => {
       for (const id of some.filter((o) => o !== 'confirm' && o !== 'real_chest')) {
         const s = show(pack, `${markOf(id)}Hello`, PLACES[id] || 12)
         expect(s.notes).toEqual([])
-        expect(some.filter((o) => findEl(s.root, o)?.visible)).toEqual([id])
+        expect(some.filter((o) => findEl(s.root, nameOf(o))?.visible)).toEqual([id])
         expect(findEl(s.root, 'long_form')!.visible).toBe(false)
-        const window = s.layout.boxes.get(findEl(s.root, id)!)!, title = findEl(s.root, id, 'title')!
+        const window = s.layout.boxes.get(findEl(s.root, nameOf(id))!)!, title = findEl(s.root, nameOf(id), 'title')!
         expect(s.layout.boxes.get(title)!.text).toBe('Hello')
         // every button is there and stays inside the window
         const buttons = s.all.filter((e) => e.name === 'press' && s.layout.boxes.has(e) && findEl(e.parent, 'press') === e && s.builder.value(e, '#visible') !== false).map((e) => s.layout.boxes.get(e)!)
         expect(s.all.filter((e) => e.name === 'press' && findEl(e.parent, 'press') === e).map((e) => s.builder.indexOf(e, 'form_buttons'))).toContain(1)
-        for (const b of ['list', 'wide', 'quests', 'profile', 'games'].includes(id) ? [] : buttons) expect([b.w > 20, b.x >= window.x, b.x + b.w <= window.x + window.w, b.y >= window.y, b.y + b.h <= window.y + window.h]).toEqual([true, true, true, true, true])
+        for (const b of ['list', 'wide', 'quests', 'profile', 'games', 'store', 'featured'].includes(id) ? [] : buttons) expect([b.w > 20, b.x >= window.x, b.x + b.w <= window.x + window.w, b.y >= window.y, b.y + b.h <= window.y + window.h]).toEqual([true, true, true, true, true])
         // two lines of text do not cover the picture
         for (const e of s.all.filter((e) => e.name === 'icon' && s.layout.boxes.has(e))) {
           const i = s.layout.boxes.get(e)!, t = e.parent!.children.find((c) => c.name === 'text'), b = t && s.layout.boxes.get(t)!
@@ -39,11 +43,11 @@ describe('templates', () => {
           if (b && b.x < i.x + i.w) expect(b.y + b.h - 20).toBeGreaterThanOrEqual(i.y + i.h)
         }
         // fits on the smallest phone
-        expect(window.w <= 320 && window.h <= 215).toBe(true)
+        expect(FULL.includes(id) ? [window.w, window.h] : [window.w <= 320 && window.h <= 210]).toEqual(FULL.includes(id) ? [480, 270] : [true])
       }
       expect(findEl(show(pack, 'Plain', 2).root, 'long_form')!.visible).toBe(true)
     }
-  })
+  }, 40_000)
   it('do not change anything when added twice', () => {
     const pack = createPack('T', '')
     addMenu(pack, 'grid')
@@ -95,12 +99,12 @@ describe('templates', () => {
     addMenu(pack, id, style)
     const library = new Library(packSources(pack), builtinLibrary()), bad: string[] = []
     for (const long of [false, true]) for (const [width, height, desktop] of [[1920, 1080, true], [1366, 768, true], [800, 600, true], [2400, 1080, false], [2048, 1536, false], [320, 210, false]] as const) {
-      const g = guiSize(width, height, desktop), words = 'A long text that says a lot. '.repeat(20), text = long ? 'Capture the flag deluxe\n1,204 playing now' : 'Bed Wars\n24 playing'
+      const g = guiSize(width, height, desktop), words = 'A long text that says a lot. '.repeat(20), plain = long ? 'Capture the flag deluxe\n1,204 playing now' : 'Bed Wars\n24 playing', [name = '', second = ''] = plain.split('\n'), text = CARDS.includes(id) ? cardText(name, long ? { second, price: '1,000,000', count: id === 'pass' ? '100' : '12 / 16', tag: id === 'pass' ? '' : 'New!', rarity: 4, state: 'locked', note: words } : { second, price: '400' }) : plain
       const row = { '#form_button_text': id === 'question' || id === 'shop' ? (long ? text : 'Stay') : text, '#form_button_texture': 'textures/a', '#control': 'button' }
       const values = { '#title_text': markOf(id) + (long ? words : 'Games'), '#form_text': long ? words : 'Some text', '#form_button_length': 20, '#form_button_contents': 20, '#submit_text': 'Send', '#custom_form_length': 5 }
       const asked = sampleOf(newScene({ kind: 'confirm', title: values['#title_text'], text: values['#form_text'], buttons: [row, row].map((r) => ({ text: r['#form_button_text'], picture: '' })) }), {})
       const s = id === 'confirm' ? openScreen(library, asked.root, { width: g.w, height: g.h, sample: asked.sample }) : openScreen(library, 'server_form.main_screen_content', { width: g.w, height: g.h, sample: { values, collections: { form_buttons: Array.from({ length: PLACES[id] || 8 }, () => row), custom_form: ['label', 'toggle', 'slider', 'dropdown', 'input'].map((k) => ({ '#control': k, '#custom_text': text, '#custom_slider_text': text, '#dropdown_option_text': 'A', '#custom_placeholder_text': 'B' })) }, factories: { server_form_factory: [{ control: id === 'input' ? 'custom_form' : 'long_form' }] } } }), box = (e: El) => s.layout.boxes.get(e)
-      const window = s.all.find((e) => e.name === id && box(e))!, w = box(window)!, where = `${long ? 'long ' : ''}${g.w}x${g.h}`
+      const window = s.all.find((e) => e.name === nameOf(id) && box(e))!, w = box(window)!, where = `${long ? 'long ' : ''}${g.w}x${g.h}`
       if (w.x < 0 || w.y < 0 || w.x + w.w > g.w || w.y + w.h > g.h) bad.push(`${where}: window ${w.w}x${w.h}`)
       for (const e of s.all) {
         const b = box(e)

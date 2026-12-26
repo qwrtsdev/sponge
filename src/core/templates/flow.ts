@@ -1,3 +1,4 @@
+import { cardText, FIELDS, STATES, WIDTHS, type Card } from './cards.ts'
 import { placesOf } from './menus.ts'
 import { formCode, js, php, q, type Between, type Engine, type Input } from './servers.ts'
 
@@ -12,6 +13,8 @@ export interface FlowButton {
   when?: string
   /** Name of a list: it is there once for every entry. */
   each?: string
+  /** Further values that go into the same text, see cards.ts. {@link text} is its name. */
+  card?: Card
 }
 /** What the server knows, with examples for the preview. */
 export interface Known {
@@ -35,17 +38,26 @@ export const VALUE = /\{([a-z]\w*)\}/gi
 export const valuesIn = (...texts: string[]): string[] => [...new Set(texts.flatMap((t) => [...t.matchAll(VALUE)].map((m) => m[1]!)))]
 export const fillIn = (text: string, known: Record<string, string | undefined>): string => text.replace(VALUE, (all, name: string) => known[name] ?? all)
 
+/** Every text of a button: its own, and what a card has besides. */
+export const wordsOf = (b: Pick<FlowButton, 'text' | 'card'>): string[] => [b.text, ...(b.card ? [...FIELDS.slice(1), 'note' as const].map((f) => b.card![f as Exclude<typeof f, 'name'>] ?? '') : [])]
+/** With all its values in it, as the server sends it. A place without a name and picture stays empty. */
+function packed(b: FlowButton, known: Record<string, string | undefined>): string {
+  const put = (t: string): string => fillIn(t, known)
+  if (!b.card || (!b.text && !b.picture)) return put(b.text)
+  return cardText(put(b.text), Object.fromEntries(Object.entries(b.card).map(([k, v]) => [k, typeof v === 'string' && k !== 'state' ? put(v) : v])))
+}
+
 /** The buttons as a player sees them, and which one of the example each of them is. A menu with fixed places keeps the place of a hidden one. */
 export function expand(m: Pick<FlowMenu, 'title' | 'buttons'> & Known): { button: FlowButton; from: number; entry?: number }[] {
   const places = placesOf(m.title, m.buttons.length)
   return m.buttons.flatMap((b, from) => {
-    const put = (more: Record<string, string>, entry?: number) => ({ button: { ...b, text: fillIn(b.text, { ...m.values, ...more }), picture: fillIn(b.picture, { ...m.values, ...more }) }, from, ...(entry === undefined ? {} : { entry }) })
+    const put = (more: Record<string, string>, entry?: number) => ({ button: { ...b, text: packed(b, { ...m.values, ...more }), picture: fillIn(b.picture, { ...m.values, ...more }) }, from, ...(entry === undefined ? {} : { entry }) })
     if (b.when && m.flags?.[b.when] === false) return places ? [{ button: { text: '', picture: '' }, from }] : []
     return b.each ? (m.lists?.[b.each] ?? []).map((row, i) => put(row, i)) : [put({})]
   })
 }
 /** The names of a button's own values, which every entry of its list has. */
-export const fieldsOf = (b: FlowButton, m: Known): string[] => (b.each ? valuesIn(b.text, b.picture).filter((v) => m.values?.[v] === undefined) : [])
+export const fieldsOf = (b: FlowButton, m: Known): string[] => (b.each ? valuesIn(...wordsOf(b), b.picture).filter((v) => m.values?.[v] === undefined) : [])
 
 // ---- the way through the menus ----
 
@@ -60,7 +72,7 @@ export function reached(all: readonly FlowMenu[], start: FlowMenu): FlowMenu[] {
   return out
 }
 /** Whether the simple code is not enough. */
-export const needsFlow = (all: readonly FlowMenu[], m: FlowMenu): boolean => (m.kind === 'form' || m.kind === 'confirm') && (reached(all, m).length > 1 || m.buttons.some((b) => b.when || b.each) || valuesIn(m.title, m.text, ...m.buttons.map((b) => b.text)).length > 0)
+export const needsFlow = (all: readonly FlowMenu[], m: FlowMenu): boolean => (m.kind === 'form' || m.kind === 'confirm') && (reached(all, m).length > 1 || m.buttons.some((b) => b.when || b.each || b.card) || valuesIn(m.title, m.text, ...m.buttons.map((b) => b.text)).length > 0)
 
 // ---- the languages ----
 
@@ -93,7 +105,7 @@ interface Lang {
   /** Imports and helpers, for what is used. */
   head: (use: Use) => string[]
 }
-interface Use { menu: boolean; ask: boolean; between: boolean; picture: boolean; lists: boolean; values: boolean }
+interface Use { cards: boolean; menu: boolean; ask: boolean; between: boolean; picture: boolean; lists: boolean; values: boolean }
 
 const camel = (words: string[]): string => words.map((w, i) => (i ? w[0]!.toUpperCase() + w.slice(1) : w)).join('')
 const block = (lines: string[], tab = '    '): string[] => lines.map((l) => (l ? tab + l : l))
@@ -229,7 +241,7 @@ const LANGS: Record<Engine, Lang> = {
     open: (n) => n, nothing: 'func(*player.Player) {}', say: (t) => `func(p *player.Player) { p.Message(${t}) }`, show: 'menu.show(p)', ask: ([t, x, y, n], [a, b]) => [`ask(p, ${t}, ${x}, ${y}, ${n},`, `\t${a},`, `\t${b})`],
     name: (w) => ['open', ...w].map((x) => x[0]!.toUpperCase() + x.slice(1)).join(''), begin: (n) => `func ${n}(p *player.Player) {`, end: ['}'], remark: '// ',
     head: (u) => [
-      '// Dragonfly. It tells which button was pressed by its text and picture, so do not make two alike', 'package menus', '', 'import (', ...some(u.values, '\t"fmt"', ''), '\t"github.com/df-mc/dragonfly/server/player"', '\t"github.com/df-mc/dragonfly/server/player/form"', '\t"github.com/df-mc/dragonfly/server/world"', ')',
+      '// Dragonfly. It tells which button was pressed by its text and picture, so do not make two alike', 'package menus', '', 'import (', ...some(u.values || u.cards, '\t"fmt"'), ...some(u.cards, '\t"strings"'), ...some(u.values || u.cards, ''), '\t"github.com/df-mc/dragonfly/server/player"', '\t"github.com/df-mc/dragonfly/server/player/form"', '\t"github.com/df-mc/dragonfly/server/world"', ')',
       ...some(u.menu, '', '// Menu remembers what each of its buttons does.', 'type Menu struct {', '\ttitle, text string', '\tplaces      int', '\telements    []form.MenuElement', '\tbuttons     []form.Button', '\tactions     []func(*player.Player)', '}', '',
         'func (m *Menu) button(text, picture string, action func(*player.Player)) {', '\tif m.places > 0 && len(m.buttons) == m.places {', '\t\treturn // no room', '\t}', '\tb := form.NewButton(text, picture)', '\tm.elements, m.buttons, m.actions = append(m.elements, b), append(m.buttons, b), append(m.actions, action)', '}', '',
         'func (m *Menu) show(p *player.Player) {', '\tfor len(m.buttons) < m.places { // the layout needs all its places', '\t\tm.button("", "", func(*player.Player) {})', '\t}', '\tf := form.NewMenu(answer{m}, m.title).WithBody(m.text)', ...(u.between ? ['\tif len(m.elements) > len(m.buttons) {', '\t\tp.SendForm(f.WithElements(m.elements...))', '\t\treturn', '\t}'] : []), '\tp.SendForm(f.WithButtons(m.buttons...))', '}', '',
@@ -239,6 +251,25 @@ const LANGS: Record<Engine, Lang> = {
     ],
   },
 }
+
+/** Puts all values of a card into one text, as cardText in cards.ts does. */
+const CARD: Record<Engine, string[]> = (() => {
+  const all = (call: (name: string, width: number) => string, plus: string): string => FIELDS.map((f) => call(f, WIDTHS[f])).join(plus), about = ['Several values in one button. The pack cuts them apart by their length in bytes.', 'Rarity goes from 0 to 5. State: 0 normal, 1 locked, 2 chosen, 3 done.']
+  const java = [`/** ${about[0]}`, ` *  ${about[1]} */`, 'String card(String name, String second, String price, String tag, String count, int rarity, int state, String note) {', `    return "§" + rarity + "§" + (6 + state) + ${all((n, w) => `fit(${n}, ${w})`, ' + ')} + note;`, '}', '',
+    'String fit(String text, int width) {', '    String s = "§r" + text;', '    while (size(s) > width || s.endsWith("§")) s = s.substring(0, s.length() - 1);', '    int rest = width - size(s);', '    return s + (rest % 2 == 1 && rest > 2 ? "§r" + " ".repeat(rest - 3) : " ".repeat(rest));', '}', '',
+    'int size(String text) {', '    return text.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;', '}']
+  const script = [`/** ${about[0]}`, ` *  ${about[1]} */`, 'function card(name, second, price, tag, count, rarity, state, note) {', `  return \`§\${rarity}§\${6 + state}\` + ${all((n, w) => `fit(${n}, ${w})`, ' + ')} + note`, '}', '',
+    'function fit(text, width) {', "  const signs = [...('§r' + text)], size = () => signs.reduce((n, c) => n + (c < '\\x80' ? 1 : c < '\\u0800' ? 2 : c.length === 1 ? 3 : 4), 0)", "  while (size() > width || signs[signs.length - 1] === '§') signs.pop()", '  const rest = width - size()', "  return signs.join('') + (rest % 2 && rest > 2 ? '§r' + ' '.repeat(rest - 3) : ' '.repeat(rest))", '}']
+  return {
+    geyser: java, java, nukkit: java, js: script, lse: script,
+    php: [`/** ${about[0]}`, ` *  ${about[1]} */`, 'function card(string $name, string $second, string $price, string $tag, string $count, int $rarity, int $state, string $note) : string{', `\treturn "§" . $rarity . "§" . (6 + $state) . ${all((n, w) => `fit($${n}, ${w})`, ' . ')} . $note;`, '}', '',
+      'function fit(string $text, int $width) : string{', '\t$s = "§r" . $text;', '\twhile(strlen($s) > $width || str_ends_with($s, "§")) $s = mb_substr($s, 0, -1, "UTF-8");', '\t$rest = $width - strlen($s);', '\treturn $s . ($rest % 2 === 1 && $rest > 2 ? "§r" . str_repeat(" ", $rest - 3) : str_repeat(" ", $rest));', '}'],
+    python: ['', 'def card(name: str, second: str, price: str, tag: str, count: str, rarity: int, state: int, note: str) -> str:', `    """${about[0]}`, '', `    ${about[1]}"""`, `    return f"§{rarity}§{6 + state}" + ${all((n, w) => `fit(${n}, ${w})`, ' + ')} + note`, '', '',
+      'def fit(text: str, width: int) -> str:', '    s = "§r" + text', '    while len(s.encode()) > width or s.endswith("§"):', '        s = s[:-1]', '    rest = width - len(s.encode())', '    return s + ("§r" + " " * (rest - 3) if rest % 2 and rest > 2 else " " * rest)', ''],
+    go: [`// card puts several values into one button. The pack cuts them apart by their length in bytes.`, `// ${about[1]}`, 'func card(name, second, price, tag, count string, rarity, state int, note string) string {', `\treturn fmt.Sprintf("§%d§%d", rarity, 6+state) + ${all((n, w) => `fit(${n}, ${w})`, ' + ')} + note`, '}', '',
+      'func fit(text string, width int) string {', '\ts := "§r" + text', '\tfor len(s) > width || strings.HasSuffix(s, "§") {', '\t\tr := []rune(s)', '\t\ts = string(r[:len(r)-1])', '\t}', '\trest := width - len(s)', '\tif rest%2 == 1 && rest > 2 {', '\t\treturn s + "§r" + strings.Repeat(" ", rest-3)', '\t}', '\treturn s + strings.Repeat(" ", rest)', '}'],
+  }
+})()
 
 // ---- writing ----
 
@@ -269,7 +300,7 @@ export function flowCode(all: readonly FlowMenu[], start: FlowMenu, engine: Engi
     names.set(m, name)
   }
   const before = (m: FlowMenu): FlowMenu | undefined => menus.find((x) => x !== m && x.buttons.some((b) => b.to === m.name))
-  const use: Use = { menu: menus.some((m) => m.kind === 'form'), ask: menus.some((m) => m.kind === 'confirm'), between: false, picture: true, lists: false, values: false }
+  const use: Use = { cards: false, menu: menus.some((m) => m.kind === 'form'), ask: menus.some((m) => m.kind === 'confirm'), between: false, picture: true, lists: false, values: false }
   const body = menus.filter((m) => m.kind !== 'input').flatMap((m) => {
     const places = placesOf(m.title, m.buttons.length), buttons = places || m.kind === 'confirm' ? m.buttons.filter((b) => !b.kind) : m.buttons, asks = m.kind === 'confirm'
     const loops = new Map(asks ? [] : buttons.filter((b) => b.each).map((b) => [b, new Set(fieldsOf(b, m))])), taken = new Map<string, string>()
@@ -289,7 +320,7 @@ export function flowCode(all: readonly FlowMenu[], start: FlowMenu, engine: Engi
     }
     const lines: string[] = [], known: string[] = []
     // everything that is used is written down first
-    const texts = [m.title, m.text, ...(asks ? buttons.slice(0, 2) : buttons).flatMap((b) => [b.text, b.picture])], own = new Set([...loops.values()].flatMap((s) => [...s])), values = valuesIn(...texts).filter((v) => !own.has(v) || m.values?.[v] !== undefined)
+    const texts = [m.title, m.text, ...(asks ? buttons.slice(0, 2) : buttons).flatMap((b) => [...wordsOf(b), b.picture])], own = new Set([...loops.values()].flatMap((s) => [...s])), values = valuesIn(...texts).filter((v) => !own.has(v) || m.values?.[v] !== undefined)
     for (const v of values) known.push(l.variable(called('value', v), m.values?.[v] ?? v, isNumber(m.values?.[v] ?? v)))
     if (!asks) {
       for (const w of new Set(buttons.flatMap((b) => b.when ?? []))) known.push(l.flag(called('when', w), m.flags?.[w] !== false))
@@ -309,7 +340,8 @@ export function flowCode(all: readonly FlowMenu[], start: FlowMenu, engine: Engi
       const last = places ? buttons.findLastIndex((b) => b.text || b.picture) + 1 : buttons.length
       let silent = false
       for (const b of buttons.slice(0, last)) {
-        const item = b.each ? called('entry', singular(b.each)) : null, fields = loops.get(b), value = (n: string): string => (item && fields!.has(n) ? l.field(item, n) : outside(n)), text = sentence(l, b.text, value)
+        const item = b.each ? called('entry', singular(b.each)) : null, fields = loops.get(b), value = (n: string): string => (item && fields!.has(n) ? l.field(item, n) : outside(n)), words = wordsOf(b).map((t) => sentence(l, t, value)), text = b.card && !b.kind && (b.text || b.picture) ? `card(${[...words.slice(0, -1), String(b.card.rarity ?? 0), String(STATES.indexOf(b.card.state ?? 'normal')), words.at(-1)].join(', ')})` : words[0]!
+        if (b.card) use.cards = true
         if (b.kind && engine === 'geyser') {
           if (!silent) lines.push(`${l.remark}Geyser cannot send headings, texts and lines between the buttons, so they are left out`)
           silent = true
@@ -333,7 +365,7 @@ export function flowCode(all: readonly FlowMenu[], start: FlowMenu, engine: Engi
     imports.push(...code.slice(0, start).filter((x) => /^(import|use|from) .+[^(]$/.test(x)))
     return ['', ...(engine === 'python' ? [''] : []), ...code.slice(start)]
   })
-  const head = use.menu || use.ask ? l.head(use) : [], at = head.findLastIndex((x) => /^(import|use|from) .+[^(]$/.test(x)), fresh = [...new Set(imports)].filter((x) => !head.includes(x))
+  const head = use.menu || use.ask ? [...l.head(use), ...some(use.cards, '', ...CARD[engine])] : [], at = head.findLastIndex((x) => /^(import|use|from) .+[^(]$/.test(x)), fresh = [...new Set(imports)].filter((x) => !head.includes(x))
   return `${[...head.slice(0, at + 1), ...fresh, ...head.slice(at + 1), ...body, ...rest].join('\n').trimStart()}\n`
 }
 
