@@ -1,4 +1,4 @@
-import { Fragment, createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type ReactNode, type RefObject } from 'react'
+import { Fragment, createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type ReactNode, type RefObject, type UIEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { tr } from '../core/i18n.ts'
 import { ICONS } from './icons.ts'
@@ -27,6 +27,20 @@ export function Tool({ icon, label, keys, on, tiny, className = '', ...rest }: B
     </button>
   )
 }
+
+/** The rows of a long list that can be seen. All others are only counted, so thousands of them cost nothing. {@link row} is the height of one. */
+export function useRows(count: number, row: number): { box: RefObject<HTMLDivElement | null>; first: number; last: number; onScroll: (e: UIEvent<HTMLDivElement>) => void } {
+  const box = useRef<HTMLDivElement>(null), [scroll, setScroll] = useState(0), [height, setHeight] = useState(400)
+  useLayoutEffect(() => {
+    const b = box.current!, watch = new ResizeObserver(() => setHeight(b.clientHeight))
+    watch.observe(b)
+    return () => watch.disconnect()
+  }, [])
+  const first = Math.max(0, Math.min(Math.floor(scroll / row), count) - 4)
+  return { box, first, last: Math.min(count, first + Math.ceil(height / row) + 8), onScroll: (e) => setScroll(e.currentTarget.scrollTop) }
+}
+/** The height of a row in the lists at the left, the same as .node in the style sheet. */
+export const ROW = matchMedia('(pointer: coarse)').matches ? 40 : 26
 
 /** On a phone, where toolbars have room for less. The same width as .hide-phone in the style sheet. */
 export function useNarrow(): boolean {

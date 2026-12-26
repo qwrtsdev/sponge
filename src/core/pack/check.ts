@@ -96,7 +96,7 @@ function manifest(pack: Pack, say: Say): void {
   }
 }
 
-function languages(pack: Pack, paths: string[], say: Say): void {
+function languages(pack: Pack, paths: readonly string[], say: Say): void {
   const file = 'texts/languages.json', there = paths.filter((p) => /^texts\/\w+\.lang$/.test(p)).map((p) => p.slice(6, -5)), list = pack.json(file)
   if (there.length && !pack.has(file)) say('warning', `texts/${there[0]!}.lang`, [], tr('Not used without texts/languages.json'), undefined, { label: tr('Make it'), safe: true, make: () => new Map([[file, `${JSON.stringify([...new Set(['en_US', ...there])], null, 2)}\n`]]) })
   if (Array.isArray(list)) {
@@ -122,7 +122,7 @@ function languages(pack: Pack, paths: string[], say: Say): void {
     }
   }
 }
-function textures(pack: Pack, paths: string[], say: Say): void {
+function textures(pack: Pack, paths: readonly string[], say: Say): void {
   const lower = new Map(paths.map((p) => [p.toLowerCase().replace(/\.\w+$/, ''), p.replace(/\.\w+$/, '')]))
   /** A path of a picture as these files write it: without ending, in the right case. The game's own pictures are not known here. */
   const picture = (file: string, path: Path, v: Json | undefined): void => {
@@ -205,7 +205,7 @@ export function sizeOf(bytes: Uint8Array | undefined): { w: number; h: number } 
   return { w: v.getUint32(16), h: v.getUint32(20) }
 }
 
-function pictures(pack: Pack, paths: string[], say: Say): void {
+function pictures(pack: Pack, paths: readonly string[], say: Say): void {
   if (!pack.has('pack_icon.png')) say('info', 'manifest.json', [], tr('No pack_icon.png: the game shows a gray picture'))
   for (const file of paths) {
     if (!file.endsWith('.png')) continue

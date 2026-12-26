@@ -1,11 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as Down } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as Down } from 'react'
 import { tr } from '../../core/i18n.ts'
 import type { El } from '../../core/ui/build.ts'
 import { moveEl, targetOf } from '../../core/ui/edit.ts'
 import { frontFirst, isPlaced, type Way } from '../../core/ui/layers.ts'
 import { layerOf } from '../../core/ui/layout.ts'
 import type { Screen } from '../../core/ui/screen.ts'
-import { Icon, Tool, useVoice } from '../kit.tsx'
+import { Icon, ROW, Tool, useRows, useVoice } from '../kit.tsx'
 import { viewing } from '../prefs.ts'
 import { useWorkspace, ws } from '../workspace.ts'
 import { CONTAINERS } from './stage.ts'
@@ -19,7 +19,6 @@ const MARKS = 44
 interface Drop { id: string; how: 'before' | 'after' | 'into' }
 const endOf = (depth: number, name: string): number => startOf(depth) + 40 + Math.ceil(pen.measureText(name).width) + 14 + MARKS
 
-const ROW = matchMedia('(pointer: coarse)').matches ? 40 : 26
 export const TYPE_ICONS: Record<string, string> = { panel: 'panel', image: 'image', label: 'label', button: 'button', grid: 'grid-3x3', factory: 'server', scroll_view: 'arrows-vertical', custom: 'user', toggle: 'switch', edit_box: 'text-cursor', input_panel: 'mouse', slider: 'sliders', dropdown: 'chevron-down', screen: 'tablet' }
 export const iconOf = (el: El): string => (el.type === 'stack_panel' ? (el.props.orientation === 'horizontal' ? 'columns' : 'rows') : (TYPE_ICONS[el.type] ?? 'panel'))
 
@@ -27,7 +26,6 @@ export const iconOf = (el: El): string => (el.type === 'stack_panel' ? (el.props
 export function Tree({ screen, onMenu, onRename, onLayer }: { screen: Screen | null; onMenu: (el: El, x: number, y: number) => void; onRename: (el: El) => void; onLayer: (way: Way, els: El[]) => void }) {
   const { selected } = useWorkspace(), { attempt } = useVoice(), { byLayer } = viewing.use()
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set()), [find, setFind] = useState(''), [all, setAll] = useState(false)
-  const box = useRef<HTMLDivElement>(null), [scroll, setScroll] = useState(0), [height, setHeight] = useState(400)
   const [drop, setDrop] = useState<Drop | null>(null), dragged = useRef<El | null>(null)
 
   const main = selected.at(-1)
@@ -62,11 +60,7 @@ export function Tree({ screen, onMenu, onRename, onLayer }: { screen: Screen | n
     return rows.reduce((most, { el, depth }) => Math.max(most, endOf(depth, el.name)), 0)
   }, [rows])
 
-  useLayoutEffect(() => {
-    const b = box.current!, watch = new ResizeObserver(() => setHeight(b.clientHeight))
-    watch.observe(b)
-    return () => watch.disconnect()
-  }, [])
+  const { box, first, last, onScroll } = useRows(rows.length, ROW), some = rows.slice(first, last)
   const at = rows.findIndex((r) => r.el.id === main)
   useEffect(() => {
     const b = box.current!
@@ -144,7 +138,6 @@ export function Tree({ screen, onMenu, onRename, onLayer }: { screen: Screen | n
     addEventListener('pointerup', end)
   }
 
-  const first = Math.max(0, Math.floor(scroll / ROW) - 4), some = rows.slice(first, first + Math.ceil(height / ROW) + 8)
   return (
     <>
       <div className="head">
@@ -156,7 +149,7 @@ export function Tree({ screen, onMenu, onRename, onLayer }: { screen: Screen | n
       <div style={{ padding: '0 8px 6px' }}>
         <input className="field" type="search" placeholder={tr('Find element')} aria-label={tr('Find element')} value={find} onChange={(e) => setFind(e.target.value)} />
       </div>
-      <div ref={box} className="tree scroll" role="tree" tabIndex={0} aria-label={tr('Elements')} onKeyDown={keys} onScroll={(e) => setScroll(e.currentTarget.scrollTop)}>
+      <div ref={box} className="tree scroll" role="tree" tabIndex={0} aria-label={tr('Elements')} onKeyDown={keys} onScroll={onScroll}>
         <div style={{ height: rows.length * ROW, width: wide, minWidth: '100%', position: 'relative' }}>
           {some.map(({ el, depth }, i) => (
             <div

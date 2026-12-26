@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react'
+import { memo, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import { tr } from '../../core/i18n.ts'
 import { parse, set, stringify, type Json } from '../../core/json.ts'
 import { checkPath, kindOf, type Kind } from '../../core/pack/pack.ts'
 import { createBitmap } from '../../core/pixel/image.ts'
 import { encodePng } from '../../core/pixel/png.ts'
 import { followForm, formName, isFormFile } from '../../core/forms/form.ts'
-import { Floating, Icon, MenuList, Pop, Tool, useVoice, type MenuItem } from '../kit.tsx'
+import { Floating, Icon, MenuList, Pop, ROW, Tool, useRows, useVoice, type MenuItem } from '../kit.tsx'
 import { addMenuTo } from '../ui/addMenu.ts'
 import { LAYOUT_GROUPS, LAYOUT_NAMES } from '../start/kits.ts'
 import { type LayoutId } from '../../core/templates/menus.ts'
@@ -19,11 +19,54 @@ import { useWorkspace, ws } from '../workspace.ts'
 const KIND_ICONS: Record<Kind, string> = { ui: 'layout', form: 'list-box', texture: 'image', nineslice: 'slices', glyphs: 'grid-3x3', manifest: 'info-box', lang: 'text-align-left', json: 'brackets', text: 'file-text', sound: 'zap', other: 'file' }
 export const fileIcon = (path: string): string => KIND_ICONS[kindOf(path, ws.pack?.has)]
 
+interface Line { path: string; name: string; depth: number; folder: boolean }
+interface Asked { path: string; folder: boolean; x: number; y: number }
+/** One line of the list. It is only drawn again when something about it has changed, also what is in the file. */
+const FileRow = memo(function FileRow({ path, name, depth, folder, kind, active, closed, unsaved, onFold, onMenu }: Line & { kind: Kind | null; active: boolean; closed: boolean; unsaved: boolean; content: Uint8Array | undefined; onFold: Dispatch<SetStateAction<ReadonlySet<string>>>; onMenu: (m: Asked) => void }) {
+  return (
+    <div
+      className="node"
+      aria-selected={active}
+      style={{ paddingInlineStart: 6 + depth * 12 }}
+      title={path}
+      draggable={kind === 'texture'}
+      onDragStart={(e) => e.dataTransfer.setData('text/sponge-texture', path.replace(/\.\w+$/, ''))}
+      onContextMenu={(e) => {
+        e.preventDefault()
+        onMenu({ path, folder, x: e.clientX, y: e.clientY })
+      }}
+    >
+      <button
+        type="button"
+        className="row grow"
+        style={{ height: '100%', padding: 0, border: 0, background: 'none', gap: 7, textAlign: 'start' }}
+        {...(folder ? { 'aria-expanded': !closed } : {})}
+        onClick={() => {
+          if (!folder) return ws.open(path)
+          onFold((c) => {
+            const next = new Set(c)
+            if (!next.delete(path)) next.add(path)
+            return next
+          })
+        }}
+      >
+        {kind === 'texture' ? <Thumb name={path.replace(/\.\w+$/, '')} size={18} /> : <Icon name={folder ? (closed ? 'chevron-right' : 'chevron-down') : fileIcon(path)} size={12} />}
+        <span className="cut">{name}</span>
+        {unsaved && <span className="dot" title={tr('Not saved')} />}
+      </button>
+      <Tool tiny className="more" icon="more-vertical" label={tr('More for {0}', name)} onClick={(e) => {
+        const b = e.currentTarget.getBoundingClientRect()
+        onMenu({ path, folder, x: b.left, y: b.bottom })
+      }} />
+    </div>
+  )
+})
+
 export function Files() {
   const w = useWorkspace(), pack = w.pack!, { ask, attempt, tell } = useVoice()
-  const [find, setFind] = useState(''), [closed, setClosed] = useState<ReadonlySet<string>>(new Set()), [menu, setMenu] = useState<{ path: string; folder: boolean; x: number; y: number } | null>(null), [glyphs, setGlyphs] = useState(false), [recolor, setRecolor] = useState<string | null>(null)
+  const [find, setFind] = useState(''), [closed, setClosed] = useState<ReadonlySet<string>>(new Set()), [menu, setMenu] = useState<Asked | null>(null), [glyphs, setGlyphs] = useState(false), [recolor, setRecolor] = useState<string | null>(null)
   const rows = useMemo(() => {
-    const words = find.trim().toLowerCase(), out: { path: string; name: string; depth: number; folder: boolean }[] = [], seen = new Set<string>()
+    const words = find.trim().toLowerCase(), out: Line[] = [], seen = new Set<string>()
     for (const path of pack.paths()) {
       if (words && !path.toLowerCase().includes(words)) continue
       if (words) {
@@ -44,6 +87,9 @@ export function Files() {
     }
     return out
   }, [pack.version, find, closed, pack])
+
+  // a short list is there as a whole, so that the browser can find in it
+  const { box, first, last, onScroll } = useRows(rows.length, ROW), long = rows.length > 400
 
   const make = async (kind: 'ui' | 'texture' | 'text') => {
     const guess = { ui: 'ui/menu.json', texture: 'textures/ui/icon.png', text: 'texts/en_US.lang' }[kind]
@@ -105,48 +151,12 @@ export function Files() {
       <div style={{ padding: '0 8px 6px' }}>
         <input className="field" type="search" placeholder={tr('Find file')} aria-label={tr('Find file')} value={find} onChange={(e) => setFind(e.target.value)} />
       </div>
-      <div className="tree scroll" style={{ padding: '0 4px 8px' }}>
-        {rows.map((r) => {
-          const kind = r.folder ? null : kindOf(r.path, pack.has)
-          return (
-            <div
-              key={r.path + r.folder}
-              className="node"
-              aria-selected={w.active === r.path}
-              style={{ paddingInlineStart: 6 + r.depth * 12 }}
-              title={r.path}
-              draggable={kind === 'texture'}
-              onDragStart={(e) => e.dataTransfer.setData('text/sponge-texture', r.path.replace(/\.\w+$/, ''))}
-              onContextMenu={(e) => {
-                e.preventDefault()
-                setMenu({ path: r.path, folder: r.folder, x: e.clientX, y: e.clientY })
-              }}
-            >
-              <button
-                type="button"
-                className="row grow"
-                style={{ height: '100%', padding: 0, border: 0, background: 'none', gap: 7, textAlign: 'start' }}
-                {...(r.folder ? { 'aria-expanded': !closed.has(r.path) } : {})}
-                onClick={() => {
-                  if (!r.folder) return ws.open(r.path)
-                  setClosed((c) => {
-                    const next = new Set(c)
-                    if (!next.delete(r.path)) next.add(r.path)
-                    return next
-                  })
-                }}
-              >
-                {kind === 'texture'  ? <Thumb name={r.path.replace(/\.\w+$/, '')} size={18} /> : <Icon name={r.folder ? (closed.has(r.path) ? 'chevron-right' : 'chevron-down') : fileIcon(r.path)} size={12} />}
-                <span className="cut">{r.name}</span>
-                {pack.unsaved.has(r.path) && <span className="dot" title={tr('Not saved')} />}
-              </button>
-              <Tool tiny className="more" icon="more-vertical" label={tr('More for {0}', r.name)} onClick={(e) => {
-                const b = e.currentTarget.getBoundingClientRect()
-                setMenu({ path: r.path, folder: r.folder, x: b.left, y: b.bottom })
-              }} />
-            </div>
-          )
-        })}
+      <div ref={box} className="tree scroll" style={{ padding: '0 4px 8px' }} onScroll={onScroll}>
+        {long && <div style={{ height: first * ROW }} />}
+        {(long ? rows.slice(first, last) : rows).map((r) => (
+          <FileRow key={r.path + r.folder} {...r} kind={r.folder ? null : kindOf(r.path, pack.has)} active={w.active === r.path} closed={closed.has(r.path)} unsaved={pack.unsaved.has(r.path)} content={r.folder ? undefined : pack.bytes(r.path)} onFold={setClosed} onMenu={setMenu} />
+        ))}
+        {long && <div style={{ height: (rows.length - last) * ROW }} />}
         {!rows.length && <p className="empty">{tr('Nothing found')}</p>}
       </div>
       {menu && <Floating menu at={() => menu} onClose={() => setMenu(null)}><MenuList items={menu.folder ? folderItems(menu.path) : items(menu.path)} close={() => setMenu(null)} /></Floating>}

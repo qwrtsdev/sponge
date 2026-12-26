@@ -69,8 +69,15 @@ export class Pack {
     return this.files.size
   }
 
-  paths(): string[] {
-    return [...this.files.keys()].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+  private order: readonly string[] | null = null
+  private ordered: ReadonlySet<string> = new Set()
+  /** All files in the order of a list. Sorting thousands takes a while, so it only happens when one comes or goes. */
+  paths(): readonly string[] {
+    if (!this.order) {
+      this.order = [...this.files.keys()].sort(BY_NAME)
+      this.ordered = new Set(this.order)
+    }
+    return this.order
   }
 
   text(path: string): string | undefined {
@@ -120,6 +127,7 @@ export class Pack {
   private changed(paths: Iterable<string>, unsaved = true): void {
     const all = new Set(paths)
     for (const p of all) {
+      if (this.files.has(p) !== this.ordered.has(p)) this.order = null
       this.texts.delete(p)
       this.bitmaps.delete(p)
       if (unsaved) this.unsaved.add(p)
@@ -305,6 +313,7 @@ export class Pack {
   }
 }
 
+const BY_NAME = new Intl.Collator('en', { numeric: true }).compare
 /** Two files with the same content, or none twice. */
 export const sameBytes = (a: ArrayLike<number> | null | undefined, b: ArrayLike<number> | null | undefined): boolean => {
   if (a === b || !a || !b) return a === b
