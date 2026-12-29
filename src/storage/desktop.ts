@@ -66,6 +66,11 @@ export const fromKept = (folder: FileSystemDirectoryHandle): FileSystemDirectory
 /** The window should close. "here": somebody is asked first. "leave": now. */
 export const answerClose = (what: 'here' | 'leave'): Promise<void> => tauri!.invoke(what)
 
+/** The number of a version that is newer than this one, or null. */
+export const newestVersion = (): Promise<string | null> => tauri!.invoke('newest')
+/** Loads and installs it. The program ends with it, so this only comes back with an error. */
+export const installNewest = (): Promise<void> => tauri!.invoke('update')
+
 /** True: Discord shows it. Null takes it away. */
 export const showOnDiscord = (doing: { details: string; pack: string; sign: string; version: string } | null): Promise<boolean> => tauri!.invoke('discord', { doing })
 

@@ -19,6 +19,8 @@ const program = (): void => {
       if (command === 'write') return put(head('path'), args)
       if (command === 'remove') return void disk.delete(args.path)
       if (command === 'here' || command === 'leave') return void window.ends.push(command)
+      if (command === 'newest') return window.newest?.() ?? null
+      if (command === 'update') return window.update()
       if (command === 'discord') return window.told.push(args.doing), true
       if (command === 'save') return window.saved.push([head('name'), args.length]), true
       if (command !== 'list') throw new Error(command)
@@ -48,7 +50,39 @@ test('as a program, Sponge works in a folder of the disk, finds it again, and as
   await page.getByRole('menuitem', { name: 'Export .mcpack' }).first().click()
   await expect.poll(() => page.evaluate(() => window.saved.length)).toBe(1)
   expect(await page.evaluate(() => [/\.mcpack$/.test(window.saved[0][0]), window.saved[0][1] > 200])).toEqual([true, true])
+})
+
+test('the program tells of a newer version, installs it, and can be told to wait or not to look', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.length || (sessionStorage.setItem('begun', '1'), localStorage.setItem('sponge:general', JSON.stringify({ welcome: false, discordKnown: true, lang: 'en' }))))
+  await page.addInitScript(program)
+  await page.addInitScript(() => Object.assign(window, { looked: 0, installed: 0, newest: () => (window.looked++, '9.9.9'), update: () => { window.installed++; for (const detail of [40, 73]) document.dispatchEvent(new CustomEvent('sponge:update', { detail })); return new Promise((_, no) => (window.fail = no)) } }))
+  await page.goto('/app/')
+  const note = page.locator('.newer'), settings = async () => { await page.getByRole('button', { name: 'Settings' }).click(); await page.getByRole('dialog').getByRole('button', { name: 'Help' }).click() }
+  await expect(note).toContainText('Sponge 9.9.9 is here')
+  await note.getByRole('button', { name: 'Update' }).click()
+  await expect(note).toContainText('Loading, 73%')
+  await expect(note.getByRole('button')).toHaveCount(0)
+  await page.evaluate(() => window.fail('no network'))
+  await expect(note).toContainText('The update did not work')
+  // later: not in the way, but the settings still have it
+  await note.getByRole('button', { name: 'Later' }).click()
+  await expect(note).toHaveCount(0)
+  await settings()
+  await page.getByRole('dialog').getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByRole('dialog')).toContainText('Loading, 73%')
+  expect(await page.evaluate(() => [window.looked, window.installed])).toEqual([1, 2])
+  // turned off, nobody is asked before the button is pressed
+  await page.getByLabel('Look for updates').uncheck()
+  await page.reload()
   await expect(page.getByRole('button', { name: 'New blank pack' })).toBeVisible()
+  await settings()
+  expect(await page.evaluate(() => window.looked)).toBe(0)
+  await page.evaluate(() => { window.newest = () => null })
+  await page.getByRole('button', { name: 'Check for updates' }).click()
+  await expect(page.getByRole('dialog')).toContainText('You have the newest version')
+  await page.evaluate(() => { window.newest = () => { throw new Error('offline') } })
+  await page.getByRole('button', { name: 'Check for updates' }).click()
+  await expect(page.getByRole('dialog')).toContainText('GitHub did not answer')
 })
 
 test('Discord hears what is being done, the name of the pack only after a yes, and nothing when it is turned off', async ({ page }) => {

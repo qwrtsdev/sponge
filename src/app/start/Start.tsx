@@ -12,7 +12,8 @@ import { KitPicture } from './KitPicture.tsx'
 import { learnUrl } from '../wiki/learn.ts'
 import { useDiscord } from '../discord.ts'
 import { FACTS } from '../Settings.tsx'
-import { DISCORD, SITE } from '../site.ts'
+import { DISCORD, NEWEST, SITE } from '../site.ts'
+import { installUpdate, lookOnce, updateLater, useUpdates } from '../updates.ts'
 import { ws } from '../workspace.ts'
 
 const ago = (t: number): string => {
@@ -58,6 +59,7 @@ export function Start({ settings }: { settings: () => void }) {
       <section className="left">
         <a className="brand" {...(onDesktop ? {} : { href: SITE })}><img className="pixels logo" src={`${SITE}icon.png`} width={64} height={64} alt="" /><h1>Sponge</h1><span className="beta">Beta</span></a>
         <p className="what">{tr('Menus and pictures for Minecraft Bedrock. Your packs stay on this device.')}</p>
+        <NewVersion />
         <nav className="aside">
           <Button plain icon="book-open" onClick={() => void window.open(learnUrl(), '_blank', 'noopener')}><span>{tr('Learn')}</span></Button>
           <Button plain icon="gear" onClick={settings}><span>{tr('Settings')}</span></Button>
@@ -129,6 +131,24 @@ export function Start({ settings }: { settings: () => void }) {
       {over && <div className="drop">{tr('Drop your pack here')}</div>}
       {kit && <NewPack kit={kit} onClose={() => setKit(null)} />}
     </main>
+  )
+}
+
+/** Only in the program: a newer one is there. */
+function NewVersion() {
+  const { step, version, done, later } = useUpdates()
+  useEffect(lookOnce, [])
+  if (later || !/^(found|loading|failed)$/.test(step)) return null
+  return (
+    <div className="note newer" role="status">
+      <p><strong>{tr('Sponge {0} is here', version)}</strong></p>
+      <p>{step === 'found' ? tr('Your packs stay. Sponge opens again by itself.') : step === 'failed' ? tr('The update did not work. Try again, or download it.') : done < 100 ? tr('Loading, {0}%', done) : tr('Installing. Sponge opens again by itself.')}</p>
+      {step !== 'loading' && <div className="row">
+        <Button main onClick={() => void installUpdate()}>{step === 'found' ? tr('Update') : tr('Try again')}</Button>
+        <Button onClick={() => void window.open(NEWEST, '_blank', 'noopener')}>{step === 'found' ? tr('What is new') : tr('Download')}</Button>
+        <Button plain onClick={updateLater}>{tr('Later')}</Button>
+      </div>}
+    </div>
   )
 }
 

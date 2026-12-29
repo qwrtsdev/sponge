@@ -6,6 +6,7 @@ mod discord;
 mod folders;
 #[cfg(target_os = "linux")]
 mod pinch;
+mod updates;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -157,7 +158,8 @@ fn main() {
             }
         }))
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![here, leave, discord::discord, folders::pick, folders::allowed, folders::list, folders::read, folders::write, folders::remove, folders::save])
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .invoke_handler(tauri::generate_handler![here, leave, discord::discord, folders::pick, folders::allowed, folders::list, folders::read, folders::write, folders::remove, folders::save, updates::newest, updates::update])
         // the wiki alone is no reason to stay
         .on_window_event(|window, event| match event {
             WindowEvent::CloseRequested { api, .. } if window.label() == "main" => {
@@ -170,6 +172,7 @@ fn main() {
         .setup(|app| {
             app.manage(Closing::default());
             app.manage(discord::Discord::default());
+            app.manage(updates::Found::default());
             app.manage(folders::Folders::load(app.path().app_config_dir()?.join("folders.json")));
             let (here, there) = (app.handle().clone(), app.handle().clone());
             let _editor = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("app/index.html".into()))

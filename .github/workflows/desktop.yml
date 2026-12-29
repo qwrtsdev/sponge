@@ -13,7 +13,7 @@ jobs:
           - { name: linux, on: ubuntu-22.04, bundles: 'deb,rpm,appimage', more: '' }
           - { name: windows, on: windows-latest, bundles: nsis, more: '' }
           # one program for Macs with Apple and with Intel processors
-          - { name: macos, on: macos-latest, bundles: dmg, more: '--target universal-apple-darwin' }
+          - { name: macos, on: macos-latest, bundles: 'app,dmg', more: '--target universal-apple-darwin' }
     runs-on: ${{ matrix.on }}
     steps:
       - uses: actions/checkout@v7
@@ -28,7 +28,11 @@ jobs:
       - run: npm ci
       - run: npm run desktop:web # the program is compiled around these pages
       - run: cargo test --manifest-path desktop/Cargo.toml
-      - run: npx tauri build --bundles ${{ matrix.bundles }} ${{ matrix.more }}
+      # with our key each file gets a signature. The program installs no update without the right one
+      - run: npx tauri build --config desktop/signed.json --bundles ${{ matrix.bundles }} ${{ matrix.more }}
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
       - uses: actions/upload-artifact@v7
         with:
           name: sponge-${{ matrix.name }}
@@ -39,3 +43,20 @@ jobs:
             desktop/target/**/release/bundle/*/Sponge*.AppImage
             desktop/target/**/release/bundle/*/Sponge*.exe
             desktop/target/**/release/bundle/*/Sponge*.dmg
+            desktop/target/**/release/bundle/*/Sponge*.app.tar.gz
+            desktop/target/**/release/bundle/*/Sponge*.sig
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v8
+        with: { path: built }
+      - run: node tools/latest.ts built release
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sponge-release
+          if-no-files-found: error
+          path: release
