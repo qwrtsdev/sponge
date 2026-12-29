@@ -2,6 +2,16 @@
 
 The number has three parts. The last one goes up when mistakes are fixed, the middle one when something new is added, and the first one when old packs or habits stop working. It is set in `package.json`, and Sponge shows it in the settings under **Help**.
 
+## 1.11.0 (2026-12-29)
+
+The program shows on Discord what you are doing, such as **Drawing pixels**. The settings have a switch for it under **Discord**, and a second one for the name of the pack, which stays private until you turn it on. The website cannot do this.
+
+The start page on phones and small tablets is half as long:
+
+- **Learn** and **Settings** are signs at the top, and the buttons to begin come right below
+- Your packs and the first templates are there without scrolling, two templates side by side
+- The note about folders, the makers and the license stand at the end
+
 ## 1.10.0 (2026-12-29)
 
 What Minecraft draws and what your pack draws stand apart now:
