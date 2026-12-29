@@ -55,7 +55,11 @@ export function Start({ settings }: { settings: () => void }) {
     <main className="start" aria-busy={busy}>
       <section className="left">
         <a className="brand" href={SITE}><img className="pixels logo" src={`${SITE}icon.png`} width={64} height={64} alt="" /><h1>Sponge</h1><span className="beta">Beta</span></a>
-        <p>{tr('Menus and pictures for Minecraft Bedrock. Your packs stay on this device.')}</p>
+        <p className="what">{tr('Menus and pictures for Minecraft Bedrock. Your packs stay on this device.')}</p>
+        <nav className="aside">
+          <Button plain icon="book-open" onClick={() => void window.open(learnUrl(), '_blank', 'noopener')}><span>{tr('Learn')}</span></Button>
+          <Button plain icon="gear" onClick={settings}><span>{tr('Settings')}</span></Button>
+        </nav>
         <div className="actions">
           <Button main icon="plus" onClick={() => setKit(EMPTY)}>{tr('New pack')}</Button>
           {canOpenFolders() && <Button icon="folder" onClick={() => void open(async () => {
@@ -64,8 +68,6 @@ export function Start({ settings }: { settings: () => void }) {
           })}>{tr('Open pack folder')}</Button>}
           <Button icon="upload" onClick={() => zip.current!.click()}>{tr('Open .mcpack or .zip')}</Button>
           {!canOpenFolders() && <Button icon="folder" onClick={() => folder.current!.click()}>{tr('Import a pack folder')}</Button>}
-          <Button plain icon="book-open" onClick={() => void window.open(learnUrl(), '_blank', 'noopener')}>{tr('Learn')}</Button>
-          <Button plain icon="gear" onClick={settings}>{tr('Settings')}</Button>
           <input ref={zip} hidden type="file" accept=".mcpack,.zip,.mcaddon" onChange={(e) => {
             const f = e.target.files?.[0]
             e.target.value = ''
@@ -88,11 +90,11 @@ export function Start({ settings }: { settings: () => void }) {
         </div>
         <p className="legal small muted">{`Sponge ${import.meta.env.SPONGE_VERSION as string}. `}{mix('Free software under the {0}. Packs you make with it are yours. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.', <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noreferrer">AGPL-3.0</a>)}</p>
       </section>
-      <section>
+      <section className="packs">
         {projects && projects.length > 0 && (
           <>
             <h2>{tr('Your packs')}</h2>
-            <div className="recent" style={{ marginBottom: 44 }}>
+            <div className="recent">
               {projects.map((p) => (
                 <div key={p.id}>
                   <button type="button" className="item grow" onClick={() => void open(() => ws.reopen(p))}>

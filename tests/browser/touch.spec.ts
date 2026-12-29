@@ -79,3 +79,19 @@ test('on an iPad the left side of the start screen fits, only the packs scroll',
     expect(await page.evaluate(() => [...document.querySelectorAll('.start > section')].map((s) => s.scrollHeight > s.clientHeight)), `${width}x${height}`).toEqual([false, true])
   }
 })
+
+test('the start page of a phone shows what one came for, and nothing is wider than the screen', async ({ page }) => {
+  for (const [width, height] of [[390, 844], [320, 640]] as const) {
+    await page.setViewportSize({ width, height })
+    await page.goto('/app/')
+    const cards = page.locator('.kits .card'), at = async (l: ReturnType<typeof page.locator>) => (await l.boundingBox())!
+    await expect(cards.first()).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    // two side by side, and the first ones begin on the first screen
+    expect((await at(cards.nth(1))).y).toBe((await at(cards.first())).y)
+    expect((await at(cards.first())).y).toBeLessThan(height - 60)
+    // the signs at the top still have a name and room for a finger
+    for (const name of ['Learn', 'Settings']) expect((await at(page.getByRole('button', { name }))).height).toBeGreaterThanOrEqual(44)
+    expect((await at(page.locator('.legal'))).y).toBeGreaterThan((await at(cards.last())).y)
+  }
+})
