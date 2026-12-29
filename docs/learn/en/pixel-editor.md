@@ -19,7 +19,7 @@ Few colors look better than many. Choose a palette, or make one from a picture. 
 
 ## Layers and frames
 
-Layers lie on top of each other and stay in your browser; the file of the pack gets them merged. **Add frames** turns a picture into a strip for an animation, and the preview shows it moving.
+Layers lie on top of each other and stay on your device; the file of the pack gets them merged. **Add frames** turns a picture into a strip for an animation, and the preview shows it moving.
 
 ## Borders
 

@@ -26,7 +26,7 @@ Mojang changes its own screens now and then, and a pack that builds on them can 
 
 ## The game's own files
 
-For the pictures and menus of Minecraft in the preview, Sponge loads Mojang's files from their official page into your browser, once, after you agree. They are only for looking: they never go into your pack. **Settings**, **Storage** chooses the version or deletes them.
+For the pictures and menus of Minecraft in the preview, Sponge loads Mojang's files from their official page onto your device, once, after you agree. They are only for looking: they never go into your pack. **Settings**, **Storage** chooses the version or deletes them.
 
 ## References
 

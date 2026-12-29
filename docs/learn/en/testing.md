@@ -18,7 +18,7 @@ com.mojang/
     MyAddon/  your behavior pack
 ```
 
-In Sponge, **Open pack folder** opens the pack right there, in Chrome and Edge. **Save** then writes into it, and nothing has to be exported.
+In Sponge, **Open pack folder** opens the pack right there, in the app, Chrome and Edge. **Save** then writes into it, and nothing has to be exported.
 
 ## See the change
 

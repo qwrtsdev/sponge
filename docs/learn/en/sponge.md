@@ -1,4 +1,4 @@
-Sponge is a free editor for resource packs of Minecraft: Bedrock Edition, above all for the menus of servers. It runs in the browser, and you see the menu while you build it.
+Sponge is a free editor for resource packs of Minecraft: Bedrock Edition, above all for the menus of servers. It runs in the browser or as an app for your computer, and you see the menu while you build it.
 
 ## What it is for
 
@@ -20,7 +20,7 @@ You can design a menu without writing code. To open it on a server, you need the
 
 ## How it works
 
-1. **Open.** You begin with an example, a new pack, or one that you already have. Sponge reads its files in your browser.
+1. **Open.** You begin with an example, a new pack, or one that you already have. Sponge reads its files on your device.
 2. **Draw.** It works out the size and place of every element by the rules of the game, and draws the menu.
 3. **Change.** When you drag a button, Sponge writes the new numbers into the file. Preview and code show the same file, so you can work in both. Lines that you did not touch stay as they were.
 4. **Check.** It looks for mistakes that the game would not tell you about, and can repair many of them.
@@ -41,9 +41,9 @@ You can design a menu without writing code. To open it on a server, you need the
 
 ## Where your work is
 
-Your packs are stored in this browser, on your device. There is no account, and nothing is uploaded. If you clear the data of the page, they are gone, so [export a copy](#packs) now and then.
+Your packs are stored on your device, in the browser or in the app. There is no account, and nothing is uploaded. In a browser they are gone if you clear the data of the page, so [export a copy](#packs) now and then.
 
-The game's own pictures are not part of Sponge. If you agree, your browser loads them from Mojang, only for the preview.
+The game's own pictures are not part of Sponge. If you agree, Sponge loads them from Mojang, only for the preview.
 
 ## What it does not do
 

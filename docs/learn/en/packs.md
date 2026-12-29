@@ -1,4 +1,4 @@
-Sponge runs in your browser. There is no account and no upload: what you make stays on your device until you export it.
+Sponge runs in your browser or as an app on your computer. There is no account and no upload: what you make stays on your device until you export it.
 
 ## Begin
 
@@ -7,17 +7,17 @@ Sponge runs in your browser. There is no account and no upload: what you make st
 | **Server menus** and the other cards | A pack with examples that work, ready to change |
 | **New pack** | An empty pack. Choose its first menu from the pictures, or cancel for a pack without menus |
 | **Open .mcpack or .zip** | A pack from a file. Sponge works on a copy |
-| **Open pack folder** | A folder on your computer. **Save** writes into it. Chrome and Edge can do that |
+| **Open pack folder** | A folder on your computer. **Save** writes into it. The app can do that, and Chrome and Edge |
 
 You can open packs of others too, and look how they are made. Only pass them on if their license allows it.
 
 ## Saved, and really saved
 
-- Sponge remembers every change by itself. Close the tab, come back, and everything is there, also the open files and the zoom.
+- Sponge remembers every change by itself. Close it, come back, and everything is there, also the open files and the zoom.
 - **Save** is the point you can go back to. The number at the bottom right shows which files differ from it, line by line.
 - In **Settings**, **Storage**, **Autosave** does it for you.
 
-> The browser keeps your packs. If you clear the data of the page, or use a private window, they are gone. So export now and then: an `.mcpack` is a complete backup, and you can open it again.
+> In a browser, your packs are gone if you clear the data of the page or use a private window. In the app they stay until you delete them. The two do not know of each other. So export now and then: an `.mcpack` is a complete backup, and you can open it again.
 
 ## Several packs
 

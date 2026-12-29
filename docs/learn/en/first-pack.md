@@ -4,7 +4,7 @@ A resource pack changes how Minecraft looks: menus, pictures, texts and sounds. 
 2. Click something in the preview. The panel on the right shows what it is made of. Drag it, or type other numbers.
 3. Click the name of the menu above the preview. There you write what a server would send: the title, the buttons and their pictures.
 4. Press **Try it**. The menu now behaves as in the game: point at buttons, press them, scroll.
-5. **Save** keeps the pack in this browser. The sponge at the top left has **Export .mcpack**, which gives you the file for Minecraft.
+5. **Save** keeps the pack in Sponge. The sponge at the top left has **Export .mcpack**, which gives you the file for Minecraft.
 
 ## What is in a pack
 
