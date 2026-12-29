@@ -751,7 +751,7 @@ test('a blank pack has nothing in it, and its menus begin empty, one page after 
   await expect.poll(scenes).toEqual([['Menu', 'ui:free:My menu', '']])
   expect(await page.evaluate(() => window.ws.pack.paths().filter((p: string) => p.includes('/icons/')))).toEqual([])
   // a button is drawn into the empty window
-  await expect(page.getByText('Draw a button, a text or a picture with the tools above.')).toBeVisible()
+  await expect(page.getByText('Press Add for a button, a text or a picture.')).toBeVisible()
   await page.waitForFunction(() => window.stage?.screen?.root)
   await key(page, 'b')
   const [x, y] = await page.evaluate(() => { const s = window.stage, b = s.boxOf(s.screen.all.find((e: Any) => e.chain.some((p: Any) => p.body.$free === 'ui:free:'))), r = document.querySelector('.stage')!.getBoundingClientRect(); return [r.x + s.pan.x + (b.x + 20) * s.zoom, r.y + s.pan.y + (b.y + 20) * s.zoom] as [number, number] })
@@ -770,6 +770,39 @@ test('a blank pack has nothing in it, and its menus begin empty, one page after 
   await page.getByRole('button', { name: 'Button 1 opens' }).click()
   await page.getByRole('menuitem', { name: 'Menu 2' }).click()
   expect(await page.evaluate(() => window.ws.scenes[0].buttons[0].to)).toBe('Menu 2')
+test('the preview shows the file that is opened, and comes back to the example from before', async ({ page }) => {
+  const seen = () => page.evaluate(() => [window.ws.active, window.ws.currentScene.name, window.ws.currentScene.kind]), open = (path: string) => page.evaluate((p) => { const t = performance.now(); window.ws.open(p); return performance.now() - t }, path)
+  await page.evaluate(() => { const { ws } = window; ws.setScenes(ws.scenes, ws.scenes.findIndex((s: Any) => s.name === 'Shop')) })
+  // a file that no example shows is there by itself, and the examples are not touched
+  const count = await page.evaluate(() => window.ws.scenes.length)
+  await page.getByRole('button', { name: 'New file' }).click()
+  await page.getByRole('menuitem', { name: 'JSON UI file' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Create' }).click()
+  await expect.poll(seen).toEqual(['ui/my_ui.json', 'One element', 'element'])
+  expect(await page.evaluate(() => window.ws.scenes.length)).toBe(count + 1)
+  await expect.poll(() => page.evaluate(() => window.stage.screen?.root?.chain.at(-1).file)).toBe('ui/my_ui.json')
+  await expect(page.locator('.right')).toContainText('For a menu that your server opens, begin with a blank menu.')
+  await open('ui/menus.json')
+  expect(await seen()).toEqual(['ui/menus.json', 'Shop', 'form'])
+  // the files that bring it into the game's own screen belong to it
+  await open('ui/server_form.json')
+  expect(await seen()).toEqual(['ui/server_form.json', 'Shop', 'form'])
+  const slow = await open('ui/my_ui.json')
+  expect(await seen()).toEqual(['ui/my_ui.json', 'One element', 'element'])
+  // without looking through all of the examples
+  expect(slow).toBeLessThan(400)
+  await page.evaluate(() => window.ws.close())
+  // in an empty pack nothing else is there
+  await page.getByRole('button', { name: 'New blank pack' }).click()
+  await page.getByRole('button', { name: 'Create pack', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'This pack is empty' })).toBeVisible()
+  await page.getByRole('button', { name: 'New file' }).click()
+  await page.getByRole('menuitem', { name: 'JSON UI file' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Create' }).click()
+  await expect.poll(seen).toEqual(['ui/my_ui.json', 'One element', 'element'])
+  expect(await page.evaluate(() => window.ws.scenes.length)).toBe(1)
+})
+
 })
 
 test('a button drawn into a blank menu that looks like Minecraft has that look', async ({ page }) => {

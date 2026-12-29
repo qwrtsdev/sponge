@@ -2247,7 +2247,6 @@ export const TH: Record<string, string> = {
   'This pack is empty': 'แพ็กนี้ยังว่างอยู่',
   'Begin with a menu. Each menu is a page, and a button in it can open the next.': 'เริ่มจากเมนู แต่ละเมนูคือหนึ่งหน้า และปุ่มในเมนูเปิดหน้าถัดไปได้',
   'For pictures, texts and sounds, press the plus beside Files.': 'ถ้าต้องการรูป ข้อความ หรือเสียง กดเครื่องหมายบวกข้างคำว่าไฟล์',
-  'Draw a button, a text or a picture with the tools above. Click it to change it in this panel.': 'วาดปุ่ม ข้อความ หรือรูปด้วยเครื่องมือด้านบน คลิกเพื่อแก้ในแผงนี้',
   'Add more pages': 'เพิ่มหน้า',
   'Each menu is a page. In Flow you add menus and connect a button to the menu it opens.': 'แต่ละเมนูคือหนึ่งหน้า ในเส้นทางเมนู คุณเพิ่มเมนูและเชื่อมปุ่มไปยังเมนูที่จะเปิด',
   'Open Flow': 'เปิดเส้นทางเมนู',
@@ -2278,4 +2277,7 @@ export const TH: Record<string, string> = {
   'Show how': 'ดูวิธี',
   'Put it on your server': 'ใส่ในเซิร์ฟเวอร์',
   'The pack is the look. The code opens it, with the words of your example.': 'แพ็กคือหน้าตา ส่วนโค้ดเป็นตัวเปิดเมนู พร้อมข้อความในตัวอย่างของคุณ',
+  'Press Add for a button, a text or a picture. Click it to change it in this panel.': 'กดเพิ่ม เพื่อใส่ปุ่ม ข้อความ หรือรูป แล้วคลิกเพื่อแก้ในแผงนี้',
+  'Use it in a menu': 'ใช้ในเมนู',
+  'Minecraft shows an element only where another one uses it. For a menu that your server opens, begin with a blank menu.': 'Minecraft แสดงองค์ประกอบเฉพาะที่ที่มีอันอื่นเรียกใช้ ถ้าต้องการเมนูที่เซิร์ฟเวอร์เปิด ให้เริ่มจากเมนูเปล่า',
 }

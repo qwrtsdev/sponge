@@ -6,7 +6,9 @@ import { createBitmap } from '../../core/pixel/image.ts'
 import { encodePng } from '../../core/pixel/png.ts'
 import { followForm, formName, isFormFile } from '../../core/forms/form.ts'
 import { Floating, Icon, MenuList, Pop, ROW, Tool, useRows, useVoice, type MenuItem } from '../kit.tsx'
+import { examples } from '../ui/addMenu.ts'
 import { MenuLibrary } from '../ui/MenuLibrary.tsx'
+import { ALONE } from '../ui/scenes.ts'
 import { NewGlyphs } from '../pixel/Glyphs.tsx'
 import { newSound } from './Sounds.tsx'
 import { Recolor } from '../pixel/Recolor.tsx'
@@ -89,12 +91,17 @@ export function Files() {
   const { box, first, last, onScroll } = useRows(rows.length, ROW), long = rows.length > 400
 
   const make = async (kind: 'ui' | 'texture' | 'text') => {
-    const guess = { ui: 'ui/menu.json', texture: 'textures/ui/icon.png', text: 'texts/en_US.lang' }[kind]
+    const guess = { ui: 'ui/my_ui.json', texture: 'textures/ui/icon.png', text: 'texts/en_US.lang' }[kind]
     const path = await ask({ title: { ui: tr('New UI file'), texture: tr('New picture'), text: tr('New file') }[kind], yes: tr('Create'), field: { label: tr('Path'), value: guess, check: (v) => badName(v, kind === 'texture'  ? '.png' : '') } })
     if (path === null) return
     await attempt(() => {
       if (kind === 'texture') pack.write(path, encodePng(createBitmap(16, 16)))
-      else if (kind === 'ui') newUiFile(path)
+      else if (kind === 'ui') {
+        // what an empty pack has as examples is not of the pack
+        const first = !examples().length
+        newUiFile(path)
+        if (first) ws.setScenes([ALONE()], 0)
+      }
       else pack.editText(path, 'New file', path.endsWith('.json') ? '{\n}\n' : '')
       ws.open(path)
     })

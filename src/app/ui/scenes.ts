@@ -6,6 +6,7 @@ import { expand, fillIn, type FlowButton, type Known } from '../../core/template
 import type { Input } from '../../core/templates/servers.ts'
 import type { Sample } from '../../core/ui/build.ts'
 import type { Library } from '../../core/ui/library.ts'
+import { openScreen } from '../../core/ui/screen.ts'
 
 /** What the preview pretends the server has sent. */
 export interface Scene extends Known {
@@ -91,6 +92,32 @@ export function loadScenes(project: string, pack: Pack, _library: Library): Scen
   if (!pack.has('ui/server_form.json') && pack.has('ui/hud_screen.json')) scenes.unshift(...scenes.splice(1, 1))
   return scenes
 }
+
+const POCKET = { $touch: true, $desktop_screen: false, $pocket_screen: true }
+/** Whether anything of a file is in the preview of an example, on a computer or on a phone. */
+function shows(scene: Scene, file: string, library: Library, all: readonly Scene[]): boolean {
+  return [{}, POCKET].some((vars) => {
+    const { sample, root } = sampleOf(scene, vars, all)
+    return !!root && openScreen(library, root, { width: 480, height: 270, sample }).all.some((e) => e.chain.some((p) => p.file === file && p.origin === 'pack'))
+  })
+}
+/**
+ * The example for a file that is opened: {@link at} if it shows the file, otherwise the first one that does. If none does, one element
+ * alone, which follows the file. Without this somebody would see the form of the game beside a file of their own, and change the former.
+ */
+export function sceneOfFile(file: string, scenes: readonly Scene[], at: number, library: Library, pack: Pack): number | 'alone' | null {
+  const mine = [...library.defs.values()].filter((d) => d.parts.some((p) => p.file === file))
+  if (!mine.length) return null
+  // looking through all examples takes a second. No need if the game has none of it and no other file speaks of it
+  const known = mine.some((d) => d.parts.some((p) => p.origin !== 'pack')), names = [...new Set(mine.map((d) => `${d.namespace}.`))]
+  const used = known || pack.paths().some((p) => p !== file && /^ui\/.*\.json$/.test(p) && !p.endsWith('/_ui_defs.json') && names.some((n) => pack.text(p)!.includes(n)))
+  const found = used ? [at, ...scenes.keys()].find((i) => scenes[i] && shows(scenes[i], file, library, scenes)) : undefined
+  if (found !== undefined) return found
+  const alone = scenes.findIndex((s) => s.kind === 'element' && !s.element)
+  return alone < 0 ? 'alone' : alone
+}
+/** One element of the file that is open, without a screen around it. */
+export const ALONE = (): Scene => structuredClone(DEFAULT_SCENES[2]!)
 
 function rowOf({ kind, text, value = '', options = [] }: Input): Record<string, string | number | boolean> {
   const [from, to] = kind === 'slider' ? options.map(Number) : [0, options.length - 1], at = kind === 'slider' ? Number(value) : options.indexOf(value), line = `${text}: ${value}`

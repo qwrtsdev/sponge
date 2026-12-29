@@ -22,7 +22,7 @@ import { bridgeProject, browserStore, changesOf, dropDrafts, keepDrafts, loadDra
 import { mayWrite } from '../storage/folder.ts'
 import type { Store } from '../storage/store.ts'
 import { gameFilesAllowed, gameSidecar, gameTexture, loadGameUi, loadGameWords } from '../storage/vanilla.ts'
-import { loadScenes, type Scene } from './ui/scenes.ts'
+import { ALONE, loadScenes, sceneOfFile, type Scene } from './ui/scenes.ts'
 import { standIn } from '../core/ui/data/pictures.ts'
 import { placeholder, textureOf } from './textures.ts'
 
@@ -215,10 +215,11 @@ class Workspace {
       this.changed()
     })
     this.stopWatching = store.watch?.((changes) => this.takeOver(changes)) ?? null
+    this.shownBy.clear()
     this.scenes = loadScenes(project.id, pack, this.library)
     this.scene = 0
     // the menus somebody made, and not the files that only bring them into the screens of the game
-    const ui = pack.paths().filter((p) => kindOf(p) === 'ui' && !p.endsWith('_ui_defs.json')), first = ui.find((p) => p === 'ui/menus.json') ?? ui.find((p) => !/\/(server_form|popup_dialog|chest_screen|pocket_containers)\.json$/.test(p)) ?? ui[0] ?? pack.paths().find((p) => p.startsWith('textures/') && p.endsWith('.png'))
+    const ui = pack.paths().filter((p) => kindOf(p) === 'ui' && !/\/_\w+\.json$/.test(p)), first = ui.find((p) => p === 'ui/menus.json') ?? ui.find((p) => !/\/(server_form|popup_dialog|chest_screen|pocket_containers)\.json$/.test(p)) ?? ui[0] ?? pack.paths().find((p) => p.startsWith('textures/') && p.endsWith('.png'))
     if (!this.restorePlace(project.id, pack) && first) this.open(first)
     // looked at when everything else is there
     void db.get<Blob>('art', [project.id, REFERENCE]).then(async (kept) => {
@@ -393,9 +394,23 @@ class Workspace {
 
   open(path: string): void {
     if (!this.tabs.includes(path)) this.tabs = [...this.tabs, path]
-    if (this.active !== path) this.selected = []
+    const other = this.active !== path
+    if (other) {
+      this.selected = []
+      if (this.active) this.shownBy.set(this.active, this.currentScene.name)
+    }
     this.active = path
+    if (other && this.pack && kindOf(path, this.pack.has) === 'ui' && !/\/_\w+\.json$/.test(path)) this.follow(path)
     this.changed()
+  }
+
+  /** The name of the example that was open with a file. */
+  private readonly shownBy = new Map<string, string>()
+  /** The preview shows the file that was opened. */
+  private follow(path: string): void {
+    const before = this.scenes.findIndex((s) => s.name === this.shownBy.get(path)), at = sceneOfFile(path, this.scenes, before < 0 ? this.scene : before, this.library, this.pack!)
+    if (at === 'alone') this.setScenes([...this.scenes, ALONE()], this.scenes.length)
+    else if (at !== null && at !== this.scene) this.setScenes(this.scenes, at)
   }
 
   closeTab(path: string): void {
