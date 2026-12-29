@@ -1976,7 +1976,7 @@ test('the library keeps the forms of the game apart from the designs, and a form
   await page.getByRole('button', { name: 'Create pack', exact: true }).click()
   // every menu has a picture and what the server has to send
   await page.getByRole('button', { name: 'Menu or form…' }).click()
-  await expect(box.locator('.card')).toHaveCount(27)
+  await expect(box.locator('.card')).toHaveCount(28)
   await expect(box.getByRole('button', { name: /^Map vote/ })).toContainText('Buttons, 4 places')
   await box.getByRole('button', { name: 'Minecraft forms' }).click()
   await expect(box.locator('.card')).toHaveCount(5)

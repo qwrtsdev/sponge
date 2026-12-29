@@ -1,7 +1,8 @@
 import { tr } from '../../core/i18n.ts'
 import { kindOf } from '../../core/pack/pack.ts'
 import { addMenu, copyMenu, dropMenu, isFreeLayout, layoutOf, markOf, PLACES, type LayoutId } from '../../core/templates/menus.ts'
-import { BLANK, fileForForms, fillPictures, linked, PLAIN, sceneFor, type PlainId } from '../start/kits.ts'
+import { addHud } from '../../core/templates/parts.ts'
+import { BLANK, fileForForms, fillPictures, HUD, linked, PLAIN, sceneFor, TOAST, type PlainId } from '../start/kits.ts'
 import { general } from '../prefs.ts'
 import { freeSceneName, type Scene } from './scenes.ts'
 import { ws } from '../workspace.ts'
@@ -73,6 +74,16 @@ export function addPlain(kind: PlainId): string {
     add(there, structuredClone(PLAIN[kind]))
   })
   return file
+}
+
+/** Scoreboard, boss bar, chat and toasts, which the game has already and which get another look. With what they show. */
+export function addScreenTexts(): void {
+  const there = examples(), pack = ws.pack!
+  pack.together(tr('Screen texts'), () => {
+    addHud(pack, general.get().style)
+    ws.changeScenes([...there, ...[HUD, TOAST].filter((s) => !there.some((x) => x.kind === s.kind)).map((s) => structuredClone(s))], { at: there.length })
+  })
+  ws.open('ui/hud_screen.json')
 }
 
 /** The form of the example gets a design. Only the mark in its title is new, and buttons without a text for places that stay empty. */

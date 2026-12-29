@@ -6,11 +6,11 @@ import { gameFilesAllowed } from '../../storage/vanilla.ts'
 import { Button, Dialog, Switcher, useVoice } from '../kit.tsx'
 import { general } from '../prefs.ts'
 import { KitPicture } from '../start/KitPicture.tsx'
-import { BLANK, EMPTY, formOf, LAYOUT_GROUPS, LAYOUT_NAMES, PLAIN, PLAIN_NAMES, sceneFor, sentTo, type Kit, type PlainId } from '../start/kits.ts'
+import { BLANK, EMPTY, formOf, HUD, LAYOUT_GROUPS, LAYOUT_NAMES, PLAIN, PLAIN_NAMES, sceneFor, sentTo, type Kit, type PlainId } from '../start/kits.ts'
 import { LookSwitch } from '../start/LookSwitch.tsx'
 import { learnUrl } from '../wiki/learn.ts'
 import { ws } from '../workspace.ts'
-import { addMenuTo, addPlain, giveDesign } from './addMenu.ts'
+import { addMenuTo, addPlain, addScreenTexts, giveDesign } from './addMenu.ts'
 
 /** The keyboard of a phone would cover the pictures. */
 const TOUCH = matchMedia('(pointer: coarse)').matches
@@ -24,7 +24,7 @@ const ALSO: Partial<Record<LayoutId, string>> = {
   confirm: 'dialog popup yes no', question: 'dialog popup confirm', news: 'announcement update', store: 'buy sell coins', shop: 'buy sell coins', chest: 'kits inventory', large_chest: 'inventory', rewards: 'daily login gift', maps: 'poll vote', map: 'warp teleport', profile: 'player account', free: 'custom own',
 }
 const ofPack = (id: LayoutId): Kit => ({ ...EMPTY, layouts: [id], scenes: [sceneFor(id)] })
-const DESIGNS: Entry[] = [{ id: 'blank', side: 'designs', group: tr('Draw it yourself'), name: tr('Blank menu'), about: tr('An empty window'), words: 'empty new page frame', kit: { ...EMPTY, layouts: ['free'], blank: true, scenes: [BLANK] }, run: async () => (await addMenuTo('free', true), ws.open('ui/menus.json')) }, ...[[tr('Draw it yourself'), ['free']] as const, ...LAYOUT_GROUPS.map(([g, ids]) => [g, ids.filter((id) => id !== 'free')] as const)].flatMap(([group, ids]) => ids.map((id): Entry => ({ id, side: 'designs', group, name: LAYOUT_NAMES[id], about: sentTo(id), words: `${id} ${sceneFor(id).name} ${ALSO[id] ?? ''}`, kit: ofPack(id), run: async () => (await addMenuTo(id), ws.open('ui/menus.json')) })))]
+const DESIGNS: Entry[] = [{ id: 'blank', side: 'designs', group: tr('Draw it yourself'), name: tr('Blank menu'), about: tr('An empty window'), words: 'empty new page frame', kit: { ...EMPTY, layouts: ['free'], blank: true, scenes: [BLANK] }, run: async () => (await addMenuTo('free', true), ws.open('ui/menus.json')) }, ...[[tr('Draw it yourself'), ['free']] as const, ...LAYOUT_GROUPS.map(([g, ids]) => [g, ids.filter((id) => id !== 'free')] as const)].flatMap(([group, ids]) => ids.map((id): Entry => ({ id, side: 'designs', group, name: LAYOUT_NAMES[id], about: sentTo(id), words: `${id} ${sceneFor(id).name} ${ALSO[id] ?? ''}`, kit: ofPack(id), run: async () => (await addMenuTo(id), ws.open('ui/menus.json')) }))), { id: 'hud', side: 'designs', group: tr('Screens of the game'), name: tr('Screen texts'), about: tr('Scoreboard, boss bar, chat and toasts'), words: 'hud scoreboard sidebar boss bar bossbar chat toast action bar title สกอร์บอร์ด บอส แชต แชท', kit: { ...EMPTY, hud: true, scenes: [HUD] }, run: addScreenTexts }]
 const about: Record<PlainId, string> = { form: tr('A text and any number of buttons'), input: tr('Text fields, switches, sliders and lists, one button to send'), confirm: tr('A question with two answers') }
 const FORMS: Entry[] = [
   ...(Object.keys(PLAIN) as PlainId[]).map((id): Entry => ({ id, side: 'forms', group: tr('Forms'), name: PLAIN_NAMES[id], about: about[id], words: PLAIN[id].name, kit: { ...EMPTY, scenes: [PLAIN[id]] }, run: () => ws.open(addPlain(id)) })),
@@ -37,7 +37,7 @@ const FORMS: Entry[] = [
 export function MenuLibrary({ dress, flow, find = '', onClose }: { dress?: PlainId; flow?: boolean; find?: string; onClose: () => void }) {
   const { attempt, tell } = useVoice(), { style } = general.use(), [side, setSide] = useState<Side>('designs'), [typed, setTyped] = useState(find)
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean), under = (e: Entry): string => (none ? tr('Nothing found. Draw your own') : words.length && !dress ? SIDES[e.side] : e.group)
-  const all = dress ? DESIGNS.filter((e) => e.id !== 'free' && e.id !== 'blank' && formOf(e.id as LayoutId) === dress).map((e): Entry => ({ ...e, run: async () => (await giveDesign(e.id as LayoutId), ws.open('ui/menus.json')) })) : [...DESIGNS, ...FORMS]
+  const all = dress ? DESIGNS.filter((e) => !['free', 'blank', 'hud'].includes(e.id) && formOf(e.id as LayoutId) === dress).map((e): Entry => ({ ...e, run: async () => (await giveDesign(e.id as LayoutId), ws.open('ui/menus.json')) })) : [...DESIGNS, ...FORMS]
   // who types a word looks for it on both sides
   const found = all.filter((e) => (words.length || dress ? words.every((w) => `${e.name} ${e.group} ${e.about} ${e.words}`.toLowerCase().includes(w)) : e.side === side)), none = !found.length && !dress
   if (none) found.push(DESIGNS[0]!)
