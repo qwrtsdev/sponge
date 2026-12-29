@@ -127,7 +127,15 @@ function place(what: HTMLElement): void {
   note.style.translate = `${x}px ${below ? r.bottom + 8 : r.y - h - 8}px`
 }
 const partAt = (e: Event): HTMLElement | null => (e.target instanceof Element ? e.target.closest<HTMLElement>('.ex') : null)
-document.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') tell(partAt(e)) })
+// a page that scrolls under a still mouse says "pointerover" too, and that must not take the note from the keyboard
+let mouse = ''
+const spot = (e: PointerEvent): string => `${e.clientX} ${e.clientY}`
+document.addEventListener('pointermove', (e) => { mouse = spot(e) }, { passive: true })
+document.addEventListener('pointerover', (e) => {
+  const still = !mouse || mouse === spot(e)
+  mouse = spot(e)
+  if (e.pointerType === 'mouse' && !(still && told && told === document.activeElement)) tell(partAt(e))
+})
 document.addEventListener('focusin', (e) => tell(partAt(e)))
 document.addEventListener('click', (e) => tell(partAt(e)))
 // who comes with the keyboard makes the page scroll to the word, so its note goes along
