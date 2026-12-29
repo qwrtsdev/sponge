@@ -59,6 +59,8 @@ header { color-scheme: dark; }
 #world.there { opacity: 1; }
 .sky { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 616px); align-items: start; gap: 40px 56px; min-height: min(100svh - 84px, 860px); padding-block: clamp(24px, 5.4vw, 88px) 140px; color: var(--sky-ink); }
 .sky h1 { font: 700 clamp(2.8rem, 0.4rem + 4.4vw, 4.4rem)/1.04 var(--pixel); letter-spacing: -0.01em; }
+/* vowels below one line and marks above the next need room */
+.sky h1:lang(th) { line-height: 1.24; }
 .sky .say { padding-top: clamp(0px, 3vw, 44px); gap: 22px; }
 .sky .say > p:first-of-type { font-size: 1.2em; font-weight: 450; max-width: 30em; }
 .sky .aside { color: var(--sky-soft); font-weight: 500; }

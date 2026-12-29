@@ -76,7 +76,7 @@ export function ThemeDialog({ onClose }: { onClose: () => void }) {
             {name}
           </button>
         ))}</div></div>
-        <div className="label"><span>{tr('Colors')}</span><div className="inks">
+        <div className="label"><span>{tr('Color')}</span><div className="inks">
           {PARTS.map(([part, name]) => <label key={part}><input type="color" value={theme[part]} onChange={(e) => change({ [part]: e.target.value })} />{name}</label>)}
           <span className="end"><label><input type="checkbox" checked={theme.end !== null} onChange={(e) => change({ end: e.target.checked ? '#7a12f5' : null })} />{tr('Gradient to')}</label><input type="color" aria-label={tr('Gradient to')} disabled={theme.end === null} value={theme.end ?? theme.main} onChange={(e) => change({ end: e.target.value })} /></span>
         </div></div>

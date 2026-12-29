@@ -424,8 +424,8 @@ export const setVersion = (pack: Pack, version: string): boolean => changeVersio
  * Raises the last number of the version. Minecraft keeps downloaded packs and only takes a new one when the version is higher.
  * Versions that are filled in by a build script, such as "@VERSION@", stay.
  */
-/** A name as part of a file name. Letters of every language stay, only what a system does not take goes. */
-export const forFile = (name: string): string => name.replace(/§./g, '').replace(/[^\p{L}\p{M}\p{N}._]+/gu, '-').replace(/^[-.]+|-+$/g, '') || 'pack'
+/** A name as part of a file name. Letters of every language stay, only what a system does not take goes, and what is too long for it: 60 Thai letters are 180 of its 255 bytes. */
+export const forFile = (name: string): string => [...name.replace(/§./g, '')].slice(0, 60).join('').replace(/[^\p{L}\p{M}\p{N}._]+/gu, '-').replace(/^[-.]+|-+$/g, '') || 'pack'
 export const raiseVersion = (pack: Pack): boolean => changeVersion(pack, 'Raise version', (v) => {
   if (Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number')) return [v[0]!, v[1]!, (v[2] as number) + 1]
   const semver = typeof v === 'string' && /^(\d+\.\d+\.)(\d+)$/.exec(v)

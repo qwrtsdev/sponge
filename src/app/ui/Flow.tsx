@@ -138,12 +138,15 @@ export function Board({ nodes, hint, add, onLead, onNew, onPlace, onOpen, onTry,
   useEffect(() => {
     if (!line_) return
     const down = (e: KeyboardEvent) => {
+      if ((e.target as Element).closest?.('input, dialog, .pop')) return
       if (keyOf(e) === 'Delete' || keyOf(e) === 'Backspace') lead(line_.i, line_.at, '')
       else if (keyOf(e) !== 'Escape') return
+      e.preventDefault()
       setLine(null)
     }
-    addEventListener('keydown', down)
-    return () => removeEventListener('keydown', down)
+    // before the editor below, which leaves the flow with Escape
+    addEventListener('keydown', down, true)
+    return () => removeEventListener('keydown', down, true)
   }, [line_, spots])
   const under = (e: PointerEvent): number => Number(document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-menu]')?.dataset.menu ?? -1)
 

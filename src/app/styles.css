@@ -437,6 +437,12 @@ input.swatch-in-text { width: 14px; min-width: 0; height: 14px; min-height: 0; m
 .paint { display: grid; grid-template-columns: auto minmax(0, 1fr) min(var(--dock, 272px), 42vw); min-width: 0; min-height: 0; }
 .paint[data-dock='false'] { grid-template-columns: auto minmax(0, 1fr); }
 .tools { display: grid; grid-template-columns: repeat(2, auto); align-content: start; gap: 2px; padding: 8px 6px; background: var(--panel); border-inline-end: 1px solid var(--line); }
+/* the widest text gives the width, so nothing beside it moves */
+.one-of { display: grid; }
+.one-of > span { grid-area: 1 / 1; }
+.one-of > span[data-on='false'] { visibility: hidden; }
+/* one line, also while there are none yet */
+.swatches.one { min-height: 18px; max-height: 24px; overflow: hidden; }
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(18px, 1fr)); gap: 2px; }
 .swatch { position: relative; aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-radius: 2px; background: var(--c); box-shadow: inset 0 -2px 0 oklch(0 0 0 / 0.2), inset 0 0 0 1px var(--line); }
 .swatch[aria-pressed='true'] { outline: 2px solid var(--ink); outline-offset: 1px; z-index: 1; }
@@ -494,8 +500,8 @@ input.swatch-in-text { width: 14px; min-width: 0; height: 14px; min-height: 0; m
   .edge.dock[data-open='false'] .grip svg { rotate: 270deg; }
   .edge.side { left: calc(min(300px, 86vw) - 4px); }
   .edge.side[data-open='false'] { display: none; }
-  .beside { display: block; position: absolute; inset: 0; z-index: 7; background: rgb(0 0 0 / 0.35); }
-  .body.with-side > .side { position: absolute; inset: 0 auto 0 0; z-index: 8; width: min(300px, 86vw); box-shadow: var(--shadow); }
+  .beside { display: block; position: absolute; inset: 0; z-index: 10; background: rgb(0 0 0 / 0.35); }
+  .body.with-side > .side { position: absolute; inset: 0 auto 0 0; z-index: 11; width: min(300px, 86vw); box-shadow: var(--shadow); }
   .paint { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) min(var(--dock-h, 38%), 80%); }
   .paint[data-dock='false'] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .tools { grid-template-columns: none; grid-auto-flow: column; overflow-x: auto; border: 0; border-bottom: 1px solid var(--line); }
@@ -516,7 +522,7 @@ input.swatch-in-text { width: 14px; min-width: 0; height: 14px; min-height: 0; m
   .top { flex-wrap: wrap; row-gap: 0; }
   .tabs { order: 1; flex: 1 0 100%; min-height: 40px; padding-top: 0; }
 }
-@media (pointer: coarse) { .swatches { grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); } .swatches .swatch { min-height: 36px; } }
+@media (pointer: coarse) { .swatches.one { min-height: 36px; max-height: 42px; } .swatches { grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); } .swatches .swatch { min-height: 36px; } }
 @media (max-width: 640px) { .hide-phone { display: none !important; } }
 
 /* ---- fingers and pencils ---- */

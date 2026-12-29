@@ -27,6 +27,8 @@ Nothing that you typed or made gets lost:
 - An exported `.mcpack` brings everything back when it is opened again: the words, all menus, the arrows between them and the layers of drawings. Until now only the design was in it. They are in `sponge.json`, which Minecraft does not read. A copy of a pack keeps its layers too
 - A pack from somebody else shows all of its menus in **Flow**, and not only the first one
 - Keys change nothing under **Flow**, and letters in **Try it** are no tools. Until now `Del` could take a button away that nobody saw
+- In the pixel editor, what is pasted moves as a whole, `Ctrl Z` after a move brings the frame back, and a copy of a picture has its layers
+- An animation keeps its speed
 - **Write my own** and `Del` count for one button or row. Until now they reached every one of its kind
 - A name in a small window counts when you click beside it. Until now only `Enter` kept it
 - A button that is copied to another menu takes its words, picture and action along
@@ -45,6 +47,10 @@ Writing and drawing:
 - **Menu theme** has blue, pink and gray, and the button of a form with fields has its colors
 - A copy lies a little beside its original, so that it can be seen
 - An arrow in **Flow** goes away with `Del`
+- A picture with frames plays in a menu, from **Use in a menu** or dragged from the files. Until now all frames stood below each other
+- What is copied in the pixel editor is pasted into a menu, and the other way round
+- **New menu** has the scoreboard, the boss bar and the chat too
+- **Replace color** takes the new color in its window
 - The bar of a quest has a slider where the quest is written
 - Menus are found by what people call them, such as "report", also from **Add**
 - The icon of a pack does not have to be square

@@ -192,7 +192,7 @@ export function App({ settings }: { settings: () => void }) {
         <Tool icon="redo" label={tr('Redo')} keys="Ctrl Shift Z" onClick={redo} />
         <History />
         {w.store?.deploy && <Button icon="deploy" onClick={() => setDeploying(true)}><span className="hide-small">{tr('Send to server')}</span></Button>}
-        <Button main icon="save" disabled={w.saving || !unsaved} onClick={() => void save()}>{w.saving ? tr('Saving') : unsaved ? tr('Save') : tr('Saved')}</Button>
+        <Button main icon="save" disabled={w.saving || !unsaved} onClick={() => void save()}><span className="one-of">{[tr('Saving'), tr('Save'), tr('Saved')].map((t, i) => <span key={t} data-on={i === (w.saving ? 0 : unsaved ? 1 : 2)}>{t}</span>)}</span></Button>
       </header>
 
       <div className={`body ${side ? 'with-side' : ''}`}>
