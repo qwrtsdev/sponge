@@ -6,6 +6,7 @@ What is different from the browser:
 
 - **Open pack folder** works everywhere, also where the browser cannot do it (Safari, Firefox)
 - It starts without a network
+- It has no tabs. What the website opens in one goes to a second window (the wiki), into the editor (a lesson), or to the browser of the system (everything else)
 - Exports ask where the file should go
 - Discord, if it runs on the same computer, shows what is being done. **Settings**, **Discord** turns it off. The name of the pack is only sent after it was allowed there
 - Packs that are kept "in this browser" are kept in the program instead. Both do not know of each other: export a pack to take it along
@@ -16,6 +17,7 @@ What is different from the browser:
 desktop/
   tauri.conf.json      name, icons, packages. The version comes from package.json
   src/main.rs          the window, and which addresses open in the browser instead
+  src/browser.rs       opens the browser, without the libraries of the AppImage
   src/folders.rs       reads and writes in the folders that were chosen, and nowhere else
   src/discord.rs       the status on Discord. Its texts are in src/app/discord.ts
   icons/
@@ -54,6 +56,14 @@ The packages are in `desktop/release`. `CPUS=2` in front keeps a laptop cool, `C
 Or with the command line, from the folder with the unpacked files:
 
     gh release create v1.9.0 --title v1.9.0 --notes-file notes.md *.exe *.dmg *.AppImage *.deb *.rpm
+
+The download button of the website needs nothing: it asks GitHub for the newest release and finds the files by their ending. Until then it offers the release before, so publish with all five files.
+
+Not every version needs a release. The website is always up to date, and every release is a download for people. New features, serious mistakes and security are a reason.
+
+## Media on Linux
+
+The AppImage brings what plays sound and video, because the web view stops without it (`bundleMediaFramework`, and the `gstreamer1.0` packages in `linux.Dockerfile`). It has no H.264, so each video of the wiki is there as `.webm` too. The web view also reads videos only from memory, see `src/learn/main.ts`.
 
 ## What to tell people
 

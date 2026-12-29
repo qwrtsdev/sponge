@@ -6,9 +6,21 @@ The number has three parts. The last one goes up when mistakes are fixed, the mi
 
 The program shows on Discord what you are doing, such as **Drawing pixels**. The settings have a switch for it under **Discord**, and a second one for the name of the pack, which stays private until you turn it on. The website cannot do this.
 
+The program:
+
+- On Linux links open in the browser again. The AppImage gave its own libraries along, and no browser starts with them
+- The wiki no longer stops the AppImage, and its videos play
+- **Learn** opens the whole wiki in a second window, also without a network. A lesson begins in the editor, and afterwards the pack from before is there again
+- It behaves like a program: the window has the name of the pack, closing asks about changes that are not in the folder yet, an export says where it went, and the right mouse button and F5 no longer act as on a web page
+- Nothing in it speaks of a browser any more, and the wiki has words for both
+
+The website has a **Download** part: the right file for the computer of the visitor, a list of all systems, and always the newest release on GitHub. The bar at the top has four names instead of eight.
+
+There is a Discord server for people who make menus. The way there is on the website, on the start page, and in the menu of the editor.
+
 The start page on phones and small tablets is half as long:
 
-- **Learn** and **Settings** are signs at the top, and the buttons to begin come right below
+- **Learn**, **Settings** and **Discord** are signs at the top, and the buttons to begin come right below
 - Your packs and the first templates are there without scrolling, two templates side by side
 - The note about folders, the makers and the license stand at the end
 
