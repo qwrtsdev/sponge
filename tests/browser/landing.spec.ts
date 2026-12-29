@@ -352,17 +352,16 @@ test('two servers can be compared: their code stays still, and the divider uncov
   /** Whether the left or the right code is at this place of the box, from 0 to 1. */
   const at = (x: number) => box.evaluate((b, x) => { const r = b.getBoundingClientRect(), pre = document.elementsFromPoint(r.x + r.width * x, r.y + 60).find((e) => e.closest('#code pre'))?.closest('pre'); return pre ? (pre.previousElementSibling ? 'right' : 'left') : '' }, x)
 
-  // the same button is on the same line, whatever is compared
   const servers = ['PowerNukkitX', 'Script API', 'PocketMine', 'Nukkit', 'Endstone', 'LeviLamina', 'Dragonfly', 'Geyser']
   await expect(one.locator('option')).toHaveText(servers)
   for (const [menu, first] of [['Shop', '§eFavorites'], ['Teams', 'Solo'], ['Question', '§aStay'], ['Games', '§lDuels']] as const) {
     await page.locator('#layouts').getByRole('button', { name: menu }).click()
     for (const name of servers.slice(1)) {
       await other.selectOption(name)
-      const y = await sides.evaluateAll((all, first) => all.map((s) => [...s.children].findIndex((l) => l.textContent!.includes(first))), first)
-      expect(y[0], `${menu} ${name}`).toBeGreaterThan(0)
-      expect(y[1], `${menu} ${name}`).toBe(y[0])
-      await expect(sides.nth(1).locator('mark')).toHaveCount(1)
+      await expect(sides.nth(1), `${menu} ${name}`).toContainText(first)
+      await expect(sides.nth(1).locator('mark'), `${menu} ${name}`).toHaveCount(1)
+      // no gaps. Python has two empty lines between functions
+      expect(await sides.nth(1).evaluate((s) => [...s.children].map((l) => (l.textContent!.trim() ? '#' : '_')).join('')), `${menu} ${name}`).not.toContain('___')
     }
   }
   // the same one twice would be no comparison: they change places
@@ -404,8 +403,6 @@ test('two servers can be compared: their code stays still, and the divider uncov
   await expect(sides.nth(1)).toBeHidden()
   await one.selectOption('PocketMine')
   await expect(sides.nth(0)).toContainText('sendForm')
-  // the hidden one does not push it down
-  expect(await sides.nth(0).locator('> span').evaluateAll((all) => all.findIndex((l) => l.textContent!.includes('openMenu')))).toBe(5)
   await copy.click()
   await expect.poll(copied).toContain('use pocketmine')
 })

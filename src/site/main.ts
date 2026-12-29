@@ -86,20 +86,15 @@ function dissolve(): void {
   step()
 }
 
-/** The same menu for two servers. Above it stands as much in both as in the longer one, so that the same button is on the same line. */
+/** The same menu for two servers. */
 const shown: [Engine, Engine] = ['java', 'js']
 let sources: string[] = []
 function write(): void {
   $('mark').textContent = markOf(layout)
-  const scene = sceneFor(layout), first = scene.buttons[0]!.text.split('\n')[0]!
-  sources = shown.map((e) => serverCode(scene, e))
-  const all = sources.map((s) => s.trimEnd().replaceAll('\t', '    ').split('\n')), rows = all.map((lines) => lines.findIndex((l) => l.includes(first))), most = Math.max(...(phone.matches ? rows.slice(0, 1) : rows))
+  sources = shown.map((e) => serverCode(sceneFor(layout), e))
+  const all = sources.map((s) => s.trimEnd().replaceAll('\t', '    ').split('\n'))
   $('code').style.setProperty('--longest', String(Math.max(...all.flat().map((l) => l.length))))
-  all.forEach((lines, i) => {
-    // before the function that opens the menu. Without an empty line there, below the note at the top
-    lines.splice(lines.lastIndexOf('', rows[i]) + 1 || 1, 0, ...Array<string>(Math.max(0, most - rows[i]!)).fill(''))
-    colored(sides[i]!, lines)
-  })
+  all.forEach((lines, i) => colored(sides[i]!, lines))
 }
 
 /** The button under the pointer, found the way the game does: the topmost picture or text, then up to its button. */
@@ -171,7 +166,6 @@ lists.forEach((list, i) => {
   })
 })
 name()
-phone.addEventListener('change', write)
 
 /** The page opens with what players get today and then puts the pack on, once. Whoever is faster than that keeps their choice. */
 const turn = calm ? 0 : window.setTimeout(() => show(true), 1400)
