@@ -2223,7 +2223,6 @@ export const TH: Record<string, string> = {
   'Download for Windows': 'ดาวน์โหลดสำหรับ Windows',
   'Download for Mac': 'ดาวน์โหลดสำหรับ Mac',
   'Version {0}': 'เวอร์ชัน {0}',
-  '{0} is saved': 'บันทึก {0} แล้ว',
   'This computer': 'คอมพิวเตอร์เครื่องนี้',
   'Updates': 'อัปเดต',
   'Sponge may not use this folder. Open it again': 'Sponge ใช้โฟลเดอร์นี้ไม่ได้ ลองเปิดใหม่อีกครั้ง',

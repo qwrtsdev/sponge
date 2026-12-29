@@ -11,7 +11,7 @@ use percent_encoding::percent_decode_str;
 use serde::Serialize;
 use tauri::{
     ipc::{InvokeBody, Request, Response},
-    AppHandle, State,
+    AppHandle, Manager, State,
 };
 use tauri_plugin_dialog::DialogExt;
 
@@ -85,10 +85,21 @@ fn body<'a>(request: &'a Request<'_>) -> Answer<&'a [u8]> {
     }
 }
 
+/// Where a dialog begins: beside the file that was saved last, or in the downloads. Not where the program runs, which is a temporary folder for an AppImage.
+fn begin(app: &AppHandle) -> Option<PathBuf> {
+    let last = fs::read_to_string(app.path().app_config_dir().ok()?.join(LAST)).ok().map(PathBuf::from).filter(|p| p.is_dir());
+    last.or_else(|| app.path().download_dir().ok().filter(|p| p.is_dir())).or_else(|| app.path().home_dir().ok())
+}
+const LAST: &str = "saved-in.txt";
+
 /// Lets somebody choose a folder. None: closed without one.
 #[tauri::command]
 pub async fn pick(app: AppHandle, folders: State<'_, Folders>) -> Answer<Option<String>> {
-    let Some(folder) = app.dialog().file().blocking_pick_folder() else { return Ok(None) };
+    let mut dialog = app.dialog().file();
+    if let Some(at) = begin(&app) {
+        dialog = dialog.set_directory(at);
+    }
+    let Some(folder) = dialog.blocking_pick_folder() else { return Ok(None) };
     let path = folder.into_path().map_err(said)?;
     folders.add(&path)?;
     Ok(Some(path.to_string_lossy().into_owned()))
@@ -142,17 +153,25 @@ pub async fn remove(path: String, folders: State<'_, Folders>) -> Answer<()> {
     }
 }
 
-/// An exported pack, where somebody wants it. False: closed without saving.
+/// An exported pack, where somebody wants it. Gives that place, or none when it was closed without saving.
 #[tauri::command]
-pub async fn save(app: AppHandle, request: Request<'_>) -> Answer<bool> {
+pub async fn save(app: AppHandle, request: Request<'_>) -> Answer<Option<String>> {
     let name = header(&request, "name")?;
     let mut dialog = app.dialog().file().set_file_name(&name);
     if let Some(end) = Path::new(&name).extension().and_then(|e| e.to_str()) {
         dialog = dialog.add_filter(end, &[end]);
     }
-    let Some(to) = dialog.blocking_save_file() else { return Ok(false) };
-    put(&to.into_path().map_err(said)?, body(&request)?)?;
-    Ok(true)
+    if let Some(at) = begin(&app) {
+        dialog = dialog.set_directory(at);
+    }
+    let Some(to) = dialog.blocking_save_file() else { return Ok(None) };
+    let to = to.into_path().map_err(said)?;
+    put(&to, body(&request)?)?;
+    // only for the next dialog, so it may fail
+    if let (Some(folder), Ok(kept)) = (to.parent(), app.path().app_config_dir()) {
+        let _ = put(&kept.join(LAST), folder.to_string_lossy().as_bytes());
+    }
+    Ok(Some(to.to_string_lossy().into_owned()))
 }
 
 #[cfg(test)]

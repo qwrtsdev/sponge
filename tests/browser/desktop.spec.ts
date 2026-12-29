@@ -22,7 +22,7 @@ const program = (): void => {
       if (command === 'newest') return window.newest?.() ?? null
       if (command === 'update') return window.update()
       if (command === 'discord') return window.told.push(args.doing), true
-      if (command === 'save') return window.saved.push([head('name'), args.length]), true
+      if (command === 'save') return window.saved.push([head('name'), args.length]), `/home/me/Downloads/${head('name')}`
       if (command !== 'list') throw new Error(command)
       const inside = [...disk].filter(([p]) => p.startsWith(`${args.path}/`)).map(([p, f]) => [p.slice(args.path.length + 1), f] as const)
       return [...new Map(inside.map(([p, f]) => [p.split('/')[0], { name: p.split('/')[0], dir: p.includes('/'), modified: f.modified }])).values()]

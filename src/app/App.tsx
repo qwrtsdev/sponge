@@ -29,8 +29,11 @@ import { TagMaker } from './pixel/TagMaker.tsx'
 const Assistant = lazy(() => import('./assistant/Assistant.tsx')), ThemeDialog = lazy(async () => ({ default: (await import('./ui/ThemeDialog.tsx')).ThemeDialog })), Code = lazy(() => import('./files/Code.tsx')), PixelEditor = lazy(() => import('./pixel/PixelEditor.tsx')), FormEditor = lazy(() => import('./forms/FormEditor.tsx'))
 
 /** Gives a file to the person: into the downloads, or in the program to where they say. The text tells it, and null means that they changed their mind. */
-export async function download(name: string, bytes: Uint8Array<ArrayBuffer> | Blob): Promise<string | null> {
-  if (onDesktop) return (await saveOnDesktop(name, bytes instanceof Blob ? new Uint8Array(await bytes.arrayBuffer()) : bytes)) ? tr('{0} is saved', name) : null
+export async function download(name: string, bytes: Uint8Array<ArrayBuffer> | Blob): Promise<string> {
+  if (onDesktop) {
+    const [, folder = '', file = ''] = /^(.*)[\\/](.*)$/.exec((await saveOnDesktop(name, bytes instanceof Blob ? new Uint8Array(await bytes.arrayBuffer()) : bytes)) ?? '') ?? []
+    return file && tr('{0} is in {1}', file, folder)
+  }
   const a = document.createElement('a')
   a.href = URL.createObjectURL(bytes instanceof Blob ? bytes : new Blob([bytes]))
   a.download = name

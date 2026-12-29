@@ -38,6 +38,8 @@ Zooming:
 
 - Two fingers on a touchpad zoom the preview in the program for Linux, and no longer the whole window. For Safari and the program for macOS the same is built in, but not tried on a Mac yet
 - `Ctrl +` and `Ctrl -` zoom the preview, a picture and **Flow**
+In the program, a file is saved beside the last one, or in the downloads, and the message says where. Until now the AppImage began in a temporary folder.
+
 On the website, buttons on a dark bar had the colors of a light page.
 
 On Linux, the packages bring the icon to a second place, where some launchers look for it.

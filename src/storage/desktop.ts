@@ -75,4 +75,5 @@ export const installNewest = (): Promise<void> => tauri!.invoke('update')
 export const showOnDiscord = (doing: { details: string; pack: string; sign: string; version: string } | null): Promise<boolean> => tauri!.invoke('discord', { doing })
 
 /** Asks where the file should go. False: closed without saving. */
-export const saveOnDesktop = (name: string, bytes: Uint8Array): Promise<boolean> => tauri!.invoke('save', bytes, { headers: { name: encodeURIComponent(name) } })
+/** Gives the place that was chosen, or null. */
+export const saveOnDesktop = (name: string, bytes: Uint8Array): Promise<string | null> => tauri!.invoke('save', bytes, { headers: { name: encodeURIComponent(name) } })
