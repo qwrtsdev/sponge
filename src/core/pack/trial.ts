@@ -1,6 +1,6 @@
 import { stringify, type JsonObject } from '../json.ts'
 import { spongeIcon } from './create.ts'
-import type { Pack } from './pack.ts'
+import { manifestOf, type Pack } from './pack.ts'
 
 /**
  * A pack to look at the menus in a world of one's own. Only a server or a script can open a menu, so a second, small pack comes along:
@@ -15,7 +15,7 @@ export const canShow = (code: string): boolean => OPENER.test(code)
 /** {@link forms}: data-driven ones need a newer game, and their code the number of the pack. {@link stamp} tells one test from the next, because Minecraft takes no pack twice. */
 export function trialFiles(pack: Pack, menus: readonly Shown[], forms: { names: string[]; code: (packId: string) => string } | null, stamp: string, uuid: () => string = () => crypto.randomUUID()): Map<string, Uint8Array> {
   const out = new Map<string, Uint8Array>(), put = (path: string, text: string) => out.set(path, new TextEncoder().encode(text))
-  const manifest = structuredClone(pack.json('manifest.json')) as JsonObject, header = manifest.header as JsonObject, name = `${String(header.name)}, test ${stamp}`, version = [1, 0, 0]
+  const manifest = structuredClone(pack.json('manifest.json')) as JsonObject, header = manifest.header as JsonObject, name = `${manifestOf(pack)?.name || String(header.name)}, test ${stamp}`, version = [1, 0, 0]
   // numbers of its own, so that the real pack stays untouched beside it
   Object.assign(header, { name, uuid: uuid(), version })
   for (const m of (manifest.modules ?? []) as JsonObject[]) m.uuid = uuid()

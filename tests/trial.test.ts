@@ -52,6 +52,12 @@ it('the script opens every menu with a compass, by the code for a server, and a 
   expect(g.shown).toEqual([['Sponge test', 'Lobby', 'Shop', 'Name'], ['ui:free:Lobby', 'Shop'], ['ui:free2:Shop', 'Back'], ['ui:free:Lobby', 'Shop']])
 })
 
+it('is called like the pack, also when its name stands in the texts', () => {
+  const pack = createPack('pack.name', '')
+  pack.editText('texts/en_US.lang', 'x', 'pack.name=Lobby\n')
+  expect(JSON.parse(read(trialFiles(pack, [], null, '9:05').get('script/manifest.json'))).header.name).toBe('Lobby, test 9:05, script')
+})
+
 it('knows what a script cannot show', () => {
   expect(canShow(screenCode({ title: 'A', subtitle: '', actionbar: '', sidebar: { title: '', lines: [] }, chat: [], boss: { text: '', fill: 60, color: 0 } } as Any, 'js'))).toBe(true)
   expect(canShow('// This server software has no call for it')).toBe(false)
