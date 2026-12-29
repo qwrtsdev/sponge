@@ -8,6 +8,7 @@ import { GAME_PARTS, putPart } from '../../core/templates/parts.ts'
 import { readForms } from '../../core/templates/read.ts'
 import { fillKit, FORMS_KIT, FREE, KITS, NPC, type Kit } from '../start/kits.ts'
 import type { LayoutId } from '../../core/templates/menus.ts'
+import { onDesktop } from '../../storage/desktop.ts'
 import { viewing } from '../prefs.ts'
 import { newScene, type Scene } from '../ui/scenes.ts'
 import type { Stage } from '../ui/stage.ts'
@@ -95,7 +96,7 @@ export const COURSES: Record<string, Course> = {
     { at: '.tabs', title: tr('Back to the menu'), text: tr('The tab menus.json has your menu, with the new picture in it.'), done: () => ws.active === 'ui/menus.json', help: () => ws.open('ui/menus.json') },
   ] },
   install: { kit: FREE, steps: [
-    { at: '[data-tour=menu]', title: tr('Export the pack'), text: tr('Click the sponge and choose Export .mcpack. The file is then in your downloads.'), why: tr('An .mcpack is a zip file with another ending. Its manifest.json has the name, the version and an id by which Minecraft recognizes the pack.') },
+    { at: '[data-tour=menu]', title: tr('Export the pack'), text: onDesktop ? tr('Click the sponge and choose Export .mcpack. Then choose where the file should go.') : tr('Click the sponge and choose Export .mcpack. The file is then in your downloads.'), why: tr('An .mcpack is a zip file with another ending. Its manifest.json has the name, the version and an id by which Minecraft recognizes the pack.') },
     { at: '.stage', title: tr('Open it with Minecraft'), text: tr('Double click the file. For a phone or tablet, send it there and open it with Minecraft.'), why: tr('Minecraft copies the pack into its own folder. After that it does not need the file anymore.') },
     { at: '.stage', title: tr('Activate the pack'), text: tr('In the settings of your world: Resource packs, My packs, Activate. For a server, put it into its folder for packs.'), why: tr('Packs lie on top of each other. When two change the same thing, the upper one wins.') },
     CODE(tr('The pack is only the look. This code opens the menu, with your words in it. Choose your server and copy it.')),

@@ -5,6 +5,8 @@
 interface Tauri { invoke: <T>(command: string, args?: Record<string, unknown> | Uint8Array, more?: { headers: Record<string, string> }) => Promise<T> }
 const tauri = (typeof window === 'undefined' ? undefined : (window as { __TAURI_INTERNALS__?: Tauri }).__TAURI_INTERNALS__)
 export const onDesktop = !!tauri
+/** Also in the frame of the wiki, which has no way to the other half of the program. */
+export const inProgram = onDesktop || (typeof location !== 'undefined' && (location.protocol === 'tauri:' || location.hostname === 'tauri.localhost'))
 
 interface Entry { name: string; dir: boolean; modified: number }
 
@@ -60,6 +62,9 @@ export async function pickDesktopFolder(): Promise<FileSystemDirectoryHandle | n
 /** What is kept of a folder between two visits: the browser keeps its own whole, of ours only the path. */
 export const toKeep = (folder: FileSystemDirectoryHandle): FileSystemDirectoryHandle => (onDesktop ? ({ path: (folder as unknown as DesktopFolder).path } as unknown as FileSystemDirectoryHandle) : folder)
 export const fromKept = (folder: FileSystemDirectoryHandle): FileSystemDirectoryHandle => (onDesktop ? asHandle((folder as unknown as { path: string }).path) : folder)
+
+/** The window should close. "here": somebody is asked first. "leave": now. */
+export const answerClose = (what: 'here' | 'leave'): Promise<void> => tauri!.invoke(what)
 
 /** True: Discord shows it. Null takes it away. */
 export const showOnDiscord = (doing: { details: string; pack: string; sign: string; version: string } | null): Promise<boolean> => tauri!.invoke('discord', { doing })

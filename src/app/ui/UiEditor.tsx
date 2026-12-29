@@ -289,9 +289,9 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
   // as big as on the chosen device
   const shot = (only: boolean, copy = false) => attempt(async () => {
     const picture = stage.current!.picture(guiSize(device[2], device[3], device[4], device[5]).scale, only)
-    if (copy) await navigator.clipboard.write([new ClipboardItem({ 'image/png': picture })])
-    else download(`${scene.name.replace(/§./g, '').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'menu'}.png`, await picture)
-    tell(copy ? tr('Picture copied') : tr('Saved to your downloads'))
+    if (copy) return void (await navigator.clipboard.write([new ClipboardItem({ 'image/png': picture })]), tell(tr('Picture copied')))
+    const where = await download(`${scene.name.replace(/§./g, '').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'menu'}.png`, await picture)
+    if (where) tell(where)
   })
   const gameForm = drawnByGame(ws.pack!, scene)
   const show = (mode: Mode) => option({ mode, ...(mode === 'split' || mode === 'below' ? { code: mode } : {}) }), both = o.mode === 'split' || o.mode === 'below'

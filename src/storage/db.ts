@@ -33,7 +33,7 @@ async function run<T>(table: Table, mode: IDBTransactionMode, work: (s: IDBObjec
   return new Promise((done, fail) => {
     const t = db.transaction(table, mode, { durability: 'relaxed' }), r = work(t.objectStore(table))
     t.oncomplete = () => done(r?.result as T)
-    t.onabort = () => fail(t.error?.name === 'QuotaExceededError' ? new Error(tr('The browser has no space left for this pack')) : (t.error ?? new Error(tr('Saving in the browser failed'))))
+    t.onabort = () => fail(t.error?.name === 'QuotaExceededError' ? new Error(tr('There is no space left for this pack')) : (t.error ?? new Error(tr('Saving failed'))))
   })
 }
 

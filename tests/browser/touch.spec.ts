@@ -91,7 +91,7 @@ test('the start page of a phone shows what one came for, and nothing is wider th
     expect((await at(cards.nth(1))).y).toBe((await at(cards.first())).y)
     expect((await at(cards.first())).y).toBeLessThan(height - 60)
     // the signs at the top still have a name and room for a finger
-    for (const name of ['Learn', 'Settings']) expect((await at(page.getByRole('button', { name }))).height).toBeGreaterThanOrEqual(44)
+    for (const name of ['Learn', 'Settings', 'Discord']) expect((await at(page.getByRole('button', { name }))).height).toBeGreaterThanOrEqual(44)
     expect((await at(page.locator('.legal'))).y).toBeGreaterThan((await at(cards.last())).y)
   }
 })

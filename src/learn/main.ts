@@ -1,4 +1,7 @@
 /** Pages are chosen by CSS alone, see learn.css. This marks the open one, searches, copies code, and takes the page along to the other language. */
+import { asProgram } from '../app/program.ts'
+
+asProgram()
 const $$ = <T extends HTMLElement>(what: string, from: ParentNode = document): T[] => [...from.querySelectorAll<T>(what)]
 const nav = document.getElementById('topics')!, links = $$<HTMLAnchorElement>('details a', nav), groups = $$<HTMLDetailsElement>('details', nav), other = document.getElementById('other') as HTMLAnchorElement, find = document.getElementById('find') as HTMLInputElement
 const site = document.title, start = other.href, thai = document.documentElement.lang === 'th'
@@ -41,7 +44,10 @@ function award(icon: Element, title: string, name: string, big = false): Promise
   document.body.append(box)
   return new Promise((ok) => setTimeout(() => { box.classList.add('away'); setTimeout(() => (box.remove(), ok()), 420) }, 5200))
 }
-const fresh = all.find((a) => a.dataset.lesson === sessionStorage.getItem('sponge:finished'))
+// the program has the lesson in another window, so it stands in the address there
+const ended = new URLSearchParams(location.search).get('done')
+if (ended) history.replaceState(null, '', location.pathname + location.hash)
+const fresh = all.find((a) => a.dataset.lesson === (sessionStorage.getItem('sponge:finished') ?? ended))
 sessionStorage.removeItem('sponge:finished')
 if (fresh) setTimeout(() => void award(fresh.querySelector('.ic')!, thai ? 'เรียนจบแล้ว!' : 'Lesson done!', fresh.dataset.award!).then(() => {
   if (!next) void award(document.querySelector('summary .ic')!, thai ? 'ครบทุกบทเรียน!' : 'All lessons done!', thai ? 'รู้ลึกถึงเบดร็อก' : 'Down to bedrock', true)
@@ -232,7 +238,17 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 for (const film of $$('.film')) {
   const v = film.querySelector('video')!, b = film.querySelector<HTMLElement>('.hold')!
   let wanted = !calm
-  const run = (on: boolean): void => void (on ? v.play().catch(() => {}) : v.pause()), turn = (): void => { wanted = v.paused; run(wanted) }
+  // the web view of the program reads films only from memory, not from the address of its own pages
+  let source = location.protocol === 'tauri:' ? $$<HTMLSourceElement>('source', v).find((s) => v.canPlayType(s.type))?.src : undefined, seen = false
+  const start = async (): Promise<void> => {
+    if (source) {
+      const film = fetch(source)
+      source = undefined
+      v.src = URL.createObjectURL(await (await film).blob())
+    }
+    if (seen) await v.play()
+  }
+  const run = (on: boolean): void => { seen = on; if (on) void start().catch(() => {}); else v.pause() }, turn = (): void => { wanted = v.paused; run(wanted) }
   v.addEventListener('play', () => (film.dataset.on = ''))
   v.addEventListener('pause', () => delete film.dataset.on)
   v.addEventListener('click', turn)

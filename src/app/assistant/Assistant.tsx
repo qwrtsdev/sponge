@@ -47,7 +47,7 @@ function Ask({ onClose, onAnswer }: { onClose: () => void; onAnswer: () => void 
       <div className="ends">
         <Button icon="clipboard" onClick={onAnswer}>{tr('Paste answer')}</Button>
         <Button onClick={onClose}>{tr('Close')}</Button>
-        <Button icon="download" onClick={() => (download('prompt.md', new TextEncoder().encode(text)), tell(tr('{0} is in your downloads', 'prompt.md')))}>{tr('Save as file')}</Button>
+        <Button icon="download" onClick={() => void attempt(async () => { const where = await download('prompt.md', new TextEncoder().encode(text)); if (where) tell(where) })}>{tr('Save as file')}</Button>
         <Button main icon="copy" onClick={copy}>{tr('Copy prompt')}</Button>
       </div>
     </Dialog>

@@ -12,7 +12,7 @@ import { KitPicture } from './KitPicture.tsx'
 import { learnUrl } from '../wiki/learn.ts'
 import { useDiscord } from '../discord.ts'
 import { FACTS } from '../Settings.tsx'
-import { SITE } from '../site.ts'
+import { DISCORD, SITE } from '../site.ts'
 import { ws } from '../workspace.ts'
 
 const ago = (t: number): string => {
@@ -56,11 +56,12 @@ export function Start({ settings }: { settings: () => void }) {
   return (
     <main className="start" aria-busy={busy}>
       <section className="left">
-        <a className="brand" href={SITE}><img className="pixels logo" src={`${SITE}icon.png`} width={64} height={64} alt="" /><h1>Sponge</h1><span className="beta">Beta</span></a>
+        <a className="brand" {...(onDesktop ? {} : { href: SITE })}><img className="pixels logo" src={`${SITE}icon.png`} width={64} height={64} alt="" /><h1>Sponge</h1><span className="beta">Beta</span></a>
         <p className="what">{tr('Menus and pictures for Minecraft Bedrock. Your packs stay on this device.')}</p>
         <nav className="aside">
           <Button plain icon="book-open" onClick={() => void window.open(learnUrl(), '_blank', 'noopener')}><span>{tr('Learn')}</span></Button>
           <Button plain icon="gear" onClick={settings}><span>{tr('Settings')}</span></Button>
+          <Button plain icon="discord" onClick={() => void window.open(DISCORD, '_blank', 'noopener')}><span>Discord</span></Button>
         </nav>
         <div className="actions">
           <Button main icon="plus" onClick={() => setKit(EMPTY)}>{tr('New pack')}</Button>

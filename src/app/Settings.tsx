@@ -106,7 +106,7 @@ function Look() {
     <>
       <Setting name={tr('Colors')}><Switcher label={tr('Colors')} value={theme} options={[['auto', tr('System')], ['light', tr('Light')], ['dark', tr('Dark')]]} onChange={setTheme} /></Setting>
       <Setting name={tr('Language')} note={tr('Sponge reloads')}>
-        <Switcher label={tr('Language')} value={lang} options={[['auto', tr('Browser')], ['en', 'English'], ['th', 'ไทย']]} onChange={(l) => l !== lang && (general.set({ lang: l }), void attempt(() => ws.restart()))} />
+        <Switcher label={tr('Language')} value={lang} options={[['auto', onDesktop ? tr('System') : tr('Browser')], ['en', 'English'], ['th', 'ไทย']]} onChange={(l) => l !== lang && (general.set({ lang: l }), void attempt(() => ws.restart()))} />
       </Setting>
     </>
   )
@@ -154,14 +154,14 @@ function Storage() {
       </Setting>
       <h3>{tr('Saving')}</h3>
       <Check name={tr('Autosave')} note={tr('Right after each change')} on={general.use().autosave} set={(autosave) => general.set({ autosave })} />
-      <h3>{tr('This browser')}</h3>
+      <h3>{onDesktop ? tr('This computer') : tr('This browser')}</h3>
       <Setting name={tr('Storage used')} note={tr('Packs, unsaved work and the game’s files')}><span className="num">{room ? size(room.used) : ''}</span></Setting>
-      <Setting name={tr('Persistent storage')} note={room?.safe ? tr('The browser will not delete them') : tr('The browser may delete them when the disk is full')}>
+      {!onDesktop && <Setting name={tr('Persistent storage')} note={room?.safe ? tr('The browser will not delete them') : tr('The browser may delete them when the disk is full')}>
         {room?.safe ? <Icon name="check" /> : <Button disabled={!room} onClick={() => void attempt(async () => {
           if (!(await navigator.storage?.persist?.())) tell(tr('The browser said no. Try again later'), true)
           await look()
         })}>{tr('Request')}</Button>}
-      </Setting>
+      </Setting>}
     </>
   )
 }
@@ -170,6 +170,7 @@ function Help({ onTour }: { onTour: () => void }) {
   return (
     <>
       <Setting name={`Sponge ${import.meta.env.SPONGE_VERSION as string}`}><a href="https://github.com/qwrtsdev/sponge/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer">{tr('What is new')}</a></Setting>
+      {onDesktop && <Setting name={tr('Updates')} note={tr('The program does not look for them by itself')}><a href="https://github.com/qwrtsdev/sponge/releases/latest" target="_blank" rel="noreferrer">{tr('Newest version')}</a></Setting>}
       <Setting name={tr('Tour')} note={tr('The basics on an example pack')}><Button onClick={onTour}>{tr('Start the tour')}</Button></Setting>
       <Check name={tr('Welcome window')} note={tr('When you open Sponge')} on={general.use().welcome} set={(welcome) => general.set({ welcome })} />
       {KEYS.map(([group, keys]) => (

@@ -9,7 +9,7 @@ const program = (): void => {
   const put = (path: string, bytes: Uint8Array): number => (disk.set(path, { bytes: bytes.slice(), modified: (window.clock = (window.clock ?? 1000) + 1) }), window.clock)
   put('/home/me/My pack/manifest.json', text(JSON.stringify({ format_version: 2, header: { name: 'From the disk', description: '', uuid: 'a5a8a1f2-9c37-4b0c-8a4e-0b5f1f0a7d11', version: [1, 0, 0], min_engine_version: [1, 21, 0] }, modules: [{ type: 'resources', uuid: 'b5a8a1f2-9c37-4b0c-8a4e-0b5f1f0a7d12', version: [1, 0, 0] }] })))
   put('/home/me/My pack/texts/en_US.lang', text('a=One\n'))
-  Object.assign(window, { disk, saved: [], told: [], put: (p: string, s: string) => put(p, text(s)), at: (p: string) => { const f = disk.get(p); return f ? new TextDecoder().decode(f.bytes) : null } })
+  Object.assign(window, { disk, saved: [], told: [], ends: [], put: (p: string, s: string) => put(p, text(s)), at: (p: string) => { const f = disk.get(p); return f ? new TextDecoder().decode(f.bytes) : null } })
   window.__TAURI_INTERNALS__ = {
     invoke: async (command: string, args: Any, more: Any) => {
       const head = (n: string): string => decodeURIComponent(more.headers[n])
@@ -18,6 +18,7 @@ const program = (): void => {
       if (command === 'read') return disk.get(args.path)!.bytes.slice().buffer
       if (command === 'write') return put(head('path'), args)
       if (command === 'remove') return void disk.delete(args.path)
+      if (command === 'here' || command === 'leave') return void window.ends.push(command)
       if (command === 'discord') return window.told.push(args.doing), true
       if (command === 'save') return window.saved.push([head('name'), args.length]), true
       if (command !== 'list') throw new Error(command)
@@ -62,4 +63,39 @@ test('Discord hears what is being done, the name of the pack only after a yes, a
   await expect.poll(last, { timeout: 9_000 }).toEqual(['code', 'Writing some code', 'From the disk'])
   await choose('Show what I am doing')
   await expect.poll(last, { timeout: 9_000 }).toBe(null)
+})
+
+test('a lesson from the wiki window begins in the editor, and the pack from before comes back', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('sponge:general', localStorage.getItem('sponge:general') ?? JSON.stringify({ welcome: false, lang: 'en', discord: false })))
+  await page.addInitScript(program)
+  await page.goto('/app/')
+  await page.getByText('Server menus').first().click()
+  await page.getByRole('button', { name: 'Create pack' }).click()
+  await expect(page).toHaveTitle('My pack - Sponge')
+  await page.evaluate(() => document.dispatchEvent(new CustomEvent('sponge:lesson', { detail: 'flow' })))
+  await expect(page).toHaveTitle('Practice - Sponge')
+  await page.getByRole('button', { name: 'End lesson' }).click()
+  await expect(page).toHaveTitle('My pack - Sponge')
+})
+
+test('the program asks before it closes with changes that are not in the folder, and has no menu of a web page', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('sponge:general', localStorage.getItem('sponge:general') ?? JSON.stringify({ welcome: false, lang: 'en', discord: false })))
+  await page.addInitScript(program)
+  await page.goto('/app/')
+  const menu = (css: string) => page.locator(css).first().evaluate((el) => { const e = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); el.dispatchEvent(e); return !e.defaultPrevented })
+  expect(await menu('h2')).toBe(false)
+  const leave = () => page.evaluate(() => document.dispatchEvent(new Event('sponge:leave'))), closed = () => page.evaluate(() => window.ends)
+  await page.getByRole('button', { name: 'Open pack folder' }).click()
+  await page.waitForFunction(() => window.ws.pack)
+  await page.evaluate(() => window.ws.pack.editText('texts/en_US.lang', 'x', 'a=Two\n'))
+  await leave()
+  // it says at once that it is there, and waits for the answer of the person
+  await expect(page.getByRole('dialog', { name: 'Close Sponge?' })).toBeVisible()
+  expect(await closed()).toEqual(['here'])
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await leave()
+  await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click()
+  await expect.poll(closed).toEqual(['here', 'here', 'leave'])
+  // fields keep their menu, for copy and paste
+  expect(await menu('input[type=search]')).toBe(true)
 })

@@ -15,7 +15,7 @@ import { general, viewing } from './prefs.ts'
 import { MenuLibrary } from './ui/MenuLibrary.tsx'
 import { Search } from './files/Search.tsx'
 import { useDiscord } from './discord.ts'
-import { SITE } from './site.ts'
+import { DISCORD, SITE } from './site.ts'
 import { onDesktop, saveOnDesktop } from '../storage/desktop.ts'
 import { SoundFile } from './files/Sounds.tsx'
 import { UiEditor } from './ui/UiEditor.tsx'
@@ -25,13 +25,15 @@ import { TagMaker } from './pixel/TagMaker.tsx'
 
 const Assistant = lazy(() => import('./assistant/Assistant.tsx')), ThemeDialog = lazy(async () => ({ default: (await import('./ui/ThemeDialog.tsx')).ThemeDialog })), Code = lazy(() => import('./files/Code.tsx')), PixelEditor = lazy(() => import('./pixel/PixelEditor.tsx')), FormEditor = lazy(() => import('./forms/FormEditor.tsx'))
 
-export function download(name: string, bytes: Uint8Array<ArrayBuffer> | Blob): void {
-  if (onDesktop) return void Promise.resolve(bytes instanceof Blob ? bytes.arrayBuffer() : bytes).then((b) => saveOnDesktop(name, new Uint8Array(b))).catch((e: unknown) => alert(tr('Not saved: {0}', String(e))))
+/** Gives a file to the person: into the downloads, or in the program to where they say. The text tells it, and null means that they changed their mind. */
+export async function download(name: string, bytes: Uint8Array<ArrayBuffer> | Blob): Promise<string | null> {
+  if (onDesktop) return (await saveOnDesktop(name, bytes instanceof Blob ? new Uint8Array(await bytes.arrayBuffer()) : bytes)) ? tr('{0} is saved', name) : null
   const a = document.createElement('a')
   a.href = URL.createObjectURL(bytes instanceof Blob ? bytes : new Blob([bytes]))
   a.download = name
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000)
+  return tr('{0} is in your downloads', name)
 }
 
 /** The title of the start page, as index.html has it. */
@@ -48,8 +50,8 @@ export function App({ settings }: { settings: () => void }) {
   const save = () => (ws.kept ? attempt(async () => (await ws.save(), tell(tr('Saved')))) : tell(tr('This is only practice, so nothing is saved')))
   const exportPack = (raise: boolean) => attempt(async () => {
     const e = await ws.export(raise)
-    download(e.name, e.bytes)
-    tell(tr('{0} is in your downloads', e.name))
+    const where = await download(e.name, e.bytes)
+    if (where) tell(where)
   })
   const leave = async () => {
     if (unsaved && ws.kept && (await ask({ title: tr('Go back to all packs?'), text: tr('Unsaved changes stay here for next time.'), yes: tr('Go back') })) === null) return
@@ -112,11 +114,13 @@ export function App({ settings }: { settings: () => void }) {
   // two and three fingers on the preview or a picture
   useEffect(() => {
     const back = () => latest.current.undo(), again = () => latest.current.redo()
-    const paint = () => setTheming(true)
+    const paint = () => setTheming(true), away = () => setPage(null)
+    // the wiki would lie over the lesson that was begun in it
+    document.addEventListener('sponge:lesson', away)
     document.addEventListener('sponge:theme', paint)
     document.addEventListener('sponge:back', back)
     document.addEventListener('sponge:again', again)
-    return () => (document.removeEventListener('sponge:theme', paint), document.removeEventListener('sponge:back', back), document.removeEventListener('sponge:again', again))
+    return () => (document.removeEventListener('sponge:lesson', away), document.removeEventListener('sponge:theme', paint), document.removeEventListener('sponge:back', back), document.removeEventListener('sponge:again', again))
   }, [])
 
   const main: (MenuItem | null)[] = [
@@ -124,7 +128,7 @@ export function App({ settings }: { settings: () => void }) {
     null,
     { label: tr('Search files'), icon: 'search', keys: 'Ctrl Shift F', run: () => setSearching(true) },
     { label: tr('Unsaved changes'), icon: 'file-text', off: !unsaved, run: () => setComparing(true) },
-    ...(forms.length ? [{ label: tr('Export forms as code'), icon: 'server', run: () => { const f = allFormsCode(forms, general.get().language, String(((pack.json('manifest.json') as JsonObject | undefined)?.header as JsonObject | undefined)?.uuid ?? '')); download(f.name, new TextEncoder().encode(f.text)); tell(tr('{0} is in your downloads', f.name)) } }] : []),
+    ...(forms.length ? [{ label: tr('Export forms as code'), icon: 'server', run: () => { const f = allFormsCode(forms, general.get().language, String(((pack.json('manifest.json') as JsonObject | undefined)?.header as JsonObject | undefined)?.uuid ?? '')); void attempt(async () => { const where = await download(f.name, new TextEncoder().encode(f.text)); if (where) tell(where) }) } }] : []),
     { label: tr('Menu theme'), icon: 'colors-swatch', run: () => setTheming(true) },
     { label: tr('Rank tag'), icon: 'badge', run: () => setTagging(true) },
     { label: tr('Connect with AI'), icon: 'message-text', run: () => setAsking(true) },
@@ -132,6 +136,7 @@ export function App({ settings }: { settings: () => void }) {
     { label: tr('Export new version'), icon: 'upload', run: () => void exportPack(true) },
     null,
     { label: tr('Learn'), icon: 'book-open', items: learnItems(setPage) },
+    { label: 'Discord', icon: 'discord', run: () => void window.open(DISCORD, '_blank', 'noopener') },
     { label: tr('Settings'), icon: 'gear', keys: 'Ctrl ,', run: settings },
   ]
 
@@ -215,7 +220,7 @@ export function App({ settings }: { settings: () => void }) {
       {w.lost && !knows && (
         <Dialog title={tr('Your changes are not kept')} onClose={() => setKnows(true)}>
           <p>{w.lost}</p>
-          <p>{tr('Export the pack now, or the changes are gone when you close this tab. Deleting old packs on the start page makes room.')}</p>
+          <p>{tr('Export the pack now, or the changes are gone when you close Sponge. Deleting old packs on the start page makes room.')}</p>
           <div className="ends"><Button onClick={() => setKnows(true)}>{tr('Close')}</Button><Button main onClick={() => (setKnows(true), void exportPack(false))}>{tr('Export .mcpack')}</Button></div>
         </Dialog>
       )}

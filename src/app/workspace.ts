@@ -162,7 +162,7 @@ class Workspace {
     try {
       localStorage.setItem(key, JSON.stringify(what))
     } catch {
-      this.lost ??= tr('The browser has no space left for this pack')
+      this.lost ??= tr('There is no space left for this pack')
     }
   }
   /** Opens what was open the last time, without files that are gone. */
@@ -260,7 +260,7 @@ class Workspace {
   importZip = async (name: string, zip: Uint8Array): Promise<void> => this.import(name, await unzip(zip))
 
   async openFolder(folder: FileSystemDirectoryHandle): Promise<void> {
-    if (!(await mayWrite(folder))) throw new Error(tr('The browser did not allow the folder'))
+    if (!(await mayWrite(folder))) throw new Error(tr('Sponge may not use this folder. Open it again'))
     const project = await projectOfFolder(folder), store = await storeOf(project)
     await this.openStore(project, store)
   }
@@ -280,7 +280,7 @@ class Workspace {
   }
 
   async reopen(p: Project): Promise<void> {
-    if (p.kind === 'folder' && p.folder && !(await mayWrite(p.folder))) throw new Error(tr('The browser did not allow the folder'))
+    if (p.kind === 'folder' && p.folder && !(await mayWrite(p.folder))) throw new Error(tr('Sponge may not use this folder. Open it again'))
     await this.openStore(p, await storeOf(p))
   }
 
@@ -300,14 +300,17 @@ class Workspace {
     const { project } = this, told = (why: string | null): void => { if (this.project === project) this.setLost(why) }
     const paths = [...this.unkept]
     this.unkept.clear()
-    void keepDrafts(project!.id, this.pack, paths).then(() => told(null), (e: unknown) => {
+    this.writing = keepDrafts(project!.id, this.pack, paths).then(() => told(null), (e: unknown) => {
       if (this.project === project) for (const p of paths) this.unkept.add(p)
       told(e instanceof Error ? e.message : String(e))
     })
   }
+  private writing: Promise<void> = Promise.resolve()
+  /** Ends when everything is written down, so that the program can be closed. */
+  settled = (): Promise<void> => (this.settle(), this.writing)
   /** Files that changed since the last draft. */
   private readonly unkept = new Set<string>()
-  /** Why the browser cannot keep the changes, or null. Somebody who does not know would close the tab and lose them. */
+  /** Why the changes cannot be kept, or null. Somebody who does not know would close Sponge and lose them. */
   lost: string | null = null
   private setLost(why: string | null): void {
     if (this.lost === why) return

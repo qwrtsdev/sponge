@@ -191,7 +191,7 @@ function Editor({ doc, path }: { doc: PixelDoc; path: string }) {
       i.onchange = () => i.files?.[0] && void attempt(async () => pasteIn(await readPicture(i.files![0]!, decodePng)))
       i.click()
     } },
-    { label: tr('Save PNG'), icon: 'download', run: () => download(path.split('/').pop()!.replace(/\.\w+$/, '.png'), encodePng(doc.flatten())) },
+    { label: tr('Save PNG'), icon: 'download', run: () => void attempt(() => download(path.split('/').pop()!.replace(/\.\w+$/, '.png'), encodePng(doc.flatten()))) },
   ]
   const brushy = ['pencil', 'eraser', 'line', 'rect', 'ellipse', 'shade'].includes(o.tool)
 
@@ -359,7 +359,7 @@ function Colors({ o, option, doc }: { o: PixelOptions; option: (m: Partial<Pixel
             {(close) => <MenuList close={close} items={[
               { label: tr('From picture'), icon: 'image', run: () => keep({ name: tr('From picture'), colors: colorsOf(doc.flatten(), 128) }) },
               { label: tr('Load…'), icon: 'upload', run: load },
-              { label: tr('Save .hex'), icon: 'download', run: () => download(`${palette.name}.hex`, new Blob([writeHex(palette)])) },
+              { label: tr('Save .hex'), icon: 'download', run: () => void attempt(() => download(`${palette.name}.hex`, new Blob([writeHex(palette)]))) },
               { label: tr('Duplicate'), icon: 'copy', run: () => void ask({ title: tr('Name of the palette'), yes: tr('Create'), field: { label: tr('Name'), value: tr('My {0}', palette.name), check: (v) => (v.trim() ? null : tr('Write a name')) } }).then((name) => name && keep({ name, colors: palette.colors })) },
               { label: tr('Recolor layer'), icon: 'colors-swatch', run: () => (doc.edit('Recolor', doc.bounds, (b) => paste(b, toPalette(cloneBitmap(b), palette.colors), 0, 0)), tell(tr('All pixels use the palette now'))) },
               ...(editable ? [null, { label: tr('Delete palette'), icon: 'trash', bad: true, run: () => (localStorage.setItem('sponge:palettes', JSON.stringify(mine.filter((m) => m.name !== palette.name))), again()) }] : []),

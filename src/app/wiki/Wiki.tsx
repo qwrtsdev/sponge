@@ -1,5 +1,6 @@
 import { useRef, type PointerEvent } from 'react'
 import { tr } from '../../core/i18n.ts'
+import { onDesktop } from '../../storage/desktop.ts'
 import { Tool } from '../kit.tsx'
 import { learnUrl } from './learn.ts'
 
@@ -23,7 +24,7 @@ export function Wiki({ slug, onClose }: { slug: string; onClose: () => void }) {
     <aside ref={box} className="wiki" role="dialog" aria-label={tr('Learn')} onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), onClose())}>
       <div className="head" onPointerDown={carry}>
         <h3 className="grow">{tr('Learn')}</h3>
-        <Tool tiny icon="external-link" label={tr('Open in a new tab')} onClick={() => void open(frame.current!.contentWindow!.location.href, '_blank', 'noopener')} />
+        <Tool tiny icon="external-link" label={onDesktop ? tr('Open in a window of its own') : tr('Open in a new tab')} onClick={() => void open(frame.current!.contentWindow!.location.href, '_blank', 'noopener')} />
         <Tool tiny icon="close" label={tr('Close {0}', tr('Learn'))} onClick={onClose} />
       </div>
       <iframe ref={frame} src={learnUrl(slug)} title={tr('Learn')} />
