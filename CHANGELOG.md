@@ -38,6 +38,7 @@ Zooming:
 
 - Two fingers on a touchpad zoom the preview in the program for Linux, and no longer the whole window. For Safari and the program for macOS the same is built in, but not tried on a Mac yet
 - `Ctrl +` and `Ctrl -` zoom the preview, a picture and **Flow**
+On the website, buttons on a dark bar had the colors of a light page.
 
 On Linux, the packages bring the icon to a second place, where some launchers look for it.
 

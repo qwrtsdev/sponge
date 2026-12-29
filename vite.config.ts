@@ -106,6 +106,8 @@ export default defineConfig(({ mode }) => ({
     rolldownOptions: { input: [...(mode === 'desktop' ? [] : ['index.html', 'th/index.html', 'privacy/index.html', 'th/privacy/index.html', 'code-signing/index.html', 'th/code-signing/index.html']), 'app/index.html', 'learn/index.html', 'th/learn/index.html'] },
     ...(mode === 'desktop' ? { outDir: 'desktop/web' } : {}),
     target: 'es2024',
+    // light-dark() stays as it is. The stand-in for older browsers knows only the colors of the whole page, and not of a dark bar on a light one
+    cssTarget: ['chrome123', 'edge123', 'firefox120', 'safari17.5'],
     license: { fileName: 'licenses.md' },
     chunkSizeWarningLimit: 700,
   },

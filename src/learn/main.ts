@@ -7,11 +7,13 @@ const nav = document.getElementById('topics')!, links = $$<HTMLAnchorElement>('d
 const site = document.title, start = other.href, thai = document.documentElement.lang === 'th'
 const kept = <T>(name: string, empty: T): T => { try { return (JSON.parse(localStorage.getItem(name) ?? 'null') as T | null) ?? empty } catch { return empty } }
 
+// the colors that were chosen in the editor
+const { theme = 'auto' } = kept<{ theme?: string }>('sponge:general', {})
+if (theme !== 'auto') document.documentElement.dataset.theme = theme
+
 // the editor shows the wiki in a window of its own: same colors, and other pages open outside of it
 if (parent !== window) {
   document.documentElement.dataset.framed = ''
-  const { theme } = parent.document.documentElement.dataset
-  if (theme) document.documentElement.dataset.theme = theme
   for (const a of $$<HTMLAnchorElement>('.out')) a.target = '_blank'
 }
 
