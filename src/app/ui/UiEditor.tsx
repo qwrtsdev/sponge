@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { tr, within } from '../../core/i18n.ts'
 import { rename, set, type Json, type JsonObject } from '../../core/json.ts'
 import type { El } from '../../core/ui/build.ts'
-import { arrange, type Arrange } from '../../core/ui/arrange.ts'
+import { around, arrange, type Arrange } from '../../core/ui/arrange.ts'
 import { addChild, addPixels, duplicateEl, freeName, listTarget, nodeValue, ownValue, removeEl, renameEl, setProps, targetOf } from '../../core/ui/edit.ts'
 import { relayer, type Way } from '../../core/ui/layers.ts'
 import { keyOf, zoomBy } from '../../core/keys.ts'
@@ -618,7 +618,7 @@ function actions(get: () => Stage | null, attempt: Attempt, say: ReturnType<type
       const at = ws.pack!.version
       if (crossed) say(tr('"{0}" now covers "{1}", which belongs to something else', crossed.over, crossed.under), false, { label: tr('Undo'), run: () => ws.pack?.version === at && ws.undo() })
     }),
-    /** Lines the selection up with the element that was selected last, or a single one with what is around it. */
+    /** Lines the selected ones up with the outermost of them, or a single one with what is around it. */
     arrange: (how: Arrange) => run((el, s) => {
       // as wide or high as the one that was selected last, whatever way its size is written
       if (how.endsWith('same')) {
@@ -632,7 +632,7 @@ function actions(get: () => Stage | null, attempt: Attempt, say: ReturnType<type
         }
         return ws.apply(tr('Same size'), edits)
       }
-      const some = s.chosen.filter((e) => !ws.isMarked('locked', e) && !s.inStack(e) && s.boxOf(e)), to = s.boxOf(s.chosen.length > 1 ? el : (el.parent ?? el)), edits = new Map<string, string>()
+      const some = s.chosen.filter((e) => !ws.isMarked('locked', e) && !s.inStack(e) && s.boxOf(e)), to = some.length > 1 ? around(some.map((e) => s.boxOf(e)!)) : s.boxOf(el.parent ?? el), edits = new Map<string, string>()
       if (!some.length || !to) throw new Error(tr('The stack places this one itself'))
       arrange(some.map((e) => s.boxOf(e)!), how, to).forEach((by, i) => {
         const e = some[i]!, now = ownValue(ws.pack!, e, 'offset') ?? e.props.offset, o = Array.isArray(now) ? now : []

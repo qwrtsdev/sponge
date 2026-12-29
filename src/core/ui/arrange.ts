@@ -6,6 +6,12 @@ interface Rect {
 }
 export type Arrange = `${'x' | 'y'}-${'start' | 'middle' | 'end' | 'spread' | 'same'}`
 
+/** The smallest box around all of them. */
+export function around(boxes: readonly Rect[]): Rect {
+  const x = Math.min(...boxes.map((b) => b.x)), y = Math.min(...boxes.map((b) => b.y))
+  return { x, y, w: Math.max(...boxes.map((b) => b.x + b.w)) - x, h: Math.max(...boxes.map((b) => b.y + b.h)) - y }
+}
+
 /**
  * How far each box has to move, in whole pixels. Start, middle and end line the boxes up with {@link to}. Spread leaves the first and the
  * last one where they are and makes the gaps between all of them the same.

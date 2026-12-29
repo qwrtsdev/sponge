@@ -11,7 +11,7 @@ A group moves and grows as one. `Ctrl G` makes one from what you have selected, 
 
 ## Line up
 
-Select several with `Shift`. The signs at the top of the right panel put them on one edge, in the middle, at equal distances, or make them equally wide or high. The one you selected last stays, and the others follow it.
+Select several with `Shift`. The signs at the top of the right panel put them on one edge, in the middle, at equal distances, or make them equally wide or high. They go to the outermost one. For the same width or height, the one you selected last stays as it is.
 
 ## What lies in front
 

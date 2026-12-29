@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arrange } from '../src/core/ui/arrange.ts'
+import { around, arrange } from '../src/core/ui/arrange.ts'
 
 const box = (x: number, y: number, w = 10, h = 10) => ({ x, y, w, h })
 describe('arrange', () => {
@@ -9,6 +9,10 @@ describe('arrange', () => {
     expect(arrange(some, 'x-end', some[1]!).map((m) => m.x)).toEqual([50, 0, -40])
     expect(arrange(some, 'y-middle', some[1]!)).toEqual([{ x: 0, y: 5 }, { x: 0, y: 0 }, { x: 0, y: 3 }])
     expect(arrange([box(3, 3)], 'x-middle', box(0, 0, 100, 100))).toEqual([{ x: 42, y: 0 }])
+  })
+  it('lines them up with the outermost one', () => {
+    expect(around(some)).toEqual(box(0, 0, 100, 30))
+    expect(arrange(some, 'x-end', around(some)).map((m) => m.x)).toEqual([90, 40, 0])
   })
   it('makes the gaps the same, in any order', () => {
     // from 0 to 100 with 40 in boxes: two gaps of 30
