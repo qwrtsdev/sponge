@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { zipSync } from 'fflate'
 import { readFileSync } from 'node:fs'
 import { createPack, spongeIcon } from '../src/core/pack/create.ts'
-import { describePack, setVersion, checkPath, kindOf, manifestOf, Pack, raiseVersion } from '../src/core/pack/pack.ts'
+import { describePack, setFact, setVersion, checkPath, kindOf, manifestOf, Pack, raiseVersion } from '../src/core/pack/pack.ts'
 import { findPacks, subFiles, unzip, zipPack } from '../src/core/pack/zip.ts'
 
 const bytes = (s: string) => new TextEncoder().encode(s)
@@ -112,6 +112,18 @@ describe('pack', () => {
 })
 
 describe('what players read about a pack', () => {
+  it('keeps authors, address and license, and takes them away again', () => {
+    const pack = createPack('A', ''), before = pack.text('manifest.json')
+    setFact(pack, 'authors', 'Alex,  Sam ,')
+    setFact(pack, 'url', 'https://example.org')
+    setFact(pack, 'license', 'MIT')
+    setFact(pack, 'game', '1.21.90')
+    expect(pack.json('manifest.json')).toMatchObject({ header: { min_engine_version: [1, 21, 90] }, metadata: { authors: ['Alex', 'Sam'], url: 'https://example.org', license: 'MIT' } })
+    expect(manifestOf(pack)).toMatchObject({ authors: 'Alex, Sam', url: 'https://example.org', license: 'MIT', game: '1.21.90' })
+    for (const f of ['authors', 'url', 'license'] as const) setFact(pack, f, '')
+    setFact(pack, 'game', '1.21.0')
+    expect(pack.text('manifest.json')).toBe(before)
+  })
   const packOf = (header: object, lang = '') => {
     const pack = createPack('Old', 'About')
     pack.editText('manifest.json', 'x', JSON.stringify({ format_version: 2, header, modules: [{ type: 'resources', version: [1, 0, 0] }] }))

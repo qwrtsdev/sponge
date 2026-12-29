@@ -2,6 +2,7 @@ import { tr } from '../i18n.ts'
 import { createBitmap, type Bitmap } from '../pixel/image.ts'
 import { decodePng, decodeTga, encodePicture, isPng } from '../pixel/png.ts'
 import { parse, set, type Json, type JsonObject } from '../json.ts'
+import { isObject } from '../ui/library.ts'
 
 /** Unlike a folder: paths are always written with "/", relative to manifest.json. */
 export type Files = Map<string, Uint8Array>
@@ -355,13 +356,19 @@ export interface Manifest {
   description: string
   version: string
   uuid: string
+  /** Lowest version of the game. */
+  game: string
+  /** With commas between them. */
+  authors: string
+  url: string
+  license: string
 }
 
 export function manifestOf(pack: Pack): Manifest | null {
-  const m = pack.json('manifest.json') as { header?: JsonObject } | undefined, h = m?.header
-  if (!h) return null
-  const name = String(h.name ?? ''), version = h.version
-  return { name: translated(pack, name), description: translated(pack, String(h.description ?? '')), uuid: String(h.uuid ?? ''), version: Array.isArray(version) ? version.join('.') : String(version ?? '') }
+  const m = pack.json('manifest.json') as { header?: JsonObject; metadata?: Json } | undefined, h = m?.header
+  if (!m || !h) return null
+  const name = String(h.name ?? ''), version = h.version, more = isObject(m.metadata) ? m.metadata : {}, numbers = (v: Json | undefined): string => (Array.isArray(v) ? v.join('.') : String(v ?? ''))
+  return { name: translated(pack, name), description: translated(pack, String(h.description ?? '')), uuid: String(h.uuid ?? ''), version: numbers(version), game: numbers(h.min_engine_version), authors: Array.isArray(more.authors) ? more.authors.join(', ') : '', url: String(more.url ?? ''), license: String(more.license ?? '') }
 }
 
 /** "pack.name" stands for a line in texts/en_US.lang. */
@@ -376,6 +383,16 @@ export function describePack(pack: Pack, field: 'name' | 'description', value: s
   const line = typeof raw === 'string' && /^pack\.\w+$/.test(raw) ? new RegExp(`^${raw.replace('.', '\\.')}=.*$`, 'm') : null
   if (line && lang && line.test(lang)) pack.editText('texts/en_US.lang', label, lang.replace(line, () => `${raw as string}=${value}`))
   else pack.editText('manifest.json', label, set(pack.text('manifest.json')!, ['header', field], value))
+}
+
+/** What a manifest can say besides. An empty text takes it away again. */
+export function setFact(pack: Pack, field: 'game' | 'authors' | 'url' | 'license', value: string): void {
+  const text = pack.text('manifest.json')!, m = parse(text).value as { header?: JsonObject; metadata?: Json }, put = (path: string[], v: Json | undefined): void => pack.editText('manifest.json', 'Change manifest', set(text, path, v))
+  if (field === 'game') return put(['header', 'min_engine_version'], Array.isArray(m.header?.min_engine_version ?? []) ? value.split('.').map(Number) : value)
+  const next = field === 'authors' ? value.split(',').map((a) => a.trim()).filter(Boolean) : value.trim(), rest = Object.keys(isObject(m.metadata) ? m.metadata : {}).filter((k) => k !== field)
+  if (next.length) put(['metadata', field], next)
+  else if (rest.length) put(['metadata', field], undefined)
+  else if (m.metadata !== undefined) put(['metadata'], undefined)
 }
 
 /** Writes a new version for the pack and its modules. {@link next} gets the old one and returns null for "leave it". */

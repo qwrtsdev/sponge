@@ -2193,4 +2193,11 @@ export const TH: Record<string, string> = {
   'in Sponge': 'ใน Sponge',
   'The game leaves out this %': 'เกมจะไม่แสดง % ตัวนี้',
   'It is the sign for a translation': 'เกมใช้เครื่องหมายนี้เรียกคำแปล',
+  'Lowest game version': 'เวอร์ชันเกมต่ำสุด',
+  'Older games do not load the pack': 'เกมที่เก่ากว่านี้จะไม่โหลดแพ็ก',
+  'Authors': 'ผู้สร้าง',
+  'With commas between them': 'คั่นด้วยจุลภาค',
+  'Website': 'เว็บไซต์',
+  'License': 'สัญญาอนุญาต',
+  'Change manifest': 'แก้ manifest',
 }

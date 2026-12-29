@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { tr } from '../core/i18n.ts'
-import { describePack, manifestOf, setVersion } from '../core/pack/pack.ts'
+import { describePack, manifestOf, setFact, setVersion } from '../core/pack/pack.ts'
 import { nextVersion } from '../storage/next.ts'
 import { chooseGameVersion, forgetGameFiles, GAME_VERSIONS, gameFilesAllowed, gameVersion } from '../storage/vanilla.ts'
 import { GameFiles } from './start/GameFiles.tsx'
@@ -63,6 +63,14 @@ function NextVersion() {
   )
 }
 
+/** Also in the window for a new pack. */
+export const FACTS = [
+  ['game', tr('Lowest game version'), tr('Older games do not load the pack'), /^\d+\.\d+\.\d+$/],
+  ['authors', tr('Authors'), tr('With commas between them'), /^/],
+  ['url', tr('Website'), '', /^(https?:\/\/\S+)?$/],
+  ['license', tr('License'), tr('What others may do with it'), /^/],
+] as const
+
 function PackPart() {
   const { pack } = useWorkspace(), m = pack && manifestOf(pack)
   if (!m) return <p className="muted">{tr('manifest.json is missing or broken.')}</p>
@@ -75,6 +83,7 @@ function PackPart() {
         {fixed ? <span /> : <Text label={tr('Version')} mono value={m.version} check={(v) => /^\d+\.\d+\.\d+$/.test(v)} onChange={(v) => setVersion(pack, v)} />}
       </Setting>
       <NextVersion />
+      {FACTS.map(([field, label, note, check]) => <Setting key={field} name={label} note={note}><Text label={label} mono={field === 'game'} value={m[field]} check={(v) => check.test(v)} onChange={(v) => setFact(pack, field, v)} /></Setting>)}
     </>
   )
 }
