@@ -321,7 +321,6 @@ export const TH: Record<string, string> = {
   'Remove button {0}': 'เอาปุ่ม {0} ออก',
   'no text': 'ไม่มีข้อความ',
   'Further values': 'ค่าอื่น ๆ',
-  'New example': 'ตัวอย่างใหม่',
   'Opens “{0}” as in the preview.': 'เปิด “{0}” ตามตัวอย่าง',
   'Code copied': 'คัดลอกโค้ดแล้ว',
   'Copy code': 'คัดลอกโค้ด',
