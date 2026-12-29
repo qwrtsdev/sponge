@@ -165,15 +165,19 @@ const CRC = new Uint32Array(256).map((_, n) => {
   return n
 })
 
+export function crc32(b: Uint8Array): number {
+  let crc = 0xffffffff
+  for (const x of b) crc = CRC[(crc ^ x) & 255]! ^ (crc >>> 8)
+  return (crc ^ 0xffffffff) >>> 0
+}
+
 function chunk(name: string, body: Uint8Array): Uint8Array {
   const out = new Uint8Array(12 + body.length)
   const v = new DataView(out.buffer)
   v.setUint32(0, body.length)
   for (let i = 0; i < 4; i++) out[4 + i] = name.charCodeAt(i)
   out.set(body, 8)
-  let crc = 0xffffffff
-  for (let i = 4; i < 8 + body.length; i++) crc = CRC[(crc ^ out[i]!) & 255]! ^ (crc >>> 8)
-  v.setUint32(8 + body.length, (crc ^ 0xffffffff) >>> 0)
+  v.setUint32(8 + body.length, crc32(out.subarray(4, 8 + body.length)))
   return out
 }
 

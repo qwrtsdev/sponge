@@ -23,6 +23,8 @@ resource_stack:
 
 ## A plugin that opens a menu
 
+Sponge makes one for you: **Code for the server** above the preview, then **PocketMine** and **Download plugin**. Put the `.phar` file into `plugins`, start the server again, and type `/menu` in the game. For a plugin of your own, the files look like this:
+
 ```tree
 PocketMine-MP/
   resource_packs/

@@ -9,6 +9,7 @@ It is easier to begin:
 - **New blank pack** has nothing in it but its name and icon. Until now the library lay over it, as if a menu had to be chosen
 - **Blank menu** is an empty window to draw into, also in the library
 - An empty pack says how to begin, and the steps beside the preview go from the first button to your server
+- **Code for the server** can download a ready plugin for PocketMine: into `plugins`, restart, `/menu`. For every other server it leads to the page that says where the code goes
 - **Test in Minecraft**, in the menu of the logo, makes a file that opens your menus in a world of your own, with a compass. Until now a pack showed nothing there, because only a server or a script can open a menu
 - Pictures and sounds are dropped onto Sponge, pasted with `Ctrl V`, or taken from **Import files** in the plus above the files. Dropped on a menu, a picture is in it at once
 

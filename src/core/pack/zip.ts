@@ -49,7 +49,7 @@ export async function unzip(file: Uint8Array): Promise<Files> {
   return files
 }
 
-function join(parts: Uint8Array[]): Uint8Array {
+export function join(parts: readonly Uint8Array[]): Uint8Array<ArrayBuffer> {
   if (parts.length === 1) return parts[0]!.slice()
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0))
   let at = 0

@@ -454,7 +454,7 @@ input.swatch-in-text { width: 14px; min-width: 0; height: 14px; min-height: 0; m
 .palette-box .field { height: 48px; padding-inline: 18px; border-radius: 0; background: transparent; box-shadow: 0 1px 0 var(--line); font-size: 16px; }
 .palette-box .field:focus { outline: 0; }
 .palette-box .list { padding: 6px; margin: 0 !important; }
-.log { max-height: 46dvh; padding: 10px 12px; margin: 0; border-radius: var(--corner); background: var(--sunken); font: 12.5px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.log { max-height: 46dvh; padding: 10px 12px; margin: 0; border-radius: var(--corner); background: var(--sunken); font: 12.5px/1.5 var(--mono); tab-size: 4; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* the tour darkens everything but its target, and never takes a click away from it */
 .tour { position: fixed; inset: 0; z-index: 30; pointer-events: none; }

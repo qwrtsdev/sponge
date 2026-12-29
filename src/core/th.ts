@@ -2301,4 +2301,7 @@ export const TH: Record<string, string> = {
   'Write my own': 'เขียนเอง',
   'Add live value': 'เพิ่มค่าที่เปลี่ยนได้',
   'Add a live value': 'เพิ่มค่าที่เปลี่ยนได้',
+  'Where does the code go?': 'โค้ดนี้ใส่ที่ไหน',
+  'Download plugin': 'ดาวน์โหลดปลั๊กอิน',
+  'No plugin yet? Download one with this code, put it into the folder “plugins”, restart the server and type /menu in the game.': 'ยังไม่มีปลั๊กอินใช่ไหม ดาวน์โหลดปลั๊กอินที่มีโค้ดนี้ ใส่ในโฟลเดอร์ “plugins” รีสตาร์ตเซิร์ฟเวอร์ แล้วพิมพ์ /menu ในเกม',
 }
