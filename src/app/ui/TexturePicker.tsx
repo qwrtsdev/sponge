@@ -2,7 +2,8 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { tr } from '../../core/i18n.ts'
 import type { Value } from '../../core/ui/expr.ts'
 import { kindOf } from '../../core/pack/pack.ts'
-import { bring, chooseFiles } from '../files/bring.ts'
+import { bring, KNOWN } from '../files/bring.ts'
+import { chooseFiles } from '../files/choose.ts'
 import { Button, Picker, Pop, Switcher, Text, Tool, useVoice } from '../kit.tsx'
 import { fillPictures, OWN_PICTURES, urlOf } from '../start/kits.ts'
 import { ws } from '../workspace.ts'
@@ -43,7 +44,7 @@ function Pictures({ now, onPick }: { now: string; onPick: (id: string) => void }
       {from === 'pack' ? <div><Picker placeholder={tr('Find picture')} options={own.map((id) => ({ id, picture: <Thumb name={id} /> }))} onPick={onPick} /></div>
         : from === 'sponge' ? <div className="pictures scroll" role="group" aria-label={tr('Pictures of Sponge')}>{OWN_PICTURES.map((id) => { const name = id.replace('textures/ui/', ''); return <button key={id} type="button" className="tool" aria-label={name} title={name} onClick={() => void attempt(async () => (await fillPictures(ws.pack!, [id]), onPick(id)))}><img className="pixels" src={urlOf(id)} width={36} height={36} style={{ objectFit: 'contain' }} alt="" /></button> })}</div>
         : <Suspense fallback={null}><GamePictures onPick={onPick} /></Suspense>}
-      <Button plain icon="upload" onClick={() => void attempt(async () => { const files = await chooseFiles(), [first] = files.length ? (await bring(files)).pictures : []; if (first) onPick(first) })}>{tr('From your computer…')}</Button>
+      <Button plain icon="upload" onClick={() => void attempt(async () => { const files = await chooseFiles(KNOWN, true), [first] = files.length ? (await bring(files)).pictures : []; if (first) onPick(first) })}>{tr('From your computer…')}</Button>
     </div>
   )
 }

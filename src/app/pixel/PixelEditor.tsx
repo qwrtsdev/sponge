@@ -17,6 +17,7 @@ import { NewGlyphs } from './Glyphs.tsx'
 import { Button, Choice, Dialog, Edge, Icon, MenuList, Pop, Text, Tool, useVoice, type MenuItem } from '../kit.tsx'
 import { drawing, viewing } from '../prefs.ts'
 import { useWorkspace, ws } from '../workspace.ts'
+import { chooseFiles, PICTURES } from '../files/choose.ts'
 import { hasPattern, inkIn, lettering, PixelStage, readPicture, stamp, type PixelOptions, type ToolName } from './stage.ts'
 
 /** How many pixels a brush or the bucket leaves out. */
@@ -185,13 +186,7 @@ function Editor({ doc, path }: { doc: PixelDoc; path: string }) {
       { label: tr('Shadow'), icon: 'layers', run: () => inArea('Shadow', (b) => dropShadow(b, rgba(0, 0, 0, 110))) },
     ] },
     null,
-    { label: tr('Add picture…'), icon: 'image-new', run: () => {
-      const i = document.createElement('input')
-      i.type = 'file'
-      i.accept = 'image/*'
-      i.onchange = () => i.files?.[0] && void attempt(async () => pasteIn(await readPicture(i.files![0]!, decodePng)))
-      i.click()
-    } },
+    { label: tr('Add picture…'), icon: 'image-new', run: () => void attempt(async () => { const [f] = await chooseFiles(PICTURES); if (f) pasteIn(await readPicture(f, decodePng)) }) },
     { label: tr('Save PNG'), icon: 'download', run: () => void attempt(() => download(path.split('/').pop()!.replace(/\.\w+$/, '.png'), encodePng(doc.flatten()))) },
   ]
   const brushy = ['pencil', 'eraser', 'line', 'rect', 'ellipse', 'shade'].includes(o.tool)
@@ -327,13 +322,7 @@ function Colors({ o, option, doc }: { o: PixelOptions; option: (m: Partial<Pixel
     again()
   }
   const editable = mine.some((m) => m.name === palette.name)
-  const load = () => {
-    const i = document.createElement('input')
-    i.type = 'file'
-    i.accept = '.hex,.gpl,.pal,.txt'
-    i.onchange = () => i.files?.[0] && void attempt(async () => keep(readPalette(i.files![0]!.name, await i.files![0]!.text())))
-    i.click()
-  }
+  const load = () => void attempt(async () => { const [f] = await chooseFiles('.hex,.gpl,.pal,.txt'); if (f) keep(readPalette(f.name, await f.text())) })
   const css = (c: number) => (alpha(c) ? `rgb(${red(c)} ${green(c)} ${blue(c)} / ${alpha(c) / 255})` : 'repeating-conic-gradient(#888 0 25%, #bbb 0 50%) 0 0 / 8px 8px')
   const swatch = (c: number, key = c) => <button key={key} type="button" className="swatch" style={{ '--c': css(c) } as CSSProperties} aria-pressed={c === o.color} aria-label={toHex(c)} title={toHex(c)} onClick={() => option({ color: c })} onContextMenu={(e) => (e.preventDefault(), option({ second: c }))} />
   return (
@@ -547,22 +536,15 @@ function InGame({ doc, cell, path }: { doc: PixelDoc; cell: number; path: string
   useEffect(() => doc.subscribe(again), [doc])
   const used = useMemo(() => usedFields(doc.flatten()), [doc, version]), page = pageOf(path), size = doc.cells!.h, copy = (t: string) => void navigator.clipboard.writeText(t).then(() => tell(tr('Copied')))
   /** Puts pictures into the next free fields, made smaller if they are too big. */
-  const add = (): void => {
-    const i = document.createElement('input')
-    i.type = 'file'
-    i.accept = 'image/*'
-    i.multiple = true
-    i.onchange = () => void attempt(async () => {
-      const pictures = await Promise.all([...(i.files ?? [])].map((f) => readPicture(f, decodePng))), free = used.flatMap((u, n) => (u ? [] : [n]))
-      if (!pictures.length) return
-      doc.edit('Add pictures', doc.bounds, (b) => pictures.slice(0, free.length).forEach((p, n) => {
-        const k = Math.min(1, size / Math.max(p.width, p.height)), w = Math.max(1, Math.round(p.width * k)), h = Math.max(1, Math.round(p.height * k)), at = doc.cellRect(free[n]!)
-        paste(b, k < 1 ? scaleTo(p, w, h) : p, at.x + Math.floor((size - w) / 2), at.y + Math.floor((size - h) / 2))
-      }))
-      if (pictures.length > free.length) tell(tr('The sheet is full. {0} did not fit', pictures.length - free.length))
-    })
-    i.click()
-  }
+  const add = (): void => void attempt(async () => {
+    const pictures = await Promise.all((await chooseFiles(PICTURES, true)).map((f) => readPicture(f, decodePng))), free = used.flatMap((u, n) => (u ? [] : [n]))
+    if (!pictures.length) return
+    doc.edit('Add pictures', doc.bounds, (b) => pictures.slice(0, free.length).forEach((p, n) => {
+      const k = Math.min(1, size / Math.max(p.width, p.height)), w = Math.max(1, Math.round(p.width * k)), h = Math.max(1, Math.round(p.height * k)), at = doc.cellRect(free[n]!)
+      paste(b, k < 1 ? scaleTo(p, w, h) : p, at.x + Math.floor((size - w) / 2), at.y + Math.floor((size - h) / 2))
+    }))
+    if (pictures.length > free.length) tell(tr('The sheet is full. {0} did not fit', pictures.length - free.length))
+  })
   return (
     <>
       <div className="section">

@@ -10,7 +10,8 @@ import { examples } from '../ui/addMenu.ts'
 import { MenuLibrary } from '../ui/MenuLibrary.tsx'
 import { ALONE } from '../ui/scenes.ts'
 import { NewGlyphs } from '../pixel/Glyphs.tsx'
-import { bring, broughtText, chooseFiles } from './bring.ts'
+import { bring, broughtText, KNOWN } from './bring.ts'
+import { chooseFiles } from './choose.ts'
 import { Recolor } from '../pixel/Recolor.tsx'
 import { Thumb } from '../ui/TexturePicker.tsx'
 import { useWorkspace, ws } from '../workspace.ts'
@@ -143,7 +144,7 @@ export function Files() {
       <div className="head">
         <h3 className="cut" title={name}>{name}</h3>
         <Pop menu button={(b) => <Tool tiny icon="plus" label={tr('New file')} {...b} />}>
-          {(close) => <MenuList close={close} items={[{ label: tr('Menu or form…'), icon: 'layout', run: () => setLibrary(true) }, null, { label: tr('JSON UI file'), icon: 'layout', run: () => void make('ui') }, { label: tr('Picture'), icon: 'image', run: () => void make('texture') }, { label: tr('Glyph sheet'), icon: 'grid-3x3', run: () => setGlyphs(true) }, { label: tr('Text file'), icon: 'file-text', run: () => void make('text') }, null, { label: tr('Import files…'), icon: 'upload', run: () => void attempt(async () => { const files = await chooseFiles(); if (files.length) tell(broughtText(await bring(files))) }) }]} />}
+          {(close) => <MenuList close={close} items={[{ label: tr('Menu or form…'), icon: 'layout', run: () => setLibrary(true) }, null, { label: tr('JSON UI file'), icon: 'layout', run: () => void make('ui') }, { label: tr('Picture'), icon: 'image', run: () => void make('texture') }, { label: tr('Glyph sheet'), icon: 'grid-3x3', run: () => setGlyphs(true) }, { label: tr('Text file'), icon: 'file-text', run: () => void make('text') }, null, { label: tr('Import files…'), icon: 'upload', run: () => void attempt(async () => { const files = await chooseFiles(KNOWN, true); if (files.length) tell(broughtText(await bring(files))) }) }]} />}
         </Pop>
       </div>
       <div style={{ padding: '0 8px 6px' }}>

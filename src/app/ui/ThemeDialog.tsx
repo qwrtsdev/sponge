@@ -12,6 +12,7 @@ import { general } from '../prefs.ts'
 import { fillKit, sceneFor } from '../start/kits.ts'
 import { ws } from '../workspace.ts'
 import { menuPainter } from './preview.ts'
+import { chooseFiles, PICTURES } from '../files/choose.ts'
 import { drawWorld } from './background.ts'
 
 const PRESETS: readonly (readonly [string, MenuTheme])[] = [
@@ -51,15 +52,12 @@ export function ThemeDialog({ onClose }: { onClose: () => void }) {
     pen.drawImage(drawWorld(W, H), 0, 0)
     menuPainter(p)(pen, sceneFor(layout), W, H)
   }, [sample, theme, logo])
-  const choose = () => {
-    const i = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' })
-    i.onchange = () => i.files?.[0] && void attempt(async () => {
-      const b = await readPicture(i.files![0]!, decodePng)
-      if (b.width > 512 || b.height > 512) throw new Error(tr('The logo may be 512 x 512 pixels at most'))
-      setTheLogo(b)
-    })
-    i.click()
-  }
+  const choose = () => void attempt(async () => {
+    const [f] = await chooseFiles(PICTURES), b = f && (await readPicture(f, decodePng))
+    if (!b) return
+    if (b.width > 512 || b.height > 512) throw new Error(tr('The logo may be 512 x 512 pixels at most'))
+    setTheLogo(b)
+  })
   const apply = () => {
     pack.together('Menu theme', () => {
       setTheme(pack, theme)

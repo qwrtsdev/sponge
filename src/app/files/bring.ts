@@ -39,15 +39,5 @@ export async function bring(files: Iterable<File>, folder = 'textures/ui'): Prom
   return { pictures, sounds }
 }
 
-/** Lets the person choose files. */
-export const chooseFiles = (): Promise<File[]> => new Promise((done) => {
-  const i = document.createElement('input')
-  i.type = 'file'
-  i.multiple = true
-  i.accept = KNOWN
-  i.onchange = () => done([...(i.files ?? [])])
-  i.oncancel = () => done([])
-  i.click()
-})
 /** What to say afterwards. */
 export const broughtText = ({ pictures, sounds }: { pictures: string[]; sounds: string[] }): string => (pictures.length + sounds.length > 1 ? tr('{0} files are in the pack', pictures.length + sounds.length) : tr('{0} is in the pack', pictures[0] ?? sounds[0]))

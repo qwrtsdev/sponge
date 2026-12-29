@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { tr } from '../../core/i18n.ts'
 import { addSound, GAME_SOUNDS, soundsOf } from '../../core/pack/sounds.ts'
 import { Button, Picker, Pop, Text, Tool, useVoice } from '../kit.tsx'
+import { chooseFiles } from './choose.ts'
 import { useWorkspace, ws } from '../workspace.ts'
 
 const TYPES: Record<string, string> = { ogg: 'audio/ogg', wav: 'audio/wav', mp3: 'audio/mpeg' }
@@ -22,14 +23,7 @@ export function playSound(name: string, volume = 1, pitch = 1): boolean {
   return true
 }
 
-export const chooseSound = (): Promise<File | null> => new Promise((done) => {
-  const i = document.createElement('input')
-  i.type = 'file'
-  i.accept = '.ogg,.wav,.mp3'
-  i.onchange = () => done(i.files?.[0] ?? null)
-  i.oncancel = () => done(null)
-  i.click()
-})
+export const chooseSound = async (): Promise<File | null> => (await chooseFiles('.ogg,.wav,.mp3'))[0] ?? null
 /** Lets the person choose a file and puts it into the pack. */
 export async function newSound(): Promise<string | null> {
   const f = await chooseSound()

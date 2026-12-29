@@ -26,6 +26,7 @@ import { fillPictures, HUD, LOADING, NPC, PAUSE, TOAST, type PlainId } from '../
 import { theStage } from '../wiki/lessons.ts'
 import { layoutOf } from '../../core/templates/menus.ts'
 import { bring, broughtText, fromComputer } from '../files/bring.ts'
+import { chooseFiles, PICTURES } from '../files/choose.ts'
 import { pngSize } from '../../core/pixel/png.ts'
 import { Flow } from './Flow.tsx'
 import { MenuLibrary } from './MenuLibrary.tsx'
@@ -332,13 +333,7 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
       setOpening(ws.pack!, how)
       tell(tr('Counts for all forms. See it in the game'))
     } })) },
-    { label: tr('Reference picture…'), icon: 'layers', run: () => {
-      const i = document.createElement('input')
-      i.type = 'file'
-      i.accept = 'image/*'
-      i.onchange = () => i.files?.[0] && void attempt(() => ws.setReference(i.files![0]!))
-      i.click()
-    } },
+    { label: tr('Reference picture…'), icon: 'layers', run: () => void attempt(async () => { const [f] = await chooseFiles(PICTURES); if (f) await ws.setReference(f) }) },
     null,
     { label: tr('Save as picture'), icon: 'image', items: [
       { label: tr('Whole screen'), icon: 'computer', run: () => void shot(false) },
