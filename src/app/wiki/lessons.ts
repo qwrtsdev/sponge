@@ -100,6 +100,7 @@ export const COURSES: Record<string, Course> = {
     { at: '.stage', title: tr('Open it with Minecraft'), text: tr('Double click the file. For a phone or tablet, send it there and open it with Minecraft.'), why: tr('Minecraft copies the pack into its own folder. After that it does not need the file anymore.') },
     { at: '.stage', title: tr('Activate the pack'), text: tr('In the settings of your world: Resource packs, My packs, Activate. For a server, put it into its folder for packs.'), why: tr('Packs lie on top of each other. When two change the same thing, the upper one wins.') },
     CODE(tr('The pack is only the look. This code opens the menu, with your words in it. Choose your server and copy it.')),
+    { at: '[data-tour=menu]', title: tr('Test in Minecraft'), text: tr('No server yet? Test in Minecraft, in this menu, makes a file that opens your menus in your own world, with a compass.'), why: tr('Only a server or a script can open a menu. The file has both: your pack, and a script with the code from before.') },
     { at: '[data-tour=menu]', title: tr('Update the pack'), text: tr('Choose Export new version. Minecraft keeps the old one when the number is the same.'), why: tr('Minecraft compares only the id and the version. The same number means the same pack, so it does not look at the new files.') },
   ] },
   layout: { kit: FREE, steps: [

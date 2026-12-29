@@ -2281,6 +2281,8 @@ export const TH: Record<string, string> = {
   'Added. Drag from a button to it': 'เพิ่มแล้ว ลากจากปุ่มมาที่เมนูนี้',
   'New blank menu': 'เมนูเปล่าใหม่',
   'Rename menu': 'เปลี่ยนชื่อเมนู',
+  'No server yet? Test in Minecraft, in this menu, makes a file that opens your menus in your own world, with a compass.': 'ยังไม่มีเซิร์ฟเวอร์ใช่ไหม ทดสอบใน Minecraft ในเมนูนี้ สร้างไฟล์ที่เปิดเมนูในโลกของคุณเองด้วยเข็มทิศ',
+  'Only a server or a script can open a menu. The file has both: your pack, and a script with the code from before.': 'มีแค่เซิร์ฟเวอร์หรือสคริปต์ที่เปิดเมนูได้ ไฟล์นี้มีทั้งแพ็กของคุณ และสคริปต์ที่ใช้โค้ดจากขั้นก่อนหน้า',
   'Press Add for a button, a text or a picture. Click it to change it in this panel.': 'กดเพิ่ม เพื่อใส่ปุ่ม ข้อความ หรือรูป แล้วคลิกเพื่อแก้ในแผงนี้',
   'Use it in a menu': 'ใช้ในเมนู',
   'Minecraft shows an element only where another one uses it. For a menu that your server opens, begin with a blank menu.': 'Minecraft แสดงองค์ประกอบเฉพาะที่ที่มีอันอื่นเรียกใช้ ถ้าต้องการเมนูที่เซิร์ฟเวอร์เปิด ให้เริ่มจากเมนูเปล่า',

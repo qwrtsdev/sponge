@@ -2,6 +2,29 @@
 
 The number has three parts. The last one goes up when mistakes are fixed, the middle one when something new is added, and the first one when old packs or habits stop working. It is set in `package.json`, and Sponge shows it in the settings under **Help**.
 
+## 1.12.0 (2026-12-30)
+
+It is easier to begin:
+
+- **New blank pack** has nothing in it but its name and icon. Until now the library lay over it, as if a menu had to be chosen
+- **Blank menu** is an empty window to draw into, also in the library
+- An empty pack says how to begin. The steps beside the preview have a new one: each menu is a page, and **Flow** adds and connects them
+- A pack that begins empty no longer has examples in **Flow** that nobody made
+- **UI file** is called **JSON UI file** now, because it is one for people who write it by hand
+
+The program updates itself:
+
+- When it opens, it looks for a newer version. **Update** loads and installs it, **Later** puts it off until the next time. Your packs stay
+- **Settings**, **Help** has **Check for updates**, and a switch for the look at the start. [Privacy](https://spge.qwrts.dev/privacy/) says what is asked
+- Versions before this one cannot do it yet. This one has to be installed by hand once more, over the old one
+
+Zooming:
+
+- Two fingers on a touchpad zoom the preview in the program for Linux, and no longer the whole window. For Safari and the program for macOS the same is built in, but not tried on a Mac yet
+- `Ctrl +` and `Ctrl -` zoom the preview, a picture and **Flow**
+
+The first button that is drawn into a free menu without buttons gets a text and a number again.
+
 ## 1.11.0 (2026-12-29)
 
 The program shows on Discord what you are doing, such as **Drawing pixels**. The settings have a switch for it under **Discord**, and a second one for the name of the pack, which stays private until you turn it on. The first window tells about it, and nothing is sent before that. The website cannot do this. [Privacy](https://spge.qwrts.dev/privacy/) says what leaves your computer.

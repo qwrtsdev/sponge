@@ -1,5 +1,17 @@
 Changing a file, exporting, importing, starting the game: that is too slow for the twentieth time. There are shorter ways.
 
+## Your menus without a server
+
+A menu opens only when a server or a script asks for it. So a pack alone shows nothing in your own world. **Test in Minecraft**, in the menu of the logo, makes a file with both: your pack, and a small script that opens your menus.
+
+1. Save the file and open it with Minecraft. Two packs are imported.
+2. Create a world. Under **Behavior packs**, activate the one that ends with **script**. It brings your pack along.
+3. Join the world, hold the compass and use it. Buttons lead to the other menus, as in your [flow](#flow).
+
+The script runs the same code that **Code for the server** shows for the Script API. Every file you save is a new test with the time in its name, so you can delete the old ones in the settings of Minecraft.
+
+> Screen texts and chests are in the list too. An NPC dialog and a toast are not, because a script alone cannot open them.
+
 ## Work in the folder of the game
 
 Minecraft has two folders for packs that are still being made. What lies in them is read again each time you enter a world, without a higher version and without importing.

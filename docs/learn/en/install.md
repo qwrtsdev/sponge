@@ -5,7 +5,7 @@ Export the pack and open the `.mcpack` file. Minecraft starts and imports it. Th
 - **Everywhere:** Settings, Global Resources, My Packs, Activate
 - **In one world:** the settings of the world, Resource Packs
 
-A menu only appears when a server sends its form. The pieces and parts of the screen show as soon as something fills them.
+A menu only appears when a server sends its form. To see it without one, take the file from [Test in Minecraft](#testing). The pieces and parts of the screen show as soon as something fills them.
 
 ## On a server
 
