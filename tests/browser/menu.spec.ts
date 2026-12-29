@@ -1,4 +1,5 @@
-import { readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
+import { strFromU8, unzipSync } from 'fflate'
 import { expect, test, type Page } from '@playwright/test'
 
 type Any = Record<string, any>
@@ -974,6 +975,22 @@ test('a new button gets a picture, and an empty pack has some to choose from', a
   await expect.poll(() => page.evaluate(() => window.ws.currentScene.buttons[0].picture)).toBe('textures/ui/chest')
 })
 
+test('the file for a test in Minecraft has every menu that a script can open, and nothing else', async ({ page }) => {
+  await page.evaluate(() => { const { ws } = window, [a] = ws.scenes; ws.setScenes([...ws.scenes.filter((s: Any) => ['Shop', 'Yes or no', 'Settings'].includes(s.name) || s.kind === 'chest'), { ...a, name: 'Alone', kind: 'element' }, { ...a, name: 'Joining', kind: 'loading' }], 0) })
+  const names = await page.evaluate(() => window.ws.scenes.map((s: Any) => s.name)), file = page.waitForEvent('download')
+  await page.locator('[data-tour=menu]').click()
+  await page.getByRole('menuitem', { name: 'Test in Minecraft' }).click()
+  await expect(page.getByRole('dialog')).toContainText('hold the compass and use it')
+  await page.getByRole('button', { name: 'Save test file' }).click()
+  const got = await file
+  expect(got.suggestedFilename()).toBe('My-pack-test.mcaddon')
+  const files = unzipSync(new Uint8Array(readFileSync(await got.path()))), main = strFromU8(files['script/scripts/main.js']!)
+  for (const n of names) expect(main.includes(JSON.stringify(n)), n).toBe(!['Alone', 'Joining'].includes(n))
+  expect(strFromU8(files['resources/ui/menus.json']!)).toBe(await text(page))
+  // the pack that is open stays the same
+  expect(await page.evaluate(() => window.ws.pack.json('manifest.json').header.name)).toBe('My pack')
+})
+
 test('files from the computer are dropped, pasted or imported', async ({ page }) => {
   await page.evaluate(() => { const { ws } = window; ws.setScenes(ws.scenes, ws.scenes.findIndex((s: Any) => s.name === 'Free menu')) })
   await page.waitForFunction(() => window.stage?.items.length)
@@ -1637,8 +1654,8 @@ test('packs stand in rows of three, and the whole card lights up', async ({ page
   await cards.first().locator('.item').hover()
   await expect.poll(whole).not.toBe(quiet)
   expect(await color('.item')).toBe('rgba(0, 0, 0, 0)')
-  // the trash sign has its own, and the card stays quiet
-  await cards.first().getByRole('button', { name: /^Remove/ }).hover()
+  // the sign for more has its own, and the card stays quiet
+  await cards.first().getByRole('button', { name: /^More for/ }).hover()
   await expect.poll(whole).toBe(quiet)
   expect(await color('.tool')).not.toBe('rgba(0, 0, 0, 0)')
 })
@@ -1890,7 +1907,7 @@ test('a press in Try it counts, also after other buttons were pointed at', async
 test('a menu theme colors every menu, and undo takes it back', async ({ page }) => {
   const color = () => page.evaluate(() => { const b = window.ws.pack.bitmap('textures/ui/menus/bar.png'); return (b.px[3 * b.width + 3] >>> 0).toString(16) }), before = await color()
   await page.locator('[data-tour="menu"]').click()
-  await page.getByText('Menu theme', { exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Menu theme' }).click()
   await page.getByRole('button', { name: 'Red', exact: true }).click()
   await page.getByRole('button', { name: 'Apply' }).click()
   // red comes first, and the other way round in memory

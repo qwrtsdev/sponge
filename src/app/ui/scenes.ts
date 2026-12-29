@@ -93,6 +93,9 @@ export function loadScenes(project: string, pack: Pack, _library: Library): Scen
   return scenes
 }
 
+/** Whether a server has a part in it. An element alone, the loading screen and the pause menu are only in the pack. */
+export const isSent = (kind: Scene['kind']): boolean => !/^(element|loading|pause)$/.test(kind)
+
 const POCKET = { $touch: true, $desktop_screen: false, $pocket_screen: true }
 /** Whether anything of a file is in the preview of an example, on a computer or on a phone. */
 function shows(scene: Scene, file: string, library: Library, all: readonly Scene[]): boolean {

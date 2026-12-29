@@ -2299,4 +2299,5 @@ export const TH: Record<string, string> = {
   'Ctrl D copies a whole menu': 'ใช้ Ctrl D เพื่อคัดลอกทั้งเมนู',
   'Pictures of Sponge': 'รูปของ Sponge',
   'From your computer…': 'จากคอมพิวเตอร์…',
+  'Everybody who has the pack sees it. It needs no code.': 'ทุกคนที่มีแพ็กจะเห็น ไม่ต้องใช้โค้ด',
 }

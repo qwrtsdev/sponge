@@ -29,7 +29,7 @@ import { pngSize } from '../../core/pixel/png.ts'
 import { Flow } from './Flow.tsx'
 import { MenuLibrary } from './MenuLibrary.tsx'
 import { Conditions } from './Rules.tsx'
-import { drawnByGame, freeSceneName, newScene, nextScene, sampleOf, type Scene } from './scenes.ts'
+import { drawnByGame, freeSceneName, isSent, newScene, nextScene, sampleOf, type Scene } from './scenes.ts'
 import { useWorkspace, ws } from '../workspace.ts'
 import { ARRANGE, Inspector } from './Inspector.tsx'
 import { ScenePanel } from './Scenes.tsx'
@@ -394,7 +394,7 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
             </>
           )}
           <span className="grow" />
-          {scene.kind !== 'element' && scene.kind !== 'loading' && scene.kind !== 'pause' && <Tool data-tour="code" icon="server" className={o.mode === 'code' ? '' : 'hide-phone'} label={tr('Code for the server')} onClick={() => setCoding(true)} />}
+          {isSent(scene.kind) && <Tool data-tour="code" icon="server" className={o.mode === 'code' ? '' : 'hide-phone'} label={tr('Code for the server')} onClick={() => setCoding(true)} />}
           <div className={`group ${o.mode === 'code' ? '' : 'hide-phone'}`} data-tour="modes" role="group" aria-label={tr('View')}>
             {MODES.map(([m, icon, label]) => <Tool key={m} icon={icon} label={label} on={o.mode === m} onClick={() => show(m)} />)}
           </div>
@@ -415,7 +415,7 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
         </div>
       </div>
       {o.mode !== 'code' && <Edge of="dock" open={o.dock} onOpen={(dock) => option({ dock })} />}
-      {o.mode !== 'code' && <div className="right"><Inspector stage={stage.current} screen={screen} version={tick + w.version} onArrange={act.arrange} steps={<div className="scroll" style={{ height: '100%' }}><Conditions scene={scene} />{gameForm && <div className="game-form"><p>{tr('Minecraft draws this form. Players need no pack for it.')}</p><Button icon="layout" onClick={() => setLibrary(scene.kind as PlainId)}>{tr('Choose a design')}</Button></div>}<Steps game={gameForm} hud={scene.kind === 'hud' || scene.kind === 'toast'} blank={scene.kind === 'form' && !scene.buttons.length && layoutOf(scene.title) === 'free'} onFlow={/^(form|input|confirm)$/.test(scene.kind) ? () => setFlow(true) : null} onTry={() => setPlay(true)} onExport={onExport} onTrial={onTrial} onMenu={scene.kind === 'element' ? () => setLibrary('new') : null} onCode={scene.kind === 'element' ? null : () => setCoding(true)} /></div>} /></div>}
+      {o.mode !== 'code' && <div className="right"><Inspector stage={stage.current} screen={screen} version={tick + w.version} onArrange={act.arrange} steps={<div className="scroll" style={{ height: '100%' }}><Conditions scene={scene} />{gameForm && <div className="game-form"><p>{tr('Minecraft draws this form. Players need no pack for it.')}</p><Button icon="layout" onClick={() => setLibrary(scene.kind as PlainId)}>{tr('Choose a design')}</Button></div>}<Steps game={gameForm} hud={scene.kind === 'hud' || scene.kind === 'toast'} blank={scene.kind === 'form' && !scene.buttons.length && layoutOf(scene.title) === 'free'} onFlow={/^(form|input|confirm)$/.test(scene.kind) ? () => setFlow(true) : null} onTry={() => setPlay(true)} onExport={onExport} onTrial={onTrial} onMenu={scene.kind === 'element' ? () => setLibrary('new') : null} onCode={isSent(scene.kind) ? () => setCoding(true) : null} /></div>} /></div>}
       {flow && <Flow onClose={() => setFlow(false)} onOpen={(i) => (ws.setScenes(ws.scenes, i), setFlow(false))} onTry={(i) => (ws.setScenes(ws.scenes, i), setFlow(false), setPlay(true))} onAdd={() => setLibrary('new')} />}
       {library && <MenuLibrary {...(library === 'new' ? { flow } : { dress: library })} onClose={() => setLibrary(null)} />}
       {screens && <Screens path={path} scene={scene} onClose={() => setScreens(false)} />}
@@ -437,7 +437,7 @@ function Steps({ game, hud, blank, onFlow, onTry, onExport, onTrial, onMenu, onC
       {onCode && <li><strong>{tr('Test in Minecraft')}</strong><p>{tr('In a world of your own, without a server.')}</p><Button icon="gamepad" onClick={onTrial}>{tr('Show how')}</Button></li>}
       {onMenu ? <li><strong>{tr('Use it in a menu')}</strong><p>{tr('Minecraft shows an element only where another one uses it. For a menu that your server opens, begin with a blank menu.')}</p><Button icon="plus" onClick={onMenu}>{tr('Add menu')}</Button></li> : <li>
         <strong>{game ? tr('Open it from your server') : tr('Put it on your server')}</strong>
-        <p>{game ? tr('This code shows it, with the words of your example.') : tr('The pack is the look. The code opens it, with the words of your example.')}</p>
+        <p>{game ? tr('This code shows it, with the words of your example.') : onCode ? tr('The pack is the look. The code opens it, with the words of your example.') : tr('Everybody who has the pack sees it. It needs no code.')}</p>
         <div className="row">
           {!game && <Button icon="download" onClick={onExport}>{tr('Export .mcpack')}</Button>}
           {onCode && <Button icon="server" onClick={onCode}>{tr('Show the code')}</Button>}
@@ -496,7 +496,8 @@ function create(s: Stage, kind: string, parent: El, box: { x: number; y: number;
 
 /** A picture of the pack as a new element, where it was dropped or in the middle. As big as it is, or a half, a third … of it, so that pixels stay even. */
 function putPicture(s: Stage | null, texture: string, at: MouseEvent | null, shift = 0): void {
-  if (!s?.screen?.root) return
+  // in "Try it" nothing is changed
+  if (!s?.screen?.root || s.view.play) return
   const r = s.host.getBoundingClientRect(), spot = s.spotAt(at ?? ({ clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 } as MouseEvent))
   if (!spot) return
   const path = ws.pack!.texturePath(texture), size = (path?.endsWith('.png') && pngSize(ws.pack!.bytes(path)!)) || { width: 32, height: 32 }, k = 1 / Math.ceil(Math.max(size.width, size.height) / 96), w = Math.max(3, Math.round(size.width * k)), h = Math.max(3, Math.round(size.height * k))

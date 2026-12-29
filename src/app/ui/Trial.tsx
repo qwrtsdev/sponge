@@ -9,6 +9,7 @@ import { Button, Dialog, useVoice } from '../kit.tsx'
 import { learnUrl } from '../wiki/learn.ts'
 import { ws } from '../workspace.ts'
 import { examples } from './addMenu.ts'
+import { isSent } from './scenes.ts'
 import { codeOf } from './ServerCode.tsx'
 
 /** A file with which the menus open in a world of one's own. Without it the pack shows nothing there, because no server asks for a menu. */
@@ -16,7 +17,7 @@ export function Trial({ onClose }: { onClose: () => void }) {
   const { attempt, tell } = useVoice(), now = new Date(), stamp = `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`, name = manifestOf(ws.pack!)?.name.replace(/§./g, '') || ws.project!.name
   const save = () => attempt(async () => {
     ws.flushAll()
-    const pack = ws.pack!, menus = examples().map((s) => ({ name: s.name, code: codeOf(s, 'js') })).filter((m) => canShow(m.code)), forms = formsOf(pack)
+    const pack = ws.pack!, menus = examples().filter((s) => isSent(s.kind)).map((s) => ({ name: s.name, code: codeOf(s, 'js') })).filter((m) => canShow(m.code)), forms = formsOf(pack)
     if (!menus.length && !forms.length) throw new Error(tr('There is no menu to test yet'))
     const files = trialFiles(pack, menus, forms.length ? { names: forms.map((f) => f.name), code: (id) => allFormsCode(forms, 'js', id).text } : null, stamp)
     const where = await download(`${name.replace(/[^\w.-]+/g, '-')}-test.mcaddon`, await zipFiles(files))
