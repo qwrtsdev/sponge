@@ -28,8 +28,8 @@ const FORMS: Entry[] = [
 ]
 
 /** All menus with their pictures. What Minecraft draws and what the pack draws stand apart, because players need the pack only for the second.
- * {@link dress} gives a design to a form that is there already. */
-export function MenuLibrary({ dress, onClose }: { dress?: PlainId; onClose: () => void }) {
+ * {@link dress} gives a design to a form that is there already. {@link flow}: the new one lies beside the others, to be connected. */
+export function MenuLibrary({ dress, flow, onClose }: { dress?: PlainId; flow?: boolean; onClose: () => void }) {
   const { attempt, tell } = useVoice(), { style } = general.use(), [side, setSide] = useState<Side>('designs'), [typed, setTyped] = useState('')
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean), under = (e: Entry): string => (words.length && !dress ? SIDES[e.side] : e.group)
   const all = dress ? DESIGNS.filter((e) => e.id !== 'free' && e.id !== 'blank' && formOf(e.id as LayoutId) === dress).map((e): Entry => ({ ...e, run: async () => (await giveDesign(e.id as LayoutId), ws.open('ui/menus.json')) })) : [...DESIGNS, ...FORMS]
@@ -38,7 +38,8 @@ export function MenuLibrary({ dress, onClose }: { dress?: PlainId; onClose: () =
   const pick = (e: Entry) => attempt(async () => {
     await e.run()
     onClose()
-    if (!dress && e.side === 'designs' && e.id !== 'blank') tell(tr('Added. Click a text in it to write your own'))
+    if (flow) tell(tr('Added. Drag from a button to it'))
+    else if (!dress && e.side === 'designs' && e.id !== 'blank') tell(tr('Added. Click a text in it to write your own'))
   })
   return (
     <Dialog className="wide menus" title={dress ? tr('Choose a design') : tr('New menu')} onClose={onClose}>

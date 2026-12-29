@@ -50,7 +50,7 @@ export function TexturePicker({ value, bound, onChange }: { value: string; bound
         <Pop
           width={360}
           button={(b) => (
-            <button type="button" {...b} style={{ padding: 0, border: 0, background: 'none', borderRadius: 2 }} aria-label={tr('Choose picture')} title={tr('Choose picture')}>
+            <button type="button" className="choose-picture" {...b} style={{ padding: 0, border: 0, background: 'none', borderRadius: 2 }} aria-label={tr('Choose picture')} title={tr('Choose picture')}>
               <Thumb name={typeof bound === 'string' && bound ? bound : value} />
             </button>
           )}

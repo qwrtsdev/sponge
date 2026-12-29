@@ -1,10 +1,11 @@
 import { addChest } from './chests.ts'
-import { insert, nodeAt, parse, set, type Json, type JsonObject } from '../json.ts'
+import { insert, nodeAt, parse, remove, set, type Json, type JsonObject } from '../json.ts'
 import type { Pack } from '../pack/pack.ts'
 import { artFiles, CARD_ART, filesFor, MENU_ART, putFiles, skinOf, SWITCH_ART } from './art.ts'
 import { cardShapes, type CardLayout, type Shape } from './full.ts'
 import type { Skin, SkinId } from './skins.ts'
 import { HIDE_EMPTY, OF_BUTTONS, place, TEXT } from './blocks.ts'
+import { isObject } from '../ui/library.ts'
 
 /**
  * Ready-made server menus. The server sends an ordinary form whose title begins with a marker such as "ui:grid:". The pack shows one
@@ -360,6 +361,34 @@ export function addMenu(pack: Pack, id: LayoutId, style: SkinId = 'sponge', blan
   // there can be many free ones, each with a title of its own
   for (let n = 2; isFreeLayout(id) && (pack.text(FILE) ?? '').includes(`"${mark}"`); n++) mark = `${MARK}free${n}:`
   pack.together('Add menu', () => (id === 'real_chest' ? addChest(pack, style) : putMenu(pack, id, skinOf(pack, style), mark, blank)))
+  return mark
+}
+
+/** The window and the buttons of the free menu for a title. Null for a design whose buttons have fixed places: any number of menus share one of those. */
+function freeOf(pack: Pack, title: string): { at: number; key: string; window: JsonObject; body: string; content: JsonObject } | null {
+  const mark = /^ui:free\d*:/.exec(title)?.[0], root = pack.json(FILE) as JsonObject | undefined
+  if (!mark || !root) return null
+  const windows = ((root.menus_root as JsonObject | undefined)?.controls ?? []) as JsonObject[], at = windows.findIndex((c) => (Object.values(c)[0] as JsonObject)?.$mark === mark), [key, window] = Object.entries(windows[at] ?? {})[0] ?? []
+  const body = String((window as JsonObject | undefined)?.$body ?? '').replace(`${NS}.`, ''), content = root[body]
+  return key && isObject(content) ? { at, key, window: window as JsonObject, body, content } : null
+}
+
+/** Takes the design of a free menu out of the pack. */
+export function dropMenu(pack: Pack, title: string): void {
+  const m = freeOf(pack, title)
+  if (m) pack.editText(FILE, 'Delete menu', remove(remove(pack.text(FILE)!, ['menus_root', 'controls', m.at]), [m.body]))
+}
+
+/** A second menu that begins like a free one, buttons and all, and goes its own way from there. Gives its mark. */
+export function copyMenu(pack: Pack, title: string): string | null {
+  const m = freeOf(pack, title)
+  if (!m) return null
+  let n = 2
+  while ((pack.text(FILE) ?? '').includes(`"${MARK}free${n}:"`)) n++
+  const mark = `${MARK}free${n}:`, own = m.body.replace(/free\d*_body$/, `free${n}_body`)
+  let text = insert(pack.text(FILE)!, ['menus_root', 'controls'], m.at + 1, { [m.key.replace(/^[^@]*/, `free${n}`)]: { ...m.window, $mark: mark, $body: `${NS}.${own}` } })
+  text = set(text, [own], { ...m.content, $free: mark })
+  pack.editText(FILE, 'Copy menu', text)
   return mark
 }
 

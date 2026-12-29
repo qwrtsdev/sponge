@@ -1,3 +1,4 @@
+import { openNew } from './addMenu.ts'
 import { tr } from '../../core/i18n.ts'
 import { fieldsOf, valuesIn, type FlowButton } from '../../core/templates/flow.ts'
 import { Button, Choice, Icon, Text, Tool, useVoice } from '../kit.tsx'
@@ -29,9 +30,10 @@ export function Values({ texts, own = [], onAdd }: { texts: string[]; own?: stri
   )
 }
 
+const NEW_PAGE = '+'
 /** Which menu a button opens. */
 export function Opens({ scene, index, label }: { scene: Scene; index: number; label: string }) {
-  return <Choice label={label} value={scene.buttons[index]?.to ?? ''} options={[['', tr('No action')], ['<', tr('Previous menu')], ...ws.scenes.filter((s) => s !== scene && /^(form|confirm|input)$/.test(s.kind)).map((s) => [s.name, tr('opens {0}', s.name)] as const)]} onChange={(to) => ws.changeScene((s) => ({ ...s, buttons: s.buttons.map((x, n) => (n === index ? { ...x, to } : x)) }))} />
+  return <Choice label={label} value={scene.buttons[index]?.to ?? ''} options={[['', tr('No action')], ['<', tr('Previous menu')], ...ws.scenes.filter((s) => s !== scene && /^(form|confirm|input)$/.test(s.kind)).map((s) => [s.name, tr('opens {0}', s.name)] as const), [NEW_PAGE, tr('New blank menu')]]} onChange={(to) => to === NEW_PAGE ? void openNew(ws.scenes.indexOf(scene), index) : ws.changeScene((s) => ({ ...s, buttons: s.buttons.map((x, n) => (n === index ? { ...x, to } : x)) }))} />
 }
 
 /** When a button is there, and how often. */

@@ -633,7 +633,7 @@ test('what the server sends is written where it is seen, and rows are sorted by 
   const at = (word: string) => page.evaluate((w) => { const s = window.stage, b = s.items.find((i: Any) => i.kind === 'label' && s.boxOf(i.el).text?.includes(w)).box, r = document.querySelector('.stage')!.getBoundingClientRect(); return [r.x + s.pan.x + (b.x + b.w / 2) * s.zoom, r.y + s.pan.y + (b.y + b.h / 2) * s.zoom] as [number, number] }, word)
   await page.evaluate(() => { const { ws } = window; ws.setScenes(ws.scenes, ws.scenes.findIndex((s: Any) => s.kind === 'confirm')); ws.select([]) })
   // nothing is selected: the way into the game
-  await expect(page.locator('.way li')).toHaveCount(4)
+  await expect(page.locator('.way li')).toHaveCount(5)
   await expect.poll(seen).toContain('Delete this home?')
   await page.mouse.dblclick(...(await at('Delete this')))
   await expect(page.getByLabel('Example: Title', { exact: true })).toBeFocused()
@@ -770,6 +770,79 @@ test('a blank pack has nothing in it, and its menus begin empty, one page after 
   await page.getByRole('button', { name: 'Button 1 opens' }).click()
   await page.getByRole('menuitem', { name: 'Menu 2' }).click()
   expect(await page.evaluate(() => window.ws.scenes[0].buttons[0].to)).toBe('Menu 2')
+  // every step goes back, the example together with its menu, until the pack is empty again
+  const undo = page.getByRole('button', { name: 'Undo', exact: true })
+  await undo.click()
+  await undo.click()
+  expect(await scenes()).toEqual([['Menu', 'ui:free:My menu', 'Button 1']])
+  await undo.click()
+  await undo.click()
+  await expect(page.getByRole('heading', { name: 'This pack is empty' })).toBeVisible()
+  expect(await page.evaluate(() => window.ws.pack.paths().filter((p: string) => p.startsWith('ui/')))).toEqual([])
+})
+
+test('a copy of a free menu is a menu of its own, and one step back takes it away', async ({ page }) => {
+  await page.evaluate(() => { const { ws } = window; ws.setScenes(ws.scenes, ws.scenes.findIndex((s: Any) => s.name === 'Free menu')) })
+  const all = () => page.evaluate(() => window.ws.scenes.map((s: Any) => [s.name, s.title.split(':')[1], s.buttons.length]).filter((s: Any) => s[0].startsWith('Free menu'))), was = await all(), before = await text(page)
+  await page.locator('.example').click()
+  await page.getByRole('button', { name: 'Copy this example' }).click()
+  const mark = (await all())[1]![1]
+  expect(await all()).toEqual([...was, ['Free menu copy', mark, 5]])
+  expect(mark).not.toBe('free')
+  await page.keyboard.press('Escape')
+  // what is drawn into the copy is not in the first one
+  await page.waitForFunction((m) => window.stage?.screen?.all.some((e: Any) => e.visible && e.chain.some((p: Any) => p.body.$free === `ui:${m}:`)), mark)
+  await page.evaluate(() => window.ws.select([]))
+  await key(page, 'b')
+  const r = (await page.locator('.stage').boundingBox())!
+  await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2)
+  await expect.poll(all).toEqual([...was, ['Free menu copy', mark, 6]])
+  await key(page, 'Control+z')
+  await key(page, 'Control+z')
+  await expect.poll(all).toEqual(was)
+  expect(await text(page)).toBe(before)
+})
+
+test('pages are renamed, copied and deleted in the flow, and a button can make the next one', async ({ page }) => {
+  await page.goto('/app/')
+  await page.getByRole('button', { name: 'New blank pack' }).click()
+  await page.getByRole('button', { name: 'Create pack', exact: true }).click()
+  await page.getByRole('button', { name: 'Menu or form…' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /^Free menu/ }).click()
+  const pages = () => page.evaluate(() => window.ws.scenes.map((s: Any) => `${s.name}|${s.title}|${s.buttons.filter((b: Any) => b.to).map((b: Any) => b.to)}`)), bodies = () => page.evaluate(() => Object.keys(window.ws.pack.json('ui/menus.json')).filter((k) => /free\d*_body$/.test(k)))
+  await expect.poll(pages).toEqual(['Free menu|ui:free:My menu|'])
+  // the title is what players read. The mark in front of it is the design, and cannot be deleted by mistake
+  await page.locator('.example').click()
+  const title = page.getByLabel('Title', { exact: true })
+  await expect(title).toHaveValue('My menu')
+  await title.fill('Lobby')
+  await title.press('Enter')
+  await expect.poll(pages).toEqual(['Free menu|ui:free:Lobby|'])
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(() => window.stage?.items.some((i: Any) => window.stage.boxOf(i.el).text === 'Shop'))
+  await page.evaluate(() => { const s = window.stage; let e = s.items.find((i: Any) => s.boxOf(i.el).text === 'Shop').el; while (e.name !== 'shop') e = e.parent; window.ws.select([e.id]) })
+  await page.getByLabel(/^On press/).selectOption({ label: 'New blank menu' })
+  // the new page is open, and the button of the first one leads to it
+  await expect.poll(pages).toEqual(['Free menu|ui:free:Lobby|Menu', 'Menu|ui:free2:My menu|'])
+  expect(await page.evaluate(() => window.ws.currentScene.name)).toBe('Menu')
+  await page.locator('[data-tour=flow]').click()
+  const more = async (name: string, what: string) => { await page.getByRole('button', { name: `More for ${name}`, exact: true }).click(); await page.getByRole('menuitem', { name: what, exact: true }).click() }
+  await more('Menu', 'Rename')
+  await page.getByRole('dialog').getByLabel('Name').fill('Shop')
+  await page.getByRole('dialog').getByRole('button', { name: 'Rename' }).click()
+  await expect.poll(pages).toEqual(['Free menu|ui:free:Lobby|Shop', 'Shop|ui:free2:My menu|'])
+  await more('Shop', 'Duplicate')
+  await expect.poll(pages).toEqual(['Free menu|ui:free:Lobby|Shop', 'Shop|ui:free2:My menu|', 'Shop copy|ui:free3:My menu|'])
+  expect(await bodies()).toHaveLength(3)
+  // a page takes its design along, and no button leads to it any more
+  await more('Shop', 'Delete')
+  await expect.poll(pages).toEqual(['Free menu|ui:free:Lobby|', 'Shop copy|ui:free3:My menu|'])
+  expect((await bodies()).sort()).toEqual(['free3_body', 'free_body'])
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect.poll(pages).toEqual(['Free menu|ui:free:Lobby|Shop', 'Shop|ui:free2:My menu|', 'Shop copy|ui:free3:My menu|'])
+  expect(await bodies()).toHaveLength(3)
+})
+
 test('the preview shows the file that is opened, and comes back to the example from before', async ({ page }) => {
   const seen = () => page.evaluate(() => [window.ws.active, window.ws.currentScene.name, window.ws.currentScene.kind]), open = (path: string) => page.evaluate((p) => { const t = performance.now(); window.ws.open(p); return performance.now() - t }, path)
   await page.evaluate(() => { const { ws } = window; ws.setScenes(ws.scenes, ws.scenes.findIndex((s: Any) => s.name === 'Shop')) })
@@ -803,6 +876,17 @@ test('the preview shows the file that is opened, and comes back to the example f
   expect(await page.evaluate(() => window.ws.scenes.length)).toBe(1)
 })
 
+test('a drawn picture asks at once which one it should be', async ({ page }) => {
+  await page.evaluate(() => { const { ws } = window; ws.setScenes(ws.scenes, ws.scenes.findIndex((s: Any) => s.name === 'Free menu')) })
+  await key(page, 'i')
+  const r = (await page.locator('.stage').boundingBox())!
+  await page.mouse.move(r.x + r.width / 2 - 40, r.y + r.height / 2 - 40)
+  await page.mouse.down()
+  await page.mouse.move(r.x + r.width / 2 + 40, r.y + r.height / 2 + 40, { steps: 4 })
+  await page.mouse.up()
+  await page.getByPlaceholder('Find picture').fill('crown')
+  await page.getByRole('option', { name: /crown/ }).first().click()
+  await expect.poll(() => page.evaluate(() => { const s = window.stage; return s.find(window.ws.selected[0])?.props.texture })).toBe('textures/ui/icons/crown')
 })
 
 test('a button drawn into a blank menu that looks like Minecraft has that look', async ({ page }) => {
@@ -1052,6 +1136,7 @@ test('an element can be saved as my own component and put into another pack', as
   await page.evaluate(() => window.ws.close())
   await page.getByRole('button', { name: 'New blank pack' }).click()
   await page.getByRole('button', { name: 'Create pack' }).click()
+  await expect(page.getByRole('heading', { name: 'This pack is empty' })).toBeVisible()
   await page.evaluate(() => {
     const { ws } = window
     ws.pack.editTexts('x', [['ui/own.json', '{\n  "namespace": "own",\n  "root": { "type": "panel", "controls": [] }\n}\n'], ['ui/_ui_defs.json', '{\n  "ui_defs": ["ui/own.json"]\n}\n']])
@@ -1451,7 +1536,7 @@ test('a question with two buttons has its own window, answers and code', async (
   await page.getByLabel('Text of button 1', { exact: true }).press('Enter')
   await expect.poll(drawn).toContain('Not now')
   // a menu becomes a question and gets the answers it lacks
-  await page.getByRole('button', { name: 'New example' }).click()
+  await page.evaluate(() => { const { ws } = window; ws.setScenes([...ws.scenes, { ...ws.scenes[0], name: 'Plain', title: 'Menu', buttons: [] }], ws.scenes.length) })
   await page.getByLabel('Example type').selectOption('confirm')
   expect(await page.evaluate(() => window.ws.currentScene.buttons.map((b: Any) => b.text))).toEqual(['Yes', 'No'])
   // without the mark it is the window of the game
@@ -1466,6 +1551,7 @@ test('scoreboard, boss bar, chat and toasts are in the preview and get a design'
   await page.goto('/app/')
   await page.getByText('Screen texts').first().click()
   await page.getByRole('button', { name: 'Create pack', exact: true }).click()
+  await page.waitForFunction(() => window.stage?.screen)
   const drawn = () => page.evaluate(() => window.stage.screen.all.filter((e: Any) => e.type === 'label' && window.stage.boxOf(e)).map((e: Any) => window.stage.boxOf(e).text ?? '').join('|'))
   await expect.poll(drawn).toContain('Round 2 of 3')
   await page.locator('.example').click()
@@ -1739,14 +1825,14 @@ test('the library keeps the forms of the game apart from the designs, and a form
   const ask = page.getByRole('button', { name: 'Not now' })
   if (await ask.isVisible()) await ask.click()
   // nothing to install for it
-  await expect(page.locator('.right')).not.toContainText('Install in Minecraft')
+  await expect(page.locator('.right')).not.toContainText('Export .mcpack')
   await page.getByRole('button', { name: 'Choose a design' }).click()
   const designs = page.getByRole('dialog', { name: 'Choose a design' })
   // only those that are made of the same form
   await expect(designs.getByRole('button', { name: /^Yes or no/ })).toHaveCount(0)
   await designs.getByRole('button', { name: /^Tiles/ }).click()
   await expect.poll(scene).toEqual(['form', 'ui:grid:Games', 3])
-  await expect(page.locator('.right')).toContainText('Install in Minecraft')
+  await expect(page.locator('.right')).toContainText('Export .mcpack')
   await expect(page.locator('footer')).toContainText('No mistakes found')
   // and back to none in the settings of the example
   await page.locator('.example').click()

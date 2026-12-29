@@ -382,6 +382,7 @@ dialog.screens { width: min(1240px, calc(100vw - 32px)); }
 .way { display: grid; align-content: start; gap: 22px; margin: 0; padding: 20px 18px 20px 38px; }
 .way li::marker { font-weight: 600; color: var(--muted); }
 .way strong { font-weight: 600; }
+.way .row { flex-wrap: wrap; }
 .way p { margin: 3px 0 9px; color: var(--muted); font-size: 13px; }
 .stage .empty { color: var(--muted); }
 .empty { display: grid; place-content: center; justify-items: center; gap: 10px; height: 100%; padding: 24px; text-align: center; color: var(--muted); max-width: 42ch; margin-inline: auto; }

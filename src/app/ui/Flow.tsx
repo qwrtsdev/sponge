@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as Press, type 
 import { tr } from '../../core/i18n.ts'
 import { keyOf, zoomBy } from '../../core/keys.ts'
 import { withoutProgress } from '../../core/templates/menus.ts'
-import { Button, Floating, Icon, MenuList, Tool } from '../kit.tsx'
+import { Button, Floating, Icon, MenuList, Pop, Tool, useVoice, type MenuItem } from '../kit.tsx'
 import { onPinch } from '../pinch.ts'
+import { copyExample, deleteExample, renameExample } from './addMenu.ts'
 import { menuPainter } from './preview.ts'
 import type { Scene } from './scenes.ts'
 import { useWorkspace, ws } from '../workspace.ts'
@@ -59,11 +60,13 @@ interface BoardProps {
   onPlace: (spots: Spots | null) => void
   onOpen: (id: number) => void
   onTry: (id: number) => void
+  /** What else can be done with one. */
+  more?: (id: number) => (MenuItem | null)[]
   onClose: () => void
 }
 
 /** All menus or forms on one table. An arrow says which one a button opens, in "Try it" and in the code for the server. */
-export function Board({ nodes, hint, add, onLead, onPlace, onOpen, onTry, onClose }: BoardProps) {
+export function Board({ nodes, hint, add, onLead, onPlace, onOpen, onTry, more, onClose }: BoardProps) {
   const host = useRef<HTMLDivElement>(null), [view, setView] = useState({ x: 40, y: 60, k: 1 })
   const [carried, setCarried] = useState<{ i: number; at: Spot } | null>(null), [pulled, setPulled] = useState<{ i: number; at: number; to: Spot; over: number } | null>(null), [pick, setPick] = useState<{ i: number; at: number; x: number; y: number } | null>(null)
   const spots = useMemo(() => spotsOf(nodes), [nodes]), node = (i: number): Node => nodes.find((n) => n.id === i)!
@@ -161,6 +164,7 @@ export function Board({ nodes, hint, add, onLead, onPlace, onOpen, onTry, onClos
                 }}>
                   <strong className="cut grow">{s.name}</strong>
                   <Tool tiny icon="play" label={tr('Try from {0}', s.name)} onPointerDown={(e) => e.stopPropagation()} onClick={() => onTry(i)} />
+                  {more && <span onPointerDown={(e) => e.stopPropagation()}><Pop menu button={(b) => <Tool tiny icon="more-vertical" label={tr('More for {0}', s.name)} {...b} />}>{(close) => <MenuList close={close} items={more(i)} />}</Pop></span>}
                 </header>
                 <button type="button" className="shot-of" aria-label={tr('Edit {0}', s.name)} onPointerDown={(e) => e.stopPropagation()} onClick={() => onOpen(i)}>{s.shot}</button>
                 {shown(s).map((w) => (
@@ -203,9 +207,17 @@ export function Flow({ onOpen, onTry, onAdd, onClose }: { onOpen: (i: number) =>
     id, name: s.name, spot: s.spot, shot: <Shot scene={s} painter={painter} />, special: [{ label: tr('No action'), to: '' }, { label: tr('Previous menu'), to: '<' }],
     ways: s.kind === 'input' ? [] : s.buttons.flatMap((b, at) => (b.kind || (!b.text && !b.picture) ? [] : [{ at, text: withoutProgress(b.text).replace(/§./g, '').split('\n')[0]! || b.picture.split('/').pop()!, to: b.to ?? '', note: b.to === '<' ? tr('back') : undefined }])),
   }])), [scenes, painter])
+  const { ask } = useVoice()
+  const more = (i: number): (MenuItem | null)[] => [
+    { label: tr('Edit'), icon: 'pencil', run: () => onOpen(i) },
+    { label: tr('Rename'), icon: 'label', run: () => void ask({ title: tr('Rename menu'), yes: tr('Rename'), field: { label: tr('Name'), value: scenes[i]!.name, check: (v) => (v.trim() ? null : tr('Write a name')) } }).then((name) => name && renameExample(i, name)) },
+    { label: tr('Duplicate'), icon: 'copy', run: () => copyExample(i) },
+    null,
+    { label: tr('Delete'), icon: 'trash', bad: true, off: scenes.length < 2, run: () => deleteExample(i) },
+  ]
   const held = (spots: Spots): Scene[] => ws.scenes.map((s, n) => (spots.has(n) ? { ...s, spot: spots.get(n)! } : s))
   return (
-    <Board nodes={nodes} hint={tr('Drag from a button to the menu that it opens.')} onOpen={onOpen} onTry={onTry} onClose={onClose}
+    <Board nodes={nodes} hint={tr('Drag from a button to the menu that it opens.')} onOpen={onOpen} onTry={onTry} more={more} onClose={onClose}
       add={<Button icon="plus" onClick={onAdd}>{tr('Add menu')}</Button>}
       onLead={(i, at, to, spots) => ws.changeScenes(held(spots).map((s, n) => (n === i ? { ...s, buttons: s.buttons.map((b, m) => (m === at ? { ...b, to } : b)) } : s)), { label: tr('Connect menus') })}
       onPlace={(spots) => (spots ? ws.changeScenes(held(spots), { label: tr('Move a menu') }) : ws.changeScenes(ws.scenes.map(({ spot: _, ...s }) => s), { label: tr('Tidy up') }))} />

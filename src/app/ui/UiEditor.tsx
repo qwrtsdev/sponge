@@ -164,6 +164,10 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
     s.drawing = (box, parent) => {
       setDrawing(null)
       void attempt(() => create(s, kind, parent, box))
+      // nobody sees a picture before it is chosen. The panel shows the field for it a moment later
+      if (kind !== 'image') return
+      viewing.set({ dock: true })
+      setTimeout(() => document.querySelector<HTMLElement>('.right .choose-picture')?.click(), 80)
     }
   }, [attempt])
 
@@ -346,10 +350,11 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
             </>
           )}
           <Pop width={350} button={(b) => <button type="button" className="btn plain example" data-tour="example" {...b}><span className="cut" style={{ maxWidth: 150 }}>{scene.name}</span></button>}>
-            {() => (
+            {(close) => (
               <>
-                <div style={{ padding: '4px 8px 8px' }}>
-                  <Choice label={tr('Example')} value={String(w.scene)} options={w.scenes.map((s, i) => [String(i), s.name] as const)} onChange={(i) => ws.setScenes(ws.scenes, Number(i))} />
+                <div className="row" style={{ padding: '4px 8px 8px', alignItems: 'end' }}>
+                  <label className="label grow"><span>{tr('Menu or example')}</span><Choice label={tr('Example')} value={String(w.scene)} options={w.scenes.map((s, i) => [String(i), s.name] as const)} onChange={(i) => ws.setScenes(ws.scenes, Number(i))} /></label>
+                  <Tool icon="plus" label={tr('Add menu')} onClick={() => (close(), setLibrary('new'))} />
                 </div>
                 <ScenePanel scene={scene} />
               </>
@@ -395,7 +400,7 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
       {o.mode !== 'code' && <Edge of="dock" open={o.dock} onOpen={(dock) => option({ dock })} />}
       {o.mode !== 'code' && <div className="right"><Inspector stage={stage.current} screen={screen} version={tick + w.version} onArrange={act.arrange} steps={<div className="scroll" style={{ height: '100%' }}><Conditions scene={scene} />{gameForm && <div className="game-form"><p>{tr('Minecraft draws this form. Players need no pack for it.')}</p><Button icon="layout" onClick={() => setLibrary(scene.kind as PlainId)}>{tr('Choose a design')}</Button></div>}<Steps game={gameForm} hud={scene.kind === 'hud' || scene.kind === 'toast'} blank={scene.kind === 'form' && !scene.buttons.length && layoutOf(scene.title) === 'free'} onFlow={/^(form|input|confirm)$/.test(scene.kind) ? () => setFlow(true) : null} onTry={() => setPlay(true)} onExport={onExport} onTrial={onTrial} onMenu={scene.kind === 'element' ? () => setLibrary('new') : null} onCode={scene.kind === 'element' ? null : () => setCoding(true)} /></div>} /></div>}
       {flow && <Flow onClose={() => setFlow(false)} onOpen={(i) => (ws.setScenes(ws.scenes, i), setFlow(false))} onTry={(i) => (ws.setScenes(ws.scenes, i), setFlow(false), setPlay(true))} onAdd={() => setLibrary('new')} />}
-      {library && <MenuLibrary {...(library === 'new' ? {} : { dress: library })} onClose={() => setLibrary(null)} />}
+      {library && <MenuLibrary {...(library === 'new' ? { flow } : { dress: library })} onClose={() => setLibrary(null)} />}
       {screens && <Screens path={path} scene={scene} onClose={() => setScreens(false)} />}
       {missing && <OwnPicture name={missing} onClose={() => setMissing(null)} />}
       {coding && <ServerCode scene={scene} onClose={() => setCoding(false)} />}
@@ -420,7 +425,7 @@ function Steps({ game, hud, blank, onFlow, onTry, onExport, onTrial, onMenu, onC
           {!game && <Button icon="download" onClick={onExport}>{tr('Export .mcpack')}</Button>}
           {onCode && <Button icon="server" onClick={onCode}>{tr('Show the code')}</Button>}
         </div>
-      </li>
+      </li>}
     </ol>
   )
 }

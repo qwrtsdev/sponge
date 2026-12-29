@@ -5,10 +5,11 @@ import { layoutOf, placesOf, progressOf, takesCards, withoutProgress, withProgre
 import { fieldsOf, wordsOf } from '../../core/templates/flow.ts'
 import type { Between, Input } from '../../core/templates/servers.ts'
 import { Button, Choice, Dialog, Icon, MenuList, Picker, Pop, Text, Tool } from '../kit.tsx'
-import { BOSS_COLORS, freeSceneName, newScene, titleMarks, type Scene } from './scenes.ts'
+import { BOSS_COLORS, newScene, titleMarks, type Scene } from './scenes.ts'
 import { ws } from '../workspace.ts'
 import { RichText } from './RichText.tsx'
 import { TexturePicker } from './TexturePicker.tsx'
+import { copyExample, deleteExample, renameExample } from './addMenu.ts'
 import { CardFields } from './CardFields.tsx'
 import { Slots } from './Slots.tsx'
 import { formOf, LAYOUT_NAMES } from '../start/kits.ts'
@@ -25,14 +26,16 @@ export function ScenePanel({ scene }: { scene: Scene }) {
   const marks = titleMarks(ws.pack!), [reading, setReading] = useState(false)
   const mark = marks.find((m) => scene.title.includes(m)) ?? '', layout = layoutOf(scene.title), add = (b: Scene['buttons'][number]) => put({ buttons: [...scene.buttons, b] }), addButton = () => add({ text: `Button ${scene.buttons.filter((b) => !b.kind).length + 1}`, picture: '', ...(takesCards(ws.pack!, scene.title) ? { card: {} } : {}) })
   const asks = scene.kind === 'confirm', places = placesOf(scene.title, scene.buttons.length), free = layout === 'free', last = scene.buttons.findLastIndex((b) => b.text || b.picture), used = places ? Math.max(scene.buttons.filter((b) => b.text || b.picture).length, last >= places ? last + 1 : 0) : scene.buttons.filter((b) => !b.kind).length
+  // the mark that chooses the design is not a part of the title that anybody writes. It has a field of its own
+  const front = mark && scene.title.startsWith(mark) ? mark : ''
   // servers count only the buttons
   let count = 0
   return (
     <div className="stack scroll" style={{ gap: 12, padding: '4px 8px 8px', maxHeight: '62dvh' }}>
-      <div className="row">
-        <Text label={tr('Name of this example')} value={scene.name} onChange={(typed) => ((name) => ws.changeScenes(ws.scenes.map((s, i) => ({ ...s, ...(i === ws.scene ? { name } : {}), buttons: s.buttons.map((b) => (b.to === scene.name ? { ...b, to: name } : b)) }))))(freeSceneName(ws.scenes.filter((x) => x !== scene), typed))} />
-        <Tool icon="copy" label={tr('Copy this example')} onClick={() => ws.changeScenes([...ws.scenes, { ...structuredClone(scene), name: freeSceneName(ws.scenes, `${scene.name} copy`) }], { at: ws.scenes.length })} />
-        <Tool icon="trash" label={tr('Delete this example')} disabled={ws.scenes.length < 2} onClick={() => ws.changeScenes(ws.scenes.filter((_, i) => i !== ws.scene), { at: 0, label: tr('Delete this example') })} />
+      <div className="row" style={{ alignItems: 'end' }}>
+        <label className="label grow"><span>{tr('Name')}</span><Text label={tr('Name of this example')} value={scene.name} onChange={(typed) => renameExample(ws.scene, typed)} /></label>
+        <Tool icon="copy" label={tr('Copy this example')} onClick={() => copyExample()} />
+        <Tool icon="trash" label={tr('Delete this example')} disabled={ws.scenes.length < 2} onClick={() => deleteExample()} />
       </div>
       <label className="label">
         <span>{tr('Example type')}</span>
@@ -48,7 +51,7 @@ export function ScenePanel({ scene }: { scene: Scene }) {
       )}
       <div className="label">
         <span>{tr('Title')}</span>
-        <RichText label={tr('Title')} value={scene.title} onChange={(title, more) => put({ title }, more)} />
+        <RichText label={tr('Title')} value={scene.title.slice(front.length)} onChange={(title, more) => put({ title: front + title }, more)} />
       </div>
       {marks.length > 0 && /^(form|confirm|input|chest)$/.test(scene.kind) && (
         <label className="label">
@@ -144,7 +147,6 @@ export function ScenePanel({ scene }: { scene: Scene }) {
       <hr />
       <Button plain onClick={() => setReading(true)}><Icon name="code" size={12} />{tr('From server code…')}</Button>
       {reading && <ReadCode onClose={() => setReading(false)} />}
-      <Button plain onClick={() => ws.changeScenes([...ws.scenes, newScene({ name: `Example ${ws.scenes.length + 1}` })], { at: ws.scenes.length })}><Icon name="plus" size={12} />{tr('New example')}</Button>
     </div>
   )
 }
