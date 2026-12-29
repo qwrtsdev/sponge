@@ -3,7 +3,7 @@ const WORDS = 'import|export|void|new|for|int|return|const|let|if|async|function
 const PARTS = new RegExp(`(?<note>//.*)|(?<text>"(?:\\\\.|[^"\\\\])*"|'(?:\\\\.|[^'\\\\])*')|\\b(?<word>${WORDS})\\b|\\b(?<number>\\d+)\\b|\\b(?<type>[A-Z]\\w*)|(?<call>\\w+)(?=\\()`, 'g')
 
 export function colored(into: HTMLElement, code: string): void {
-  into.replaceChildren(...code.trimEnd().split('\n').map((line) => {
+  into.replaceChildren(...code.split('\n').map((line) => {
     const row = document.createElement('span')
     let from = 0
     const add = (text: string, kind = ''): void => {

@@ -25,14 +25,12 @@ test('the landing page shows a live menu and leads to the editor', async ({ page
   await page.getByRole('button', { name: 'Shop' }).click()
   await expect(page.locator('#mark')).toHaveText('ui:shop:')
   await expect(page.locator('#code')).toContainText('new SimpleForm("ui:shop:Item shop"')
-  await expect(page.locator('#code mark')).toHaveText('ui:shop:')
+  await expect(page.locator('#code mark')).toHaveText(['ui:shop:', 'ui:shop:'])
   const b = (await page.locator('#menu').boundingBox())!, press = (x: number, y: number) => page.mouse.click(b.x + b.width * x, b.y + b.height * y)
   await press(0.2, 0.42)
   await expect(page.locator('#heard')).toHaveText('Your server receives: button 5')
   await press(0.955, 0.075)
   await expect(page.locator('#heard')).toHaveText('Your server receives: closed')
-  await page.getByRole('button', { name: 'Script API' }).click()
-  await expect(page.locator('#code')).toContainText('ActionFormData')
 
   await page.getByRole('link', { name: 'Open editor' }).first().click()
   await expect(page).toHaveURL(/\/app\/$/)
@@ -344,6 +342,53 @@ test('the download button names this computer, has the newest release, and a lis
   await expect(phone.box.getByRole('link')).toHaveText(['What is new'])
   await expect(phone.box.getByRole('status')).toHaveText('Version 9.8.7')
   await phone.done()
+})
+
+test('the code for two servers stands side by side, and the divider gives one of them more room', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/')
+  const box = page.locator('.both'), sides = page.locator('#code pre'), cut = page.getByRole('slider', { name: /PowerNukkitX/ })
+  const wide = async () => Promise.all([0, 1].map(async (i) => (await sides.nth(i).boundingBox())!.width)), copied = () => page.evaluate(() => navigator.clipboard.readText())
+  for (const menu of ['Shop', 'Teams', 'Question', 'Games']) {
+    await page.locator('#layouts').getByRole('button', { name: menu }).click()
+    // equal steps are on the same height: the title and the first button
+    for (const [java, js] of [['new SimpleForm(', 'new ActionFormData('], ['form.addButton(', 'form.button(']] as const) {
+      const [a, b] = [await sides.nth(0).locator('> span', { hasText: java }).first().boundingBox(), await sides.nth(1).locator('> span', { hasText: js }).first().boundingBox()]
+      expect(a!.y, `${menu}: ${java}`).toBe(b!.y)
+    }
+  }
+  // the mark is what matters, so it can be read on both sides from the beginning
+  for (const i of [0, 1]) {
+    const mark = (await sides.nth(i).locator('mark').boundingBox())!, side = (await sides.nth(i).boundingBox())!
+    expect(mark.x + mark.width).toBeLessThan(side.x + side.width - 18)
+  }
+  const [was] = await wide(), b = (await box.boundingBox())!
+  await box.scrollIntoViewIfNeeded()
+  const y = (await box.boundingBox())!.y + 60
+  await page.mouse.move(b.x + was!, y)
+  await page.mouse.down()
+  await page.mouse.move(b.x + b.width * 0.2, y, { steps: 5 })
+  await page.mouse.up()
+  expect((await wide())[0]! / b.width).toBeCloseTo(0.2, 1)
+  // the bigger side is the one that gets copied
+  await page.getByRole('button', { name: 'Copy code' }).click()
+  await expect.poll(copied).toContain('ActionFormData')
+  await cut.focus()
+  await page.keyboard.press('End')
+  expect((await wide())[1]).toBeLessThan(1)
+  await page.getByRole('button', { name: 'Copy code' }).click()
+  await expect.poll(copied).toContain('new SimpleForm(')
+  await page.getByRole('button', { name: 'Script API' }).click()
+  expect((await wide())[0]).toBeLessThan(1)
+  // a phone shows one of them, and has a list instead of the divider
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(cut).toBeHidden()
+  await expect(sides.nth(0)).toBeHidden()
+  await page.getByRole('combobox', { name: 'Server software' }).selectOption('PowerNukkitX')
+  await expect(sides.nth(0)).toBeVisible()
+  await expect(sides.nth(1)).toBeHidden()
+  await page.getByRole('button', { name: 'Copy code' }).click()
+  await expect.poll(copied).toContain('new SimpleForm(')
 })
 
 test('the picture of the program shows the status as friends see it on Discord', async ({ browser }) => {

@@ -27,7 +27,7 @@ await fillKit(kit, KITS[0]!).catch(() => {}) // without icons it still works
 const drawn = menuPainter(kit)
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
-let layout: LayoutId = 'grid', language: 'java' | 'js' = 'java', hover: string | null = null, pressed: string | null = null, now: Drawn | null = null, scale = 0
+let layout: LayoutId = 'grid', hover: string | null = null, pressed: string | null = null, now: Drawn | null = null, scale = 0
 
 /** The same form from a server that does nothing special: no mark in the title, no pictures, no empty places. */
 function vanilla(id: LayoutId): Scene {
@@ -83,11 +83,17 @@ function dissolve(): void {
   step()
 }
 
-let source = ''
+/** The same menu for both servers, side by side. What stands above it gets as many lines in both, so that equal steps are next to each other. */
+let sources: string[] = []
 function write(): void {
   $('mark').textContent = markOf(layout)
-  source = serverCode(sceneFor(layout), language)
-  colored($('code'), source)
+  sources = (['java', 'js'] as const).map((e) => serverCode(sceneFor(layout), e))
+  const above = sources.map((s) => s.slice(0, s.indexOf('openMenu(')).split('\n').length), most = Math.max(...above)
+  sources.forEach((s, i) => {
+    const lines = s.trimEnd().split('\n')
+    lines.splice(above[i]! - 1, 0, ...Array<string>(most - above[i]!).fill(''))
+    colored($('code').children[i] as HTMLElement, lines.join('\n'))
+  })
 }
 
 /** The button under the pointer, found the way the game does: the topmost picture or text, then up to its button. */
@@ -130,11 +136,27 @@ choose('layouts', (v) => {
 })
 const copier = $('copy')
 copier.innerHTML = copy + check // our own two files
-copier.addEventListener('click', () => void navigator.clipboard.writeText(source).then(() => {
+copier.addEventListener('click', () => void navigator.clipboard.writeText(sources[bigger()]!).then(() => {
   copier.classList.add('done')
   setTimeout(() => copier.classList.remove('done'), 1600)
 }))
-choose('languages', (v) => void (language = v as typeof language))
+/** The divider gives one side more room. The name of the bigger side is marked, and that one is copied. A phone shows only that one, and has a list to choose it. */
+const cut = $<HTMLInputElement>('cut'), kind = $<HTMLSelectElement>('server-kind'), names = [...$('languages').querySelectorAll('button')]
+function divide(): void {
+  $('code').parentElement!.style.setProperty('--cut', cut.value)
+  names.forEach((b, i) => b.setAttribute('aria-pressed', String(i === bigger())))
+  ;[...$('code').children].forEach((side, i) => side.classList.toggle('chosen', i === bigger()))
+  kind.selectedIndex = bigger()
+}
+const bigger = (): number => (cut.valueAsNumber < 45 ? 1 : 0)
+cut.addEventListener('input', divide)
+const only = (i: number): void => {
+  cut.value = i ? '0' : '100'
+  divide()
+}
+names.forEach((b, i) => b.addEventListener('click', () => only(i)))
+kind.addEventListener('change', () => only(kind.selectedIndex))
+divide()
 
 /** The page opens with what players get today and then puts the pack on, once. Whoever is faster than that keeps their choice. */
 const turn = calm ? 0 : window.setTimeout(() => show(true), 1400)
