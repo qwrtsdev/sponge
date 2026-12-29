@@ -8,9 +8,25 @@ It is easier to begin:
 
 - **New blank pack** has nothing in it but its name and icon. Until now the library lay over it, as if a menu had to be chosen
 - **Blank menu** is an empty window to draw into, also in the library
-- An empty pack says how to begin. The steps beside the preview have a new one: each menu is a page, and **Flow** adds and connects them
-- A pack that begins empty no longer has examples in **Flow** that nobody made
-- **UI file** is called **JSON UI file** now, because it is one for people who write it by hand
+- An empty pack says how to begin, and the steps beside the preview go from the first button to your server
+- **Test in Minecraft**, in the menu of the logo, makes a file that opens your menus in a world of your own, with a compass. Until now a pack showed nothing there, because only a server or a script can open a menu
+- Pictures and sounds are dropped onto Sponge, pasted with `Ctrl V`, or taken from **Import files** in the plus above the files. Dropped on a menu, a picture is in it at once
+
+Pages:
+
+- **Flow** renames, copies and deletes menus, and **On press** can make the menu that a button opens
+- A copy of a free menu is a menu of its own. Until now both had the same buttons
+- The window of a menu is one thing. A click takes all of it, so it can be moved and made bigger. Until now a drag tore off the background, in every menu of the pack
+- The title of a menu is without its mark, which chooses the design and was easy to delete. **Design** has it
+- `Ctrl K` finds menus too, and **Open your menus** leads back when their file was closed
+- Adding a menu is one step for **Undo**, together with its example
+
+Files:
+
+- The preview shows the file that is opened. **JSON UI file**, which was **UI file**, now shows itself. Until now the gray form of the game was beside it, and whoever changed that changed all forms
+- A drawn picture asks at once which one it should be
+- A pack opens with something to see, and not with its list of variables
+- **Your packs** have a menu: rename, duplicate, delete
 
 The program updates itself:
 
@@ -23,7 +39,7 @@ Zooming:
 - Two fingers on a touchpad zoom the preview in the program for Linux, and no longer the whole window. For Safari and the program for macOS the same is built in, but not tried on a Mac yet
 - `Ctrl +` and `Ctrl -` zoom the preview, a picture and **Flow**
 
-The first button that is drawn into a free menu without buttons gets a text and a number again.
+On Linux, the packages bring the icon to a second place, where some launchers look for it.
 
 ## 1.11.0 (2026-12-29)
 

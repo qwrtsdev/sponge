@@ -2,7 +2,7 @@ A good menu is tidy: equal gaps, straight edges, and it still fits when a text g
 
 ## Groups
 
-A group moves and grows as one. `Ctrl G` makes one from what you have selected, `Ctrl Shift G` takes it apart. Buttons, and everything from **Add**, are groups from the start.
+A group moves and grows as one. `Ctrl G` makes one from what you have selected, `Ctrl Shift G` takes it apart. Buttons, the window of a menu, and everything from **Add**, are groups from the start.
 
 - A click takes the whole group.
 - A double click goes one level in. From there, a click takes the parts.

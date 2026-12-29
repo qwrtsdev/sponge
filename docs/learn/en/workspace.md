@@ -15,11 +15,11 @@ At the bottom left Sponge counts mistakes. A click opens the list, and most of t
 - Drag the edge of a side to make it wider, a double click puts it back.
 - The small grip on the edge hides a side. On a phone, the panel lies at the bottom.
 - `H` is the hand: moving the view without touching anything. The space bar does it for a moment.
-- `Ctrl 0` shows the whole menu again.
+- `Ctrl +` and `Ctrl -` zoom, and so do two fingers on a touchpad. `Ctrl 0` shows the whole menu again.
 
 ## Find anything
 
-`Ctrl K` opens a field for everything: files, elements, commands, settings, and pages of this wiki. If you do not know where something is, type what it is called.
+`Ctrl K` opens a field for everything: your menus, files, elements, commands, settings, and pages of this wiki. If you do not know where something is, type what it is called.
 
 ## Files open differently
 

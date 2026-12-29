@@ -4,7 +4,7 @@ React and Vite for the page, plain TypeScript for everything else, no state libr
 
     src/core/       No browser, no React. Runs in Node, so it is tested there
       json.ts         edits JSON with comments: set, insert, remove, rename, move
-      pack/           a pack in memory with undo, zip, new packs, manifest
+      pack/           a pack in memory with undo, zip, new packs, manifest, and the file for a test in Minecraft
       pixel/          bitmaps, PNG, shapes, layers and history
       ui/             the engine for JSON UI, see below
       forms/          data-driven forms and their code
@@ -19,7 +19,7 @@ React and Vite for the page, plain TypeScript for everything else, no state libr
       workspace.ts    the open pack and everything derived from it, one object
       prefs.ts        choices of the person, shared by toolbar and settings
       start/          the start page, new packs, ready-made examples (kits.ts)
-      files/          the list of files, the code editor, search, history, languages, sounds
+      files/          the list of files, what comes from the computer, the code editor, search, history, languages, sounds
       ui/             menu editor: stage (canvas), tree, inspector, scenes, flow
       forms/          editor for data-driven forms
       pixel/          pixel editor, glyph sheets, recoloring

@@ -4,8 +4,8 @@ The preview in the middle shows the menu as the game draws it. Everything you ch
 
 ## Select
 
-- A click selects the button or group in front, a double click goes into it. `Ctrl` and a click take exactly what is under the pointer. The list **Elements** on the left shows all of them.
-- `Shift` and a box select several. `Esc` goes to the element around the selected one.
+- A click selects the button, group or window in front, a double click goes into it. `Ctrl` and a click take exactly what is under the pointer. The list **Elements** on the left shows all of them.
+- A box around several selects them. Begin it in the empty part of a window, or anywhere with `Shift`. `Esc` goes to the element around the selected one.
 - `L` locks an element, so that clicks go through it. `Shift` and `H` hides one while you work.
 
 ## Change
@@ -13,6 +13,8 @@ The preview in the middle shows the menu as the game draws it. Everything you ch
 - Drag moves, the handles change the size. Percentages stay percentages.
 - The panel on the right has every property of the element, with a short help. **Contents** lists its texts and pictures.
 - A double click on a picture opens it in the pixel editor.
+- The window of a menu moves and grows as one. Its background, bar and close button are the same in all your menus: **Menu theme** changes them.
+- A button gets its picture in the panel too: from your pack, from Sponge, from Minecraft or from your computer.
 - The colored sign beside a text opens an editor for colors, bold and your own icons.
 
 ## Two kinds of settings
