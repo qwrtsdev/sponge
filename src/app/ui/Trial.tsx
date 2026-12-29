@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { tr } from '../../core/i18n.ts'
 import { allFormsCode } from '../../core/forms/code.ts'
 import { formsOf } from '../../core/forms/form.ts'
-import { manifestOf } from '../../core/pack/pack.ts'
+import { forFile, manifestOf } from '../../core/pack/pack.ts'
 import { canShow, trialFiles } from '../../core/pack/trial.ts'
 import { zipFiles } from '../../core/pack/zip.ts'
 import { download } from '../App.tsx'
@@ -21,7 +21,7 @@ export function Trial({ onClose }: { onClose: () => void }) {
     const pack = ws.pack!, menus = examples().filter((s) => isSent(s.kind)).map((s) => ({ name: s.name, code: codeOf(s, 'js') })).filter((m) => canShow(m.code)), forms = formsOf(pack)
     if (!menus.length && !forms.length) throw new Error(tr('There is no menu to test yet'))
     const files = trialFiles(pack, menus, forms.length ? { names: forms.map((f) => f.name), code: (id) => allFormsCode(forms, 'js', id).text } : null, stamp)
-    const where = await download(`${name.replace(/[^\w.-]+/g, '-')}-test.mcaddon`, await zipFiles(files))
+    const where = await download(`${forFile(name)}-test.mcaddon`, await zipFiles(files))
     if (!where) return
     tell(where)
     // it stays open, because the steps are needed now

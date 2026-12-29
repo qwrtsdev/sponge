@@ -59,6 +59,8 @@ export function App({ settings }: { settings: () => void }) {
     const e = await ws.export(raise)
     const where = await download(e.name, e.bytes)
     if (where) tell(where)
+    // nothing was exported, so there is no new version
+    else if (e.raised) ws.undo()
   })
   const leave = async () => {
     if (unsaved && ws.kept && (await ask({ title: tr('Go back to all packs?'), text: tr('Unsaved changes stay here for next time.'), yes: tr('Go back') })) === null) return
@@ -190,7 +192,7 @@ export function App({ settings }: { settings: () => void }) {
         <Tool icon="redo" label={tr('Redo')} keys="Ctrl Shift Z" onClick={redo} />
         <History />
         {w.store?.deploy && <Button icon="deploy" onClick={() => setDeploying(true)}><span className="hide-small">{tr('Send to server')}</span></Button>}
-        <Button main icon="save" disabled={w.saving || !unsaved} onClick={() => void save()}>{w.saving ? tr('Saving') : tr('Save')}</Button>
+        <Button main icon="save" disabled={w.saving || !unsaved} onClick={() => void save()}>{w.saving ? tr('Saving') : unsaved ? tr('Save') : tr('Saved')}</Button>
       </header>
 
       <div className={`body ${side ? 'with-side' : ''}`}>

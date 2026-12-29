@@ -80,19 +80,6 @@ export function drawnByGame(pack: Pack, s: Scene): boolean {
   return marks.length ? !marks.some((m) => s.title.includes(m)) : !/"\w+(@[\w.]+)?"\s*:\s*\{/.test(`${pack.text('ui/server_form.json') ?? ''}${pack.text('ui/popup_dialog.json') ?? ''}`)
 }
 
-export function loadScenes(project: string, pack: Pack, _library: Library): Scene[] {
-  try {
-    const kept = JSON.parse(localStorage.getItem(`sponge:scenes:${project}`) ?? 'null') as Scene[] | null
-    if (Array.isArray(kept) && kept.length) return kept.map((s) => newScene(s.inputs && s.title?.startsWith(markOf('input')) ? { ...s, kind: 'input' } : s))
-  } catch {
-    // starts with the default ones
-  }
-  const marks = titleMarks(pack), scenes = structuredClone(DEFAULT_SCENES)
-  if (marks.length) scenes[0]!.title = `${marks[0]!}MENU`
-  if (!pack.has('ui/server_form.json') && pack.has('ui/hud_screen.json')) scenes.unshift(...scenes.splice(1, 1))
-  return scenes
-}
-
 /** Whether a server has a part in it. An element alone, the loading screen and the pause menu are only in the pack. */
 export const isSent = (kind: Scene['kind']): boolean => !/^(element|loading|pause)$/.test(kind)
 

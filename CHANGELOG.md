@@ -24,6 +24,8 @@ Pages:
 
 Nothing that you typed or made gets lost:
 
+- An exported `.mcpack` brings everything back when it is opened again: the words, all menus, the arrows between them and the layers of drawings. Until now only the design was in it. They are in `sponge.json`, which Minecraft does not read. A copy of a pack keeps its layers too
+- A pack from somebody else shows all of its menus in **Flow**, and not only the first one
 - A name in a small window counts when you click beside it. Until now only `Enter` kept it
 - A button that is copied to another menu takes its words, picture and action along
 - `Delete` takes what is selected and nothing after that. A second press took everything around it
@@ -38,7 +40,12 @@ Writing and drawing:
 - An arrow in **Flow** that ends beside the menus asks where it should lead, and can make a new menu
 - **Try it** says in words what the server hears
 - The name of the pack stands above its files, and its icon can be changed in **Settings**, **Pack**
-- **Menu theme** has blue, pink and gray
+- **Menu theme** has blue, pink and gray, and the button of a form with fields has its colors
+- A copy lies a little beside its original, so that it can be seen
+- An arrow in **Flow** goes away with `Del`
+- The bar of a quest has a slider where the quest is written
+- Menus are found by what people call them, such as "report", also from **Add**
+- The icon of a pack does not have to be square
 
 Files:
 
@@ -46,7 +53,8 @@ Files:
 - The preview shows the file that is opened. **JSON UI file**, which was **UI file**, now shows itself. Until now the gray form of the game was beside it, and whoever changed that changed all forms
 - A drawn picture asks at once which one it should be
 - A pack opens with something to see, and not with its list of variables
-- **Your packs** have a menu: rename, duplicate, delete
+- **Your packs** have a menu: rename, duplicate, delete. The list has the name that is in the pack, and says when it was open
+- Names of files keep the letters of every language
 
 The program updates itself:
 

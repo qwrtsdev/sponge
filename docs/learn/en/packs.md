@@ -17,7 +17,7 @@ You can open packs of others too, and look how they are made. Only pass them on 
 - **Save** is the point you can go back to. The number at the bottom right shows which files differ from it, line by line.
 - In **Settings**, **Storage**, **Autosave** does it for you.
 
-> In a browser, your packs are gone if you clear the data of the page or use a private window. In the app they stay until you delete them. The two do not know of each other. So export now and then: an `.mcpack` is a complete backup, and you can open it again.
+> In a browser, your packs are gone if you clear the data of the page or use a private window. In the app they stay until you delete them. The two do not know of each other. So export now and then, and open the `.mcpack` again when you need it. The words of your menus, the arrows between them and the layers of your drawings are in it too, in `sponge.json`. Minecraft does not read that file, so you can delete it from a pack that you pass on.
 
 ## Several packs
 

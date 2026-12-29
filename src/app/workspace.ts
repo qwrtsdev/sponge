@@ -5,9 +5,10 @@ import { useSyncExternalStore } from 'react'
 import { tr } from '../core/i18n.ts'
 import type { Path } from '../core/json.ts'
 import { createPack } from '../core/pack/create.ts'
-import { kindOf, manifestOf, Pack, raiseVersion, sameBytes, type Files } from '../core/pack/pack.ts'
-import { findPacks, subFiles, unzip, zipPack } from '../core/pack/zip.ts'
-import { bytesOf } from '../core/pixel/image.ts'
+import { forFile, kindOf, manifestOf, Pack, raiseVersion, sameBytes, type Files } from '../core/pack/pack.ts'
+import { findPacks, subFiles, unzip, zipFiles } from '../core/pack/zip.ts'
+import { bytesOf, createBitmap } from '../core/pixel/image.ts'
+import { crc32, decodePng, encodePng } from '../core/pixel/png.ts'
 import { PixelDoc } from '../core/pixel/doc.ts'
 import { checkFiles } from '../core/pack/check.ts'
 import { checkPack, type Finding } from '../core/ui/check.ts'
@@ -23,7 +24,8 @@ import { mayWrite } from '../storage/folder.ts'
 import type { Store } from '../storage/store.ts'
 import { gameFilesAllowed, gameSidecar, gameTexture, loadGameUi, loadGameWords } from '../storage/vanilla.ts'
 import { LOADING, PAUSE, PLAIN, TOAST } from './start/kits.ts'
-import { loadScenes, sceneOfFile, type Scene } from './ui/scenes.ts'
+import { loadScenes, menusOf, OWN_FILE, ownFile, takeOwn, type KeptLayers } from './ui/found.ts'
+import { sceneOfFile, type Scene } from './ui/scenes.ts'
 import { standIn } from '../core/ui/data/pictures.ts'
 import { placeholder, textureOf } from './textures.ts'
 
@@ -218,7 +220,7 @@ class Workspace {
     })
     this.stopWatching = store.watch?.((changes) => this.takeOver(changes)) ?? null
     this.shownBy.clear()
-    this.scenes = loadScenes(project.id, pack, this.library)
+    this.scenes = loadScenes(project.id, pack)
     this.scene = 0
     // the menus somebody made, and not the files that only bring them into the screens of the game
     const ui = pack.paths().filter((p) => kindOf(p) === 'ui' && !/\/_\w+\.json$/.test(p)), own = ui.filter((p) => !/\/(server_form|popup_dialog|chest_screen|pocket_containers)\.json$/.test(p))
@@ -256,7 +258,9 @@ class Workspace {
   async import(name: string, all: Files): Promise<void> {
     const roots = findPacks(all)
     if (!roots.length) throw new Error(tr('No resource pack found: it needs a manifest.json with a module of type "resources"'))
-    const files = subFiles(all, roots[0]!), pack = new Pack(files), id = crypto.randomUUID()
+    const files = new Map(subFiles(all, roots[0]!)), own = takeOwn(files), pack = new Pack(files), id = crypto.randomUUID()
+    if (own.menus) this.remember(`sponge:scenes:${id}`, own.menus)
+    await Promise.all(Object.entries(own.layers).map(([path, k]) => this.keepLayers(id, pack, path, k).catch(() => {}))) // without them it is a picture all the same
     const title = manifestOf(pack)?.name || name.replace(/\.\w+$/, ''), store = browserStore(id, title)
     await store.save(changesOf(files))
     await this.start(pack, { id, name: title, kind: 'browser', opened: Date.now() }, store, false)
@@ -300,8 +304,13 @@ class Workspace {
     this.draftTimer = 0
     if (!this.kept || !this.pack) return
     const { project } = this, told = (why: string | null): void => { if (this.project === project) this.setLost(why) }
-    const paths = [...this.unkept]
+    const paths = [...this.unkept], name = manifestOf(this.pack)?.name
     this.unkept.clear()
+    // the list of all packs has the name that is in the pack
+    if (project!.kind === 'browser' && name && name !== project!.name) {
+      project!.name = name
+      void rememberProject(project!)
+    }
     this.writing = keepDrafts(project!.id, this.pack, paths).then(() => told(null), (e: unknown) => {
       if (this.project === project) for (const p of paths) this.unkept.add(p)
       told(e instanceof Error ? e.message : String(e))
@@ -728,11 +737,31 @@ class Workspace {
     }
   }
 
-  async export(raise: boolean): Promise<{ name: string; bytes: Uint8Array<ArrayBuffer> }> {
+  /** The layers and frames of all pictures, as far as they belong to the picture that is in the pack now. */
+  private async layersOf(pack: Pack): Promise<Record<string, KeptLayers>> {
+    const out: Record<string, KeptLayers> = {}
+    for (const [path, k] of await db.entriesOf<KeptArt>('art', this.project!.id)) {
+      const b = k.layers && (k.layers.length > 1 || k.cells) && pack.has(path) ? pack.bitmap(path) : null
+      if (!b || !sameBytes(k.flat, bytesOf(b))) continue
+      out[path] = { of: crc32(pack.bytes(path)!), ...(k.cells ? { cells: k.cells } : {}), layers: k.layers.map(({ px, ...l }) => ({ ...l, png: btoa(Array.from(encodePng(createBitmap(k.width, k.height, px)), (x) => String.fromCharCode(x)).join('')) })) }
+    }
+    return out
+  }
+  private async keepLayers(id: string, pack: Pack, path: string, { of, cells, layers }: KeptLayers): Promise<void> {
+    const b = pack.has(path) && crc32(pack.bytes(path)!) === of ? pack.bitmap(path) : null
+    if (!b || !layers.length) return
+    const all = layers.map(({ png, ...l }) => ({ ...l, b: decodePng(Uint8Array.from(atob(png), (c) => c.charCodeAt(0))) }))
+    if (all.some((l) => l.b.width !== b.width || l.b.height !== b.height)) return
+    const kept: KeptArt = { width: b.width, height: b.height, flat: new Uint8Array(bytesOf(b).slice()), cells: cells ?? null, layers: all.map(({ b: own, ...l }) => ({ ...l, px: own.px.slice() })) }
+    await db.put('art', [id, path], kept)
+  }
+
+  async export(raise: boolean): Promise<{ name: string; bytes: Uint8Array<ArrayBuffer>; raised: boolean }> {
     this.flushAll()
-    if (raise) raiseVersion(this.pack!)
-    const m = manifestOf(this.pack!)
-    return { name: `${(m?.name || this.project!.name).replace(/[^\w.-]+/g, '-')}${m?.version && /^\d/.test(m.version) ? `-${m.version}` : ''}.mcpack`, bytes: await zipPack(this.pack!) }
+    const pack = this.pack!, raised = raise && raiseVersion(pack), m = manifestOf(pack)
+    // only if the pack alone would not tell the same
+    const menus = JSON.stringify(menusOf(pack)) === JSON.stringify(this.scenes) ? null : this.scenes, layers = await this.layersOf(pack), own = menus || Object.keys(layers).length > 0
+    return { name: `${forFile(m?.name || this.project!.name)}${m?.version && /^\d/.test(m.version) ? `-${m.version}` : ''}.mcpack`, bytes: await zipFiles([...pack.entries(), ...(own ? [[OWN_FILE, ownFile({ menus, layers })] as [string, Uint8Array]] : [])]), raised }
   }
 }
 

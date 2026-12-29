@@ -18,7 +18,7 @@ import { ws } from '../workspace.ts'
 
 const ago = (t: number): string => {
   const days = Math.floor((Date.now() - t) / 86_400_000)
-  return days < 1 ? tr('today') : days === 1 ? tr('yesterday') : new Date(t).toLocaleDateString(language, { day: 'numeric', month: 'long', year: 'numeric' })
+  return days < 1 ? tr('opened at {0}', new Date(t).toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit' })) : days === 1 ? tr('yesterday') : new Date(t).toLocaleDateString(language, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 const PLACE = { browser: onDesktop ? tr('in Sponge') : tr('in this browser'), folder: tr('folder on this device'), bridge: tr('through the bridge') }
 
@@ -93,8 +93,7 @@ export function Start({ settings }: { settings: () => void }) {
           }} />
         </div>
         {!canOpenFolders() && (
-          <div className="note bad" role="note">
-            <Icon name="problems" />
+          <div className="note" role="note">
             <p>{tr('This browser cannot save into folders.')} {'brave' in navigator ? <>{mix('Brave can: open {0}, choose Enabled and restart it.', <span className="mono">brave://flags/#file-system-access-api</span>)} {tr('Until then, save here and export, or use the bridge (see the guide).')}</> : tr('Save here and export.')}</p>
           </div>
         )}

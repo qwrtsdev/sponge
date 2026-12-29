@@ -82,12 +82,14 @@ async function read(p: Project): Promise<{ store: Store; pack: Pack; drafts: Map
   return { store, pack: new Pack(files), drafts }
 }
 
-/** The pack once more, always in Sponge and never in a folder, with its examples. */
+/** The pack once more, always in Sponge and never in a folder, with its examples and layers. */
 export async function copyProject(p: Project): Promise<void> {
   const { pack } = await read(p), id = crypto.randomUUID(), name = `${manifestOf(pack)?.name || p.name} copy`
   describePack(pack, 'name', name)
   renewIds(pack)
   await browserStore(id, name).save(changesOf(new Map(pack.entries())))
+  // the layers of the pictures too
+  await db.putMany('art', (await db.entriesOf('art', p.id)).map(([path, kept]) => [[id, path], kept]))
   const examples = localStorage.getItem(`sponge:scenes:${p.id}`)
   if (examples) localStorage.setItem(`sponge:scenes:${id}`, examples)
   await rememberProject({ id, name, kind: 'browser', opened: Date.now() })

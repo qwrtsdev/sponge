@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { tr } from '../../core/i18n.ts'
-import { decodePng } from '../../core/pixel/png.ts'
+import { createBitmap, paste } from '../../core/pixel/image.ts'
+import { decodePng, encodePng } from '../../core/pixel/png.ts'
 import { Button, useVoice } from '../kit.tsx'
 import { SITE } from '../site.ts'
 
@@ -15,9 +16,12 @@ export function PackIcon({ png, onChange }: { png: Uint8Array<ArrayBuffer> | nul
         const f = e.target.files?.[0]
         e.target.value = ''
         if (f) void attempt(async () => {
-          const chosen = new Uint8Array(await f.arrayBuffer()), { width, height } = decodePng(chosen)
-          if (width !== height) throw new Error(tr('The icon of a pack should be square'))
-          onChange(chosen)
+          const chosen = new Uint8Array(await f.arrayBuffer()), b = decodePng(chosen), side = Math.max(b.width, b.height)
+          // the game wants a square one, so there is room around what is not
+          if (b.width === b.height) return onChange(chosen)
+          const square = createBitmap(side, side)
+          paste(square, b, (side - b.width) >> 1, (side - b.height) >> 1)
+          onChange(encodePng(square))
         })
       }} />
     </div>
