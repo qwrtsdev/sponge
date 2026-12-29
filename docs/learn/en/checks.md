@@ -6,7 +6,7 @@ At the bottom left stands how many there are. Each one says where it is, what th
 
 - **Red** does not work in the game. **Yellow** works, but probably not as you mean it.
 - A click goes to the place.
-- **Solve** repairs one. **Solve … at once** takes all that have only one possible answer. Undo takes it back.
+- The button beside a mistake repairs it, such as **Remove it**. **Solve … at once** takes all that have only one possible answer. Undo takes it back.
 
 Not only menus are read: also the manifest, languages, lists of textures and sounds, sizes of pictures, and names that lead nowhere.
 
