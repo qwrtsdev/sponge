@@ -10,7 +10,8 @@ import { keyOf, zoomBy } from '../../core/keys.ts'
 import { putComponent, takeComponent, type Component } from '../../core/ui/components.ts'
 import { freeButton, isFreeBody } from '../../core/ui/free.ts'
 import { autoLayout, swapEntries } from '../../core/ui/auto.ts'
-import { aroundOf, isGroup, roomIn } from '../../core/ui/group.ts'
+import { aroundOf, isGroup, isWindow, roomIn } from '../../core/ui/group.ts'
+import { copyExample, deleteExample } from './addMenu.ts'
 import { unwrap, wrapThem, type Around } from '../../core/ui/wrap.ts'
 import { rowOf, swapRows } from './sent.ts'
 import { expand } from '../../core/templates/flow.ts'
@@ -204,7 +205,7 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
       else if (mod && key === 'c') act.copy()
       // without a copied element it may be a picture from another program, see below
       else if (mod && key === 'v' && clipboard) act.paste()
-      else if (mod && key === 'x') act.copy(), act.remove()
+      else if (mod && key === 'x' && !s.chosen.some(isWindow)) act.copy(), act.remove()
       else if (mod && (key === '0' || key === '1')) key === '0' ? s.fit() : s.setZoom(1)
       else if (zoomBy(e)) s.setZoom(s.zoom * zoomBy(e)!)
       else if (arrows[key] && ws.selected.length && !t.closest('[role=tree]')) void attempt(() => s.nudge(...arrows[key]!))
@@ -527,17 +528,24 @@ function actions(get: () => Stage | null, attempt: Attempt, say: ReturnType<type
     remove: () => run((_, s) => {
       const edits = new Map<string, string>(), next = s.chosen[0]!.parent, fixed = s.chosen.find((e) => ws.isMarked('locked', e))
       if (fixed) throw new Error(tr('"{0}" is locked', fixed.name))
+      // the window is the menu: without it the example would show the form of the game
+      if (s.chosen.some(isWindow)) {
+        if (ws.scenes.length < 2) throw new Error(tr('This is the only menu. Add another one first'))
+        return deleteExample()
+      }
       // the last ones first, so that the places of the others stay right
       for (const e of [...s.chosen].sort((a, b) => s.screen!.all.indexOf(b) - s.screen!.all.indexOf(a))) removeEl(ws.pack!, ws.library, e, edits)
       ws.apply('Delete', edits)
       ws.select(next ? [next.id] : [])
     }),
     duplicate: () => run((el) => {
+      if (isWindow(el)) return copyExample()
       const r = duplicateEl(ws.pack!, el)
       ws.apply('Duplicate', r.edits)
       ws.select([`${el.parent!.id}/${String(r.path.at(-1)).split('@')[0]}`])
     }),
     copy: () => run((el) => {
+      if (isWindow(el)) throw new Error(tr('Ctrl D copies a whole menu'))
       const t = targetOf(ws.pack!, el)
       if (!t) return
       const body = el.where ? valueAt(t.file, t.path) : null

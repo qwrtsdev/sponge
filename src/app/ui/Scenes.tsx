@@ -26,7 +26,7 @@ export function ScenePanel({ scene }: { scene: Scene }) {
   const marks = titleMarks(ws.pack!), [reading, setReading] = useState(false)
   const mark = marks.find((m) => scene.title.includes(m)) ?? '', layout = layoutOf(scene.title), add = (b: Scene['buttons'][number]) => put({ buttons: [...scene.buttons, b] }), addButton = () => add({ text: `Button ${scene.buttons.filter((b) => !b.kind).length + 1}`, picture: '', ...(takesCards(ws.pack!, scene.title) ? { card: {} } : {}) })
   const asks = scene.kind === 'confirm', places = placesOf(scene.title, scene.buttons.length), free = layout === 'free', last = scene.buttons.findLastIndex((b) => b.text || b.picture), used = places ? Math.max(scene.buttons.filter((b) => b.text || b.picture).length, last >= places ? last + 1 : 0) : scene.buttons.filter((b) => !b.kind).length
-  // the mark that chooses the design is not a part of the title that anybody writes. It has a field of its own
+  // the mark that chooses the design is not a part of the title that people read. It has a field of its own, and whoever writes one means it
   const front = mark && scene.title.startsWith(mark) ? mark : ''
   // servers count only the buttons
   let count = 0
@@ -51,7 +51,7 @@ export function ScenePanel({ scene }: { scene: Scene }) {
       )}
       <div className="label">
         <span>{tr('Title')}</span>
-        <RichText label={tr('Title')} value={scene.title.slice(front.length)} onChange={(title, more) => put({ title: front + title }, more)} />
+        <RichText label={tr('Title')} value={scene.title.slice(front.length)} onChange={(title, more) => put({ title: layoutOf(title) || marks.some((m) => title.startsWith(m)) ? title : front + title }, more)} />
       </div>
       {marks.length > 0 && /^(form|confirm|input|chest)$/.test(scene.kind) && (
         <label className="label">

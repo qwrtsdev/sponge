@@ -9,15 +9,16 @@ import { freeButton } from './free.ts'
  * the window is picked by itself.
  */
 const CONTROLS = new Set(['button', 'toggle', 'dropdown', 'slider', 'edit_box'])
-export const groupedOf = (el: El): boolean | null => { const v = el.chain.findLast((p) => typeof p.body.$grouped === 'boolean')?.body.$grouped; return typeof v === 'boolean' ? v : isWindow(el) ? true : String(el.where?.path.at(-1) ?? '').endsWith('@$body') ? false : null }
+const written = (el: El): boolean | null => { const v = el.chain.findLast((p) => typeof p.body.$grouped === 'boolean')?.body.$grouped; return typeof v === 'boolean' ? v : null }
 /** "$mark" says for which title it is, and "$body" what stands in it, see templates/menus.ts. */
 export const isWindow = (el: El): boolean => el.chain.some((p) => typeof p.body.$mark === 'string' && typeof p.body.$body === 'string')
-/** Whether it was grouped by somebody, or came as one piece from the library. */
-export const isGroup = (el: El): boolean => groupedOf(el) === true
+export const groupedOf = (el: El): boolean | null => written(el) ?? (isWindow(el) ? true : String(el.where?.path.at(-1) ?? '').endsWith('@$body') ? false : null)
+/** Whether it was grouped by somebody, or came as one piece from the library. Only these can be taken apart. */
+export const isGroup = (el: El): boolean => written(el) === true
 export const isWhole = (el: El): boolean => groupedOf(el) ?? (CONTROLS.has(el.type) || isAuto(el) || freeButton(el) === el)
 
 /** What a double click goes into. Pictures and texts of a button are opened at once instead. */
-export const goesInto = (el: El): boolean => isGroup(el) || isAuto(el)
+export const goesInto = (el: El): boolean => isGroup(el) || isWindow(el) || isAuto(el)
 
 /** Whether somebody put it into this window, and it is not a part of the one that all menus have. */
 function isPutInto(window: El, el: El): boolean {
@@ -53,7 +54,7 @@ export const aroundOf = (el: El): El | null => groupsOf(el).findLast((g) => g !=
 
 /** Where something new goes while this is selected: into the frame of a group, or beside a group that has none. */
 export function roomIn(el: El): El {
-  if (!isGroup(el)) return el
+  if (!isGroup(el) && !isWindow(el)) return el
   for (const todo = [...el.children]; todo.length; ) { const e = todo.shift()!; if (groupedOf(e) === false && e.visible && !e.offState) return e; todo.push(...e.children) }
   return el.parent ?? el
 }

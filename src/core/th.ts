@@ -2291,8 +2291,12 @@ export const TH: Record<string, string> = {
   'Drag the window somewhere else. Only its position changes in the file.': 'ลากหน้าต่างไปที่อื่น ในไฟล์จะเปลี่ยนแค่ตำแหน่ง',
   'Delete menu': 'ลบเมนู',
   'Copy menu': 'คัดลอกเมนู',
+  'Background, bar and close button are the same in all your menus.': 'พื้นหลัง แถบ และปุ่มปิด เหมือนกันในทุกเมนูของคุณ',
+  'This belongs to the window that all your menus share. A change shows in every one.': 'ส่วนนี้เป็นของหน้าต่างที่ทุกเมนูใช้ร่วมกัน ถ้าแก้จะเปลี่ยนในทุกเมนู',
   'Open your menus': 'เปิดเมนูของคุณ',
   'Rename pack': 'เปลี่ยนชื่อแพ็ก',
+  'This is the only menu. Add another one first': 'นี่เป็นเมนูเดียวที่มี เพิ่มอีกเมนูก่อน',
+  'Ctrl D copies a whole menu': 'ใช้ Ctrl D เพื่อคัดลอกทั้งเมนู',
   'Pictures of Sponge': 'รูปของ Sponge',
   'From your computer…': 'จากคอมพิวเตอร์…',
 }

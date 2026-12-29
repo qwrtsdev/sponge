@@ -18,6 +18,7 @@ import { Animations } from './Animations.tsx'
 import { SoundField } from '../files/Sounds.tsx'
 import { RichText } from './RichText.tsx'
 import { freeButton } from '../../core/ui/free.ts'
+import { groupsOf, isWindow } from '../../core/ui/group.ts'
 import { autoOf, isAuto, setAuto, type Auto } from '../../core/ui/auto.ts'
 import { CardFields } from './CardFields.tsx'
 import { sentTo, type Sent } from './sent.ts'
@@ -69,7 +70,7 @@ export const ARRANGE: [Arrange, string, string][] = [
 type Change = (props: Record<string, Json | undefined>, label?: string, join?: boolean) => void
 
 function Panel({ el, count, stage, change, onArrange }: { el: El; count: number; stage: Stage; change: Change; onArrange: (how: Arrange) => void }) {
-  const { attempt } = useVoice(), target = targetOf(ws.pack!, el), box = stage.boxOf(el)
+  const { attempt } = useVoice(), target = targetOf(ws.pack!, el), box = stage.boxOf(el), window = groupsOf(el).find(isWindow)
   const own = useMemo(() => (target ? (ownBody(target.file, target.path) ?? {}) : {}), [ws.version, el])
   const names = useMemo(() => {
     const set = new Set([...BASIC, ...(ALWAYS[el.type] ?? [])])
@@ -124,6 +125,7 @@ function Panel({ el, count, stage, change, onArrange }: { el: El; count: number;
             </Row>
           </div>
         )}
+        {window && <div className="note small" style={{ marginTop: 10 }}><p>{window === el ? tr('Background, bar and close button are the same in all your menus.') : tr('This belongs to the window that all your menus share. A change shows in every one.')}</p><div className="row"><Button icon="colors-swatch" onClick={() => document.dispatchEvent(new Event('sponge:theme'))}>{tr('Menu theme')}</Button></div></div>}
         {!target && <p className="note small" style={{ marginTop: 10 }}>{tr('Made by the game, cannot be changed here.')}</p>}
         {target?.borrowed && <p className="note small" style={{ marginTop: 10 }}>{tr('From the game. Your changes go into {0}.', target.file)}{/(server_form|popup_dialog)\.json$/.test(target.file) && ` ${tr('They count for every form without a design.')}`}</p>}
         {!el.where && el.chain.length > 0 && !target?.borrowed && <p className="note small" style={{ marginTop: 10 }}>{tr('Repeated by the game. Changes show on every copy.')}</p>}

@@ -81,7 +81,7 @@ test.describe('in a Thai browser', () => {
   test.use({ locale: 'th-TH' })
   test('Thai comes by itself', async ({ page }) => {
     await page.goto('/app/')
-    await expect(page.getByRole('button', { name: 'สร้างแพ็กใหม่' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'สร้างแพ็กเปล่า' })).toBeVisible()
   })
 })
 

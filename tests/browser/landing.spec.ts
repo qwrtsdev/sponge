@@ -104,7 +104,7 @@ test('the Thai page works the same and hands its language on to the editor', asy
   await page.mouse.click(b.x + b.width * 0.2, b.y + b.height * 0.42)
   await expect(page.locator('#heard')).toHaveText('เซิร์ฟเวอร์จะได้รับ: ปุ่ม 5')
   await page.getByRole('link', { name: 'เปิดตัวแก้ไข' }).first().click()
-  await expect(page.getByRole('button', { name: 'สร้างแพ็กใหม่' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'สร้างแพ็กเปล่า' })).toBeVisible()
 })
 
 test('the videos run only while they are seen, and stay paused when asked to', async ({ page }) => {

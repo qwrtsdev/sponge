@@ -905,6 +905,17 @@ test('the window of a menu is one thing: it is clicked, moved and resized as a w
   expect(await page.evaluate((f) => { const w = Object.values(window.ws.pack.json(f).menus_root.controls.find((c: Any) => Object.keys(c)[0]!.startsWith('free@')))[0] as Any; return [w.size, Array.isArray(w.$size)] }, FILE)).toEqual([undefined, true])
   await page.mouse.dblclick(...(await at('title', 0.5, 0.5)))
   await expect(page.getByLabel('Example: Title', { exact: true })).toBeFocused()
+  // the window is the menu, so copying and deleting it means the page
+  const pages = () => page.evaluate(() => window.ws.scenes.length), count = await pages(), bodies = () => page.evaluate((f) => Object.keys(window.ws.pack.json(f)).filter((k) => /^free.*_body$/.test(k)), FILE), had = await bodies(), press = async (k: string) => { await page.evaluate(() => { const s = window.stage; window.ws.select([s.screen.all.find((e: Any) => s.reallyShown(e) && e.chain.some((c: Any) => typeof c.body.$mark === 'string' && typeof c.body.$body === 'string')).id]) }); await key(page, k) }
+  await press('Control+d')
+  await expect.poll(pages).toBe(count + 1)
+  expect(await bodies()).toHaveLength(had.length + 1)
+  await page.waitForTimeout(300)
+  await press('Delete')
+  await expect.poll(pages).toBe(count)
+  expect(await bodies()).toEqual(had)
+})
+
 test('a pack on the start page is renamed, copied and deleted, and a closed menu is found again', async ({ page }) => {
   // what is not saved yet goes along
   await page.evaluate(() => { const { ws } = window; ws.pack.editText('texts/en_US.lang', 'x', 'a=One\n'); ws.closeTab('ui/menus.json') })
@@ -1990,6 +2001,7 @@ test('a new pack takes its icon and the rest of the manifest, and the settings c
   const icon = await page.evaluate(() => { const c = document.createElement('canvas'); [c.width, c.height] = [8, 8]; return c.toDataURL().split(',')[1]! })
   await box.getByLabel('Choose icon').last().setInputFiles({ name: 'icon.png', mimeType: 'image/png', buffer: Buffer.from(icon, 'base64') })
   await box.getByRole('button', { name: 'Create pack' }).click()
+  await expect(page.getByRole('heading', { name: 'This pack is empty' })).toBeVisible()
   const manifest = () => page.evaluate(() => { const m = window.ws.pack.json('manifest.json'); return [m.header.min_engine_version, m.metadata] })
   expect(await manifest()).toEqual([[1, 21, 90], { authors: ['Alex', 'Sam'] }])
   expect(await page.evaluate(() => window.ws.pack.bytes('pack_icon.png').length)).toBe(Buffer.from(icon, 'base64').length)

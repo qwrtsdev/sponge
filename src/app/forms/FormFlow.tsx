@@ -1,11 +1,11 @@
 import { useMemo } from 'react'
 import { tr } from '../../core/i18n.ts'
 import { buttonsOf } from '../../core/forms/code.ts'
-import { FORMS, formsOf, leadTo, startOf, writeForm, type DataForm, type FormRow } from '../../core/forms/form.ts'
+import { followForm, FORMS, formsOf, leadTo, startOf, writeForm, type DataForm, type FormRow } from '../../core/forms/form.ts'
 import { addForm } from '../../core/forms/samples.ts'
-import { Button, MenuList, Pop } from '../kit.tsx'
+import { Button, MenuList, Pop, type MenuItem } from '../kit.tsx'
 import { Board, type Node } from '../ui/Flow.tsx'
-import { useWorkspace } from '../workspace.ts'
+import { useWorkspace, ws } from '../workspace.ts'
 import { FormView } from './FormView.tsx'
 
 const noop = (): void => undefined
@@ -27,8 +27,24 @@ export function FormFlow({ from, onOpen, onTry, onClose }: { /** The form that w
   }).sort((a, b) => Number(b.name === from) - Number(a.name === from)), [forms, from])
   const save = (label: string, change: (f: DataForm, id: number) => DataForm): void => pack!.editTexts(label, forms.map(({ name, form }, id) => [`${FORMS}${name}.json`, writeForm(change(form, id))] as const))
   const pathOf = (id: number): string => `${FORMS}${forms[id]!.name}.json`
+  const more = (id: number): (MenuItem | null)[] => [
+    { label: tr('Edit'), icon: 'pencil', run: () => onOpen(pathOf(id)) },
+    { label: tr('Duplicate'), icon: 'copy', run: () => {
+      const { name, form } = forms[id]!, { spot: _, ...rest } = form
+      let n = 2
+      while (pack!.has(`${FORMS}${name}_${n}.json`)) n++
+      pack!.editText(`${FORMS}${name}_${n}.json`, tr('Duplicate'), writeForm(rest))
+    } },
+    null,
+    { label: tr('Delete'), icon: 'trash', bad: true, off: forms.length < 2, run: () => {
+      const { name } = forms[id]!, path = pathOf(id)
+      // buttons that led to it lead nowhere
+      pack!.editTexts(tr('Delete'), [...followForm(pack!, name, '').filter(([p]) => p !== path), [path, null]])
+      ws.closeTab(path)
+    } },
+  ]
   return (
-    <Board nodes={nodes} hint={tr('Drag from a button to the form that it opens.')} onOpen={(i) => onOpen(pathOf(i))} onTry={(i) => onTry(pathOf(i))} onClose={onClose}
+    <Board nodes={nodes} hint={tr('Drag from a button to the form that it opens.')} onOpen={(i) => onOpen(pathOf(i))} onTry={(i) => onTry(pathOf(i))} onClose={onClose} more={more}
       add={<Pop menu button={(b) => <Button icon="plus" {...b}>{tr('Add form')}</Button>}>{(close) => <MenuList close={close} items={[{ label: tr('Form'), run: () => void addForm(pack!, 'custom') }, { label: tr('Message box'), run: () => void addForm(pack!, 'message') }]} />}</Pop>}
       onLead={(i, at, to, spots) => save(tr('Connect forms'), (f, id) => ({ ...(id === i ? leadTo(f, at, to) : f), spot: spots.get(id)! }))}
       onPlace={(spots) => save(spots ? tr('Move a form') : tr('Tidy up'), (f, id) => ({ ...f, spot: spots?.get(id) }))} />
