@@ -129,7 +129,7 @@ export class Stage {
   private guides: { x?: number; y?: number }[] = []
   private world: Surface | null = null
   private readonly stops: (() => void)[] = []
-  private readonly host: HTMLElement
+  readonly host: HTMLElement
 
   constructor(host: HTMLElement, view: View) {
     this.host = host

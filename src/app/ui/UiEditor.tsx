@@ -23,6 +23,8 @@ import { canBeQr } from '../../core/templates/pause.ts'
 import { fillPictures, HUD, LOADING, NPC, PAUSE, TOAST, type PlainId } from '../start/kits.ts'
 import { theStage } from '../wiki/lessons.ts'
 import { layoutOf } from '../../core/templates/menus.ts'
+import { bring, broughtText, fromComputer } from '../files/bring.ts'
+import { pngSize } from '../../core/pixel/png.ts'
 import { Flow } from './Flow.tsx'
 import { MenuLibrary } from './MenuLibrary.tsx'
 import { Conditions } from './Rules.tsx'
@@ -171,6 +173,12 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
     }
   }, [attempt])
 
+  /** Files from the computer: into the pack, and the pictures into the menu too. */
+  const putFiles = async (files: File[], at: MouseEvent | null): Promise<void> => {
+    const got = await bring(files)
+    got.pictures.forEach((texture, i) => putPicture(stage.current, texture, at, i * 8))
+    tell(broughtText(got))
+  }
   const act = useMemo(() => actions(() => stage.current, attempt, tell, ask), [attempt, tell, ask])
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -194,7 +202,8 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
       else if (mod && key.toLowerCase() === 'g') e.shiftKey ? act.unwrap() : act.wrap('group')
       else if (!e.altKey && (key === ']' || key === '[')) act.layer(key === ']' ? (mod ? 'forward' : 'front') : mod ? 'backward' : 'back')
       else if (mod && key === 'c') act.copy()
-      else if (mod && key === 'v') act.paste()
+      // without a copied element it may be a picture from another program, see below
+      else if (mod && key === 'v' && clipboard) act.paste()
       else if (mod && key === 'x') act.copy(), act.remove()
       else if (mod && (key === '0' || key === '1')) key === '0' ? s.fit() : s.setZoom(1)
       else if (zoomBy(e)) s.setZoom(s.zoom * zoomBy(e)!)
@@ -211,9 +220,14 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
       e.preventDefault()
     }
     const up = (e: KeyboardEvent) => stage.current?.key(e, false)
+    const paste = (e: ClipboardEvent) => {
+      const files = [...(e.clipboardData?.files ?? [])].filter((f) => f.type.startsWith('image/'))
+      if (files.length && !(e.target as Element).closest?.('input, textarea, .cm-editor, dialog')) void attempt(() => putFiles(files, null))
+    }
     addEventListener('keydown', down)
     addEventListener('keyup', up)
-    return () => (removeEventListener('keydown', down), removeEventListener('keyup', up))
+    addEventListener('paste', paste)
+    return () => (removeEventListener('keydown', down), removeEventListener('keyup', up), removeEventListener('paste', paste))
   }, [act, attempt, draw, drawing, hand, play])
 
   const renameIt = (el: El) => attempt(async () => {
@@ -387,8 +401,10 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
         <div className={both ? `split ${o.mode}` : ''} style={both ? undefined : { display: 'flex', flex: 1, minHeight: 0 }}>
           {o.mode !== 'code' && (
             <div className="view"><div ref={host} className="stage" style={{ flex: 1 }} tabIndex={0} role="application" aria-label={tr('Preview')} onDragOver={(e) => e.dataTransfer.types.includes('text/sponge-texture') && e.preventDefault()} onDrop={(e) => {
-              const texture = e.dataTransfer.getData('text/sponge-texture'), s = stage.current
-              if (texture && s?.screen?.root) void attempt(() => create(s, 'image', roomIn(s.chosen.at(-1) ?? s.screen!.root!), { x: 0, y: 0, w: 0, h: 0 }, { texture }))
+              const texture = e.dataTransfer.getData('text/sponge-texture'), files = [...e.dataTransfer.files], at = e.nativeEvent
+              if (!texture && !fromComputer(e)) return
+              e.preventDefault()
+              void attempt(async () => texture ? putPicture(stage.current, texture, at) : putFiles(files, at))
             }}>
               {stage.current && !screen?.root && <div className="empty" style={{ position: 'absolute', inset: 0 }}><p>{ws.game.state === 'on' || scene.kind === 'element' ? tr('There is no element "{0}".', view.root) : tr('This needs the game’s files. Turn them on in Settings.')}</p></div>}
             </div>{ws.reference && !play && <ReferenceBar />}</div>
@@ -475,6 +491,15 @@ function create(s: Stage, kind: string, parent: El, box: { x: number; y: number;
   const r = addChild(ws.pack!, ws.library, parent, key, body)
   ws.apply(tr('Add {0}', within(NEW[kind]!.label)), r.edits)
   ws.select([`${parent.id}/${key.split('@')[0]}`])
+}
+
+/** A picture of the pack as a new element, where it was dropped or in the middle. As big as it is, or a half, a third … of it, so that pixels stay even. */
+function putPicture(s: Stage | null, texture: string, at: MouseEvent | null, shift = 0): void {
+  if (!s?.screen?.root) return
+  const r = s.host.getBoundingClientRect(), spot = s.spotAt(at ?? ({ clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 } as MouseEvent))
+  if (!spot) return
+  const path = ws.pack!.texturePath(texture), size = (path?.endsWith('.png') && pngSize(ws.pack!.bytes(path)!)) || { width: 32, height: 32 }, k = 1 / Math.ceil(Math.max(size.width, size.height) / 96), w = Math.max(3, Math.round(size.width * k)), h = Math.max(3, Math.round(size.height * k))
+  create(s, 'image', spot.into, { x: spot.x - w / 2 + shift, y: spot.y - h / 2 + shift, w, h }, { texture })
 }
 
 /** Whether it can be seen, and not only one of the other menus in the same file. */

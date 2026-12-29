@@ -9,7 +9,7 @@ Sounds are `.ogg`, `.wav` or `.mp3` files in `sounds/`. The list `sounds/sound_d
 }
 ```
 
-The plus above the files, **Sound file**, does both at once.
+Drop the file onto Sponge, or take **Import files** from the plus above the files. Both do it at once.
 
 {{sounds}}
 

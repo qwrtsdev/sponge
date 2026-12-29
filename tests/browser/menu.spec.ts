@@ -874,6 +874,8 @@ test('the preview shows the file that is opened, and comes back to the example f
   await page.getByRole('dialog').getByRole('button', { name: 'Create' }).click()
   await expect.poll(seen).toEqual(['ui/my_ui.json', 'One element', 'element'])
   expect(await page.evaluate(() => window.ws.scenes.length)).toBe(1)
+})
+
 test('the window of a menu is one thing: it is clicked, moved and resized as a whole', async ({ page }) => {
   await page.evaluate(() => { const { ws } = window; ws.setScenes(ws.scenes, ws.scenes.findIndex((s: Any) => s.name === 'Free menu')) })
   await page.waitForFunction(() => window.stage?.items.some((i: Any) => window.stage.boxOf(i.el).text === 'Shop'))
@@ -904,6 +906,46 @@ test('the window of a menu is one thing: it is clicked, moved and resized as a w
   await expect(page.getByLabel('Example: Title', { exact: true })).toBeFocused()
 })
 
+test('files from the computer are dropped, pasted or imported', async ({ page }) => {
+  await page.evaluate(() => { const { ws } = window; ws.setScenes(ws.scenes, ws.scenes.findIndex((s: Any) => s.name === 'Free menu')) })
+  await page.waitForFunction(() => window.stage?.items.length)
+  /** What the browser does when files are let go over a place. */
+  const drop = (where: string, files: [name: string, type: string][], how = 'drop', at = [0.5, 0.5]) => page.evaluate(async ({ where, files, how, at }) => {
+    const c = Object.assign(document.createElement('canvas'), { width: 200, height: 50 }), data = new DataTransfer()
+    c.getContext('2d')!.fillRect(0, 0, 200, 50)
+    for (const [name, type] of files) data.items.add(new File([type.startsWith('image/') ? await new Promise<Blob>((r) => c.toBlob((b) => r(b!), type)) : 'x'], name, { type }))
+    const el = document.querySelector(where)!, r = el.getBoundingClientRect(), init = { bubbles: true, cancelable: true, clientX: r.x + r.width * at[0]!, clientY: r.y + r.height * at[1]! }
+    const e = how === 'paste' ? new ClipboardEvent('paste', { ...init, clipboardData: data }) : new DragEvent(how, { ...init, dataTransfer: data })
+    el.dispatchEvent(e)
+    return e.defaultPrevented
+  }, { where, files, how, at }), added = () => page.evaluate(() => window.ws.pack.paths().filter((p: string) => /logo|photo|sounds\/|image/.test(p)).sort())
+  expect(await drop('.stage', [['My Logo!.png', 'image/png']], 'dragover')).toBe(true)
+  await expect(page.getByText('Drop pictures and sounds here')).toBeVisible()
+  // over the menu it is in the pack and in the menu, where it was let go
+  expect(await drop('.stage', [['My Logo!.png', 'image/png']])).toBe(true)
+  await expect(page.getByText('Drop pictures and sounds here')).toHaveCount(0)
+  await expect.poll(added).toEqual(['textures/ui/my_logo.png'])
+  const placed = () => page.evaluate(() => { const s = window.stage, el = s.find(window.ws.selected[0]), b = el && s.boxOf(el), r = s.host.getBoundingClientRect(); return b && [el.props.texture, Math.round(b.w), Math.round(b.h), Math.abs(s.pan.x + (b.x + b.w / 2) * s.zoom - r.width / 2) < 4] })
+  await expect.poll(placed).toEqual(['textures/ui/my_logo', 67, 17, true])
+  // a second one with the same name does not replace it, and a photo becomes a PNG
+  expect(await drop('footer', [['my_logo.png', 'image/png'], ['Photo.JPG', 'image/jpeg'], ['Ding.ogg', 'audio/ogg']])).toBe(true)
+  await expect.poll(added).toEqual(['sounds/sound_definitions.json', 'sounds/ui/ding.ogg', 'textures/ui/my_logo.png', 'textures/ui/my_logo_2.png', 'textures/ui/photo.png'])
+  await expect(page.getByText('3 files are in the pack')).toBeVisible()
+  expect(await page.evaluate(() => [...window.ws.pack.bytes('textures/ui/photo.png').slice(0, 4)])).toEqual([137, 80, 78, 71])
+  // into the folder it is dropped on
+  await drop('[data-folder="textures/ui/icons"]', [['photo.png', 'image/png']])
+  await expect.poll(added).toContain('textures/ui/icons/photo.png')
+  await page.evaluate(() => window.ws.select([]))
+  await drop('.stage', [['image.png', 'image/png']], 'paste')
+  await expect.poll(placed).toEqual(['textures/ui/image', 67, 17, true])
+  await drop('footer', [['notes.docx', 'application/x']])
+  await expect(page.getByText('Sponge takes pictures and sounds, such as .png and .ogg')).toBeVisible()
+  // from the plus above the files
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'New file' }).click()
+  await page.getByRole('menuitem', { name: 'Import files…' }).click()
+  await (await chooser).setFiles({ name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from(await page.evaluate(() => [...window.ws.pack.bytes('textures/ui/photo.png')])) })
+  await expect.poll(added).toContain('textures/ui/photo_2.png')
 })
 
 test('a drawn picture asks at once which one it should be', async ({ page }) => {

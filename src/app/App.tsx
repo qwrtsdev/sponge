@@ -6,6 +6,7 @@ import { formsOf } from '../core/forms/form.ts'
 import type { JsonObject } from '../core/json.ts'
 import { kindOf, manifestOf } from '../core/pack/pack.ts'
 import { Compare } from './files/Compare.tsx'
+import { bring, broughtText, fromComputer } from './files/bring.ts'
 import { fileIcon, Files } from './files/Files.tsx'
 import { History } from './files/History.tsx'
 import { Languages } from './files/Languages.tsx'
@@ -44,7 +45,7 @@ const HOME = document.title
 export function App({ settings }: { settings: () => void }) {
   const w = useWorkspace(), { attempt, tell, ask } = useVoice(), pack = w.pack!
   const { side, mode } = viewing.use(), setSide = (on: boolean) => viewing.set({ side: on }), [problems, setProblems] = useState(false), [commands, setCommands] = useState(false), [deploying, setDeploying] = useState(false), [comparing, setComparing] = useState(false), [asking, setAsking] = useState(false), [theming, setTheming] = useState(false), [tagging, setTagging] = useState(false), [searching, setSearching] = useState(false), [page, setPage] = useState<string | null>(null)
-  const [trying, setTrying] = useState(false)
+  const [trying, setTrying] = useState(false), [dropping, setDropping] = useState(false)
   const active = w.active && pack.has(w.active) ? w.active : null, kind = active ? kindOf(active, pack.has) : null, title = manifestOf(pack)?.name || w.project!.name
   const errors = w.checked.filter((f) => f.level === 'error').length, warnings = w.checked.filter((f) => f.level === 'warning').length, unsaved = pack.unsaved.size, forms = formsOf(pack)
 
@@ -112,6 +113,24 @@ export function App({ settings }: { settings: () => void }) {
     }
     addEventListener('keydown', down)
     return () => removeEventListener('keydown', down)
+  }, [])
+
+  // files from the computer go into the pack. Left alone, the browser would show them instead of Sponge
+  useEffect(() => {
+    const over = (e: DragEvent) => { if (fromComputer(e)) e.preventDefault(), setDropping(true) }, out = (e: DragEvent) => !e.relatedTarget && setDropping(false)
+    const drop = (e: DragEvent) => {
+      if (!fromComputer(e)) return
+      setDropping(false)
+      // the preview and a picture have taken it already
+      if (e.defaultPrevented) return
+      e.preventDefault()
+      const files = [...e.dataTransfer!.files], folder = (e.target as Element).closest<HTMLElement>('[data-folder]')?.dataset.folder
+      if (!document.querySelector('dialog[open]')) void attempt(async () => tell(broughtText(await bring(files, folder))))
+    }
+    addEventListener('dragover', over)
+    addEventListener('dragleave', out)
+    addEventListener('drop', drop)
+    return () => (removeEventListener('dragover', over), removeEventListener('dragleave', out), removeEventListener('drop', drop))
   }, [])
 
   // two and three fingers on the preview or a picture
@@ -212,6 +231,7 @@ export function App({ settings }: { settings: () => void }) {
       {searching && <Search onClose={() => setSearching(false)} />}
       {comparing && <Compare onClose={() => setComparing(false)} />}
       {theming && <Suspense fallback={null}><ThemeDialog onClose={() => setTheming(false)} /></Suspense>}
+      {dropping && <div className="drop">{tr('Drop pictures and sounds here')}</div>}
       {trying && <Trial onClose={() => setTrying(false)} />}
       {tagging && <TagMaker onClose={() => setTagging(false)} />}
       {asking && <Suspense fallback={null}><Assistant onClose={() => setAsking(false)} /></Suspense>}

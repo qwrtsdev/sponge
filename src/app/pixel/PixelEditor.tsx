@@ -244,7 +244,12 @@ function Editor({ doc, path }: { doc: PixelDoc; path: string }) {
           <Tool icon="repeat" label={tr('Tile preview')} on={o.tiled} onClick={() => option({ tiled: !o.tiled })} />
           <Pop menu button={(b) => <button type="button" className="btn plain" {...b}><Icon name="wand" />{tr('Edit')}</button>}>{(close) => <MenuList items={edits} close={close} />}</Pop>
         </div>
-        <div ref={host} className="stage" tabIndex={0} role="application" aria-label={tr('Canvas')} style={{ cursor: 'crosshair' }} />
+        <div ref={host} className="stage" tabIndex={0} role="application" aria-label={tr('Canvas')} style={{ cursor: 'crosshair' }} onDrop={(e) => {
+          const f = [...e.dataTransfer.files].find((x) => x.type.startsWith('image/'))
+          if (!f) return
+          e.preventDefault()
+          void attempt(async () => pasteIn(await readPicture(f, decodePng)))
+        }} />
         {frames && <Frames doc={doc} stage={s} fps={fps} setFps={setFps} onion={o.onion} setOnion={(onion) => option({ onion })} path={path} />}
         <div className="bottom num" style={{ borderTop: '1px solid var(--line)' }}>
           <span>{doc.width} x {doc.height}</span>

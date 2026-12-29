@@ -10,7 +10,7 @@ import { examples } from '../ui/addMenu.ts'
 import { MenuLibrary } from '../ui/MenuLibrary.tsx'
 import { ALONE } from '../ui/scenes.ts'
 import { NewGlyphs } from '../pixel/Glyphs.tsx'
-import { newSound } from './Sounds.tsx'
+import { bring, broughtText, chooseFiles } from './bring.ts'
 import { Recolor } from '../pixel/Recolor.tsx'
 import { Thumb } from '../ui/TexturePicker.tsx'
 import { useWorkspace, ws } from '../workspace.ts'
@@ -28,6 +28,8 @@ const FileRow = memo(function FileRow({ path, name, depth, folder, kind, active,
       aria-selected={active}
       style={{ paddingInlineStart: 6 + depth * 12 }}
       title={path}
+      // files from the computer that are dropped here go into this folder
+      data-folder={/^textures\//.test(path) ? (folder ? path : path.slice(0, path.lastIndexOf('/'))) : undefined}
       draggable={kind === 'texture'}
       onDragStart={(e) => e.dataTransfer.setData('text/sponge-texture', path.replace(/\.\w+$/, ''))}
       onContextMenu={(e) => {
@@ -141,10 +143,7 @@ export function Files() {
       <div className="head">
         <h3>{tr('Files')}</h3>
         <Pop menu button={(b) => <Tool tiny icon="plus" label={tr('New file')} {...b} />}>
-          {(close) => <MenuList close={close} items={[{ label: tr('Menu or form…'), icon: 'layout', run: () => setLibrary(true) }, null, { label: tr('JSON UI file'), icon: 'layout', run: () => void make('ui') }, { label: tr('Picture'), icon: 'image', run: () => void make('texture') }, { label: tr('Glyph sheet'), icon: 'grid-3x3', run: () => setGlyphs(true) }, { label: tr('Text file'), icon: 'file-text', run: () => void make('text') }, { label: tr('Sound file…'), icon: 'zap', run: () => void attempt(async () => {
-            const name = await newSound()
-            if (name) tell(tr('Added. Its name is {0}', name))
-          }) }]} />}
+          {(close) => <MenuList close={close} items={[{ label: tr('Menu or form…'), icon: 'layout', run: () => setLibrary(true) }, null, { label: tr('JSON UI file'), icon: 'layout', run: () => void make('ui') }, { label: tr('Picture'), icon: 'image', run: () => void make('texture') }, { label: tr('Glyph sheet'), icon: 'grid-3x3', run: () => setGlyphs(true) }, { label: tr('Text file'), icon: 'file-text', run: () => void make('text') }, null, { label: tr('Import files…'), icon: 'upload', run: () => void attempt(async () => { const files = await chooseFiles(); if (files.length) tell(broughtText(await bring(files))) }) }]} />}
         </Pop>
       </div>
       <div style={{ padding: '0 8px 6px' }}>

@@ -1,5 +1,11 @@
 Pictures of a pack are PNG files in `textures/`. A menu names them by their path without the ending: `textures/ui/icons/crown`.
 
+## From your computer
+
+Drop a picture onto Sponge. Over a menu it is added there too, where you let it go. Over a folder in the list of files it goes into that folder, and anywhere else into `textures/ui`. `Ctrl V` pastes a picture that you copied in another program.
+
+**Import files**, in the plus above the files, does the same with a list to choose from. JPG, WebP and GIF become PNG, because Minecraft reads few kinds.
+
 ## Which size?
 
 One pixel of the picture should be one pixel of the menu, or a whole number of them. A picture of 16 x 16 looks sharp at 16, 32 or 48, and uneven at 20.
