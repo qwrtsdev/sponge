@@ -117,6 +117,9 @@ function tell(what: HTMLElement | null): void {
   what.dataset.hot = ''
   what.setAttribute('aria-describedby', 'why')
   note.textContent = whys[Number(what.dataset.w)]!
+  place(what)
+}
+function place(what: HTMLElement): void {
   // above it, or below if there is no room. A part over two lines gets its note at the first one
   const r = what.getClientRects()[0]!, w = note.offsetWidth, h = note.offsetHeight, x = Math.max(10, Math.min(innerWidth - w - 10, r.x + r.width / 2 - w / 2)), below = r.y - h - 8 < 70
   note.classList.toggle('below', below)
@@ -127,7 +130,8 @@ const partAt = (e: Event): HTMLElement | null => (e.target instanceof Element ? 
 document.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') tell(partAt(e)) })
 document.addEventListener('focusin', (e) => tell(partAt(e)))
 document.addEventListener('click', (e) => tell(partAt(e)))
-document.addEventListener('scroll', () => tell(null), { capture: true, passive: true })
+// who comes with the keyboard makes the page scroll to the word, so its note goes along
+document.addEventListener('scroll', () => (told && told === document.activeElement ? place(told) : tell(null)), { capture: true, passive: true })
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') tell(null) })
 
 /** A step and its lines belong together, whichever of them is looked at. */
