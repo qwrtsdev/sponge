@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import react from '@vitejs/plugin-react'
 import type { Connect, Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
-import { learnPage } from './src/learn/render.ts'
+import { learnPage, plainPage } from './src/learn/render.ts'
 
 /** What the finished page may do. A pack from a stranger must never be able to load a script or send something away. */
 const POLICY = [
@@ -78,8 +78,10 @@ function learn(): Plugin {
     transformIndexHtml: {
       order: 'pre',
       handler(html) {
+        const language = html.includes('lang="th" data-lang') ? 'th' : 'en'
+        if (html.includes('<!--privacy-->')) return html.replace('<!--privacy-->', () => plainPage(readFileSync(`docs/privacy${language === 'th' ? '-th' : ''}.md`, 'utf8')))
         if (!html.includes('<!--articles-->')) return
-        const language = html.includes('lang="th" data-lang') ? 'th' : 'en', { nav, articles } = learnPage(language, (l, slug) => readFileSync(`docs/learn/${l}/${slug}.md`, 'utf8'))
+        const { nav, articles } = learnPage(language, (l, slug) => readFileSync(`docs/learn/${l}/${slug}.md`, 'utf8'))
         return html.replace('<!--nav-->', () => nav).replace('<!--articles-->', () => articles)
       },
     },
@@ -89,7 +91,7 @@ function learn(): Plugin {
 
 /** Web servers answer "/app" with "/app/", and "/th" too. Vite's own ones need to be told. */
 function folders(): Plugin {
-  const slash = (server: { middlewares: Connect.Server }) => void server.middlewares.use((request, response, next) => (/^\/(app|th|learn|th\/learn)(\?|$)/.test(request.url ?? '') ? void response.writeHead(302, { location: request.url!.replace(/^\/[\w/]+/, '$&/') }).end() : next()))
+  const slash = (server: { middlewares: Connect.Server }) => void server.middlewares.use((request, response, next) => (/^\/(app|th|learn|th\/learn|privacy|th\/privacy)(\?|$)/.test(request.url ?? '') ? void response.writeHead(302, { location: request.url!.replace(/^\/[\w/]+/, '$&/') }).end() : next()))
   return { name: 'sponge-folders', configureServer: slash, configurePreviewServer: slash }
 }
 
@@ -101,7 +103,7 @@ export default defineConfig(({ mode }) => ({
   base: './',
   build: {
     // the program has the editor and the wiki. Its landing page is the one on the web
-    rolldownOptions: { input: [...(mode === 'desktop' ? [] : ['index.html', 'th/index.html']), 'app/index.html', 'learn/index.html', 'th/learn/index.html'] },
+    rolldownOptions: { input: [...(mode === 'desktop' ? [] : ['index.html', 'th/index.html', 'privacy/index.html', 'th/privacy/index.html']), 'app/index.html', 'learn/index.html', 'th/learn/index.html'] },
     ...(mode === 'desktop' ? { outDir: 'desktop/web' } : {}),
     target: 'es2024',
     license: { fileName: 'licenses.md' },

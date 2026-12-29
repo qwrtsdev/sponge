@@ -55,6 +55,7 @@ main { min-width: 0; }
 article { display: none; grid-template-columns: minmax(0, 760px) 208px; justify-content: center; gap: clamp(32px, 5vw, 72px); padding: 44px var(--side) 80px; }
 article:is(:target, :has(:target)), main:not(:has(:target)) article:first-of-type { display: grid; }
 .text { min-width: 0; }
+.alone { max-width: 760px; margin-inline: auto; padding: 44px var(--side) 80px; }
 .toc { position: sticky; top: calc(var(--bar) + 40px); align-self: start; max-height: calc(100dvh - var(--bar) - 60px); overflow: auto; scrollbar-width: none; font-size: 14px; line-height: 1.4; }
 .toc p { margin: 0 0 6px 12px; font-weight: 650; }
 .toc a { display: block; padding: 5px 12px 6px; border-radius: var(--corner); color: var(--muted); text-decoration: none; text-wrap: balance; }

@@ -13,6 +13,9 @@ import { LESSONS, type Lesson } from './lessons.ts'
 import { SUPPORT, type Feature } from './support.ts'
 import { PARTS, ROUTES, TOPICS } from './topics.ts'
 
+/** A page that is only a text, such as the one about privacy. */
+export const plainPage = (text: string): string => quotes(new Marked().parse(text, { async: false }) as string)
+
 /** Turns the wiki into HTML while the page is built. Long tables come from the data of the editor, so both always say the same. */
 const escaped = (s: string): string => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;')
 const code = (s: string): string => `<code>${escaped(s)}</code>`
