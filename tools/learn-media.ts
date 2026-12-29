@@ -32,7 +32,6 @@ const SHOTS: Record<string, Scene> = {
   library: { kit: 'Server menus', show: async (p) => { await p.locator('[data-tour=add]').click(); await p.waitForTimeout(500) } },
   flow: { kit: 'Server menus', show: async (p) => { await few(p); await p.locator('[data-tour=flow]').click(); await p.waitForTimeout(700) } },
   forms: { kit: 'Data-driven forms', show: async (p) => { await p.waitForTimeout(300) } },
-  pixels: { kit: 'Server menus', show: async (p) => { await ws(p, `ws.open('textures/ui/icons/crown.png')`); await p.waitForTimeout(900) } },
   code: { kit: 'Server menus', show: async (p, say) => { await p.getByRole('button', { name: say('Code beside the preview'), exact: true }).click(); await p.locator('.cm-content').waitFor(); await picked(p, 0); await p.waitForTimeout(900) } },
   mistakes: { kit: 'Server menus', show: async (p) => { await ws(p, `const f = 'ui/menus.json'; ws.pack.editText(f, 'x', ws.pack.text(f).replace('"size"', '"sise"').replace('"offset"', '"ofset"'))`); await p.waitForTimeout(700); await p.locator('footer.bottom button').first().click(); await p.waitForTimeout(500) } },
   screens: { kit: 'Server menus', size: [1360, 860], show: async (p, say) => { await p.locator('[data-tour=view]').click(); await p.getByRole('menuitem', { name: say('Screen size') }).hover(); await p.waitForTimeout(400); await p.getByRole('menuitem', { name: say('All screen sizes') }).click(); await p.waitForTimeout(900) } },
