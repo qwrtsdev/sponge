@@ -89,6 +89,8 @@ export interface Need {
   h: number
   press: boolean
 }
+/** Whether something can be seen at a place. What a list cuts off is not there. */
+const isOn = (p: { x: number; y: number }, b: Box | undefined): boolean => !!b && [b, b.clip ?? b].every((r) => p.x >= r.x && p.y >= r.y && p.x < r.x + r.w && p.y < r.y + r.h)
 const NOTHING: Need = { w: 0, h: 0, press: false }
 
 export class Stage {
@@ -122,6 +124,8 @@ export class Stage {
   /** What was pressed in "Try it". It stays, so that the second tab can be edited too. */
   private toggles = new Map<string, number>()
   private pressed: El | null = null
+  /** When the last two presses were. The first one of a double click may have been on what lay above. */
+  private presses: [number, number] = [-9999, -9999]
   private drag: Drag | null = null
   private scroll = new Map<string, number>()
   /** A list that is being pulled in "Try it": how far it was scrolled, and by how much it moves for a pixel of the pointer. */
@@ -163,15 +167,15 @@ export class Stage {
     on('pointerleave', () => !this.drag && this.setHover(null))
     on('wheel', (e) => this.wheel(e), { passive: false })
     on('dblclick', (e) => {
-      if (this.view.play || this.drawing || this.holds || e.shiftKey) return
+      if (e.timeStamp - this.presses[0] > 1_000 || this.view.play || this.drawing || this.holds || e.shiftKey) return
       const chosen = this.chosen.at(-1), deep = this.hit(e)
       // into a group first. Text and pictures of a button are opened at once, because that is what people want of a button
       if (chosen && deep && deep !== chosen && goesInto(chosen) && belongsTo(deep, chosen) && !(isWindow(chosen) && deep.type === 'label')) return ws.select([stepInto(deep, chosen).id])
-      const p = this.point(e), on = (b: { x: number; y: number; w: number; h: number }) => p.x >= b.x && p.y >= b.y && p.x < b.x + b.w && p.y < b.y + b.h
+      const p = this.point(e), on = (b: Box) => isOn(p, b)
       // a text, but only where its letters are: beside them is the picture it stands on
       const words = this.items.findLast(({ el, box }) => el.type === 'label' && on(box) && this.reallyShown(el) && this.free(el) && !!box.text?.trim())
       if (words) return this.onText(words.el)
-      const under = this.items.findLast(({ el, box: b }) => p.x >= b.x && p.y >= b.y && p.x < b.x + b.w && p.y < b.y + b.h && this.reallyShown(el) && this.free(el) && pictureOf(el))
+      const under = this.items.findLast(({ el, box }) => on(box) && this.reallyShown(el) && this.free(el) && pictureOf(el))
       if (under) return this.onPicture(pictureOf(under.el)!)
       if (chosen && deep && deep !== chosen && belongsTo(deep, chosen)) ws.select([stepInto(deep, chosen).id])
     })
@@ -566,7 +570,7 @@ export class Stage {
 
   /** What is drawn on top at this place. Boxes without a picture only count if nothing else is there. */
   private hit(e: MouseEvent): El | null {
-    const p = this.point(e), on = (b: Box | undefined) => !!b && p.x >= b.x && p.y >= b.y && p.x < b.x + b.w && p.y < b.y + b.h && (!b.clip || (p.x >= b.clip.x && p.y >= b.clip.y && p.x < b.clip.x + b.clip.w && p.y < b.clip.y + b.clip.h))
+    const p = this.point(e), on = (b: Box | undefined) => isOn(p, b)
     for (let i = this.items.length - 1; i >= 0; i--) if (on(this.items[i]!.box) && this.free(this.items[i]!.el)) return this.items[i]!.el
     let best: El | null = null
     for (const el of this.screen?.all ?? []) if (el.parent && on(this.boxOf(el)) && this.reallyShown(el) && this.free(el) && (!best || el.depth >= best.depth)) best = el
@@ -671,6 +675,7 @@ export class Stage {
 
   private down(e: PointerEvent): void {
     this.host.focus({ preventScroll: true })
+    this.presses = [this.presses[1], e.timeStamp]
     if (e.button === 2) return
     this.host.setPointerCapture(e.pointerId)
     this.waitForMenu(e)
@@ -739,6 +744,15 @@ export class Stage {
   private rowOf(el: El): El | null {
     if (!targetOf(ws.pack!, el)?.borrowed) return null
     for (let at: El | null = el; at; at = at.parent) if (this.inStack(at) && rowOf(this.screen!.builder, at, ws.currentScene)) return at
+    return null
+  }
+
+  /** What the server sends for an element: a whole button that the game repeats, or the row of a form that something is in. */
+  sentRow(el: El): ReturnType<typeof rowOf> {
+    for (let at: El | null = el; at; at = at.parent) {
+      const row = rowOf(this.screen!.builder, at, ws.currentScene)
+      if (row) return row.list === 'inputs' || (at === el && !at.where) ? row : null
+    }
     return null
   }
 
@@ -919,6 +933,12 @@ export class Stage {
         const now = this.buttonOf(this.hit(e))
         if (now && b.id === now.id) this.report(now)
         this.rebuild()
+      } else if (ws.currentScene.kind === 'input') {
+        // only the game can take an answer
+        const el = this.hit(e), row = el && this.sentRow(el), { kind, options = [] } = (row && ws.currentScene.inputs?.[row.index]) || {}
+        if (kind === 'input') this.onPlay(tr('Players type here'))
+        else if (kind === 'dropdown') this.onPlay(tr('Players choose here: {0}', options.join(', ')))
+        else if (kind === 'slider' || kind === 'step_slider') this.onPlay(tr('Players drag this'))
       }
       return
     }
@@ -1041,6 +1061,7 @@ export class Stage {
     if (typeof b.props.sound_name === 'string') this.onSound(b.props.sound_name, Number(b.props.sound_volume ?? 1), Number(b.props.sound_pitch ?? 1))
     if (b.type !== 'button') return this.switchOver(b)
     if (i !== undefined && this.onPress(i)) return
+    if (i === undefined && /close|exit|cancel/.test(`${b.name} ${action ?? ''}`)) return this.onPlay(tr('Players close the menu with this'))
     if (i === undefined) return this.onPlay(tr('Pressed "{0}": {1}', b.name, action ?? tr('does nothing')))
     const words = withoutProgress(answer >= 0 ? answersOf(ws.currentScene)[answer]! : (expand(ws.currentScene)[i]?.button.text ?? '')).replace(/§./g, '').split('\n')[0]
     this.onPlay(words ? tr('The server hears “{0}”, button {1}', words, i) : tr('The server hears button {0}', i))

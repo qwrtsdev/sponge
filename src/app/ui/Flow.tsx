@@ -4,7 +4,7 @@ import { keyOf, zoomBy } from '../../core/keys.ts'
 import { withoutProgress } from '../../core/templates/menus.ts'
 import { Button, Floating, Icon, MenuList, Pop, Tool, useVoice, type MenuItem } from '../kit.tsx'
 import { onPinch } from '../pinch.ts'
-import { copyExample, deleteExample, openNew, renameExample } from './addMenu.ts'
+import { copyExample, deleteExample, openNew, renameExample, SHARED } from './addMenu.ts'
 import { menuPainter } from './preview.ts'
 import type { Scene } from './scenes.ts'
 import { useWorkspace, ws } from '../workspace.ts'
@@ -34,17 +34,22 @@ function spotsOf(nodes: readonly Node[]): Spots {
   // what only leads in circles
   for (const n of nodes) if (!depth.has(n)) walk([n])
   const down: number[] = [], out: Spots = new Map(), alone = nodes.filter((n) => !aimed.has(n.name) && shown(n).every((w) => !named.has(w.to)))
+  // one without a place goes below those that somebody has put there
+  const fixed = nodes.filter((n) => n.spot), clear = (n: Node, x: number, y: number): Spot => {
+    const hit = fixed.find((f) => Math.abs(f.spot![0] - x) < W + 12 && f.spot![1] < y + heightOf(n) + 12 && y < f.spot![1] + heightOf(f) + 12)
+    return hit ? clear(n, x, hit.spot![1] + heightOf(hit) + 36) : [x, y]
+  }
   for (const n of nodes) {
     if (alone.includes(n)) continue
     const d = depth.get(n)!
-    out.set(n.id, n.spot ?? [d * (W + GAP), down[d] ?? 0])
-    if (!n.spot) down[d] = (down[d] ?? 0) + heightOf(n) + 36
+    out.set(n.id, n.spot ?? clear(n, d * (W + GAP), down[d] ?? 0))
+    if (!n.spot) down[d] = out.get(n.id)![1] + heightOf(n) + 36
   }
   // those without any arrow stand side by side below the others
   let y = Math.max(0, ...nodes.filter((n) => !alone.includes(n)).map((n) => out.get(n.id)![1] + heightOf(n) + 60))
   for (let from = 0; from < alone.length; from += 4) {
     const row = alone.slice(from, from + 4)
-    row.forEach((n, i) => out.set(n.id, n.spot ?? [i * (W + GAP), y]))
+    row.forEach((n, i) => out.set(n.id, n.spot ?? clear(n, i * (W + GAP), y)))
     y += Math.max(...row.map(heightOf)) + 36
   }
   return out
@@ -70,7 +75,7 @@ interface BoardProps {
 /** All menus or forms on one table. An arrow says which one a button opens, in "Try it" and in the code for the server. */
 export function Board({ nodes, hint, add, onLead, onNew, onPlace, onOpen, onTry, more, onClose }: BoardProps) {
   const host = useRef<HTMLDivElement>(null), [view, setView] = useState({ x: 40, y: 60, k: 1 })
-  const [carried, setCarried] = useState<{ i: number; at: Spot } | null>(null), [pulled, setPulled] = useState<{ i: number; at: number; to: Spot; over: number } | null>(null), [pick, setPick] = useState<{ i: number; at: number; x: number; y: number } | null>(null)
+  const [carried, setCarried] = useState<{ i: number; at: Spot } | null>(null), [pulled, setPulled] = useState<{ i: number; at: number; to: Spot; over: number } | null>(null), [pick, setPick] = useState<{ i: number; at: number; x: number; y: number } | null>(null), [line_, setLine] = useState<{ i: number; at: number } | null>(null)
   const spots = useMemo(() => spotsOf(nodes), [nodes]), node = (i: number): Node => nodes.find((n) => n.id === i)!
   const spot = (i: number): Spot => (carried?.i === i ? carried.at : spots.get(i)!), now = useRef(view)
   now.current = view
@@ -130,13 +135,23 @@ export function Board({ nodes, hint, add, onLead, onNew, onPlace, onOpen, onTry,
     addEventListener('pointercancel', stop)
   }
   const lead = (i: number, at: number, to: string) => onLead(i, at, to, spots)
+  useEffect(() => {
+    if (!line_) return
+    const down = (e: KeyboardEvent) => {
+      if (keyOf(e) === 'Delete' || keyOf(e) === 'Backspace') lead(line_.i, line_.at, '')
+      else if (keyOf(e) !== 'Escape') return
+      setLine(null)
+    }
+    addEventListener('keydown', down)
+    return () => removeEventListener('keydown', down)
+  }, [line_, spots])
   const under = (e: PointerEvent): number => Number(document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-menu]')?.dataset.menu ?? -1)
 
   const line = ([x, y]: Spot, [a, b]: Spot): string => { const bend = Math.max(36, Math.abs(a - x) / 2); return `M${x} ${y} C${x + bend} ${y} ${a - bend} ${b} ${a} ${b}` }
   const portOf = (i: number, row: number): Spot => { const [x, y] = spot(i); return [x + W, y + HEAD + SHOT + row * ROW + ROW / 2 + 2] }
   const arrows = nodes.flatMap((n) => shown(n).flatMap((w, row) => {
     const to = nodes.find((x) => x.name === w.to)
-    return to ? [{ key: `${n.id} ${w.at}`, d: line(portOf(n.id, row), [spot(to.id)[0], spot(to.id)[1] + HEAD / 2]) }] : []
+    return to ? [{ i: n.id, at: w.at, key: `${n.id} ${w.at}`, d: line(portOf(n.id, row), [spot(to.id)[0], spot(to.id)[1] + HEAD / 2]) }] : []
   }))
   const picked = pick && nodes.find((n) => n.id === pick.i), leads = picked?.ways.find((w) => w.at === pick!.at)?.to ?? ''
 
@@ -152,11 +167,12 @@ export function Board({ nodes, hint, add, onLead, onNew, onPlace, onOpen, onTry,
         <Tool icon="scale" label={tr('Zoom to fit')} onClick={fit} />
         <Button onClick={onClose}>{tr('Back to editing')}</Button>
       </div>
-      <div ref={host} className="table" onPointerDown={(e) => { const from = { ...now.current }; follow(e, (x) => setView({ ...from, x: from.x + x.clientX - e.clientX, y: from.y + x.clientY - e.clientY }), () => {}) }}>
+      <div ref={host} className="table" onPointerDown={(e) => { setLine(null); const from = { ...now.current }; follow(e, (x) => setView({ ...from, x: from.x + x.clientX - e.clientX, y: from.y + x.clientY - e.clientY }), () => {}) }}>
         <div className="sheet-of" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})` }}>
           <svg aria-hidden width="1" height="1">
             <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8Z" /></marker></defs>
-            {arrows.map((a) => <path key={a.key} d={a.d} markerEnd="url(#tip)" />)}
+            {arrows.map((a) => <path key={a.key} d={a.d} data-on={line_?.i === a.i && line_.at === a.at} markerEnd="url(#tip)" />)}
+            <g>{arrows.map((a) => <path key={a.key} d={a.d} onPointerDown={(e) => (e.stopPropagation(), setLine({ i: a.i, at: a.at }))}><title>{tr('Del removes this arrow')}</title></path>)}</g>
             {pulled && <path className="pulled" d={line(portOf(pulled.i, shown(node(pulled.i)).findIndex((w) => w.at === pulled.at)), pulled.to)} />}
           </svg>
           {nodes.map((s) => {
@@ -218,11 +234,11 @@ export function Flow({ onOpen, onTry, onAdd, onClose }: { onOpen: (i: number) =>
     id, name: s.name, spot: s.spot, shot: <Shot scene={s} painter={painter} />, special: [{ label: tr('No action'), to: '' }, { label: tr('Previous menu'), to: '<' }],
     ways: s.kind === 'input' ? [] : s.buttons.flatMap((b, at) => (b.kind || (!b.text && !b.picture) ? [] : [{ at, text: withoutProgress(b.text).replace(/§./g, '').split('\n')[0]! || b.picture.split('/').pop()!, to: b.to ?? '', note: b.to === '<' ? tr('back') : undefined }])),
   }])), [scenes, painter])
-  const { ask, attempt } = useVoice()
+  const { ask, attempt, tell } = useVoice()
   const more = (i: number): (MenuItem | null)[] => [
     { label: tr('Edit'), icon: 'pencil', run: () => onOpen(i) },
     { label: tr('Rename'), icon: 'label', run: () => void ask({ title: tr('Rename menu'), yes: tr('Rename'), field: { label: tr('Name'), value: scenes[i]!.name, check: (v) => (v.trim() ? null : tr('Write a name')) } }).then((name) => name && renameExample(i, name)) },
-    { label: tr('Duplicate'), icon: 'copy', run: () => copyExample(i) },
+    { label: tr('Duplicate'), icon: 'copy', run: () => void (copyExample(i) || tell(SHARED)) },
     null,
     { label: tr('Delete'), icon: 'trash', bad: true, off: scenes.length < 2, run: () => deleteExample(i) },
   ]

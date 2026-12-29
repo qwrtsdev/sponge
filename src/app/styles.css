@@ -136,6 +136,8 @@ dialog form, .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap:
 .sheet-of > svg { position: absolute; z-index: 1; overflow: visible; pointer-events: none; }
 .sheet-of > svg > path { fill: none; stroke: var(--accent-edge); stroke-width: 2; }
 .sheet-of marker path { fill: var(--accent-edge); stroke: none; }
+.sheet-of > svg > path[data-on='true'] { stroke: var(--ink); stroke-width: 3; }
+.sheet-of > svg > g { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: pointer; }
 .sheet-of > svg > .pulled { stroke: var(--ink); stroke-dasharray: 5 4; }
 .sheet-of article { position: absolute; padding-bottom: 6px; border-radius: 6px; background: var(--panel); box-shadow: 0 0 0 1px var(--line), var(--shadow); user-select: none; -webkit-user-select: none; }
 .sheet-of article[data-over='true'] { box-shadow: 0 0 0 2px var(--accent-edge), var(--shadow); }
@@ -146,7 +148,7 @@ dialog form, .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap:
 .shot-form { display: grid; justify-items: center; align-items: start; box-sizing: border-box; width: 100%; aspect-ratio: 16 / 9; padding: 8px; overflow: hidden; background: #5d6b7a; text-align: start; }
 .shot-form .dd-form { min-height: 0; }
 .way-out { display: flex; align-items: center; gap: 6px; height: 28px; padding-inline-start: 10px; }
-.port { position: relative; display: grid; place-items: center; flex: none; width: 24px; height: 24px; margin-inline-end: -12px; padding: 0; border: 0; border-radius: 50%; background: var(--raised); color: var(--muted); box-shadow: 0 0 0 1px var(--line); cursor: crosshair; touch-action: none; }
+.port { position: relative; z-index: 2; display: grid; place-items: center; flex: none; width: 24px; height: 24px; margin-inline-end: -12px; padding: 0; border: 0; border-radius: 50%; background: var(--raised); color: var(--muted); box-shadow: 0 0 0 1px var(--line); cursor: crosshair; touch-action: none; }
 .port[data-on='true'] { background: var(--accent-edge); color: var(--page); }
 .port::after { content: ''; position: absolute; inset: -8px; }
 .drop { position: fixed; inset: 10px; z-index: 40; display: grid; place-items: center; border: 3px dashed var(--accent-edge); border-radius: 8px; background: color-mix(in oklch, var(--accent), transparent 72%); font: 600 26px var(--pixel); pointer-events: none; }
@@ -205,6 +207,8 @@ dialog form, .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap:
 .bottom .bad { color: var(--bad); }
 .head { display: flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 6px 0 12px; }
 .head h3 { flex: 1; }
+/* the bar has room for everything, only the name of the menu gives way */
+.bar.roomy > .example { flex: 0 1 auto; min-width: 56px; }
 .tree { flex: 1; min-height: 0; position: relative; outline: none; }
 .node { display: flex; align-items: center; gap: 5px; height: 26px; padding-inline-end: 6px; border-radius: var(--corner); cursor: default; user-select: none; white-space: nowrap; }
 .node .icon { color: var(--muted); }
@@ -212,6 +216,7 @@ dialog form, .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap:
 .node[aria-selected='true'] .icon { color: var(--accent-ink); }
 .view { position: relative; display: flex; flex: 1; min-width: 0; min-height: 0; }
 .library { display: flex; flex-direction: column; gap: 6px; max-height: min(66vh, 560px); }
+.library > .field { flex: none; }
 .library section { padding: 2px 3px 6px; }
 .library h4 { margin: 6px 4px 5px; font-size: 13px; font-weight: 600; }
 .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
@@ -295,7 +300,7 @@ dialog.screens { width: min(1240px, calc(100vw - 32px)); }
 .arrange { display: flex; flex-wrap: wrap; margin: 0 -4px 10px; }
 .node.off > :not(.marks) { opacity: 0.5; }
 /* lock and eye: at the edge of the panel, also when the names are scrolled sideways. Only where they matter */
-.marks { position: sticky; right: 0; display: flex; margin-inline-start: auto; }
+.marks { position: sticky; right: 0; display: flex; margin-inline-start: auto; background: inherit; }
 .marks .tool:not([aria-pressed='true']) { display: none; }
 .node[aria-selected='true'] .marks .tool { display: inline-grid; }
 .marks .tool[aria-pressed='true'] { background: none; box-shadow: none; }
@@ -374,6 +379,7 @@ dialog.screens { width: min(1240px, calc(100vw - 32px)); }
 .slots button span { position: absolute; right: 1px; bottom: 0; font-size: 10px; line-height: 1; font-weight: 600; text-shadow: 1px 1px 0 var(--sunken); }
 .rules { display: grid; gap: 7px; margin: 6px 0; }
 .rules label { white-space: nowrap; }
+.rules > .row { flex-wrap: wrap; }
 .rules .field { min-width: 0; }
 .rules .name { flex: 0 1 130px; min-width: 0; }
 .names { margin-top: 2px; }
@@ -471,7 +477,7 @@ input.swatch-in-text { width: 14px; min-width: 0; height: 14px; min-height: 0; m
 /* the words go before the bar needs a second line */
 @container (max-width: 1060px) { .bar .word.less { width: 32px; padding: 0; justify-content: center; font-size: 0; gap: 0; } }
 /* the most important one keeps its word the longest */
-@container (max-width: 860px) { .bar .word:not(.go) { width: 32px; padding: 0; justify-content: center; font-size: 0; gap: 0; } }
+@container (max-width: 860px) { .bar.roomy { gap: 2px; } .bar.roomy > .sep { margin-inline: 1px; } .bar .word:not(.go) { width: 32px; padding: 0; justify-content: center; font-size: 0; gap: 0; } }
 @container (max-width: 760px) { .bar .word { width: 32px; padding: 0; justify-content: center; font-size: 0; gap: 0; } }
 @media (min-width: 901px) { @container (max-width: 640px) { .bar { flex-wrap: wrap; } } }
 
@@ -496,9 +502,7 @@ input.swatch-in-text { width: 14px; min-width: 0; height: 14px; min-height: 0; m
   /* bars scroll sideways, the fading edge shows that there is more; the padding lets the last button leave the fade */
   .bar, .tools { padding-inline-end: 28px; mask-image: linear-gradient(to left, transparent, #000 28px); }
   .bar > *, .tools > * { flex: none; }
-  /* this one has room for everything, only the name of the example gives way */
   .bar.roomy { padding-inline-end: 8px; mask-image: none; }
-  .bar.roomy > .example { flex: 0 1 auto; min-width: 0; }
   .hide-small { display: none !important; }
 }
 @media (max-width: 600px) {

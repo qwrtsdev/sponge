@@ -12,7 +12,7 @@ import { freeButton, isFreeBody } from '../../core/ui/free.ts'
 import { isObject } from '../../core/ui/library.ts'
 import { autoLayout, swapEntries } from '../../core/ui/auto.ts'
 import { aroundOf, isGroup, isWindow, roomIn } from '../../core/ui/group.ts'
-import { copyExample, deleteExample } from './addMenu.ts'
+import { copyExample, deleteExample, SHARED } from './addMenu.ts'
 import { unwrap, wrapThem, type Around } from '../../core/ui/wrap.ts'
 import { rowOf, swapRows } from './sent.ts'
 import { expand } from '../../core/templates/flow.ts'
@@ -20,7 +20,7 @@ import { stackAxis } from '../../core/ui/layout.ts'
 import { keepComponent } from '../../storage/components.ts'
 import { safeOf, type Safe } from '../../core/ui/safe.ts'
 import { drawnOn, guiSize, type Screen } from '../../core/ui/screen.ts'
-import { Choice, Edge, Floating, Button, MenuList, Pop, Tool, useNarrow, useVoice, type MenuItem } from '../kit.tsx'
+import { Choice, Edge, Floating, Button, Icon, MenuList, Pop, Tool, useNarrow, useVoice, type MenuItem } from '../kit.tsx'
 import { canBeQr } from '../../core/templates/pause.ts'
 import { fillPictures, HUD, LOADING, NPC, PAUSE, TOAST, type PlainId } from '../start/kits.ts'
 import { theStage } from '../wiki/lessons.ts'
@@ -92,7 +92,7 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
   const w = useWorkspace(), { attempt, tell, ask } = useVoice()
   const o = viewing.use(), option = viewing.set, narrow = useNarrow()
   const [play, setPlay] = useState(false), [hand, setHand] = useState(false), [state, setState] = useState<View['state']>('default'), [tick, setTick] = useState(0)
-  const [menu, setMenu] = useState<{ el: El; x: number; y: number } | null>(null), [drawing, setDrawing] = useState<string | null>(null), [coding, setCoding] = useState(false), [screens, setScreens] = useState(false), [flow, setFlow] = useState(false), [library, setLibrary] = useState<PlainId | 'new' | null>(null)
+  const [menu, setMenu] = useState<{ el: El; x: number; y: number } | null>(null), [drawing, setDrawing] = useState<string | null>(null), [coding, setCoding] = useState(false), [screens, setScreens] = useState(false), [flow, setFlow] = useState(false), [library, setLibrary] = useState<PlainId | 'new' | null>(null), [find, setFind] = useState('')
   const host = useRef<HTMLDivElement>(null), stage = useRef<Stage | null>(null), [slot, setSlot] = useState<HTMLElement | null>(null)
   // the panel on the left can be closed and opened at any time
   useLayoutEffect(() => setSlot(document.getElementById('side-slot')))
@@ -190,11 +190,19 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
     got.pictures.forEach((texture, i) => putPicture(stage.current, texture, at, i * 8))
     tell(broughtText(got))
   }
+  /** By a key it happens without anybody meaning it, and undo is only for the pack. */
+  const marked = (what: 'locked' | 'hidden'): void => {
+    const some = ws.selected, on = !ws[what].has(some[0]!)
+    ws.toggleMark(what, some)
+    if (on) tell(what === 'locked' ? tr('Locked') : tr('Hidden here, players still see it'), false, { label: tr('Undo'), run: () => ws.toggleMark(what, some) })
+  }
   const act = useMemo(() => actions(() => stage.current, attempt, tell, ask), [attempt, tell, ask])
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const s = stage.current, t = e.target as HTMLElement, key = keyOf(e)
       if (!s || t.closest('input:not([type=checkbox]):not([type=radio]), textarea, select, .cm-editor, dialog, .pop')) return
+      // over the menu lies the flow, so nobody sees what a key would change in it
+      if (flow) return void (key === 'Escape' && !e.defaultPrevented && setFlow(false))
       s.key(e, true)
       const mod = e.ctrlKey || e.metaKey, far = e.shiftKey ? 10 : 1
       const arrows: Record<string, [number, number]> = { ArrowLeft: [-far, 0], ArrowRight: [far, 0], ArrowUp: [0, -far], ArrowDown: [0, far] }
@@ -203,7 +211,8 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
         else if (hand) setHand(false)
         else if (play) setPlay(false)
         else act.parent()
-      } else if (key === 'Enter' && !t.closest('button, summary, a')) {
+      } else if (play && !(key === 'p' || key === ' ' || zoomBy(e) || (mod && (key === '0' || key === '1')))) return
+      else if (key === 'Enter' && !t.closest('button, summary, a')) {
         const el = s.chosen.at(-1), name = el && s.pictureIn(el)
         if (!name) return
         draw_.current(name)
@@ -220,7 +229,7 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
       else if (zoomBy(e)) s.setZoom(s.zoom * zoomBy(e)!)
       else if (arrows[key] && ws.selected.length && !t.closest('[role=tree]')) void attempt(() => s.nudge(...arrows[key]!))
       else if (!mod && !e.altKey && key === 'p') setPlay((p) => !p)
-      else if (!mod && !e.altKey && (key === 'l' || key === 'H') && ws.selected.length) ws.toggleMark(key === 'l' ? 'locked' : 'hidden', ws.selected)
+      else if (!mod && !e.altKey && (key === 'l' || key === 'H') && ws.selected.length) marked(key === 'l' ? 'locked' : 'hidden')
       else if (!mod && !e.altKey && key === 'A') act.auto()
       else if (!mod && !e.altKey && key === 'X') act.swap()
       else if (!mod && !e.altKey && key === 'h') setHand((h) => !h)
@@ -239,7 +248,7 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
     addEventListener('keyup', up)
     addEventListener('paste', paste)
     return () => (removeEventListener('keydown', down), removeEventListener('keyup', up), removeEventListener('paste', paste))
-  }, [act, attempt, draw, drawing, hand, play])
+  }, [act, attempt, draw, drawing, flow, hand, play])
 
   const renameIt = (el: El) => attempt(async () => {
     const t = targetOf(ws.pack!, el)
@@ -350,7 +359,7 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
           <div className="group">
             {o.mode !== 'code' && (
               <Pop width={384} button={(b) => <Button data-tour="add" icon="plus" disabled={play} {...b}>{tr('Add')}</Button>}>
-                {(close) => <AddLibrary basics={BASICS} close={close} onPut={act.component} onScreen={act.screen} onPart={act.part} onAim={(e, need) => stage.current?.aim(e, need) ?? false} onDraw={(kind, e) => {
+                {(close) => <AddLibrary basics={BASICS} close={close} onPut={act.component} onScreen={act.screen} onPart={act.part} onMenus={(typed) => (setFind(typed), setLibrary('new'))} onAim={(e, need) => stage.current?.aim(e, need) ?? false} onDraw={(kind, e) => {
                   const spot = e && stage.current?.spotAt(e, { w: 0, h: 0, press: kind === 'button' })
                   spot ? void attempt(() => create(stage.current!, kind, spot.into, { x: spot.x, y: spot.y, w: 0, h: 0 }, spot.free ? { anchor_from: 'top_left', anchor_to: 'top_left', offset: [spot.x - spot.box.x, spot.y - spot.box.y] } : {})) : draw(kind)
                 }} />}
@@ -368,7 +377,7 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
               <span className="sep hide-phone" />
             </>
           )}
-          <Pop width={350} button={(b) => <button type="button" className="btn plain example" data-tour="example" {...b}><span className="cut" style={{ maxWidth: 150 }}>{scene.name}</span></button>}>
+          <Pop width={350} button={(b) => <button type="button" className="btn plain example" data-tour="example" {...b}><span className="cut" style={{ maxWidth: 150 }}>{scene.name}</span><Icon name="chevron-down" size={12} /></button>}>
             {(close) => (
               <>
                 <div className="row" style={{ padding: '4px 8px 8px', alignItems: 'end' }}>
@@ -421,7 +430,7 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
       {o.mode !== 'code' && <Edge of="dock" open={o.dock} onOpen={(dock) => option({ dock })} />}
       {o.mode !== 'code' && <div className="right"><Inspector stage={stage.current} screen={screen} version={tick + w.version} onArrange={act.arrange} steps={<div className="scroll" style={{ height: '100%' }}><Conditions scene={scene} />{gameForm && <div className="game-form"><p>{tr('Minecraft draws this form. Players need no pack for it.')}</p><Button icon="layout" onClick={() => setLibrary(scene.kind as PlainId)}>{tr('Choose a design')}</Button></div>}<Steps game={gameForm} hud={scene.kind === 'hud' || scene.kind === 'toast'} blank={scene.kind === 'form' && !scene.buttons.length && layoutOf(scene.title) === 'free'} onFlow={/^(form|input|confirm)$/.test(scene.kind) ? () => setFlow(true) : null} onTry={() => setPlay(true)} onExport={onExport} onTrial={onTrial} onMenu={scene.kind === 'element' ? () => setLibrary('new') : null} onCode={isSent(scene.kind) ? () => setCoding(true) : null} /></div>} /></div>}
       {flow && <Flow onClose={() => setFlow(false)} onOpen={(i) => (ws.setScenes(ws.scenes, i), setFlow(false))} onTry={(i) => (ws.setScenes(ws.scenes, i), setFlow(false), setPlay(true))} onAdd={() => setLibrary('new')} />}
-      {library && <MenuLibrary {...(library === 'new' ? { flow } : { dress: library })} onClose={() => setLibrary(null)} />}
+      {library && <MenuLibrary {...(library === 'new' ? { flow, find } : { dress: library })} onClose={() => (setLibrary(null), setFind(''))} />}
       {screens && <Screens path={path} scene={scene} onClose={() => setScreens(false)} />}
       {missing && <OwnPicture name={missing} onClose={() => setMissing(null)} />}
       {coding && <ServerCode scene={scene} onClose={() => setCoding(false)} />}
@@ -531,6 +540,13 @@ function actions(get: () => Stage | null, attempt: Attempt, say: ReturnType<type
     const at = ws.pack!.version, after = drawnOn(s.next())
     if ([...before].some((x) => !after.has(x))) say(tr('Something has moved: the part is used in several places, or the order in a stack is another one now'), false, { label: tr('Undo'), run: () => ws.pack?.version === at && ws.undo() })
   }
+  /** A copy that lies exactly on another element cannot be seen, so it goes a little to the side. */
+  const aside = (id: string, label: string): void => {
+    const s = get()!, now = s.next(), el = now.all.find((e) => e.id === id), boxOf = (e: El) => now.layout.boxes.get(e), b = el && boxOf(el), room = el?.parent && boxOf(el.parent)
+    if (!el || !b || !room || s.inStack(el) || b.w >= room.w || !el.parent!.children.some((o) => { const c = o !== el && boxOf(o); return c && c.x === b.x && c.y === b.y })) return
+    const o = Array.isArray(el.props.offset) ? el.props.offset : [], edits = setProps(ws.pack!, ws.library, el, { offset: [addPixels(o[0], 6), addPixels(o[1], 6)] })
+    ws.apply(label, edits, true)
+  }
   return {
     parent: () => run((el) => { const up = aroundOf(el); ws.select(up ? [up.id] : []) }),
     code: () => run((el) => {
@@ -541,6 +557,13 @@ function actions(get: () => Stage | null, attempt: Attempt, say: ReturnType<type
     remove: () => run((_, s) => {
       const edits = new Map<string, string>(), fixed = s.chosen.find((e) => ws.isMarked('locked', e))
       if (fixed) throw new Error(tr('"{0}" is locked', fixed.name))
+      // a row that the server sends: the pack has only one for all of them, so it goes from the example
+      const rows = s.chosen.map((e) => s.sentRow(e))
+      if (rows.every((r) => r !== null)) {
+        const gone = new Set(rows.map((r) => r!.index)), left = <T,>(all: readonly T[]): T[] => all.filter((_, i) => !gone.has(i))
+        ws.changeScenes(ws.scenes.map((x, i) => (i !== ws.scene ? x : rows[0]!.list === 'buttons' ? { ...x, buttons: left(x.buttons) } : { ...x, inputs: left(x.inputs ?? []) })), { label: tr('Delete') })
+        return ws.select([])
+      }
       // the window is the menu: without it the example would show the form of the game
       if (s.chosen.some(isWindow)) {
         if (ws.scenes.length < 2) throw new Error(tr('This is the only menu. Add another one first'))
@@ -553,10 +576,12 @@ function actions(get: () => Stage | null, attempt: Attempt, say: ReturnType<type
       ws.select([])
     }),
     duplicate: () => run((el) => {
-      if (isWindow(el)) return copyExample()
+      if (isWindow(el)) return void (copyExample() || say(SHARED))
       const r = duplicateEl(ws.pack!, el)
       ws.apply('Duplicate', r.edits)
-      ws.select([`${el.parent!.id}/${String(r.path.at(-1)).split('@')[0]}`])
+      const id = `${el.parent!.id}/${String(r.path.at(-1)).split('@')[0]}`
+      ws.select([id])
+      aside(id, 'Duplicate')
     }),
     copy: () => run((el) => {
       if (isWindow(el)) throw new Error(tr('Ctrl D copies a whole menu'))
@@ -579,6 +604,7 @@ function actions(get: () => Stage | null, attempt: Attempt, say: ReturnType<type
         if (sent.length && isFreeBody(into)) ws.changeScene((x) => ({ ...x, buttons: x.buttons.map((b, n) => (n < first ? b : { ...structuredClone(sent[n - first]!), to: sent[n - first]!.to === '<' || names.has(sent[n - first]!.to ?? '') ? sent[n - first]!.to : '' })) }))
       })
       ws.select([`${into.id}/${name}`])
+      aside(`${into.id}/${name}`, tr('Paste'))
     }),
     /** Into the selected element, or where it was dropped, or into what is in the middle of the preview. */
     component: (c: Component, at?: PointerEvent) => void attempt(() => {

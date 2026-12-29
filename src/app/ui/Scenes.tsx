@@ -4,12 +4,12 @@ import { readForms } from '../../core/templates/read.ts'
 import { layoutOf, placesOf, progressOf, takesCards, withoutProgress, withProgress } from '../../core/templates/menus.ts'
 import { fieldsOf, wordsOf } from '../../core/templates/flow.ts'
 import type { Between, Input } from '../../core/templates/servers.ts'
-import { Button, Choice, Dialog, Icon, MenuList, Picker, Pop, Text, Tool } from '../kit.tsx'
+import { Button, Choice, Dialog, Icon, MenuList, Picker, Pop, Text, Tool, useVoice } from '../kit.tsx'
 import { BOSS_COLORS, newScene, titleMarks, type Scene } from './scenes.ts'
 import { ws } from '../workspace.ts'
 import { RichText } from './RichText.tsx'
 import { TexturePicker } from './TexturePicker.tsx'
-import { copyExample, deleteExample, renameExample } from './addMenu.ts'
+import { copyExample, deleteExample, renameExample, SHARED } from './addMenu.ts'
 import { CardFields } from './CardFields.tsx'
 import { Slots } from './Slots.tsx'
 import { formOf, LAYOUT_NAMES } from '../start/kits.ts'
@@ -23,7 +23,7 @@ const fits = (mark: string, kind: Scene['kind']): boolean => { const id = layout
 /** Lets the user decide what the server "sends", so that menus can be tried without a server. */
 export function ScenePanel({ scene }: { scene: Scene }) {
   const put = (more: Partial<Scene>, join: boolean | 'soon' = false) => ws.changeScene((s) => ({ ...s, ...more }), join)
-  const marks = titleMarks(ws.pack!), [reading, setReading] = useState(false)
+  const { tell } = useVoice(), marks = titleMarks(ws.pack!), [reading, setReading] = useState(false)
   const mark = marks.find((m) => scene.title.includes(m)) ?? '', layout = layoutOf(scene.title), add = (b: Scene['buttons'][number]) => put({ buttons: [...scene.buttons, b] }), addButton = () => add({ text: `Button ${scene.buttons.filter((b) => !b.kind).length + 1}`, picture: '', ...(takesCards(ws.pack!, scene.title) ? { card: {} } : {}) })
   const asks = scene.kind === 'confirm', places = placesOf(scene.title, scene.buttons.length), free = layout === 'free', last = scene.buttons.findLastIndex((b) => b.text || b.picture), used = places ? Math.max(scene.buttons.filter((b) => b.text || b.picture).length, last >= places ? last + 1 : 0) : scene.buttons.filter((b) => !b.kind).length
   // the mark that chooses the design is not a part of the title that people read. It has a field of its own, and whoever writes one means it
@@ -34,7 +34,7 @@ export function ScenePanel({ scene }: { scene: Scene }) {
     <div className="stack scroll" style={{ gap: 12, padding: '4px 8px 8px', maxHeight: '62dvh' }}>
       <div className="row" style={{ alignItems: 'end' }}>
         <label className="label grow"><span>{tr('Name')}</span><Text label={tr('Name of this example')} value={scene.name} onChange={(typed) => renameExample(ws.scene, typed)} /></label>
-        <Tool icon="copy" label={tr('Copy this example')} onClick={() => copyExample()} />
+        <Tool icon="copy" label={tr('Copy this example')} onClick={() => void (copyExample() || tell(SHARED))} />
         <Tool icon="trash" label={tr('Delete this example')} disabled={ws.scenes.length < 2} onClick={() => deleteExample()} />
       </div>
       <label className="label">

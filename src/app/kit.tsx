@@ -342,6 +342,8 @@ export function Text({ value, onChange, placeholder, mono, label, check, area, l
   return (
     <input
       {...common}
+      // the end of a path says which picture it is
+      ref={(el) => { if (el && el !== document.activeElement && /^textures\/./.test(shown)) el.scrollLeft = el.scrollWidth }}
       onChange={(e) => type(e.target.value)}
       onKeyDown={(e) => {
         if (e.key === 'Enter') done()

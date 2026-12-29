@@ -14,6 +14,7 @@ import { parseLength } from '../../core/ui/size.ts'
 import { Button, Choice, Icon, Picker, Pop, Switcher, Text, Tool, useVoice } from '../kit.tsx'
 import { ws } from '../workspace.ts'
 import type { Stage } from './stage.ts'
+import { theStage } from '../wiki/lessons.ts'
 import { Animations } from './Animations.tsx'
 import { SoundField } from '../files/Sounds.tsx'
 import { RichText } from './RichText.tsx'
@@ -22,7 +23,8 @@ import { groupsOf, isWindow } from '../../core/ui/group.ts'
 import { autoOf, isAuto, setAuto, type Auto } from '../../core/ui/auto.ts'
 import { CardFields } from './CardFields.tsx'
 import { sentTo, type Sent } from './sent.ts'
-import { fieldsOf } from '../../core/templates/flow.ts'
+import { expand, fieldsOf } from '../../core/templates/flow.ts'
+import { layoutOf, progressOf, withProgress } from '../../core/templates/menus.ts'
 import { Slots } from './Slots.tsx'
 import { Conditions, Opens, Rules, Values } from './Rules.tsx'
 import { TexturePicker } from './TexturePicker.tsx'
@@ -162,7 +164,8 @@ function Panel({ el, count, stage, change, onArrange }: { el: El; count: number;
             <summary>{tr(g)}</summary>
             <div className="props">
               {some.map((p) => {
-                const v = own[p.name] ?? el.props[p.name], set = (x: Json | undefined, join = false) => change({ [p.name]: x }, tr('Change {0}', nameOf(p.name)), join)
+                // a text that is a variable is the one that its button gives it
+                const raw = own[p.name], v = p.name === 'text' && typeof raw === 'string' && raw.startsWith('$') ? el.props.text : raw ?? el.props[p.name], set = (x: Json | undefined, join = false) => change({ [p.name]: x }, tr('Change {0}', nameOf(p.name)), join)
                 return (
                   <PropRow key={p.name} name={p.name} label={nameOf(p.name)} help={`${p.name}: ${tr(p.help)}`} own={own[p.name]} value={v} from={own[p.name] === undefined ? sourceOf(el, p.name)?.id ?? null : null} onChange={set} tall={p.editor.kind === 'json' || p.editor.kind === 'anchor' || p.editor.kind === 'text'}>
                     <Field p={p} v={v} el={el} set={set} />
@@ -285,6 +288,17 @@ function Face({ el, change }: { el: El; change: Change }) {
 const Part = ({ name, about }: { name: string; about: string }) => <div className="part"><h3>{name}</h3><p className="muted small">{about}</p></div>
 const SENT = tr('Example words and pictures. They go into the code, and your server sends the real ones.')
 
+/** How far a quest is, which is hidden in front of the text of its button. */
+function barOf(stage: Stage, el: El): ReactNode {
+  const s = ws.currentScene
+  if (layoutOf(s.title) !== 'quests') return null
+  let index: number | undefined
+  for (let at: El | null = el; at && index === undefined; at = at.parent) index = stage.screen?.builder.indexOf(at, 'form_buttons')
+  const from = index === undefined ? undefined : expand(s)[index]?.from, value = from === undefined ? undefined : progressOf(s.buttons[from]!.text)
+  if (from === undefined || value === undefined) return null
+  return <div className="label"><span>{tr('Progress')}</span><div className="row small nowrap"><input type="range" className="grow" min={0} max={100} aria-label={tr('Progress')} value={value} onChange={(e) => ws.changeScene((x) => ({ ...x, buttons: x.buttons.map((b, i) => (i === from ? { ...b, text: withProgress(b.text, Number(e.target.value)) } : b)) }), 'soon')} /><span className="muted num" style={{ width: 26 }}>{value}</span></div></div>
+}
+
 /** What the server fills in, right where it is seen. It changes the example, because the pack does not hold these words. */
 function FromServer({ el, stage }: { el: El; stage: Stage }) {
   const slot = ws.currentScene.kind === 'chest' ? stage.screen?.builder.indexOf(el, 'container_items') : undefined
@@ -295,7 +309,8 @@ function Sentences({ el, stage }: { el: El; stage: Stage }) {
   const { scenes, scene } = ws, { root, width, height, sample } = stage.view
   // the element stays the same while its text is typed, and so do the fields
   const found = useMemo(() => sentTo(el, scenes[scene]!, scenes, ws.pack!, ws.library, { root, width, height, vars: sample.vars }).slice(0, 12), [ws.version, el, scenes, scene])
-  if (!found.length) return null
+  const bar = barOf(stage, el)
+  if (!found.length) return bar && <div className="section sent"><Part name={tr('From your server')} about={SENT} />{bar}</div>
   // everything of one button
   const of = new Set(found.map((f) => f.button)), one = of.size === 1 && found[0]!.button !== undefined && !scenes[scene]!.buttons[found[0]!.button]!.kind ? found[0]!.button : undefined
   const put = (f: Sent, v: string, more = false) => ws.changeScene((s) => f.put(s, v), more)
@@ -318,11 +333,21 @@ function Sentences({ el, stage }: { el: El; stage: Stage }) {
           {f.kind === 'text' && <Values texts={[f.value]} own={f.button === undefined ? [] : fieldsOf(scenes[scene]!.buttons[f.button]!, scenes[scene]!)} {...(found.length < 4 ? { onAdd: (sign: string) => put(f, `${f.value} ${sign}`) } : {})} />}
         </div>
       ))}
+      {bar}
       {one !== undefined && scenes[scene]!.kind === 'form' && !found.some((f) => f.kind === 'picture') && <div className="label"><span>{tr('Picture')}</span><TexturePicker value={scenes[scene]!.buttons[one]!.picture} onChange={(picture) => pictureOn(one, picture)} /></div>}
       {one !== undefined && scenes[scene]!.buttons[one]!.card && <CardFields of={tr('button {0}', one)} name={scenes[scene]!.buttons[one]!.text} card={scenes[scene]!.buttons[one]!.card!} set={(card, more) => ws.changeScene((s) => ({ ...s, buttons: s.buttons.map((x, n) => (n === one ? { ...x, card } : x)) }), more)} />}
       {one !== undefined && <><div className="label"><span>{tr('On press')}</span><Opens scene={scenes[scene]!} index={one} label={tr('On press')} /></div>{scenes[scene]!.kind !== 'confirm' && <Rules scene={scenes[scene]!} index={one} />}</>}
     </div>
   )
+}
+
+const LOOKS: Record<string, string> = { default: tr('Normal'), hover: tr('Hovered'), pressed: tr('Pressed') }
+/** Three fields that are all called "texture" say nothing, so each has the name of its look or element. */
+function partName(g: Inside, all: readonly Inside[]): string {
+  if (all.filter((x) => x.kind === g.kind).length < 2) return nameOf(g.kind)
+  const { el } = g.places[0]!
+  for (let at: El | null = el; at && at.type !== 'button'; at = at.parent) if (LOOKS[at.name] && at.parent?.type === 'button') return LOOKS[at.name]!
+  return el.name.replaceAll('_', ' ')
 }
 
 /** Texts and pictures of everything in the element, so that nobody has to look for them in the tree. */
@@ -336,7 +361,7 @@ function Contents({ el }: { el: El }) {
       <div className="props">
         {found.map((g, i) => (
           <div key={`${g.kind}${i}`} className={`prop ${isLong(g.value, g.kind) ? 'wide' : ''}`} data-own="true">
-            <span className="key">{typeof g.value === 'number' ? tr('Fill level') : nameOf(g.kind)}</span>
+            <span className="key">{typeof g.value === 'number' ? tr('Fill level') : partName(g, found)}</span>
             {typeof g.value === 'number' ? <input type="range" aria-label={tr('Fill level')} title={`${Math.round((1 - g.value) * 100)} %`} min={0} max={1} step={0.01} value={1 - g.value} onChange={(e) => set(g, Math.round((1 - Number(e.target.value)) * 100) / 100, true)} />
               : g.kind === 'text' ? <Text label={tr('Text: {0}', g.value)} value={g.value} onChange={(v) => set(g, v)} /> : <TexturePicker value={g.value} onChange={(v) => set(g, v)} />}
           </div>
@@ -401,7 +426,7 @@ function Field({ p, v, el, set }: { p: Property; v: Json | undefined; el: El; se
       return <Choice label={label} value={asText(now)} options={[['', 'none'], ...new Set([...(now ? [asText(now)] : []), ...el.children.map((c) => c.name)])]} onChange={(t) => set(t)} />
     case 'text':
       if (p.name === 'sound_name') return <SoundField value={asText(now)} onChange={(t) => set(t || undefined)} />
-      return p.name === 'text' ? <Words v={asText(now)} set={set} /> : <Text label={label} mono value={asText(now)} onChange={(t) => set(t)} />
+      return p.name === 'text' ? <Words v={asText(now)} shown={theStage.now?.boxOf(el)?.text} set={set} /> : <Text label={label} mono value={asText(now)} onChange={(t) => set(t)} />
     case 'slices':
       return <Text label={label} value={asText(now)} check={(t) => t === '' || isSlices(t)} onChange={(t) => set(t === '' ? undefined : (JSON.parse(t) as Json))} placeholder={tr('4 or [4,4,4,6]')} />
     default:
@@ -463,10 +488,10 @@ function Color({ v, set, label }: { v: Json | undefined; set: (v: Json, join?: b
   )
 }
 
-function Words({ v, set }: { v: string; set: (v: string, join?: boolean) => void }) {
+function Words({ v, shown, set }: { v: string; shown: string | undefined; set: (v: string, join?: boolean) => void }) {
   return (
     <div style={{ display: 'grid', gap: 4 }}>
-      {/^#\w+$/.test(v) ? <><span className="small" title={v}>{tr('Your server sends this')}</span><Button onClick={() => set(tr('Text'))}>{tr('Write my own')}</Button></>
+      {/^#\w+$/.test(v) ? <><span className="small" title={v}>{tr('Your server sends this')}</span><Button onClick={() => set(shown || tr('Text'))}>{tr('Write my own')}</Button></>
         : <RichText label={tr('Text')} area value={v} onChange={set} />}
       <div className="row" style={{ gap: '2px 8px', flexWrap: 'wrap' }}>
         <Pop width={300} button={(b) => <Button plain {...b}><Icon name="server" size={12} />{tr('From your server')}</Button>}>

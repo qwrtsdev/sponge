@@ -73,13 +73,15 @@ function pictureOf(c: Component, time?: number): { src: string; done: boolean } 
 const drawn = new Map<string, string>()
 
 /** Everything that can be added, to click or to drag onto the preview. */
-export function AddLibrary({ basics, close, onDraw, onPut, onScreen, onPart, onAim }: {
+export function AddLibrary({ basics, close, onDraw, onPut, onScreen, onPart, onAim, onMenus }: {
   basics: Basic[]
   close: () => void
   onDraw: (kind: string, at?: PointerEvent) => void
   onPut: (c: Component, at?: PointerEvent) => void
   onScreen: (piece: HudPiece) => void
   onPart: (part: GamePart) => void
+  /** A whole menu is no component, but this is where people look for one. */
+  onMenus: (typed: string) => void
   /** While something is dragged: shows where it would go. Tells whether it can go there. */
   onAim: (at: PointerEvent | null, need: Need) => boolean
 }) {
@@ -156,6 +158,7 @@ export function AddLibrary({ basics, close, onDraw, onPut, onScreen, onPart, onA
         {last.length > 0 && <section><h4>{tr('Recently used')}</h4><div className="tiles">{last.map(tile)}</div></section>}
         {groups.map((g) => <section key={g}><h4>{g}</h4><div className="tiles">{found.filter((e) => e.group === g).map(tile)}</div></section>)}
         {!found.length && <p className="empty">{tr('Nothing found')}</p>}
+        {words.length > 0 && <Button plain icon="search" onClick={() => (close(), onMenus(typed.trim()))}>{tr('Look for whole menus')}</Button>}
       </div>
     </div>
   )

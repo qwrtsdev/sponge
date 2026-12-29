@@ -1,0 +1,185 @@
+import { readFile } from 'node:fs/promises'
+import { expect, test, type Page } from '@playwright/test'
+
+/** What a server owner ran into who opened the pack of somebody else and made it their own. */
+type Any = Record<string, any>
+const pages = (p: Page) => p.evaluate(() => window.ws.scenes.map((s: Any) => [s.name, s.title, ...s.buttons.map((b: Any) => [b.text, b.to ?? ''].join('|'))]))
+const key = async (p: Page, k: string) => (await p.locator('.stage').focus(), p.keyboard.press(k))
+const start = async (p: Page, name = 'Blue lobby') => {
+  await p.goto('/app/')
+  await p.getByRole('button', { name: 'New blank pack' }).click()
+  await p.keyboard.type(name)
+  await p.getByRole('button', { name: 'Create pack', exact: true }).click()
+  await p.waitForFunction(() => window.ws?.pack)
+}
+const addMenu = async (p: Page, name: RegExp) => {
+  await p.getByRole('button', { name: 'Add menu' }).first().click()
+  await p.getByRole('dialog').getByRole('button', { name }).first().click()
+  await expect(p.getByRole('dialog')).toBeHidden()
+}
+const flow = (p: Page) => p.locator('[data-tour=flow]').click()
+const at = (p: Page, name: string, nth = 0): Promise<[number, number]> => p.evaluate(([name, nth]) => {
+  const s = window.stage, e = s.screen.all.filter((x: Any) => x.name === name && s.reallyShown(x) && s.boxOf(x))[nth as number], b = s.boxOf(e), r = s.host.getBoundingClientRect()
+  return [r.x + s.pan.x + (b.x + b.w / 2) * s.zoom, r.y + s.pan.y + (b.y + b.h / 2) * s.zoom]
+}, [name, nth] as const)
+const exported = async (p: Page): Promise<{ name: string; bytes: Buffer }> => {
+  await p.getByRole('button', { name: 'Menu', exact: true }).first().click()
+  const [file] = await Promise.all([p.waitForEvent('download'), p.getByRole('menuitem', { name: 'Export .mcpack', exact: true }).click()])
+  return { name: file.suggestedFilename(), bytes: await readFile(await file.path()) }
+}
+const openFile = async (p: Page, f: { name: string; bytes: Buffer }) => {
+  await p.goto('/app/')
+  await p.locator('input[type=file][accept*=mcpack]').setInputFiles({ name: f.name, mimeType: 'application/zip', buffer: f.bytes })
+  await p.waitForFunction(() => window.ws?.pack)
+}
+
+test.beforeEach(({ page }) => void page.on('pageerror', (e) => { throw e }))
+
+test('an exported pack brings its words, menus and arrows back', async ({ page }) => {
+  await start(page, 'Toms Würfel เมนู')
+  await page.getByRole('button', { name: 'Blank menu' }).click()
+  await flow(page)
+  await addMenu(page, /^Quests/)
+  await addMenu(page, /^Blank menu/)
+  await page.evaluate(() => { const { ws } = window; ws.setScenes(ws.scenes, 1); ws.changeScene((s: Any) => ({ ...s, buttons: s.buttons.map((b: Any, i: number) => (i ? b : { ...b, text: 'Find Tom', to: 'Menu 2' })) })) })
+  const before = await pages(page), file = await exported(page)
+  expect(file.name).toBe('Toms-Würfel-เมนู-1.0.0.mcpack')
+  await openFile(page, file)
+  expect(await pages(page)).toEqual(before)
+  expect(await page.evaluate(() => window.ws.pack.has('sponge.json'))).toBe(false)
+  // the same after a reload
+  await page.reload()
+  await page.waitForFunction(() => window.ws?.pack)
+  expect(await pages(page)).toEqual(before)
+})
+
+test('an exported pack and a copy keep the layers of a drawing', async ({ page }) => {
+  await start(page)
+  await page.evaluate(async () => {
+    const { ws } = window
+    ws.open('pack_icon.png')
+    const doc = await ws.doc('pack_icon.png')
+    const px = new Uint32Array(doc.width * doc.height)
+    px[70] = 0x80ffffff
+    doc.addLayer('Shine', { width: doc.width, height: doc.height, px })
+    ws.flushAll()
+  })
+  const layers = () => page.evaluate(async () => (await window.ws.doc('pack_icon.png')).layers.map((l: Any) => [l.name, l.bitmap.px.reduce((a: number, c: number) => (a * 31 + c) >>> 0, 7)])), before = await layers()
+  expect(before.map((l: Any) => l[0])).toContain('Shine')
+  await openFile(page, await exported(page))
+  expect(await layers()).toEqual(before)
+  await page.goto('/app/')
+  await page.getByRole('button', { name: 'More for Blue lobby' }).first().click()
+  await page.getByRole('menuitem', { name: 'Duplicate' }).click()
+  await page.getByRole('button', { name: /^Blue lobby copy/ }).click()
+  await page.waitForFunction(() => window.ws?.pack)
+  expect(await layers()).toEqual(before)
+})
+
+test('a pack that says nothing about its menus still shows all of them', async ({ page }) => {
+  await start(page)
+  await page.getByRole('button', { name: 'Blank menu' }).click()
+  await flow(page)
+  await addMenu(page, /^Quests/)
+  await addMenu(page, /^Free menu/)
+  // like one from somewhere else
+  await page.evaluate(() => { const { ws } = window; localStorage.removeItem(`sponge:scenes:${ws.project.id}`); ws.settle() })
+  await page.reload()
+  await page.waitForFunction(() => window.ws?.pack)
+  const found = await pages(page)
+  expect(found.map((s: string[]) => s[1]).sort()).toEqual(['ui:free2:My menu', 'ui:free:My menu', 'ui:quests:Quests'])
+  expect(found.find((s: string[]) => s[1] === 'ui:free2:My menu')!.slice(2)).toEqual(['Button 1|', 'Button 2|', 'Button 3|', 'Button 4|', 'Button 5|'])
+})
+
+test('keys change nothing that lies under the flow, and Delete takes an arrow away', async ({ page }) => {
+  await start(page)
+  await page.getByRole('button', { name: 'Blank menu' }).click()
+  await flow(page)
+  await addMenu(page, /^Free menu/)
+  await page.getByRole('button', { name: 'Back to editing' }).click()
+  await page.evaluate(() => { const { ws, stage } = window; ws.changeScene((s: Any) => ({ ...s, buttons: s.buttons.map((b: Any, i: number) => (i ? b : { ...b, to: 'Menu' })) })); ws.select([stage.screen.all.find((e: Any) => e.name === 'content' && stage.reallyShown(e)).id]) })
+  await flow(page)
+  const text = () => page.evaluate(() => window.ws.pack.text('ui/menus.json')), before = await text(), menus = await pages(page)
+  await page.keyboard.press('Delete')
+  await page.keyboard.press('b')
+  expect(await text()).toBe(before)
+  expect(await pages(page)).toEqual(menus)
+  const [x, y] = await page.evaluate(() => { const l = document.querySelector<SVGPathElement>('.sheet-of g path')!, p = l.getPointAtLength(l.getTotalLength() / 2), m = l.getScreenCTM()!; return [p.x * m.a + m.e, p.y * m.d + m.f] as const })
+  await page.mouse.click(x, y)
+  await page.keyboard.press('Delete')
+  expect((await pages(page))[1]![2]).toMatch(/\|$/)
+  await page.keyboard.press('Control+z')
+  expect(await pages(page)).toEqual(menus)
+  // the second click of a double click lands on the menu
+  await page.locator('.shot-of').last().dblclick()
+  await expect(page.locator('.flow')).toBeHidden()
+  await page.waitForTimeout(300)
+  expect(await page.evaluate(() => window.ws.active)).toBe('ui/menus.json')
+  await expect(page.getByRole('dialog')).toBeHidden()
+})
+
+test('letters in Try it are no tools, and what a key hides comes back', async ({ page }) => {
+  await start(page)
+  await page.getByRole('button', { name: 'Blank menu' }).click()
+  await key(page, 'p')
+  await page.keyboard.type('Hello Bob')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Button', exact: true })).toHaveAttribute('aria-pressed', 'false')
+  expect(await page.evaluate(() => [window.stage.drawing, window.ws.hidden.size])).toEqual([null, 0])
+  await page.evaluate(() => { const { ws, stage } = window; ws.select([stage.screen.all.find((e: Any) => e.name === 'content' && stage.reallyShown(e)).id]) })
+  await key(page, 'Shift+H')
+  await page.getByRole('button', { name: 'Undo', exact: true }).last().click()
+  expect(await page.evaluate(() => window.ws.hidden.size)).toBe(0)
+})
+
+test('the send button and a row of a form stand for themselves', async ({ page }) => {
+  await start(page)
+  await page.getByRole('button', { name: 'Blank menu' }).click()
+  await flow(page)
+  await addMenu(page, /^Form with fields/)
+  await page.getByRole('button', { name: 'Back to editing' }).click()
+  await page.waitForFunction(() => window.stage?.screen?.all.some((e: Any) => e.name === 'send'))
+  await page.mouse.dblclick(...(await at(page, 'send')))
+  await page.locator('.right').getByRole('button', { name: 'Write my own' }).click()
+  const words = page.locator('.right textarea').first()
+  await expect(words).toHaveValue('Send')
+  await words.fill('Send report')
+  await page.locator('.stage').focus()
+  expect(await page.evaluate(() => [...window.ws.pack.paths()].filter((p: string) => p.startsWith('ui/')).sort())).toEqual(['ui/_ui_defs.json', 'ui/menus.json', 'ui/server_form.json'])
+  expect(await page.evaluate(() => window.ws.pack.text('ui/menus.json'))).toMatch(/"\$button_text": "Send report"/)
+  // what a player would do there, in words
+  await key(page, 'p')
+  const field = await page.evaluate(() => { const s = window.stage, e = s.screen.all.find((x: Any) => x.type === 'label' && s.reallyShown(x) && s.boxOf(x)?.text === 'Your name'), b = s.boxOf(e), r = s.host.getBoundingClientRect(); return [r.x + s.pan.x + (b.x + b.w / 2) * s.zoom, r.y + s.pan.y + (b.y + b.h / 2) * s.zoom] as [number, number] })
+  await page.mouse.click(...field)
+  await expect(page.getByText('Players type here')).toBeVisible()
+  await key(page, 'p')
+  // one of two switches
+  const rows = () => page.evaluate(() => window.ws.currentScene.inputs.map((r: Any) => r.text)), before = await rows()
+  await page.evaluate(() => { const s = window.stage, e = s.screen.all.find((x: Any) => x.type === 'label' && s.reallyShown(x) && s.boxOf(x)?.text?.includes('Invitations')); window.ws.select([e.id]) })
+  await key(page, 'Delete')
+  expect(await rows()).toEqual(before.filter((t: string) => !t.includes('Invitations')))
+  await page.keyboard.press('Control+z')
+  expect(await rows()).toEqual(before)
+})
+
+test('a copy does not hide its original, and a new name is in the list of packs', async ({ page }) => {
+  await start(page)
+  await page.getByRole('button', { name: 'Blank menu' }).click()
+  await flow(page)
+  await addMenu(page, /^Free menu/)
+  await page.getByRole('button', { name: 'Back to editing' }).click()
+  await page.waitForFunction(() => window.stage?.screen?.all.some((e: Any) => /^button/.test(e.name)))
+  const boxes = () => page.evaluate(() => { const s = window.stage; return s.screen.all.filter((e: Any) => typeof e.props.collection_index === 'number' && s.reallyShown(e) && s.boxOf(e)).map((e: Any) => { const b = s.boxOf(e); return [Math.round(b.x), Math.round(b.y)].join() }) })
+  await page.evaluate(() => { const s = window.stage; window.ws.select([s.screen.all.find((e: Any) => typeof e.props.collection_index === 'number' && s.reallyShown(e)).id]) })
+  const many = (await boxes()).length
+  await key(page, 'Control+d')
+  await expect.poll(async () => (await boxes()).length).toBe(many + 1)
+  expect(new Set(await boxes()).size).toBe(many + 1)
+  await key(page, 'Control+z')
+  await expect.poll(async () => (await boxes()).length).toBe(many)
+  await page.evaluate(() => { const { pack } = window.ws; pack.editText('manifest.json', 'x', pack.text('manifest.json').replace('Blue lobby', 'Toms lobby')) })
+  await page.waitForTimeout(400)
+  await page.goto('/app/')
+  await expect(page.locator('.recent')).toContainText('Toms lobby')
+  await expect(page.locator('.recent')).toContainText(/opened at \d/)
+})

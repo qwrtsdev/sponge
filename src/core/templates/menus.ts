@@ -305,7 +305,8 @@ function inputParts(skin: Skin): { window: JsonObject; elements: JsonObject } {
     elements: {
       input_body: { type: 'panel', controls: [
         { 'rows@common.scrolling_panel': { size: ['100%', '100% - 32px'], ...place('top_middle'), $show_background: false, $scrolling_content: `${NS}.input_rows`, $scroll_size: [5, '100% - 2px'], $scrolling_pane_size: ['100% - 8px', '100%'] } },
-        { 'send@common_buttons.light_text_button': { size: [120, 26], ...place('bottom_middle'), $pressed_button_name: 'button.submit_custom_form', $button_text: '#submit_text', $button_text_binding_type: 'global', $button_binding_condition: 'once' } },
+        own ? { 'send@common.button': { size: [120, 26], ...place('bottom_middle'), $pressed_button_name: 'button.submit_custom_form', $button_text: '#submit_text', controls: skin.press((ink) => ({ text: { type: 'label', text: '$button_text', color: ink, ...skin.onButton, layer: 1, size: ['100% - 6px', 'default'], ...lines(1), text_alignment: 'center', bindings: [{ binding_name: '$button_text', binding_type: 'global', binding_condition: 'once' }] } })) } }
+          : { 'send@common_buttons.light_text_button': { size: [120, 26], ...place('bottom_middle'), $pressed_button_name: 'button.submit_custom_form', $button_text: '#submit_text', $button_text_binding_type: 'global', $button_binding_condition: 'once' } },
       ] },
       input_rows: {
         type: 'stack_panel',

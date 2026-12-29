@@ -7,6 +7,7 @@ A real menu is more than one window: a button opens the next one, numbers change
 Press **Flow** above the preview. Every menu lies on the table as a picture, with its buttons below.
 
 - Drag from the circle beside a button to the menu that it opens. A click on the circle shows the same as a list, with **Previous menu**.
+- Click an arrow and press `Del` to take it away.
 - Drag a menu by its name to put it somewhere else. The triangle beside the name tries the way from there.
 - A click on the picture leads back to editing.
 

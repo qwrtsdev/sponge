@@ -46,10 +46,33 @@ function open(pack: Pack, library: Library, t: Target, edits: Edits): string {
   return `{\n  "namespace": ${JSON.stringify(library.namespaces.get(t.file) ?? '')}\n}\n`
 }
 
+/**
+ * A part of the game often shows what it gets from the element that uses it: its text is "$button_text". If that element is of the
+ * pack, the value belongs there. In the part itself it would count for everything in the game that is made of it.
+ */
+function giverOf(pack: Pack, el: El, key: string, borrowed: boolean): { el: El; name: string } | null {
+  let name = el.chain.findLast((p) => key in p.body)?.body[key], closest: { el: El; name: string } | null = null
+  for (let at = el.parent; at && typeof name === 'string' && /^\$\w+$/.test(name); at = at.parent) {
+    const from = name, part = at.chain.findLast((p) => from in p.body || `${from}|default` in p.body), own = targetOf(pack, at)?.borrowed === false
+    if (own && part) return { el: at, name }
+    if (own) closest ??= { el: at, name }
+    if (part) name = part.body[from] ?? part.body[`${from}|default`]
+  }
+  return borrowed ? closest : null
+}
+
 /** Sets several properties at once. Undefined takes a property away, so that the inherited value counts again. */
 export function setProps(pack: Pack, library: Library, el: El, props: Record<string, Json | undefined>, edits: Edits = new Map()): Edits {
   const t = targetOf(pack, el)
   if (!t) throw new Error(tr('"{0}" cannot be changed here', el.name))
+  // a text in the pack that is a variable is the one of a button for all its states
+  for (const [k, v] of Object.entries(props)) {
+    const by = v === undefined || !(t.borrowed || k === 'text') ? null : giverOf(pack, el, k, t.borrowed)
+    if (!by) continue
+    const { [k]: _, ...rest } = props
+    setProps(pack, library, by.el, { [by.name]: v }, edits)
+    return Object.keys(rest).length ? setProps(pack, library, el, rest, edits) : edits
+  }
   let text = open(pack, library, t, edits)
   for (const [k, v] of Object.entries(props)) {
     if (v === undefined) text = remove(text, [...t.path, k])

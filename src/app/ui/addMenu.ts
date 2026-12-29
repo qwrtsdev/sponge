@@ -1,6 +1,6 @@
 import { tr } from '../../core/i18n.ts'
 import { kindOf } from '../../core/pack/pack.ts'
-import { addMenu, copyMenu, dropMenu, isFreeLayout, markOf, PLACES, type LayoutId } from '../../core/templates/menus.ts'
+import { addMenu, copyMenu, dropMenu, isFreeLayout, layoutOf, markOf, PLACES, type LayoutId } from '../../core/templates/menus.ts'
 import { BLANK, fileForForms, fillPictures, linked, PLAIN, sceneFor, type PlainId } from '../start/kits.ts'
 import { general } from '../prefs.ts'
 import { freeSceneName, type Scene } from './scenes.ts'
@@ -25,13 +25,18 @@ export async function addMenuTo(id: LayoutId, blank?: true): Promise<void> {
   await fillPictures(pack, scene.buttons.map((b) => b.picture))
 }
 
-/** An example once more. A free menu gets a design of its own, or a button drawn into one would be in both. */
-export function copyExample(at = ws.scene): void {
+export const SHARED = tr('Both menus share one design. Only words, pictures and actions are their own')
+/** An example once more. A free menu gets a design of its own, or a button drawn into one would be in both. Tells whether it is so: menus with fixed places share theirs. */
+export function copyExample(at = ws.scene): boolean {
   const s = ws.scenes[at]!, label = tr('Duplicate')
+  let own = !layoutOf(s.title)
   ws.pack!.together(label, () => {
-    const mark = copyMenu(ws.pack!, s.title), title = mark ? s.title.replace(/^ui:free\d*:/, mark) : s.title
+    const mark = copyMenu(ws.pack!, s.title)
+    own ||= !!mark
+    const title = mark ? s.title.replace(/^ui:free\d*:/, mark) : s.title
     ws.changeScenes([...ws.scenes, { ...structuredClone(s), spot: undefined, name: freeSceneName(ws.scenes, `${s.name} copy`), title }], { at: ws.scenes.length })
   })
+  return own
 }
 
 /** Takes an example away, and the design of a free menu with it, unless another example shows the same. Buttons that led to it lead nowhere. */
