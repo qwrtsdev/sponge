@@ -50,7 +50,13 @@ export function stepInto(el: El, chosen: El): El {
 /** Whether a press on {@link el} belongs to the selected {@link c}, so that it can be dragged by everything in it. */
 export const belongsTo = (el: El, c: El): boolean => c.id === el.id || (isWhole(c) ? groupsOf(el).some((g) => g.id === c.id) : above(c, el) && groupsOf(el).every((g) => above(g, c)))
 /** The next thing around an element that can be picked. */
-export const aroundOf = (el: El): El | null => groupsOf(el).findLast((g) => g !== el) ?? el.parent
+export function aroundOf(el: El): El | null {
+  const group = groupsOf(el).findLast((g) => g !== el), up = el.parent
+  if (group || !up || groupedOf(up) !== false) return group ?? up
+  // the frame that things stand in is nothing to see, and taking it away would take all of them
+  for (let at = up.parent; at; at = at.parent) if (isWhole(at)) return at
+  return up
+}
 
 /** Where something new goes while this is selected: into the frame of a group, or beside a group that has none. */
 export function roomIn(el: El): El {

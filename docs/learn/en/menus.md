@@ -57,7 +57,7 @@ Menus made of [cards](#cards) can show more in one button. The others need less 
 - Drag one to move it, pull its corners to change its size. `Ctrl D` copies it, `Del` takes it away.
 - `F2` gives it another name, such as `play` instead of `button1`. Names are for you and for the pack: the server does not see them.
 - `B` draws another one.
-- **Button layout** in the panel on the right puts the picture above, beside or behind the text.
+- **Button layout** in the panel on the right puts the picture above, beside or behind the text. A button without one is only its text, and a picture that you choose gets the place that fits.
 
 A server knows buttons only by their number. Sponge counts them after every change and keeps your texts at the right buttons, so **Code for the server** always fits the menu. Copy the code again after you added or took away a button.
 

@@ -105,7 +105,7 @@ export function App({ settings }: { settings: () => void }) {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return
-      const key = keyOf(e).toLowerCase(), typing = (e.target as Element).closest?.('.cm-editor, input, textarea')
+      const key = keyOf(e).toLowerCase(), typing = (e.target as Element).closest?.('.cm-editor, input:not([type=checkbox]):not([type=radio]), textarea')
       if (key === 's') void latest.current.save()
       else if (key === 'k') setCommands((c) => !c)
       else if (key === 'f' && e.shiftKey) setProblems(false), setSearching((s) => !s)
@@ -224,7 +224,7 @@ export function App({ settings }: { settings: () => void }) {
         {w.game.state === 'loading' && <span className="num">{tr('Loading the game’s files, {0}%', Math.round((w.game.done / w.game.all) * 100))}</span>}
         {w.game.state === 'failed' && <button type="button" className="bad" onClick={() => void ws.loadGame()}>{tr('The game’s files did not load. Try again')}</button>}
         <span className="grow" />
-        {unsaved && w.kept ? <button type="button" className="hide-small" title={tr('Show the changes')} onClick={() => setComparing(true)}>{tr(unsaved === 1 ? tr('{0} file not saved') : tr('{0} files not saved'), unsaved)}</button> : w.kept && <span className="cut hide-small">{tr('Everything is saved')}</span>}
+        {unsaved && w.kept ? <button type="button" className="hide-small" title={tr('Kept here until you save. Show the changes')} onClick={() => setComparing(true)}>{tr(unsaved === 1 ? tr('{0} file not saved') : tr('{0} files not saved'), unsaved)}</button> : w.kept && <span className="cut hide-small">{tr('Everything is saved')}</span>}
         <span className="cut hide-small">{!w.kept ? tr('Practice, not saved') : w.store?.kind === 'browser' ? (onDesktop ? tr('in Sponge') : tr('in this browser')) : tr('in the folder {0}', w.store?.name)}</span>
       </footer>
 
@@ -321,7 +321,7 @@ function Problems({ onClose }: { onClose: () => void }) {
 function Commands({ items, close }: { items: (MenuItem | null)[]; close: () => void }) {
   const pack = ws.pack!, runs = new Map<string, () => void>()
   for (const m of items) if (m?.run) runs.set(m.label, m.run)
-  const pages = ws.scenes.flatMap((s, i) => (/^(form|input|confirm|chest)$/.test(s.kind) && pack.has('ui/menus.json') ? [{ id: `>${i}`, label: s.name, note: tr('Menu'), picture: <Icon name="layout" size={12} /> }] : []))
+  const pages = ws.scenes.flatMap((s, i) => (/^(form|input|confirm|chest)$/.test(s.kind) && pack.has('ui/menus.json') ? [{ id: `>${i}`, label: s.name, note: tr('Menu'), words: [s.title, s.text, ...s.buttons.map((b) => b.text)].join(' '), picture: <Icon name="layout" size={12} /> }] : []))
   const options = [
     ...pages,
     ...pack.paths().map((id) => ({ id, label: id.split('/').pop()!, note: id.includes('/') ? id.slice(0, id.lastIndexOf('/')) : undefined, picture: <Icon name={fileIcon(id)} size={12} /> })),

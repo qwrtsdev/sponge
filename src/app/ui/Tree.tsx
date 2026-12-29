@@ -1,3 +1,5 @@
+import { freeButton } from '../../core/ui/free.ts'
+import { isWindow } from '../../core/ui/group.ts'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as Down } from 'react'
 import { tr } from '../../core/i18n.ts'
 import type { El } from '../../core/ui/build.ts'
@@ -207,10 +209,13 @@ const inside = (el: El, of: El): boolean => {
   return false
 }
 
+const wordsIn = (el: El, screen: Screen | null): string => (el.visible && !el.offState && (el.type === 'label' ? note(el, screen) : el.children.map((c) => wordsIn(c, screen)).find(Boolean))) || ''
 function note(el: El, screen: Screen | null): string {
   // the words that are seen, and not the name of the value they come from
   if (el.type === 'label') return String(screen?.layout.boxes.get(el)?.text ?? el.props.text ?? '').replace(/§./g, '')
   if (el.type === 'image') return String(el.props.texture ?? el.bag.get('#texture') ?? '').split('/').pop()!
+  // a button and a menu by what is written on them
+  if (freeButton(el) === el || isWindow(el)) return wordsIn(el, screen)
   const t = ws.pack && targetOf(ws.pack, el)
   return t?.borrowed ? tr('from the game') : ''
 }

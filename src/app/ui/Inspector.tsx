@@ -52,7 +52,7 @@ export function Inspector({ stage, screen, version, onArrange, steps }: { stage:
 }
 
 function Nothing({ screen, steps }: { screen: Screen | null; steps: ReactNode }) {
-  if (screen?.root) return steps
+  if (!screen || screen.root) return screen && steps
   return (
     <div className="empty">
       <p>{tr('This screen has nothing to show yet.')}</p>
@@ -89,17 +89,18 @@ function Panel({ el, count, stage, change, onArrange }: { el: El; count: number;
     })
   return (
     <div className="scroll" style={{ height: '100%' }}>
-      <FromServer el={el} stage={stage} />
+      {/* with several it would only be the words of the last one */}
+      {count < 2 && <FromServer el={el} stage={stage} />}
       <Conditions scene={ws.currentScene} />
-      <Face el={el} change={change} />
+      {count < 2 && <Face el={el} change={change} />}
       <div className="section">
         <Part name={tr('In your pack')} about={tr('Place, size and look. The same for every player.')} />
         <div className="title">
-          <span className="grow">{count > 1 ? tr('{0} elements', count) : tr(TYPES[el.type] ?? el.type)}</span>
+          <span className="grow">{count > 1 ? tr('{0} elements', count) : window === el ? tr('Window') : freeButton(el) === el ? tr('Button') : tr(TYPES[el.type] ?? el.type)}</span>
           {target && <Tool tiny icon="code" label={tr('Show code')} onClick={() => ws.show(target.file, target.path)} />}
         </div>
         {(count > 1 || (target && el.parent && !stage.inStack(el))) && (
-          <div className="arrange" role="group" aria-label={count > 1 ? tr('Align to the last one selected') : tr('Place in what is around it')}>
+          <div className="arrange" role="group" aria-label={count > 1 ? tr('Align') : tr('Place in what is around it')}>
             {ARRANGE.filter(([how]) => count > (how.endsWith('spread') ? 2 : how.endsWith('same') ? 1 : 0)).map(([how, icon, label]) => <Tool key={how} icon={icon} label={label} onClick={() => onArrange(how)} />)}
           </div>
         )}
@@ -125,7 +126,7 @@ function Panel({ el, count, stage, change, onArrange }: { el: El; count: number;
             </Row>
           </div>
         )}
-        {window && <div className="note small" style={{ marginTop: 10 }}><p>{window === el ? tr('Background, bar and close button are the same in all your menus.') : tr('This belongs to the window that all your menus share. A change shows in every one.')}</p><div className="row"><Button icon="colors-swatch" onClick={() => document.dispatchEvent(new Event('sponge:theme'))}>{tr('Menu theme')}</Button></div></div>}
+        {window && <div className="note small" style={{ marginTop: 10 }}><p>{window === el ? tr('Background, bar and close button are the same in all your menus.') : el.type === 'label' ? tr('The words are of this menu. Place and look are the same in all your menus.') : tr('This belongs to the window that all your menus share. A change shows in every one.')}</p><div className="row"><Button icon="colors-swatch" onClick={() => document.dispatchEvent(new Event('sponge:theme'))}>{tr('Menu theme')}</Button></div></div>}
         {!target && <p className="note small" style={{ marginTop: 10 }}>{tr('Made by the game, cannot be changed here.')}</p>}
         {target?.borrowed && <p className="note small" style={{ marginTop: 10 }}>{tr('From the game. Your changes go into {0}.', target.file)}{/(server_form|popup_dialog)\.json$/.test(target.file) && ` ${tr('They count for every form without a design.')}`}</p>}
         {!el.where && el.chain.length > 0 && !target?.borrowed && <p className="note small" style={{ marginTop: 10 }}>{tr('Repeated by the game. Changes show on every copy.')}</p>}
@@ -298,17 +299,26 @@ function Sentences({ el, stage }: { el: El; stage: Stage }) {
   // everything of one button
   const of = new Set(found.map((f) => f.button)), one = of.size === 1 && found[0]!.button !== undefined && !scenes[scene]!.buttons[found[0]!.button]!.kind ? found[0]!.button : undefined
   const put = (f: Sent, v: string, more = false) => ws.changeScene((s) => f.put(s, v), more)
+  /** A button with only a text has no place for a picture, so it gets one: beside the text in a wide button, above it in others. */
+  const pictureOn = (n: number, picture: string): void => ws.pack!.together(tr('Choose picture'), () => {
+    ws.changeScene((s) => ({ ...s, buttons: s.buttons.map((x, i) => (i === n ? { ...x, picture } : x)) }))
+    const b = freeButton(el), face = b && String(b.scope.get('$face') ?? ''), box = b && stage.boxOf(b)
+    if (!picture || !box || !face?.endsWith('plain_face')) return
+    const edits = new Map<string, string>()
+    setProps(ws.pack!, ws.library, b, { $face: face.replace('plain_face', box.w > box.h * 2 || box.h < 40 ? 'line_face' : 'tile_face') }, edits)
+    ws.apply(tr('Button layout'), edits)
+  })
   return (
     <div className="section sent">
       <Part name={tr('From your server')} about={SENT} />
       {found.filter((f) => one === undefined || !f.id.startsWith('card')).map((f) => (
         <div key={f.id} className="label">
           <span>{f.label}</span>
-          {f.kind === 'text' ? <RichText area label={tr('Example: {0}', f.label)} value={f.value} onChange={(v, more) => put(f, v, more)} /> : <TexturePicker value={f.value} onChange={(v) => put(f, v)} />}
+          {f.kind === 'text' ? <RichText area label={tr('Example: {0}', f.label)} value={f.value} onChange={(v, more) => put(f, v, more)} /> : <TexturePicker value={f.value} onChange={(v) => (f.button === undefined ? put(f, v) : pictureOn(f.button, v))} />}
           {f.kind === 'text' && <Values texts={[f.value]} own={f.button === undefined ? [] : fieldsOf(scenes[scene]!.buttons[f.button]!, scenes[scene]!)} {...(found.length < 4 ? { onAdd: (sign: string) => put(f, `${f.value} ${sign}`) } : {})} />}
         </div>
       ))}
-      {one !== undefined && scenes[scene]!.kind === 'form' && !found.some((f) => f.kind === 'picture') && <div className="label"><span>{tr('Picture')}</span><TexturePicker value="" onChange={(picture) => ws.changeScene((s) => ({ ...s, buttons: s.buttons.map((x, n) => (n === one ? { ...x, picture } : x)) }))} /></div>}
+      {one !== undefined && scenes[scene]!.kind === 'form' && !found.some((f) => f.kind === 'picture') && <div className="label"><span>{tr('Picture')}</span><TexturePicker value={scenes[scene]!.buttons[one]!.picture} onChange={(picture) => pictureOn(one, picture)} /></div>}
       {one !== undefined && scenes[scene]!.buttons[one]!.card && <CardFields of={tr('button {0}', one)} name={scenes[scene]!.buttons[one]!.text} card={scenes[scene]!.buttons[one]!.card!} set={(card, more) => ws.changeScene((s) => ({ ...s, buttons: s.buttons.map((x, n) => (n === one ? { ...x, card } : x)) }), more)} />}
       {one !== undefined && <><div className="label"><span>{tr('On press')}</span><Opens scene={scenes[scene]!} index={one} label={tr('On press')} /></div>{scenes[scene]!.kind !== 'confirm' && <Rules scene={scenes[scene]!} index={one} />}</>}
     </div>
@@ -459,7 +469,7 @@ function Words({ v, set }: { v: string; set: (v: string, join?: boolean) => void
       {/^#\w+$/.test(v) ? <><span className="small" title={v}>{tr('Your server sends this')}</span><Button onClick={() => set(tr('Text'))}>{tr('Write my own')}</Button></>
         : <RichText label={tr('Text')} area value={v} onChange={set} />}
       <div className="row" style={{ gap: '2px 8px', flexWrap: 'wrap' }}>
-        <Pop width={300} button={(b) => <Button plain {...b}><Icon name="server" size={12} />{tr('Server value')}</Button>}>
+        <Pop width={300} button={(b) => <Button plain {...b}><Icon name="server" size={12} />{tr('From your server')}</Button>}>
           {(close) => <Picker placeholder={tr('Find value')} options={Object.entries(BINDINGS).map(([id, note]) => ({ id, note: tr(note) }))} onPick={(id) => (close(), set(id))} />}
         </Pop>
       </div>

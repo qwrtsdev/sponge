@@ -104,7 +104,7 @@ export default function FormEditor({ path }: { path: string }) {
           <Tool icon="trash" label={tr('Delete')} keys="Del" disabled={!row || play} onClick={drop} />
           <span className="grow" />
           <Button plain data-tour="flow" className="word" icon="git-branch" title={tr('Flow')} disabled={play} onClick={() => setFlow(true)}>{tr('Flow')}</Button>
-          <Button className="word" icon={play ? 'pause' : 'play'} aria-pressed={play} title={`${play ? tr('Back to editing') : tr('Try it')} (P)`} onClick={() => begin(!play)}>{play ? tr('Editing') : tr('Try it')}</Button>
+          <Button className="word go" icon={play ? 'pause' : 'play'} aria-pressed={play} title={`${play ? tr('Back to editing') : tr('Try it')} (P)`} onClick={() => begin(!play)}>{play ? tr('Editing') : tr('Try it')}</Button>
           <Tool icon="server" label={tr('Code for the server')} onClick={() => setCoding(true)} />
         </div>
         <div ref={stage} className="dd-stage" tabIndex={0} role="application" aria-label={tr('Preview')} onKeyDown={key} onPointerDown={(e) => { if (e.target === e.currentTarget) setChosen(-1); stage.current!.focus({ preventScroll: true }) }}>

@@ -21,8 +21,27 @@ Pages:
 - `Ctrl K` finds menus too, and **Open your menus** leads back when their file was closed
 - Adding a menu is one step for **Undo**, together with its example
 
+Nothing that you typed or made gets lost:
+
+- A name in a small window counts when you click beside it. Until now only `Enter` kept it
+- A button that is copied to another menu takes its words, picture and action along
+- `Delete` takes what is selected and nothing after that. A second press took everything around it
+- `Ctrl Z` works right after a switch
+- After a reload the pack is there again, and not the start page
+
+Writing and drawing:
+
+- A text is typed as soon as it is drawn, and a name is ready to be written over
+- A new button has its text in the middle. A picture that you choose gets its place: beside the text in a wide button, above it in others
+- **Align** goes to the outermost of the selected ones, as in other programs
+- An arrow in **Flow** that ends beside the menus asks where it should lead, and can make a new menu
+- **Try it** says in words what the server hears
+- The name of the pack stands above its files, and its icon can be changed in **Settings**, **Pack**
+- **Menu theme** has blue, pink and gray
+
 Files:
 
+- The same picture from the computer is not brought in twice
 - The preview shows the file that is opened. **JSON UI file**, which was **UI file**, now shows itself. Until now the gray form of the game was beside it, and whoever changed that changed all forms
 - A drawn picture asks at once which one it should be
 - A pack opens with something to see, and not with its list of variables
@@ -38,6 +57,7 @@ Zooming:
 
 - Two fingers on a touchpad zoom the preview in the program for Linux, and no longer the whole window. For Safari and the program for macOS the same is built in, but not tried on a Mac yet
 - `Ctrl +` and `Ctrl -` zoom the preview, a picture and **Flow**
+
 In the program, a file is saved beside the last one, or in the downloads, and the message says where. Until now the AppImage began in a temporary folder.
 
 On the website, buttons on a dark bar had the colors of a light page.

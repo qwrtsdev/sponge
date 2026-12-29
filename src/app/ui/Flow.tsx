@@ -4,7 +4,7 @@ import { keyOf, zoomBy } from '../../core/keys.ts'
 import { withoutProgress } from '../../core/templates/menus.ts'
 import { Button, Floating, Icon, MenuList, Pop, Tool, useVoice, type MenuItem } from '../kit.tsx'
 import { onPinch } from '../pinch.ts'
-import { copyExample, deleteExample, renameExample } from './addMenu.ts'
+import { copyExample, deleteExample, openNew, renameExample } from './addMenu.ts'
 import { menuPainter } from './preview.ts'
 import type { Scene } from './scenes.ts'
 import { useWorkspace, ws } from '../workspace.ts'
@@ -58,6 +58,8 @@ interface BoardProps {
   onLead: (id: number, at: number, to: string, spots: Spots) => void
   /** Without places everything is put in order again. */
   onPlace: (spots: Spots | null) => void
+  /** A new one for a button to open. */
+  onNew?: (id: number, at: number) => void
   onOpen: (id: number) => void
   onTry: (id: number) => void
   /** What else can be done with one. */
@@ -66,7 +68,7 @@ interface BoardProps {
 }
 
 /** All menus or forms on one table. An arrow says which one a button opens, in "Try it" and in the code for the server. */
-export function Board({ nodes, hint, add, onLead, onPlace, onOpen, onTry, more, onClose }: BoardProps) {
+export function Board({ nodes, hint, add, onLead, onNew, onPlace, onOpen, onTry, more, onClose }: BoardProps) {
   const host = useRef<HTMLDivElement>(null), [view, setView] = useState({ x: 40, y: 60, k: 1 })
   const [carried, setCarried] = useState<{ i: number; at: Spot } | null>(null), [pulled, setPulled] = useState<{ i: number; at: number; to: Spot; over: number } | null>(null), [pick, setPick] = useState<{ i: number; at: number; x: number; y: number } | null>(null)
   const spots = useMemo(() => spotsOf(nodes), [nodes]), node = (i: number): Node => nodes.find((n) => n.id === i)!
@@ -183,7 +185,8 @@ export function Board({ nodes, hint, add, onLead, onPlace, onOpen, onTry, more, 
                       const to = under(m)
                       if (!moved) setPick({ i, at: w.at, x: m.clientX, y: m.clientY })
                       else if (to >= 0 && to !== i) lead(i, w.at, node(to).name)
-                      else if (to < 0) lead(i, w.at, '')
+                      else if (to < 0 && w.to) lead(i, w.at, '')
+                      else if (to < 0) setPick({ i, at: w.at, x: m.clientX, y: m.clientY })
                     })} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); setPick({ i, at: w.at, x: r.right, y: r.bottom }) } }}><Icon name="chevron-right" size={12} /></button>
                   </div>
                 ))}
@@ -196,6 +199,7 @@ export function Board({ nodes, hint, add, onLead, onPlace, onOpen, onTry, more, 
         <Floating menu at={() => pick} onClose={() => setPick(null)}>
           <MenuList close={() => setPick(null)} items={[
             ...picked.special.map((x) => ({ label: x.label, on: leads === x.to, run: () => lead(picked.id, pick.at, x.to) })),
+            ...(onNew ? [{ label: tr('New blank menu'), run: () => onNew(picked.id, pick.at) }] : []),
             null,
             ...nodes.filter((n) => n !== picked).map((n) => ({ label: n.name, on: leads === n.name, run: () => lead(picked.id, pick.at, n.name) })),
           ]} />
@@ -214,7 +218,7 @@ export function Flow({ onOpen, onTry, onAdd, onClose }: { onOpen: (i: number) =>
     id, name: s.name, spot: s.spot, shot: <Shot scene={s} painter={painter} />, special: [{ label: tr('No action'), to: '' }, { label: tr('Previous menu'), to: '<' }],
     ways: s.kind === 'input' ? [] : s.buttons.flatMap((b, at) => (b.kind || (!b.text && !b.picture) ? [] : [{ at, text: withoutProgress(b.text).replace(/§./g, '').split('\n')[0]! || b.picture.split('/').pop()!, to: b.to ?? '', note: b.to === '<' ? tr('back') : undefined }])),
   }])), [scenes, painter])
-  const { ask } = useVoice()
+  const { ask, attempt } = useVoice()
   const more = (i: number): (MenuItem | null)[] => [
     { label: tr('Edit'), icon: 'pencil', run: () => onOpen(i) },
     { label: tr('Rename'), icon: 'label', run: () => void ask({ title: tr('Rename menu'), yes: tr('Rename'), field: { label: tr('Name'), value: scenes[i]!.name, check: (v) => (v.trim() ? null : tr('Write a name')) } }).then((name) => name && renameExample(i, name)) },
@@ -227,6 +231,7 @@ export function Flow({ onOpen, onTry, onAdd, onClose }: { onOpen: (i: number) =>
     <Board nodes={nodes} hint={tr('Drag from a button to the menu that it opens.')} onOpen={onOpen} onTry={onTry} more={more} onClose={onClose}
       add={<Button icon="plus" onClick={onAdd}>{tr('Add menu')}</Button>}
       onLead={(i, at, to, spots) => ws.changeScenes(held(spots).map((s, n) => (n === i ? { ...s, buttons: s.buttons.map((b, m) => (m === at ? { ...b, to } : b)) } : s)), { label: tr('Connect menus') })}
+      onNew={(i, at) => void attempt(() => openNew(i, at))}
       onPlace={(spots) => (spots ? ws.changeScenes(held(spots), { label: tr('Move a menu') }) : ws.changeScenes(ws.scenes.map(({ spot: _, ...s }) => s), { label: tr('Tidy up') }))} />
   )
 }

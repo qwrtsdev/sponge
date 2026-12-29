@@ -9,6 +9,7 @@ import { relayer, type Way } from '../../core/ui/layers.ts'
 import { keyOf, zoomBy } from '../../core/keys.ts'
 import { putComponent, takeComponent, type Component } from '../../core/ui/components.ts'
 import { freeButton, isFreeBody } from '../../core/ui/free.ts'
+import { isObject } from '../../core/ui/library.ts'
 import { autoLayout, swapEntries } from '../../core/ui/auto.ts'
 import { aroundOf, isGroup, isWindow, roomIn } from '../../core/ui/group.ts'
 import { copyExample, deleteExample } from './addMenu.ts'
@@ -80,7 +81,11 @@ const NEW: Record<string, { icon: string; label: string; body: JsonObject }> = {
 const MODES = [['design', 'image', tr('Preview')], ['split', 'columns', tr('Code beside the preview')], ['below', 'rows', tr('Code below the preview')], ['code', 'code', tr('Code')]] as const
 const BASICS = Object.entries(NEW).map(([kind, n]) => ({ kind, icon: n.icon, label: n.label, key: ({ panel: 'R', label: 'T', image: 'I', stack: 'S', button: 'B' } as Record<string, string>)[kind]! }))
 
-let clipboard: { name: string; key: string; body: Json } | null = null
+/** {@link sent}: the words, pictures and actions of the buttons in it. They stand in the example and not in the element. */
+let clipboard: { name: string; key: string; body: Json; sent: Scene['buttons'] } | null = null
+const buttonsIn = (el: El): El[] => (freeButton(el) === el ? [el] : el.children.flatMap(buttonsIn))
+/** Buttons without a number get new ones, behind those that are there. */
+const unnumbered = (v: Json): Json => (Array.isArray(v) ? v.map(unnumbered) : isObject(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'collection_index' ? -1 : unnumbered(x)])) : v)
 
 export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: () => void; onTrial: () => void }) {
   const w = useWorkspace(), { attempt, tell, ask } = useVoice()
@@ -118,7 +123,11 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
     s.onPress = (nth) => {
       // some may be hidden, and others are there more than once
       const button = expand(ws.currentScene)[nth]?.from ?? nth, next = nextScene(ws.scenes, ws.scene, way.current, button)
-      if (next === null) return false
+      if (next === null) {
+        if (ws.scenes[ws.scene]!.buttons[button]?.to !== '<') return false
+        tell(tr('This leads back to the menu before. You began with this one'))
+        return true
+      }
       way.current = ws.scenes[ws.scene]!.buttons[button]!.to === '<' ? way.current.slice(0, -1) : [...way.current, ws.scene]
       ws.setScenes(ws.scenes, next)
       return true
@@ -126,9 +135,7 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
     s.onPicture = (name) => draw_.current(name)
     s.onText = (el) => {
       ws.select([el.id])
-      viewing.set({ dock: true })
-      // the panel shows it a moment later
-      setTimeout(() => { const f = document.querySelector<HTMLTextAreaElement>('.right textarea'); f?.focus(); f?.select() }, 80)
+      writing()
     }
     s.onMenu = (el, x, y) => setMenu({ el, x, y })
     return () => {
@@ -167,6 +174,8 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
     s.drawing = (box, parent) => {
       setDrawing(null)
       void attempt(() => create(s, kind, parent, box))
+      // a text is written at once, as in other programs
+      if (kind === 'label' && stage.current) return void writing()
       // nobody sees a picture before it is chosen. The panel shows the field for it a moment later
       if (kind !== 'image') return
       viewing.set({ dock: true })
@@ -184,7 +193,7 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const s = stage.current, t = e.target as HTMLElement, key = keyOf(e)
-      if (!s || t.closest('input, textarea, select, .cm-editor, dialog, .pop')) return
+      if (!s || t.closest('input:not([type=checkbox]):not([type=radio]), textarea, select, .cm-editor, dialog, .pop')) return
       s.key(e, true)
       const mod = e.ctrlKey || e.metaKey, far = e.shiftKey ? 10 : 1
       const arrows: Record<string, [number, number]> = { ArrowLeft: [-far, 0], ArrowRight: [far, 0], ArrowUp: [0, -far], ArrowDown: [0, far] }
@@ -355,9 +364,9 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
           </div>
           {o.mode !== 'code' && (
             <>
-              <div className="group hide-phone" role="group" aria-label={tr('Draw an element')}>
-                {BASICS.map((k) => <Tool key={k.kind} icon={k.icon} label={k.label} keys={k.key} on={drawing === k.kind} disabled={play} onClick={() => (drawing === k.kind ? (stage.current?.cancel(), setDrawing(null)) : draw(k.kind))} />)}
-              </div>
+              {!play && <div className="group hide-phone" role="group" aria-label={tr('Draw an element')}>
+                {BASICS.map((k) => <Tool key={k.kind} icon={k.icon} label={k.label} keys={k.key} on={drawing === k.kind} onClick={() => (drawing === k.kind ? (stage.current?.cancel(), setDrawing(null)) : draw(k.kind))} />)}
+              </div>}
               <span className="sep hide-phone" />
               <Pop menu button={(b) => <Button plain data-tour="arrange" className="word less" icon="layout" {...b} disabled={play}>{tr('Arrange')}</Button>}>{(close) => <MenuList close={close} items={arranging} />}</Pop>
               <Tool icon="hand" label={tr('Hand tool')} keys="H" on={hand} onClick={() => setHand(!hand)} />
@@ -390,7 +399,7 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
               {screen?.all.some((e) => e.motions.length > 0 && isThere(e)) && <Tool data-tour="play" icon="sparkles" label={tr('Play animations')} disabled={play} onClick={() => stage.current?.playAnimations()} />}
               <Pop menu button={(b) => <Button plain className="word less" icon="more-vertical" {...b}>{tr('More')}</Button>}>{(close) => <MenuList close={close} items={more} />}</Pop>
               <Button plain data-tour="flow" className="word hide-phone" icon="git-branch" disabled={play} onClick={() => setFlow(true)}>{tr('Flow')}</Button>
-              <Button data-tour="try" className="word" icon={play ? 'pause' : 'play'} title={`${play ? tr('Back to editing') : tr('Try it')} (P)`} aria-pressed={play} onClick={() => setPlay(!play)}>{play ? tr('Back to editing') : tr('Try it')}</Button>
+              <Button data-tour="try" className="word go" icon={play ? 'pause' : 'play'} title={`${play ? tr('Back to editing') : tr('Try it')} (P)`} aria-pressed={play} onClick={() => setPlay(!play)}>{play ? tr('Back to editing') : tr('Try it')}</Button>
             </>
           )}
           <span className="grow" />
@@ -483,6 +492,8 @@ function create(s: Stage, kind: string, parent: El, box: { x: number; y: number;
     key += `@${mark}`
     body.collection_index = -1
     if (!drawn) body.size = [84, 48]
+    // a picture that is chosen later brings its place along, see faceFor
+    if (!mark.includes('card_')) body.$face = mark.replace('free_button', 'plain_face')
     if (!body.anchor_from) Object.assign(body, { anchor_from: 'top_left', anchor_to: 'top_left', offset: [Math.max(0, Math.round((pb.w - 84) / 2)), Math.max(0, Math.round((pb.h - 48) / 2))] })
   } else if (kind === 'button') {
     key += '@common.button'
@@ -502,6 +513,12 @@ function putPicture(s: Stage | null, texture: string, at: MouseEvent | null, shi
   if (!spot) return
   const path = ws.pack!.texturePath(texture), size = (path?.endsWith('.png') && pngSize(ws.pack!.bytes(path)!)) || { width: 32, height: 32 }, k = 1 / Math.ceil(Math.max(size.width, size.height) / 96), w = Math.max(3, Math.round(size.width * k)), h = Math.max(3, Math.round(size.height * k))
   create(s, 'image', spot.into, { x: spot.x - w / 2 + shift, y: spot.y - h / 2 + shift, w, h }, { texture })
+}
+
+/** The text of what is selected is ready to be written over. The panel shows it a moment later. */
+function writing(): void {
+  viewing.set({ dock: true })
+  setTimeout(() => { const f = document.querySelector<HTMLTextAreaElement>('.right textarea'); f?.focus(); f?.select() }, 80)
 }
 
 /** Whether it can be seen, and not only one of the other menus in the same file. */
@@ -527,7 +544,7 @@ function actions(get: () => Stage | null, attempt: Attempt, say: ReturnType<type
       else throw new Error(tr('From the game: no code in your pack yet'))
     }),
     remove: () => run((_, s) => {
-      const edits = new Map<string, string>(), next = s.chosen[0]!.parent, fixed = s.chosen.find((e) => ws.isMarked('locked', e))
+      const edits = new Map<string, string>(), fixed = s.chosen.find((e) => ws.isMarked('locked', e))
       if (fixed) throw new Error(tr('"{0}" is locked', fixed.name))
       // the window is the menu: without it the example would show the form of the game
       if (s.chosen.some(isWindow)) {
@@ -537,7 +554,8 @@ function actions(get: () => Stage | null, attempt: Attempt, say: ReturnType<type
       // the last ones first, so that the places of the others stay right
       for (const e of [...s.chosen].sort((a, b) => s.screen!.all.indexOf(b) - s.screen!.all.indexOf(a))) removeEl(ws.pack!, ws.library, e, edits)
       ws.apply('Delete', edits)
-      ws.select(next ? [next.id] : [])
+      // nothing, or a second press would take what is around it
+      ws.select([])
     }),
     duplicate: () => run((el) => {
       if (isWindow(el)) return copyExample()
@@ -550,15 +568,21 @@ function actions(get: () => Stage | null, attempt: Attempt, say: ReturnType<type
       const t = targetOf(ws.pack!, el)
       if (!t) return
       const body = el.where ? valueAt(t.file, t.path) : null
-      clipboard = { name: el.name, key: String(t.path.at(-1)).split('/').pop()!, body: body ?? {} }
+      clipboard = { name: el.name, key: String(t.path.at(-1)).split('/').pop()!, body: body ?? {}, sent: buttonsIn(el).map((b) => structuredClone(ws.currentScene.buttons[Number(b.props.collection_index)] ?? { text: '', picture: '' })) }
       void navigator.clipboard?.writeText(JSON.stringify({ [clipboard.key]: clipboard.body }, null, 2)).catch(() => {})
     }),
-    paste: () => run((sel, s) => {
-      if (!clipboard) return
-      const el = roomIn(sel)
+    paste: () => void attempt(() => {
+      const s = get(), sel = s?.chosen.at(-1) ?? s?.middle()
+      if (!clipboard || !s || !sel) return
+      const el = roomIn(sel), { sent } = clipboard
       const into = s.inFree(listTarget(ws.pack!, el) && !['label', 'image'].includes(el.type) ? el : el.parent)!, name = freeName(new Set(into.children.map((c) => c.name)), clipboard.name), base = clipboard.key.split('@')[1]
-      const r = addChild(ws.pack!, ws.library, into, name + (base ? `@${base}` : ''), clipboard.body as JsonObject)
-      ws.apply('Paste', r.edits)
+      const r = addChild(ws.pack!, ws.library, into, name + (base ? `@${base}` : ''), (sent.length ? unnumbered(clipboard.body) : clipboard.body) as JsonObject)
+      ws.pack!.together(tr('Paste'), () => {
+        ws.apply('Paste', r.edits)
+        // the new ones come last. An action stays as long as its menu is there
+        const first = ws.currentScene.buttons.length - sent.length, names = new Set(ws.scenes.map((x) => x.name))
+        if (sent.length && isFreeBody(into)) ws.changeScene((x) => ({ ...x, buttons: x.buttons.map((b, n) => (n < first ? b : { ...structuredClone(sent[n - first]!), to: sent[n - first]!.to === '<' || names.has(sent[n - first]!.to ?? '') ? sent[n - first]!.to : '' })) }))
+      })
       ws.select([`${into.id}/${name}`])
     }),
     /** Into the selected element, or where it was dropped, or into what is in the middle of the preview. */

@@ -93,7 +93,10 @@ export function Floating({ at, onClose, children, width, ignore, menu = false, s
     pop.querySelector<HTMLElement>('[autofocus], [role=menuitem]:not(:disabled), input, button')?.focus({ preventScroll: true })
     const outside = (e: PointerEvent) => {
       const t = e.target as Node
-      if (!pop.contains(t) && !ignore?.current?.contains(t) && !(t as Element).closest?.('.pop')) closing.current()
+      if (pop.contains(t) || ignore?.current?.contains(t) || (t as Element).closest?.('.pop')) return
+      // a field reports what was typed when it is left, and it would be gone before that
+      if (pop.contains(document.activeElement)) (document.activeElement as HTMLElement).blur()
+      closing.current()
     }
     addEventListener('pointerdown', outside, true)
     return () => {
@@ -137,7 +140,16 @@ export interface MenuItem {
 }
 
 export function MenuList({ items, close }: { items: (MenuItem | null)[]; close: () => void }) {
-  const [open, setOpen] = useState(-1), group = useRef<HTMLButtonElement>(null)
+  const [open, setOpen] = useState(-1), group = useRef<HTMLButtonElement>(null), later = useRef(0)
+  /** The way to an open submenu often crosses other entries. They wait for a moment, as long as the mouse goes sideways. */
+  const over = (e: { clientX: number; movementX: number; movementY: number; currentTarget: HTMLElement }, i: number): void => {
+    clearTimeout(later.current)
+    const el = e.currentTarget, sub = open >= 0 && open !== i ? document.querySelectorAll('.pop[role=menu]') : null, to = sub?.[sub.length - 1]?.getBoundingClientRect()
+    const aims = to && Math.abs(e.movementX) * 3 > Math.abs(e.movementY) && Math.sign(e.movementX) === Math.sign(to.x + to.width / 2 - e.clientX)
+    if (!aims) return setOpen(i)
+    later.current = window.setTimeout(() => el.matches(':hover') && setOpen(i), 320)
+  }
+  useEffect(() => () => clearTimeout(later.current), [])
   return (
     <>
       {items.map((m, i) =>
@@ -151,7 +163,7 @@ export function MenuList({ items, close }: { items: (MenuItem | null)[]; close: 
             aria-checked={m.on}
             {...(m.items && { 'aria-haspopup': 'menu' as const, 'aria-expanded': open === i, onKeyDown: (e: { key: string }) => e.key === 'ArrowRight' && setOpen(i) })}
             ref={open === i ? group : undefined}
-            onPointerEnter={(e) => e.pointerType === 'mouse' && setOpen(m.items ? i : -1)}
+            onPointerEnter={(e) => e.pointerType === 'mouse' && over(e, m.items ? i : -1)}
             onClick={() => {
               if (m.items) return setOpen(i)
               close()
@@ -183,6 +195,14 @@ export function Dialog({ title, onClose, children, className = '' }: { title: Re
     const d = ref.current!
     if (!d.open) d.showModal()
     d.querySelector<HTMLElement>('[data-first]')?.focus()
+    const on = document.activeElement
+    // not on a link in the text, but on what the window is for
+    if (on instanceof HTMLAnchorElement && d.contains(on)) (d.querySelector<HTMLElement>('.ends .main') ?? d.querySelector<HTMLElement>('.ends button'))?.focus()
+    // what is in a field is there to be written over. Of a path, that is the name
+    if (on instanceof HTMLInputElement && on.type === 'text' && d.contains(on)) {
+      const from = on.value.lastIndexOf('/') + 1, dot = on.value.lastIndexOf('.')
+      on.setSelectionRange(from, from && dot > from ? dot : on.value.length)
+    }
     return () => d.close()
   }, [])
   return (
@@ -258,7 +278,7 @@ export function Voices({ children }: { children: ReactNode }) {
       {asking && <Question {...asking} onDone={(v) => (asking.done(v), setAsking(null))} />}
       <div role="status" aria-live="polite">
         {toast && (
-          <div key={toast.n} className={`toast ${toast.bad ? 'bad' : ''}`}>
+          <div key={toast.n} popover="manual" ref={(el) => { el?.showPopover?.() }} className={`toast ${toast.bad ? 'bad' : ''}`}>
             {toast.text}
             {toast.more && <button type="button" onClick={() => (toast.more!.run(), setToast(null))}>{toast.more.label}</button>}
           </div>
@@ -441,10 +461,10 @@ export function Choice<T extends string>({ value, options, onChange, label }: { 
 }
 
 /** A long list that can be searched while typing. */
-export function Picker({ options, onPick, placeholder, empty }: { options: { id: string; label?: string; note?: string | undefined; picture?: ReactNode }[]; onPick: (id: string) => void; placeholder: string; empty?: (typed: string) => ReactNode }) {
+export function Picker({ options, onPick, placeholder, empty }: { options: { id: string; label?: string; note?: string | undefined; words?: string; picture?: ReactNode }[]; onPick: (id: string) => void; placeholder: string; empty?: (typed: string) => ReactNode }) {
   const [typed, setTyped] = useState(''), [at, setAt] = useState(0), list = useRef<HTMLDivElement>(null)
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean)
-  const found = options.filter((o) => words.every((w) => o.id.toLowerCase().includes(w) || o.label?.toLowerCase().includes(w) || o.note?.toLowerCase().includes(w))).slice(0, 200)
+  const found = options.filter((o) => words.every((w) => o.id.toLowerCase().includes(w) || o.label?.toLowerCase().includes(w) || o.note?.toLowerCase().includes(w) || o.words?.toLowerCase().includes(w))).slice(0, 200)
   useEffect(() => void list.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' }), [at, typed])
   return (
     <>

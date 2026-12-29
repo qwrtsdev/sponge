@@ -1,3 +1,6 @@
+import { expand } from '../../core/templates/flow.ts'
+import { withoutProgress } from '../../core/templates/menus.ts'
+import { answersOf } from './scenes.ts'
 import { isObject } from '../../core/ui/library.ts'
 import { tr } from '../../core/i18n.ts'
 import type { Json } from '../../core/json.ts'
@@ -38,6 +41,8 @@ export interface View {
 }
 
 type Handle = readonly [-1 | 0 | 1, -1 | 0 | 1]
+/** On the corner, or right outside of something low, where it would cover the words. */
+const handleSpot = (hx: number, hy: number, x: number, y: number, w: number, h: number): [number, number] => { const out = h < 30 ? 5 : 0; return [x + ((hx + 1) / 2) * w + hx * out, y + ((hy + 1) / 2) * h + hy * out] }
 const HANDLES: Handle[] = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]]
 interface Drag {
   kind: 'move' | 'size' | 'pan' | 'sort' | 'draw' | 'box'
@@ -468,7 +473,7 @@ export class Stage {
       if (!this.canSize(el)) return
       for (const [hx, hy] of HANDLES) {
         if ((!hx && w < 30) || (!hy && h < 30)) continue
-        const cx = x + ((hx + 1) / 2) * w, cy = y + ((hy + 1) / 2) * h
+        const [cx, cy] = handleSpot(hx, hy, x, y, w, h)
         pen.fillStyle = '#1b1a16'
         pen.fillRect(cx - 5, cy - 5, 10, 10)
         pen.fillStyle = accent
@@ -584,7 +589,7 @@ export class Stage {
     const el = this.chosen.length === 1 ? this.chosen[0]! : null, b = el && this.boxOf(el)
     if (!b || !this.canSize(el!)) return null
     const r = this.host.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, [x, y, w, h] = this.onScreen(b), reach = (e as PointerEvent).pointerType === 'touch' ? 20 : 8
-    return HANDLES.find(([hx, hy]) => !((!hx && w < 30) || (!hy && h < 30)) && Math.abs(mx - (x + ((hx + 1) / 2) * w)) <= reach && Math.abs(my - (y + ((hy + 1) / 2) * h)) <= reach) ?? null
+    return HANDLES.find(([hx, hy]) => { const [cx, cy] = handleSpot(hx, hy, x, y, w, h); return !((!hx && w < 30) || (!hy && h < 30)) && Math.abs(mx - cx) <= reach && Math.abs(my - cy) <= reach }) ?? null
   }
 
   private canSize = (el: El): boolean => !!ws.pack && this.free(el) && !!targetOf(ws.pack, el) && !(typeof el.props.size === 'string' && el.props.size.startsWith('@'))
@@ -1036,7 +1041,9 @@ export class Stage {
     if (typeof b.props.sound_name === 'string') this.onSound(b.props.sound_name, Number(b.props.sound_volume ?? 1), Number(b.props.sound_pitch ?? 1))
     if (b.type !== 'button') return this.switchOver(b)
     if (i !== undefined && this.onPress(i)) return
-    this.onPlay(tr(i === undefined ? 'Pressed "{0}": {1}' : 'Pressed "{0}": {1}, button {2}', b.name, action ?? tr('does nothing'), i))
+    if (i === undefined) return this.onPlay(tr('Pressed "{0}": {1}', b.name, action ?? tr('does nothing')))
+    const words = withoutProgress(answer >= 0 ? answersOf(ws.currentScene)[answer]! : (expand(ws.currentScene)[i]?.button.text ?? '')).replace(/§./g, '').split('\n')[0]
+    this.onPlay(words ? tr('The server hears “{0}”, button {1}', words, i) : tr('The server hears button {0}', i))
   }
 
   private wheel(e: WheelEvent): void {

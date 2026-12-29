@@ -128,7 +128,7 @@ test('dragging and resizing change numbers and keep percentages', async ({ page 
 test('unsaved work survives a closed tab', async ({ page }) => {
   await key(page, 'Control+d')
   await page.waitForTimeout(700)
-  await page.reload()
+  await page.goto('/app/')
   await page.locator('.recent .item').first().click()
   await page.waitForFunction(() => window.ws.pack)
   await expect.poll(async () => (await controls(page)).some((c) => c.bar2)).toBe(true)
@@ -355,7 +355,7 @@ test('the right panel can be pulled wider in both editors, and keeps its width',
   await edge.focus()
   await page.keyboard.press('ArrowLeft')
   await expect.poll(width).toBe(440)
-  await page.reload()
+  await page.goto('/app/')
   await page.locator('.recent .item').first().click()
   await page.waitForFunction(() => window.ws.pack)
   await expect.poll(width).toBe(440)
@@ -562,7 +562,7 @@ test('a reference picture lies over the preview, comes back with the pack and ne
   await like([255 - plain[0]!, plain[1]!, plain[2]!])
   expect(await page.evaluate(() => window.ws.pack.paths().length)).toBe(before)
   await page.waitForTimeout(300)
-  await page.reload()
+  await page.goto('/app/')
   await page.locator('.recent .item').first().click()
   await page.waitForFunction(() => window.ws.pack)
   await bar.getByRole('button', { name: 'Show the reference picture' }).click()
@@ -1001,8 +1001,8 @@ test('files from the computer are dropped, pasted or imported', async ({ page })
   /** What the browser does when files are let go over a place. */
   const drop = (where: string, files: [name: string, type: string][], how = 'drop', at = [0.5, 0.5]) => page.evaluate(async ({ where, files, how, at }) => {
     const c = Object.assign(document.createElement('canvas'), { width: 200, height: 50 }), data = new DataTransfer()
-    c.getContext('2d')!.fillRect(0, 0, 200, 50)
-    for (const [name, type] of files) data.items.add(new File([type.startsWith('image/') ? await new Promise<Blob>((r) => c.toBlob((b) => r(b!), type)) : 'x'], name, { type }))
+    const pen = c.getContext('2d')!
+    for (const [name, type] of files) (pen.fillStyle = name === 'my_logo.png' ? 'red' : 'black', pen.fillRect(0, 0, 200, 50)), data.items.add(new File([type.startsWith('image/') ? await new Promise<Blob>((r) => c.toBlob((b) => r(b!), type)) : 'x'], name, { type }))
     const el = document.querySelector(where)!, r = el.getBoundingClientRect(), init = { bubbles: true, cancelable: true, clientX: r.x + r.width * at[0]!, clientY: r.y + r.height * at[1]! }
     const e = how === 'paste' ? new ClipboardEvent('paste', { ...init, clipboardData: data }) : new DragEvent(how, { ...init, dataTransfer: data })
     el.dispatchEvent(e)
@@ -1016,7 +1016,7 @@ test('files from the computer are dropped, pasted or imported', async ({ page })
   await expect.poll(added).toEqual(['textures/ui/my_logo.png'])
   const placed = () => page.evaluate(() => { const s = window.stage, el = s.find(window.ws.selected[0]), b = el && s.boxOf(el), r = s.host.getBoundingClientRect(); return b && [el.props.texture, Math.round(b.w), Math.round(b.h), Math.abs(s.pan.x + (b.x + b.w / 2) * s.zoom - r.width / 2) < 4] })
   await expect.poll(placed).toEqual(['textures/ui/my_logo', 67, 17, true])
-  // a second one with the same name does not replace it, and a photo becomes a PNG
+  // another picture with the same name does not replace it, and a photo becomes a PNG
   expect(await drop('footer', [['my_logo.png', 'image/png'], ['Photo.JPG', 'image/jpeg'], ['Ding.ogg', 'audio/ogg']])).toBe(true)
   await expect.poll(added).toEqual(['sounds/sound_definitions.json', 'sounds/ui/ding.ogg', 'textures/ui/my_logo.png', 'textures/ui/my_logo_2.png', 'textures/ui/photo.png'])
   await expect(page.getByText('3 files are in the pack')).toBeVisible()
@@ -1034,7 +1034,9 @@ test('files from the computer are dropped, pasted or imported', async ({ page })
   await page.getByRole('button', { name: 'New file' }).click()
   await page.getByRole('menuitem', { name: 'Import files…' }).click()
   await (await chooser).setFiles({ name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from(await page.evaluate(() => [...window.ws.pack.bytes('textures/ui/photo.png')])) })
-  await expect.poll(added).toContain('textures/ui/photo_2.png')
+  // it is there already, so nothing is added
+  await expect(page.getByText('textures/ui/photo is in the pack')).toBeVisible()
+  expect(await added()).not.toContain('textures/ui/photo_2.png')
 })
 
 test('a drawn picture asks at once which one it should be', async ({ page }) => {
