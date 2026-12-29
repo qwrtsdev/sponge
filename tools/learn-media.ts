@@ -121,6 +121,8 @@ for (const [name, c] of Object.entries(CLIPS)) if (!wanted.length || wanted.incl
   encoder.stdin!.end()
   await once(encoder, 'close')
   // the first moment stands there until the clip runs
+  // the program for Linux can only play this one
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', file, '-an', '-c:v', 'libvpx-vp9', '-crf', '34', '-b:v', '0', file.replace('.mp4', '.webm')])
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', file, '-frames:v', '1', '-quality', '78', file.replace('.mp4', '.webp')])
   await p.close()
   console.log(file)

@@ -226,6 +226,8 @@ for (const name of Object.keys(FILMS).filter((n) => !only || n === only)) for (c
   await FILMS[name]!(film, say)
   encoder.stdin!.end()
   await once(encoder, 'close')
+  // the program for Linux can only play this one
+  await once(spawn('ffmpeg', ['-y', '-loglevel', 'error', '-i', file, '-an', '-c:v', 'libvpx-vp9', '-crf', '34', '-b:v', '0', file.replace('.mp4', '.webm')], { stdio: 'inherit' }), 'close')
   await once(spawn('ffmpeg', ['-y', '-loglevel', 'error', '-i', file, '-frames:v', '1', '-quality', '82', file.replace('.mp4', '.webp')], { stdio: 'inherit' }), 'close')
   console.log(`${file}: ${(film.frames / RATE).toFixed(1)} s, made in ${Math.round((Date.now() - start) / 1000)} s`)
   await page.close()
