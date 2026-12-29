@@ -22,7 +22,8 @@ import { bridgeProject, browserStore, changesOf, dropDrafts, keepDrafts, loadDra
 import { mayWrite } from '../storage/folder.ts'
 import type { Store } from '../storage/store.ts'
 import { gameFilesAllowed, gameSidecar, gameTexture, loadGameUi, loadGameWords } from '../storage/vanilla.ts'
-import { ALONE, loadScenes, sceneOfFile, type Scene } from './ui/scenes.ts'
+import { LOADING, PAUSE, PLAIN, TOAST } from './start/kits.ts'
+import { loadScenes, sceneOfFile, type Scene } from './ui/scenes.ts'
 import { standIn } from '../core/ui/data/pictures.ts'
 import { placeholder, textureOf } from './textures.ts'
 
@@ -219,7 +220,10 @@ class Workspace {
     this.scenes = loadScenes(project.id, pack, this.library)
     this.scene = 0
     // the menus somebody made, and not the files that only bring them into the screens of the game
-    const ui = pack.paths().filter((p) => kindOf(p) === 'ui' && !/\/_\w+\.json$/.test(p)), first = ui.find((p) => p === 'ui/menus.json') ?? ui.find((p) => !/\/(server_form|popup_dialog|chest_screen|pocket_containers)\.json$/.test(p)) ?? ui[0] ?? pack.paths().find((p) => p.startsWith('textures/') && p.endsWith('.png'))
+    const ui = pack.paths().filter((p) => kindOf(p) === 'ui' && !/\/_\w+\.json$/.test(p)), own = ui.filter((p) => !/\/(server_form|popup_dialog|chest_screen|pocket_containers)\.json$/.test(p))
+    // one with something to see, if there is any among the first
+    const seen = [...own, ...ui].slice(0, 40).find((p) => { const at = sceneOfFile(p, this.scenes, 0, this.library, pack); return typeof at === 'number' && this.scenes[at]!.kind !== 'element' })
+    const first = ui.find((p) => p === 'ui/menus.json') ?? seen ?? own[0] ?? ui[0] ?? pack.paths().find((p) => p.startsWith('textures/') && p.endsWith('.png'))
     if (!this.restorePlace(project.id, pack) && first) this.open(first)
     // looked at when everything else is there
     void db.get<Blob>('art', [project.id, REFERENCE]).then(async (kept) => {
@@ -408,9 +412,11 @@ class Workspace {
   private readonly shownBy = new Map<string, string>()
   /** The preview shows the file that was opened. */
   private follow(path: string): void {
-    const before = this.scenes.findIndex((s) => s.name === this.shownBy.get(path)), at = sceneOfFile(path, this.scenes, before < 0 ? this.scene : before, this.library, this.pack!)
-    if (at === 'alone') this.setScenes([...this.scenes, ALONE()], this.scenes.length)
-    else if (at !== null && at !== this.scene) this.setScenes(this.scenes, at)
+    const before = this.scenes.findIndex((s) => s.name === this.shownBy.get(path))
+    // of these nobody has an example before their file is opened
+    const at = sceneOfFile(path, this.scenes, before < 0 ? this.scene : before, this.library, this.pack!, [PLAIN.confirm, PLAIN.input, PAUSE, LOADING, TOAST])
+    if (typeof at === 'object') at && this.setScenes([...this.scenes, at], this.scenes.length)
+    else if (at !== this.scene) this.setScenes(this.scenes, at)
   }
 
   closeTab(path: string): void {

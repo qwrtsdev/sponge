@@ -105,10 +105,10 @@ function shows(scene: Scene, file: string, library: Library, all: readonly Scene
   })
 }
 /**
- * The example for a file that is opened: {@link at} if it shows the file, otherwise the first one that does. If none does, one element
- * alone, which follows the file. Without this somebody would see the form of the game beside a file of their own, and change the former.
+ * The example for a file that is opened: {@link at} if it shows the file, otherwise the first one that does. If none does, one of
+ * {@link more} as a new example, or one element alone, which follows the file. Without this somebody would see the form of the game beside a file of their own, and change the former.
  */
-export function sceneOfFile(file: string, scenes: readonly Scene[], at: number, library: Library, pack: Pack): number | 'alone' | null {
+export function sceneOfFile(file: string, scenes: readonly Scene[], at: number, library: Library, pack: Pack, more: readonly Scene[] = []): number | Scene | null {
   const mine = [...library.defs.values()].filter((d) => d.parts.some((p) => p.file === file))
   if (!mine.length) return null
   // looking through all examples takes a second. No need if the game has none of it and no other file speaks of it
@@ -116,8 +116,10 @@ export function sceneOfFile(file: string, scenes: readonly Scene[], at: number, 
   const used = known || pack.paths().some((p) => p !== file && /^ui\/.*\.json$/.test(p) && !p.endsWith('/_ui_defs.json') && names.some((n) => pack.text(p)!.includes(n)))
   const found = used ? [at, ...scenes.keys()].find((i) => scenes[i] && shows(scenes[i], file, library, scenes)) : undefined
   if (found !== undefined) return found
+  const fresh = used ? more.find((s) => !scenes.some((x) => x.kind === s.kind) && shows(s, file, library, scenes)) : undefined
+  if (fresh) return structuredClone(fresh)
   const alone = scenes.findIndex((s) => s.kind === 'element' && !s.element)
-  return alone < 0 ? 'alone' : alone
+  return alone < 0 ? ALONE() : alone
 }
 /** One element of the file that is open, without a screen around it. */
 export const ALONE = (): Scene => structuredClone(DEFAULT_SCENES[2]!)

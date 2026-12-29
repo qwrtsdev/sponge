@@ -876,6 +876,10 @@ test('the preview shows the file that is opened, and comes back to the example f
   await page.getByRole('dialog').getByRole('button', { name: 'Create' }).click()
   await expect.poll(seen).toEqual(['ui/my_ui.json', 'One element', 'element'])
   expect(await page.evaluate(() => window.ws.scenes.length)).toBe(1)
+  // a screen of the game brings its example along
+  await page.evaluate(() => window.ws.pack.editText('ui/popup_dialog.json', 'x', '{ "namespace": "popup_dialog", "modal_dialog_popup": { "alpha": 1 } }'))
+  await open('ui/popup_dialog.json')
+  expect(await seen()).toEqual(['ui/popup_dialog.json', 'Two buttons', 'confirm'])
 })
 
 test('the window of a menu is one thing: it is clicked, moved and resized as a whole', async ({ page }) => {
