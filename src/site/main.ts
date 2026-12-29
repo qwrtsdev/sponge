@@ -3,7 +3,8 @@ import { menuPainter, type Drawn } from '../app/ui/preview.ts'
 import { language as spoken, tr } from '../core/i18n.ts'
 import { createPack } from '../core/pack/create.ts'
 import { markOf, type LayoutId } from '../core/templates/menus.ts'
-import { serverCode } from '../core/templates/servers.ts'
+import { ENGINES, serverCode, type Engine } from '../core/templates/servers.ts'
+import { LOGO_OF } from '../learn/icons.ts'
 import pause from 'pixelarticons/svg/pause.svg?raw'
 import check from 'pixelarticons/svg/check.svg?raw'
 import copy from 'pixelarticons/svg/copy.svg?raw'
@@ -12,6 +13,7 @@ import layoutSign from 'pixelarticons/svg/layout.svg?raw'
 import pencilSign from 'pixelarticons/svg/pencil.svg?raw'
 import formSign from 'pixelarticons/svg/list-box.svg?raw'
 import codeSign from 'pixelarticons/svg/code.svg?raw'
+import scriptSign from 'pixelarticons/svg/script.svg?raw'
 import type { El } from '../core/ui/build.ts'
 import type { Scene } from '../app/ui/scenes.ts'
 import { digCaves } from './cave.ts'
@@ -22,6 +24,7 @@ import { offerDownload, showStatus } from './download.ts'
 const W = 304, H = 216
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const canvas = $<HTMLCanvasElement>('menu'), pen = canvas.getContext('2d')!, packBox = $<HTMLInputElement>('pack'), heard = $('heard'), demo = canvas.closest<HTMLElement>('.demo')!
+const cut = $<HTMLInputElement>('cut'), sides = [...$('code').children] as HTMLElement[], engines = [...$('engines').children], phone = matchMedia('(max-width: 660px)') // as in the styles
 const plain = menuPainter(createPack('Plain', '', () => '')), kit = createPack('Menus', '', () => '')
 await fillKit(kit, KITS[0]!).catch(() => {}) // without icons it still works
 const drawn = menuPainter(kit)
@@ -83,16 +86,19 @@ function dissolve(): void {
   step()
 }
 
-/** The same menu for both servers, side by side. What stands above it gets as many lines in both, so that equal steps are next to each other. */
+/** The same menu for two servers. Above it stands as much in both as in the longer one, so that the same button is on the same line. */
+const shown: [Engine, Engine] = ['java', 'js']
 let sources: string[] = []
 function write(): void {
   $('mark').textContent = markOf(layout)
-  sources = (['java', 'js'] as const).map((e) => serverCode(sceneFor(layout), e))
-  const above = sources.map((s) => s.slice(0, s.indexOf('openMenu(')).split('\n').length), most = Math.max(...above)
-  sources.forEach((s, i) => {
-    const lines = s.trimEnd().split('\n')
-    lines.splice(above[i]! - 1, 0, ...Array<string>(most - above[i]!).fill(''))
-    colored($('code').children[i] as HTMLElement, lines.join('\n'))
+  const scene = sceneFor(layout), first = scene.buttons[0]!.text.split('\n')[0]!
+  sources = shown.map((e) => serverCode(scene, e))
+  const all = sources.map((s) => s.trimEnd().replaceAll('\t', '    ').split('\n')), rows = all.map((lines) => lines.findIndex((l) => l.includes(first))), most = Math.max(...(phone.matches ? rows.slice(0, 1) : rows))
+  $('code').style.setProperty('--longest', String(Math.max(...all.flat().map((l) => l.length))))
+  all.forEach((lines, i) => {
+    // before the function that opens the menu. Without an empty line there, below the note at the top
+    lines.splice(lines.lastIndexOf('', rows[i]) + 1 || 1, 0, ...Array<string>(Math.max(0, most - rows[i]!)).fill(''))
+    colored(sides[i]!, lines)
   })
 }
 
@@ -140,23 +146,32 @@ copier.addEventListener('click', () => void navigator.clipboard.writeText(source
   copier.classList.add('done')
   setTimeout(() => copier.classList.remove('done'), 1600)
 }))
-/** The divider gives one side more room. The name of the bigger side is marked, and that one is copied. A phone shows only that one, and has a list to choose it. */
-const cut = $<HTMLInputElement>('cut'), kind = $<HTMLSelectElement>('server-kind'), names = [...$('languages').querySelectorAll('button')]
-function divide(): void {
-  $('code').parentElement!.style.setProperty('--cut', cut.value)
-  names.forEach((b, i) => b.setAttribute('aria-pressed', String(i === bigger())))
-  ;[...$('code').children].forEach((side, i) => side.classList.toggle('chosen', i === bigger()))
-  kind.selectedIndex = bigger()
+/** The divider uncovers more of the one or the other. The bigger one is marked, and that one is copied. A phone has no divider and shows only the first. */
+const bigger = (): number => (!phone.matches && cut.valueAsNumber < 50 ? 1 : 0)
+cut.addEventListener('input', () => {
+  cut.parentElement!.style.setProperty('--cut', cut.value)
+  engines.forEach((e, i) => e.classList.toggle('on', i === bigger()))
+})
+sides.forEach((side, i) => side.addEventListener('scroll', () => { sides[1 - i]!.scrollLeft = side.scrollLeft }, { passive: true }))
+const lists = engines.map((e) => e.querySelector('select')!)
+function name(): void {
+  lists.forEach((list, i) => {
+    list.value = shown[i]!
+    list.previousElementSibling!.outerHTML = shown[i] === 'js' ? scriptSign : `<img src="/logos/servers/${LOGO_OF[shown[i]!]}.webp" width="24" height="24" alt="" />`
+  })
 }
-const bigger = (): number => (cut.valueAsNumber < 45 ? 1 : 0)
-cut.addEventListener('input', divide)
-const only = (i: number): void => {
-  cut.value = i ? '0' : '100'
-  divide()
-}
-names.forEach((b, i) => b.addEventListener('click', () => only(i)))
-kind.addEventListener('change', () => only(kind.selectedIndex))
-divide()
+lists.forEach((list, i) => {
+  list.replaceChildren(...ENGINES.map(([e, title]) => new Option(title.replace(/ \(.*/, ''), e)))
+  list.addEventListener('change', () => {
+    const was = shown[i]!
+    shown[i] = list.value as Engine
+    if (shown[1 - i] === shown[i]) shown[1 - i] = was // the same twice is no comparison, so they change places
+    name()
+    write()
+  })
+})
+name()
+phone.addEventListener('change', write)
 
 /** The page opens with what players get today and then puts the pack on, once. Whoever is faster than that keeps their choice. */
 const turn = calm ? 0 : window.setTimeout(() => show(true), 1400)

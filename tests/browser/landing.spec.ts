@@ -344,51 +344,70 @@ test('the download button names this computer, has the newest release, and a lis
   await phone.done()
 })
 
-test('the code for two servers stands side by side, and the divider gives one of them more room', async ({ page, context }) => {
+test('two servers can be compared: their code stays still, and the divider uncovers the one or the other', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.goto('/')
-  const box = page.locator('.both'), sides = page.locator('#code pre'), cut = page.getByRole('slider', { name: /PowerNukkitX/ })
-  const wide = async () => Promise.all([0, 1].map(async (i) => (await sides.nth(i).boundingBox())!.width)), copied = () => page.evaluate(() => navigator.clipboard.readText())
-  for (const menu of ['Shop', 'Teams', 'Question', 'Games']) {
+  const box = page.locator('.both'), sides = page.locator('#code pre'), cut = page.getByRole('slider', { name: 'Divider between the two servers' }), copied = () => page.evaluate(() => navigator.clipboard.readText())
+  const one = page.getByRole('combobox', { name: 'Server software', exact: true }), other = page.getByRole('combobox', { name: 'Server software to compare with' })
+  /** Whether the left or the right code is at this place of the box, from 0 to 1. */
+  const at = (x: number) => box.evaluate((b, x) => { const r = b.getBoundingClientRect(), pre = document.elementsFromPoint(r.x + r.width * x, r.y + 60).find((e) => e.closest('#code pre'))?.closest('pre'); return pre ? (pre.previousElementSibling ? 'right' : 'left') : '' }, x)
+
+  // the same button is on the same line, whatever is compared
+  const servers = ['PowerNukkitX', 'Script API', 'PocketMine', 'Nukkit', 'Endstone', 'LeviLamina', 'Dragonfly', 'Geyser']
+  await expect(one.locator('option')).toHaveText(servers)
+  for (const [menu, first] of [['Shop', '§eFavorites'], ['Teams', 'Solo'], ['Question', '§aStay'], ['Games', '§lDuels']] as const) {
     await page.locator('#layouts').getByRole('button', { name: menu }).click()
-    // equal steps are on the same height: the title and the first button
-    for (const [java, js] of [['new SimpleForm(', 'new ActionFormData('], ['form.addButton(', 'form.button(']] as const) {
-      const [a, b] = [await sides.nth(0).locator('> span', { hasText: java }).first().boundingBox(), await sides.nth(1).locator('> span', { hasText: js }).first().boundingBox()]
-      expect(a!.y, `${menu}: ${java}`).toBe(b!.y)
+    for (const name of servers.slice(1)) {
+      await other.selectOption(name)
+      const y = await sides.evaluateAll((all, first) => all.map((s) => [...s.children].findIndex((l) => l.textContent!.includes(first))), first)
+      expect(y[0], `${menu} ${name}`).toBeGreaterThan(0)
+      expect(y[1], `${menu} ${name}`).toBe(y[0])
+      await expect(sides.nth(1).locator('mark')).toHaveCount(1)
     }
   }
-  // the mark is what matters, so it can be read on both sides from the beginning
-  for (const i of [0, 1]) {
-    const mark = (await sides.nth(i).locator('mark').boundingBox())!, side = (await sides.nth(i).boundingBox())!
-    expect(mark.x + mark.width).toBeLessThan(side.x + side.width - 18)
-  }
-  const [was] = await wide(), b = (await box.boundingBox())!
+  // the same one twice would be no comparison: they change places
+  await other.selectOption('PowerNukkitX')
+  await expect(one).toHaveValue('geyser')
+  await one.selectOption('PowerNukkitX')
+  await other.selectOption('Script API')
+
   await box.scrollIntoViewIfNeeded()
-  const y = (await box.boundingBox())!.y + 60
-  await page.mouse.move(b.x + was!, y)
+  expect([await at(0.1), await at(0.45), await at(0.7)]).toEqual(['left', 'left', 'right'])
+  const places = () => sides.locator('mark').evaluateAll((all) => all.map((m) => m.getBoundingClientRect().x)), was = await places(), b = (await box.boundingBox())!
+  await page.mouse.move(b.x + b.width * 0.56, b.y + 60)
   await page.mouse.down()
-  await page.mouse.move(b.x + b.width * 0.2, y, { steps: 5 })
+  await page.mouse.move(b.x + b.width * 0.2, b.y + 60, { steps: 5 })
   await page.mouse.up()
-  expect((await wide())[0]! / b.width).toBeCloseTo(0.2, 1)
+  expect([await at(0.1), await at(0.45), await at(0.7)]).toEqual(['left', 'right', 'right'])
+  expect(await places()).toEqual(was)
   // the bigger side is the one that gets copied
-  await page.getByRole('button', { name: 'Copy code' }).click()
+  const copy = page.getByRole('button', { name: 'Copy code' })
+  await copy.click()
   await expect.poll(copied).toContain('ActionFormData')
   await cut.focus()
   await page.keyboard.press('End')
-  expect((await wide())[1]).toBeLessThan(1)
-  await page.getByRole('button', { name: 'Copy code' }).click()
+  expect([await at(0.1), await at(0.9)]).toEqual(['left', 'left'])
+  await copy.click()
   await expect.poll(copied).toContain('new SimpleForm(')
-  await page.getByRole('button', { name: 'Script API' }).click()
-  expect((await wide())[0]).toBeLessThan(1)
-  // a phone shows one of them, and has a list instead of the divider
+  await page.keyboard.press('Tab')
+  await cut.focus()
+  await page.keyboard.press('Home')
+  // moved sideways, both go along
+  await page.locator('#layouts').getByRole('button', { name: 'Teams' }).click()
+  await sides.nth(1).evaluate((s) => { s.scrollLeft = 120 })
+  await expect.poll(() => sides.nth(0).evaluate((s) => s.scrollLeft)).toBe(120)
+
+  // a phone shows one server, with its list and without a divider
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(cut).toBeHidden()
-  await expect(sides.nth(0)).toBeHidden()
-  await page.getByRole('combobox', { name: 'Server software' }).selectOption('PowerNukkitX')
-  await expect(sides.nth(0)).toBeVisible()
+  await expect(other).toBeHidden()
   await expect(sides.nth(1)).toBeHidden()
-  await page.getByRole('button', { name: 'Copy code' }).click()
-  await expect.poll(copied).toContain('new SimpleForm(')
+  await one.selectOption('PocketMine')
+  await expect(sides.nth(0)).toContainText('sendForm')
+  // the hidden one does not push it down
+  expect(await sides.nth(0).locator('> span').evaluateAll((all) => all.findIndex((l) => l.textContent!.includes('openMenu')))).toBe(5)
+  await copy.click()
+  await expect.poll(copied).toContain('use pocketmine')
 })
 
 test('the picture of the program shows the status as friends see it on Discord', async ({ browser }) => {

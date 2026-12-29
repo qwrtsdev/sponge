@@ -145,19 +145,18 @@
           </div>
           <div class="code">
             <div class="tabs">
-              <div id="languages" role="group" aria-label="Language">
-                <button type="button" value="java" aria-pressed="true"><img src="/landing/powernukkitx.png" width="24" height="24" alt="" />PowerNukkitX</button>
-                <button type="button" value="js" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 19h2v2H4v-2h10v-2h2v2ZM6 15h8v2H4v2H2v-4h2V5h2v10ZM20 5h2v6h-2v8h-2V5H6V3h14v2Z"/></svg>Script API</button>
+              <div id="engines" role="group" aria-label="Server software">
+                <label class="engine on"><img src="/logos/servers/powernukkitx.webp" width="24" height="24" alt="" /><select aria-label="Server software"><option>PowerNukkitX</option></select></label>
+                <label class="engine"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 19h2v2H4v-2h10v-2h2v2ZM6 15h8v2H4v2H2v-4h2V5h2v10ZM20 5h2v6h-2v8h-2V5H6V3h14v2Z"/></svg><select aria-label="Server software to compare with"><option>Script API</option></select></label>
               </div>
-              <select id="server-kind" aria-label="Server software"><option>PowerNukkitX</option><option>Script API</option></select>
               <button type="button" class="square" id="copy" aria-label="Copy code" title="Copy code"></button>
             </div>
             <div class="both">
               <div id="code">
-                <pre tabindex="0" aria-label="Code for PowerNukkitX"></pre>
-                <pre tabindex="0" aria-label="Code for Script API"></pre>
+                <pre tabindex="0" aria-label="Code for the menu at the top"></pre>
+                <pre tabindex="0" aria-label="The same menu for the other server"></pre>
               </div>
-              <input id="cut" type="range" min="0" max="100" value="48" aria-label="Divider between PowerNukkitX and Script API" />
+              <input id="cut" type="range" min="0" max="100" value="56" aria-label="Divider between the two servers" />
             </div>
           </div>
         </div>

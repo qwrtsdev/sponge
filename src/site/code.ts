@@ -1,9 +1,9 @@
-/** Colors for the little program on the page. It knows only as much of Java and JavaScript as that program uses. */
-const WORDS = 'import|export|void|new|for|int|return|const|let|if|async|function|await|from'
-const PARTS = new RegExp(`(?<note>//.*)|(?<text>"(?:\\\\.|[^"\\\\])*"|'(?:\\\\.|[^'\\\\])*')|\\b(?<word>${WORDS})\\b|\\b(?<number>\\d+)\\b|\\b(?<type>[A-Z]\\w*)|(?<call>\\w+)(?=\\()`, 'g')
+/** Colors for the little program on the page. It knows only as much of each language as that program uses. */
+const WORDS = 'import|export|package|use|from|void|new|for|int|return|const|let|if|not|async|function|func|def|await|class|implements|public|private|type|struct|array|string|bool|null|None'
+const PARTS = new RegExp(`(?<note>//.*|^#.*)|(?<text>"(?:\\\\.|[^"\\\\])*"|'(?:\\\\.|[^'\\\\])*')|\\b(?<word>${WORDS})\\b|\\b(?<number>\\d+)\\b|\\b(?<type>[A-Z]\\w*)|(?<call>\\w+)(?=\\()`, 'g')
 
-export function colored(into: HTMLElement, code: string): void {
-  into.replaceChildren(...code.split('\n').map((line) => {
+export function colored(into: HTMLElement, lines: string[]): void {
+  into.replaceChildren(...lines.map((line) => {
     const row = document.createElement('span')
     let from = 0
     const add = (text: string, kind = ''): void => {

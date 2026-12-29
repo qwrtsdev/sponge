@@ -144,26 +144,31 @@ code { font: 0.94em var(--mono); padding: 1px 5px; border-radius: var(--corner);
 .diff del::before { content: '- '; }
 .diff ins::before { content: '+ '; }
 /* the program in the same dark frame as the bar and the menu */
-.broad { grid-template-columns: minmax(0, 1fr); gap: 36px; }
-@media (min-width: 901px) { .broad > .say { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 64px; max-width: none; } .broad h2 { grid-column: 1 / -1; } }
+.broad { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 32px 48px; }
 .code { min-width: 0; border-radius: var(--corner); background: oklch(0.2 0.012 95); box-shadow: inset 0 2px 0 oklch(1 0 0 / 0.09), inset 0 -3px 0 oklch(0 0 0 / 0.4), 0 2px 3px oklch(0 0 0 / 0.14), 0 10px 20px oklch(0 0 0 / 0.16), 0 28px 48px oklch(0 0 0 / 0.16); padding: 6px 6px 9px; }
 .tabs { display: flex; justify-content: space-between; gap: 8px; padding-bottom: 6px; }
-/* each name stands above its side */
-#languages { display: flex; flex: 1; justify-content: space-between; gap: 2px; }
-#languages button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 16px 6px 12px; border: 0; border-radius: 2px; background: none; color: oklch(0.76 0.012 95); font-size: 16px; font-weight: 500; white-space: nowrap; transition: scale var(--fast) var(--ease-out); }
-#languages button[aria-pressed='true'] { background: oklch(0.33 0.014 95); box-shadow: inset 0 -3px 0 var(--accent); color: oklch(0.95 0.012 95); }
-#languages button:active { scale: 0.97; }
-#server-kind { display: none; }
+/* each list stands above its side */
+#engines { display: flex; flex: 1; justify-content: space-between; gap: 8px; min-width: 0; }
+.engine { position: relative; display: block; min-width: 0; color: oklch(0.76 0.012 95); }
+.engine > :first-child { position: absolute; left: 12px; top: 10px; width: 24px; height: 24px; pointer-events: none; }
+.engine select { width: 100%; min-height: 44px; padding: 4px 42px 6px 46px; border: 0; border-radius: 2px; appearance: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23e9e6da'%3E%3Cpath d='M13 16h-2v-2h2v2Zm-2-2H9v-2h2v2Zm4 0h-2v-2h2v2Zm-6-2H7v-2h2v2Zm8 0h-2v-2h2v2ZM7 10H5V8h2v2Zm12 0h-2V8h2v2Z'/%3E%3C/svg%3E") right 12px center / 20px no-repeat; color: inherit; font: inherit; font-size: 16px; font-weight: 500; cursor: pointer; }
+.engine option { background: oklch(0.2 0.012 95); color: oklch(0.95 0.012 95); }
+.engine.on { color: oklch(0.95 0.012 95); }
+.engine.on select { background-color: oklch(0.33 0.014 95); box-shadow: inset 0 -3px 0 var(--accent); }
 #copy { position: relative; border: 0; background: none; }
 #copy svg { grid-area: 1 / 1; position: absolute; width: 24px; height: 24px; transition: opacity 160ms, scale 160ms var(--ease-out), filter 160ms; }
 #copy svg + svg, #copy.done svg { opacity: 0; scale: 0.8; filter: blur(3px); }
 #copy.done svg + svg { opacity: 1; scale: 1; filter: none; color: var(--accent); }
-/* two programs and a divider. It is a slider of which only the knob can be touched, as high as the box, so the code stays usable */
-.both { position: relative; overflow: hidden; container-type: inline-size; border-radius: 2px; background: oklch(0.145 0.008 95); }
-#code { display: grid; grid-template-columns: calc(var(--cut, 48) * 1cqw) minmax(0, 1fr); height: 604px; overflow: hidden auto; color: oklch(0.88 0.012 95); font-size: 13px; line-height: 1.68; scrollbar-width: thin; scrollbar-color: oklch(0.36 0.012 95) transparent; }
+/* two programs on top of each other, like two pictures: they stay where they are, and the divider uncovers the one or the other.
+   It is a slider of which only the knob can be touched, as high as the box, so the code stays usable */
+.both { --cut: 56; position: relative; overflow: hidden; container-type: inline-size; border-radius: 2px; background: oklch(0.145 0.008 95); }
+#code { display: grid; height: 604px; overflow: hidden auto; color: oklch(0.88 0.012 95); font-size: 13px; line-height: 1.68; scrollbar-width: thin; scrollbar-color: oklch(0.36 0.012 95) transparent; }
 /* long lines fade out at the edge, the padding lets their ends leave the fade */
-#code pre { min-width: 0; min-height: 100%; padding: 16px 0; overflow: auto hidden; scrollbar-width: thin; mask-image: linear-gradient(to left, transparent, #000 18px); }
-#code pre > span { display: block; width: fit-content; min-width: 100%; padding-inline: 18px 24px; }
+#code pre { grid-area: 1 / 1; min-width: 0; min-height: 100%; padding: 16px 0; overflow: auto hidden; scrollbar-width: thin; mask-image: linear-gradient(to left, transparent, #000 28px); }
+#code pre:first-child { clip-path: inset(0 calc(100% - var(--cut) * 1cqw) 0 0); }
+#code pre:last-child { clip-path: inset(0 0 0 calc(var(--cut) * 1cqw)); }
+/* both are as wide as the longest line of the two, so they can be moved sideways together */
+#code pre > span { display: block; width: calc(var(--longest) * 1ch + 48px); min-width: 100%; padding-inline: 18px 30px; }
 #cut { position: absolute; inset-block: 0; left: -22px; width: calc(100% + 44px); height: 100%; margin: 0; appearance: none; background: none; pointer-events: none; }
 #cut::-webkit-slider-runnable-track { height: 100%; }
 #cut::-webkit-slider-thumb { appearance: none; pointer-events: auto; width: 44px; height: 100%; border: 0; border-radius: 0; background: var(--knob); cursor: ew-resize; }
@@ -274,7 +279,7 @@ footer p { max-width: 46ch; font-size: 14px; letter-spacing: 0.01em; color: oklc
 @keyframes near { from { translate: 0 36px; } to { translate: 0 -36px; } }
 
 nav a:active, .square:active, .home:active { scale: 0.97; }
-@media (hover: hover) and (pointer: fine) { :is(nav a:not([aria-current]), .square, #languages button:not([aria-pressed='true'])):hover { background: oklch(1 0 0 / 0.09); } .maker a:hover { color: var(--accent); } }
+@media (hover: hover) and (pointer: fine) { :is(nav a:not([aria-current]), .square, .engine:not(.on) select):hover { background-color: oklch(1 0 0 / 0.09); } .maker a:hover { color: var(--accent); } }
 /* the menu needs its width, so the text goes above it early */
 @media (max-width: 1080px) {
   .sky { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 44px; padding-bottom: 190px; }
@@ -287,11 +292,10 @@ nav a:active, .square:active, .home:active { scale: 0.97; }
   .flip > label { font-size: 21px; padding-inline: 4px; }
   .tools .btn { display: none; }
   #copy { width: 44px; }
-  /* two programs next to each other have no room here */
-  #languages, #cut { display: none; }
-  #server-kind { display: block; flex: 1; min-width: 0; min-height: 44px; padding: 4px 44px 6px 14px; border: 0; border-radius: 2px; appearance: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23e9e6da'%3E%3Cpath d='M13 16h-2v-2h2v2Zm-2-2H9v-2h2v2Zm4 0h-2v-2h2v2Zm-6-2H7v-2h2v2Zm8 0h-2v-2h2v2ZM7 10H5V8h2v2Zm12 0h-2V8h2v2Z'/%3E%3C/svg%3E") right 12px center / 24px no-repeat oklch(0.33 0.014 95); color: oklch(0.95 0.012 95); font: inherit; font-size: 16px; font-weight: 500; }
-  #code { grid-template-columns: minmax(0, 1fr); }
-  #code pre:not(.chosen) { display: none; }
+  /* no room for two programs here: one of them, with its list */
+  #cut, .engine:last-child, #code pre:last-child { display: none; }
+  .engine { flex: 1; }
+  #code pre:first-child { clip-path: none; }
   #code { font-size: 12px; height: 560px; }
   .hotbar button { flex-direction: column; gap: 4px; font-size: 14px; }
 }

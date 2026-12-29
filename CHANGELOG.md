@@ -14,7 +14,7 @@ The program:
 - It behaves like a program: the window has the name of the pack, closing asks about changes that are not in the folder yet, an export says where it went, and the right mouse button and F5 no longer act as on a web page
 - Nothing in it speaks of a browser any more, and the wiki has words for both
 
-The website has a **Download** part: the right file for the computer of the visitor, a list of all systems, and always the newest release on GitHub. Its picture shows the status as friends see it on Discord. The code for PowerNukkitX and for the Script API stands side by side now, with a divider to drag. The bar at the top has four names instead of eight.
+The website has a **Download** part: the right file for the computer of the visitor, a list of all systems, and always the newest release on GitHub. Its picture shows the status as friends see it on Discord. Two of eight servers can be compared there: their code lies on top of each other, with a divider to drag. The bar at the top has four names instead of eight.
 
 Nothing gets lost any more in two rare moments: a change while Sponge is saving, and a new pack whose window is closed at once.
 
