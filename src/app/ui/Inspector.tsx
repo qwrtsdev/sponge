@@ -456,7 +456,7 @@ function Color({ v, set, label }: { v: Json | undefined; set: (v: Json, join?: b
 function Words({ v, set }: { v: string; set: (v: string, join?: boolean) => void }) {
   return (
     <div style={{ display: 'grid', gap: 4 }}>
-      {/^#\w+$/.test(v) ? <><span className="small" title={v}>{tr('Set by the server')}</span><Button onClick={() => set(tr('Text'))}>{tr('Use fixed text')}</Button></>
+      {/^#\w+$/.test(v) ? <><span className="small" title={v}>{tr('Your server sends this')}</span><Button onClick={() => set(tr('Text'))}>{tr('Write my own')}</Button></>
         : <RichText label={tr('Text')} area value={v} onChange={set} />}
       <div className="row" style={{ gap: '2px 8px', flexWrap: 'wrap' }}>
         <Pop width={300} button={(b) => <Button plain {...b}><Icon name="server" size={12} />{tr('Server value')}</Button>}>

@@ -368,7 +368,7 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
             {(close) => (
               <>
                 <div className="row" style={{ padding: '4px 8px 8px', alignItems: 'end' }}>
-                  <label className="label grow"><span>{tr('Menu or example')}</span><Choice label={tr('Example')} value={String(w.scene)} options={w.scenes.map((s, i) => [String(i), s.name] as const)} onChange={(i) => ws.setScenes(ws.scenes, Number(i))} /></label>
+                  <label className="label grow"><span>{tr('Menu')}</span><Choice label={tr('Example')} value={String(w.scene)} options={w.scenes.map((s, i) => [String(i), s.name] as const)} onChange={(i) => ws.setScenes(ws.scenes, Number(i))} /></label>
                   <Tool icon="plus" label={tr('Add menu')} onClick={() => (close(), setLibrary('new'))} />
                 </div>
                 <ScenePanel scene={scene} />

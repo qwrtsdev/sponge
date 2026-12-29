@@ -29,7 +29,7 @@ A **message box** is the small one for a question, with two or three buttons.
 
 ## Texts that change by themselves
 
-Every input has a name, such as `volume`. Write `{volume}` into a text, and it shows the value while the player drags the slider. All other names in braces are placeholders for your server, such as `{coins}`.
+Every input has a name, such as `volume`. Write `{volume}` into a text, and it shows the value while the player drags the slider. All other names in braces are live values from your server, such as `{coins}`.
 
 ## From one form to the next
 

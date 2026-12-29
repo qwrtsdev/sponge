@@ -13,7 +13,7 @@ const named = (typed: string): string => typed.normalize('NFKD').toLowerCase().r
 export function Values({ texts, own = [], onAdd }: { texts: string[]; own?: string[]; onAdd?: (sign: string) => void }) {
   const { ask } = useVoice(), scene = ws.currentScene, names = valuesIn(...texts).filter((n) => !own.includes(n))
   const add = async () => {
-    const typed = await ask({ title: tr('Add placeholder'), text: tr('Such as votes or coins. Your server puts the real one in.'), yes: tr('Add'), field: { label: tr('Name'), value: 'votes', check: (v) => (named(v) ? null : tr('Use letters from a to z')) } })
+    const typed = await ask({ title: tr('Add live value'), text: tr('Such as votes or coins. Your server puts the real one in.'), yes: tr('Add'), field: { label: tr('Name'), value: 'votes', check: (v) => (named(v) ? null : tr('Use letters from a to z')) } })
     if (typed === null || typed === undefined) return
     const name = named(String(typed))
     if (scene.values?.[name] === undefined) ws.changeScene((s) => ({ ...s, values: { ...s.values, [name]: '12' } }))
@@ -25,7 +25,7 @@ export function Values({ texts, own = [], onAdd }: { texts: string[]; own?: stri
         <label key={n} className="row small"><span className="mono muted cut" style={{ minWidth: 70 }}>{`{${n}}`}</span>
           <Text live label={tr('Example for {0}', n)} value={scene.values?.[n] ?? ''} placeholder={tr('Example')} onChange={(v, more) => ws.changeScene((s) => ({ ...s, values: { ...s.values, [n]: v } }), more)} /></label>
       ))}
-      {onAdd && <Button plain style={{ justifySelf: 'start' }} onClick={() => void add()}><Icon name="plus" size={12} />{tr('Placeholder')}</Button>}
+      {onAdd && <Button plain style={{ justifySelf: 'start' }} onClick={() => void add()}><Icon name="plus" size={12} />{tr('Live value')}</Button>}
     </>
   )
 }

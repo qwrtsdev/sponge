@@ -16,7 +16,7 @@ Press **Flow** above the preview. Every menu lies on the table as a picture, wit
 
 ## Numbers that change
 
-Write a name in braces into any text: `{votes} players voted this`. In the panel on the right you give it an example, such as 12, and the preview shows `12 players voted this`. **Placeholder** writes one for you.
+Write a name in braces into any text: `{votes} players voted this`. In the panel on the right you give it an example, such as 12, and the preview shows `12 players voted this`. **Live value** writes one for you.
 
 In the code it is a variable at the top of the menu. There your server puts in the real number: [Your own values](#real-values) shows how, for every server.
 

@@ -38,7 +38,7 @@ export function ScenePanel({ scene }: { scene: Scene }) {
         <Tool icon="trash" label={tr('Delete this example')} disabled={ws.scenes.length < 2} onClick={() => deleteExample()} />
       </div>
       <label className="label">
-        <span>{tr('Example type')}</span>
+        <span>{tr('Type')}</span>
         <Choice label={tr('Example type')} value={scene.kind} options={KINDS} onChange={(kind) => put({ kind, ...(kind === 'confirm' ? { buttons: [...scene.buttons, ...['Yes', 'No'].slice(scene.buttons.filter((b) => !b.kind).length).map((text) => ({ text, picture: '' }))] } : {}), ...(kind === 'input' && !scene.inputs ? { inputs: [rowOf('input'), rowOf('toggle')] } : {}) })} />
       </label>
       {scene.kind === 'element' && (
