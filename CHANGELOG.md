@@ -4,7 +4,7 @@ The number has three parts. The last one goes up when mistakes are fixed, the mi
 
 ## 1.11.0 (2026-12-29)
 
-The program shows on Discord what you are doing, such as **Drawing pixels**. The settings have a switch for it under **Discord**, and a second one for the name of the pack, which stays private until you turn it on. The website cannot do this.
+The program shows on Discord what you are doing, such as **Drawing pixels**. The settings have a switch for it under **Discord**, and a second one for the name of the pack, which stays private until you turn it on. The first window tells about it, and nothing is sent before that. The website cannot do this. [Privacy](docs/privacy.md) says what leaves your computer.
 
 The program:
 

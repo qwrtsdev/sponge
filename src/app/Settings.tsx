@@ -8,6 +8,7 @@ import { GameFiles } from './start/GameFiles.tsx'
 import { Button, Choice, Dialog, Icon, Switcher, Text, useVoice } from './kit.tsx'
 import { drawing, general, setTheme, viewing } from './prefs.ts'
 import { ENGINES } from '../core/templates/servers.ts'
+import { PRIVACY } from './site.ts'
 import { BACKDROPS, DEVICES } from './ui/UiEditor.tsx'
 import { useWorkspace, ws } from './workspace.ts'
 import { KEYS } from '../core/keys.ts'
@@ -94,8 +95,9 @@ function Discord() {
   const { discord, discordPack } = general.use()
   return (
     <>
-      <Check name={tr('Show what I am doing')} note={tr('Friends see “Drawing pixels”, for example. Discord has to run on this computer')} on={discord} set={(on) => general.set({ discord: on })} />
+      <Check name={tr('Show what I am doing')} note={tr('Friends see “Drawing pixels”, for example. Discord has to run on this computer')} on={discord} set={(on) => general.set({ discord: on, discordKnown: true })} />
       {discord && <Check name={tr('Show the name of the pack')} note={tr('Off: nobody sees what your pack is called')} on={discordPack} set={(on) => general.set({ discordPack: on })} />}
+      <p><a href={PRIVACY} target="_blank" rel="noreferrer">{tr('Privacy')}</a></p>
     </>
   )
 }

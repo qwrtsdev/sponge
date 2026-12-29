@@ -1,21 +1,29 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { tr } from '../../core/i18n.ts'
 import { parseHex } from '../../core/pixel/image.ts'
-import { Button, Dialog, useVoice } from '../kit.tsx'
+import { onDesktop } from '../../storage/desktop.ts'
+import { Button, Dialog, Icon, useVoice } from '../kit.tsx'
 import { drawing, general } from '../prefs.ts'
+import { PRIVACY, SITE } from '../site.ts'
 import { finished, nowIs, turn, type Step } from '../wiki/lessons.ts'
 import { ws } from '../workspace.ts'
 
 /** Greets whoever opens the editor, until they say that once is enough. */
 export function Welcome({ onClose, onTour }: { onClose: () => void; onTour: () => void }) {
-  const { toured } = general.get(), [never, setNever] = useState(false)
+  const { toured } = general.get(), [never, setNever] = useState(false), [discord, setDiscord] = useState(general.get().discord)
   const leave = (then: () => void) => {
     if (never) general.set({ welcome: false })
+    if (onDesktop) general.set({ discord, discordKnown: true })
     then()
   }
   return (
     <Dialog title={tr('Welcome to Sponge!')} onClose={() => leave(onClose)}>
       <p>{tr('Build menus and pictures for Minecraft Bedrock. See how in {0} short steps, on an example pack.', TOUR.length)}</p>
+      {onDesktop && <div className="told"><div className="banner" aria-hidden="true">
+        <Icon name="discord" />
+        <div><img className="pixels" src={`${SITE}icon.png`} width={48} height={48} alt="" /><span><b>Sponge</b><br />Drawing pixels</span></div>
+      </div>
+      <div className="row"><label className="row"><input type="checkbox" className="check" checked={discord} onChange={(e) => setDiscord(e.target.checked)} />{tr('Show on Discord what I am doing')}</label><a className="small" href={PRIVACY} target="_blank" rel="noreferrer">{tr('Privacy')}</a></div></div>}
       <label className="row"><input type="checkbox" className="check" checked={never} onChange={(e) => setNever(e.target.checked)} />{tr('Don’t show this again')}</label>
       <div className="ends">
         <Button main={toured} data-first={toured || undefined} onClick={() => leave(onClose)}>{toured ? tr('Start') : tr('Not now')}</Button>

@@ -347,6 +347,8 @@ test('the download button names this computer, has the newest release, and a lis
 
 test('the way to the Discord server is on the landing page, on the start page and in the menu of the editor', async ({ page, context }) => {
   await context.route('https://discord.gg/**', (r) => r.fulfill({ body: 'ok' }))
+  // the welcome window would lie over the start page
+  await page.addInitScript(() => localStorage.setItem('sponge:general', JSON.stringify({ welcome: false, lang: 'en' })))
   const address = 'https://discord.gg/ggskG8PrMc'
   for (const path of ['/', '/th/']) {
     await page.goto(path)
@@ -354,10 +356,10 @@ test('the way to the Discord server is on the landing page, on the start page an
   }
   await page.goto('/app/')
   let [there] = await Promise.all([context.waitForEvent('page'), page.getByRole('button', { name: 'Discord' }).click()])
-  expect(there!.url()).toBe(address)
+  await there!.waitForURL(address)
   await page.getByText('Server menus').first().click()
   await page.getByRole('button', { name: 'Create pack' }).click()
   await page.getByRole('button', { name: 'Menu', exact: true }).click()
   ;[there] = await Promise.all([context.waitForEvent('page'), page.getByRole('menuitem', { name: 'Discord' }).click()])
-  expect(there!.url()).toBe(address)
+  await there!.waitForURL(address)
 })

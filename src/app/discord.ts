@@ -8,7 +8,7 @@ export type Sign = keyof typeof TEXTS
 
 /** Tells Discord what is being done, if it runs on this computer and the settings allow it. The name of the pack has a setting of its own. */
 export function useDiscord(sign: Sign, name = ''): void {
-  const { discord, discordPack } = general.use(), pack = discordPack && sign !== 'learn' ? name.replace(/§./g, '') : ''
+  const { discordPack, ...g } = general.use(), discord = g.discord && g.discordKnown, pack = discordPack && sign !== 'learn' ? name.replace(/§./g, '') : ''
   useEffect(() => {
     if (!onDesktop) return
     let gone = false, t: ReturnType<typeof setTimeout>

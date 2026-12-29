@@ -2246,4 +2246,6 @@ export const TH: Record<string, string> = {
   'Export the pack now, or the changes are gone when you close Sponge. Deleting old packs on the start page makes room.': 'ส่งออกแพ็กตอนนี้ ไม่อย่างนั้นการเปลี่ยนแปลงจะหายไปเมื่อปิด Sponge ลบแพ็กเก่าในหน้าแรกเพื่อเพิ่มที่ว่าง',
   'Click the sponge and choose Export .mcpack. Then choose where the file should go.': 'คลิกรูปฟองน้ำแล้วเลือก ส่งออก .mcpack จากนั้นเลือกว่าจะเก็บไฟล์ไว้ที่ไหน',
   'Close Sponge?': 'ปิด Sponge ไหม',
+  'Show on Discord what I am doing': 'แสดงบน Discord ว่ากำลังทำอะไร',
+  'Privacy': 'ความเป็นส่วนตัว',
 }

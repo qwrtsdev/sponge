@@ -50,7 +50,7 @@ if (wanted) history.replaceState(null, '', location.pathname + location.hash)
 function Root() {
   const w = useWorkspace(), { attempt, ask } = useVoice(), [open, setOpen] = useState(false), settings = () => setOpen(true)
   // whoever comes from the bridge wants to work on that pack
-  const [welcome, setWelcome] = useState(!address && !back && !wanted && general.get().welcome), [tour, setTour] = useState(0), [lesson, setLesson] = useState<{ slug: string; steps: Step[] } | null>(null)
+  const [welcome, setWelcome] = useState(!address && !back && !wanted && (general.get().welcome || (onDesktop && !general.get().discordKnown))), [tour, setTour] = useState(0), [lesson, setLesson] = useState<{ slug: string; steps: Step[] } | null>(null)
   const before = useRef<Project | null>(null)
   const startTour = () => attempt(async () => {
     setWelcome(false)

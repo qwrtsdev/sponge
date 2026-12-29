@@ -29,7 +29,7 @@ const program = (): void => {
 }
 
 test('as a program, Sponge works in a folder of the disk, finds it again, and asks where an export goes', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('sponge:general', localStorage.getItem('sponge:general') ?? JSON.stringify({ welcome: false, lang: 'en' })))
+  await page.addInitScript(() => localStorage.setItem('sponge:general', localStorage.getItem('sponge:general') ?? JSON.stringify({ welcome: false, discordKnown: true, lang: 'en' })))
   await page.addInitScript(program)
   await page.goto('/app/')
   await page.getByRole('button', { name: 'Open pack folder' }).click()
@@ -51,7 +51,7 @@ test('as a program, Sponge works in a folder of the disk, finds it again, and as
 })
 
 test('Discord hears what is being done, the name of the pack only after a yes, and nothing when it is turned off', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('sponge:general', localStorage.getItem('sponge:general') ?? JSON.stringify({ welcome: false, lang: 'en' })))
+  await page.addInitScript(() => localStorage.setItem('sponge:general', localStorage.getItem('sponge:general') ?? JSON.stringify({ welcome: false, discordKnown: true, lang: 'en' })))
   await page.addInitScript(program)
   await page.goto('/app/')
   const last = () => page.evaluate(() => { const d = window.told.at(-1); return d && [d.sign, d.details, d.pack] }), choose = async (name: string) => { await page.keyboard.press('Control+,'); await page.getByRole('dialog').getByRole('button', { name: 'Discord' }).click(); await page.getByLabel(name).click(); await page.getByRole('button', { name: 'Done' }).click() }
@@ -66,7 +66,7 @@ test('Discord hears what is being done, the name of the pack only after a yes, a
 })
 
 test('a lesson from the wiki window begins in the editor, and the pack from before comes back', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('sponge:general', localStorage.getItem('sponge:general') ?? JSON.stringify({ welcome: false, lang: 'en', discord: false })))
+  await page.addInitScript(() => localStorage.setItem('sponge:general', localStorage.getItem('sponge:general') ?? JSON.stringify({ welcome: false, discordKnown: true, lang: 'en', discord: false })))
   await page.addInitScript(program)
   await page.goto('/app/')
   await page.getByText('Server menus').first().click()
@@ -79,7 +79,7 @@ test('a lesson from the wiki window begins in the editor, and the pack from befo
 })
 
 test('the program asks before it closes with changes that are not in the folder, and has no menu of a web page', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('sponge:general', localStorage.getItem('sponge:general') ?? JSON.stringify({ welcome: false, lang: 'en', discord: false })))
+  await page.addInitScript(() => localStorage.setItem('sponge:general', localStorage.getItem('sponge:general') ?? JSON.stringify({ welcome: false, discordKnown: true, lang: 'en', discord: false })))
   await page.addInitScript(program)
   await page.goto('/app/')
   const menu = (css: string) => page.locator(css).first().evaluate((el) => { const e = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); el.dispatchEvent(e); return !e.defaultPrevented })
@@ -98,4 +98,22 @@ test('the program asks before it closes with changes that are not in the folder,
   await expect.poll(closed).toEqual(['here', 'here', 'leave'])
   // fields keep their menu, for copy and paste
   expect(await menu('input[type=search]')).toBe(true)
+})
+
+test('nothing goes to Discord before the first window has told about it', async ({ page }) => {
+  // also for somebody who has turned the welcome off in an older version
+  await page.addInitScript(() => localStorage.setItem('sponge:general', localStorage.getItem('sponge:general') ?? JSON.stringify({ welcome: false, lang: 'en' })))
+  await page.addInitScript(program)
+  await page.goto('/app/')
+  const box = page.getByRole('dialog', { name: 'Welcome to Sponge!' }), sent = () => page.evaluate(() => window.told.filter(Boolean).length)
+  await expect(box.getByLabel('Show on Discord what I am doing')).toBeChecked()
+  await expect(box.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', /docs\/privacy\.md$/)
+  await page.waitForTimeout(5_000)
+  expect(await sent()).toBe(0)
+  await box.getByRole('button', { name: 'Not now' }).click()
+  await expect.poll(sent, { timeout: 9_000 }).toBe(1)
+  // and it does not come again
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'New pack' })).toBeVisible()
+  await expect(box).toHaveCount(0)
 })

@@ -510,6 +510,14 @@ input.swatch-in-text { width: 14px; min-width: 0; height: 14px; min-height: 0; m
 @media (max-width: 640px) { .hide-phone { display: none !important; } }
 
 /* ---- fingers and pencils ---- */
+/* what friends see on Discord, in the first window of the program */
+.told { overflow: hidden; border-radius: 6px; background: var(--sunken); }
+.told > .row { justify-content: space-between; padding: 6px 14px 8px; }
+.told label { min-height: 40px; }
+.banner { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 16px 20px; background: #5865f2; color: #fff; }
+.banner > .icon { flex: none; width: 72px; height: 72px; }
+.banner > div { display: flex; align-items: center; gap: 12px; padding: 10px 18px 10px 12px; border-radius: 6px; background: #2b2d31; font-size: 14px; line-height: 1.35; }
+.banner b { font-size: 15px; }
 /* in the program nothing is marked by accident, only what somebody may want to copy */
 [data-program] :is(.app, .start, dialog, .pop) { -webkit-user-select: none; user-select: none; }
 [data-program] :is(input, textarea, .cm-editor, pre, code, .mono, .findings, [role='status']) { -webkit-user-select: text; user-select: text; }
