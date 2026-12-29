@@ -72,6 +72,13 @@ export function titleMarks(pack: Pack): string[] {
   return [...found]
 }
 
+/** Whether the game draws this form itself: no design of the pack answers to its title, and the pack does not change all forms. */
+export function drawnByGame(pack: Pack, s: Scene): boolean {
+  if (!/^(form|input|confirm)$/.test(s.kind)) return false
+  const marks = titleMarks(pack)
+  return marks.length ? !marks.some((m) => s.title.includes(m)) : !/"\w+(@[\w.]+)?"\s*:\s*\{/.test(`${pack.text('ui/server_form.json') ?? ''}${pack.text('ui/popup_dialog.json') ?? ''}`)
+}
+
 export function loadScenes(project: string, pack: Pack, _library: Library): Scene[] {
   try {
     const kept = JSON.parse(localStorage.getItem(`sponge:scenes:${project}`) ?? 'null') as Scene[] | null

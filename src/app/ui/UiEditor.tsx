@@ -19,13 +19,13 @@ import { keepComponent } from '../../storage/components.ts'
 import { safeOf, type Safe } from '../../core/ui/safe.ts'
 import { drawnOn, guiSize, type Screen } from '../../core/ui/screen.ts'
 import { Choice, Edge, Floating, Button, MenuList, Pop, Tool, useNarrow, useVoice, type MenuItem } from '../kit.tsx'
-import { addMenuTo } from './addMenu.ts'
 import { canBeQr } from '../../core/templates/pause.ts'
-import { fillPictures, HUD, LOADING, NPC, PAUSE, TOAST } from '../start/kits.ts'
+import { fillPictures, HUD, LOADING, NPC, PAUSE, TOAST, type PlainId } from '../start/kits.ts'
 import { theStage } from '../wiki/lessons.ts'
 import { Flow } from './Flow.tsx'
+import { MenuLibrary } from './MenuLibrary.tsx'
 import { Conditions } from './Rules.tsx'
-import { freeSceneName, newScene, nextScene, sampleOf, type Scene } from './scenes.ts'
+import { drawnByGame, freeSceneName, newScene, nextScene, sampleOf, type Scene } from './scenes.ts'
 import { useWorkspace, ws } from '../workspace.ts'
 import { ARRANGE, Inspector } from './Inspector.tsx'
 import { ScenePanel } from './Scenes.tsx'
@@ -82,7 +82,7 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
   const w = useWorkspace(), { attempt, tell, ask } = useVoice()
   const o = viewing.use(), option = viewing.set, narrow = useNarrow()
   const [play, setPlay] = useState(false), [hand, setHand] = useState(false), [state, setState] = useState<View['state']>('default'), [tick, setTick] = useState(0)
-  const [menu, setMenu] = useState<{ el: El; x: number; y: number } | null>(null), [drawing, setDrawing] = useState<string | null>(null), [coding, setCoding] = useState(false), [screens, setScreens] = useState(false), [flow, setFlow] = useState(false)
+  const [menu, setMenu] = useState<{ el: El; x: number; y: number } | null>(null), [drawing, setDrawing] = useState<string | null>(null), [coding, setCoding] = useState(false), [screens, setScreens] = useState(false), [flow, setFlow] = useState(false), [library, setLibrary] = useState<PlainId | 'new' | null>(null)
   const host = useRef<HTMLDivElement>(null), stage = useRef<Stage | null>(null), [slot, setSlot] = useState<HTMLElement | null>(null)
   // the panel on the left can be closed and opened at any time
   useLayoutEffect(() => setSlot(document.getElementById('side-slot')))
@@ -293,6 +293,7 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
     else download(`${scene.name.replace(/§./g, '').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'menu'}.png`, await picture)
     tell(copy ? tr('Picture copied') : tr('Saved to your downloads'))
   })
+  const gameForm = drawnByGame(ws.pack!, scene)
   const show = (mode: Mode) => option({ mode, ...(mode === 'split' || mode === 'below' ? { code: mode } : {}) }), both = o.mode === 'split' || o.mode === 'below'
   const more: (MenuItem | null)[] = [
     ...(narrow && scene.kind !== 'element' ? [{ label: tr('Code for the server'), icon: 'server', run: () => setCoding(true) }] : []),
@@ -390,8 +391,9 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
         </div>
       </div>
       {o.mode !== 'code' && <Edge of="dock" open={o.dock} onOpen={(dock) => option({ dock })} />}
-      {o.mode !== 'code' && <div className="right"><Inspector stage={stage.current} screen={screen} version={tick + w.version} onArrange={act.arrange} steps={<div className="scroll" style={{ height: '100%' }}><Conditions scene={scene} /><Steps hud={scene.kind === 'hud' || scene.kind === 'toast'} onTry={() => setPlay(true)} onExport={onExport} onCode={scene.kind === 'element' ? null : () => setCoding(true)} /></div>} /></div>}
-      {flow && <Flow onClose={() => setFlow(false)} onOpen={(i) => (ws.setScenes(ws.scenes, i), setFlow(false))} onTry={(i) => (ws.setScenes(ws.scenes, i), setFlow(false), setPlay(true))} onAdd={(id) => void attempt(() => addMenuTo(id))} />}
+      {o.mode !== 'code' && <div className="right"><Inspector stage={stage.current} screen={screen} version={tick + w.version} onArrange={act.arrange} steps={<div className="scroll" style={{ height: '100%' }}><Conditions scene={scene} />{gameForm && <div className="game-form"><p>{tr('Minecraft draws this form. Players need no pack for it.')}</p><Button icon="layout" onClick={() => setLibrary(scene.kind as PlainId)}>{tr('Choose a design')}</Button></div>}<Steps game={gameForm} hud={scene.kind === 'hud' || scene.kind === 'toast'} onTry={() => setPlay(true)} onExport={onExport} onCode={scene.kind === 'element' ? null : () => setCoding(true)} /></div>} /></div>}
+      {flow && <Flow onClose={() => setFlow(false)} onOpen={(i) => (ws.setScenes(ws.scenes, i), setFlow(false))} onTry={(i) => (ws.setScenes(ws.scenes, i), setFlow(false), setPlay(true))} onAdd={() => setLibrary('new')} />}
+      {library && <MenuLibrary {...(library === 'new' ? {} : { dress: library })} onClose={() => setLibrary(null)} />}
       {screens && <Screens path={path} scene={scene} onClose={() => setScreens(false)} />}
       {missing && <OwnPicture name={missing} onClose={() => setMissing(null)} />}
       {coding && <ServerCode scene={scene} onClose={() => setCoding(false)} />}
@@ -401,14 +403,14 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
 }
 
 /** The way to a menu that works in the game, for as long as nothing is selected. */
-function Steps({ hud, onTry, onExport, onCode }: { hud: boolean; onTry: () => void; onExport: () => void; onCode: (() => void) | null }) {
+function Steps({ game, hud, onTry, onExport, onCode }: { game: boolean; hud: boolean; onTry: () => void; onExport: () => void; onCode: (() => void) | null }) {
   const touch = matchMedia('(pointer: coarse)').matches
   return (
     <ol className="way">
-      <li><strong>{tr('Edit the menu')}</strong><p>{touch ? tr('Tap a text or picture. Its words are then in this panel. Drag to move.') : tr('Click a text or picture. Its words are then in this panel. Drag to move.')}</p></li>
+      <li><strong>{tr('Edit the menu')}</strong><p>{game ? tr('Choose a text. Its words are then in this panel.') : touch ? tr('Tap a text or picture. Its words are then in this panel. Drag to move.') : tr('Click a text or picture. Its words are then in this panel. Drag to move.')}</p></li>
       {!hud && <li><strong>{tr('Try it')}</strong><p>{tr('Press the buttons like a player.')}</p><Button icon="play" onClick={onTry}>{tr('Start')}</Button></li>}
-      <li><strong>{tr('Install in Minecraft')}</strong><p>{tr('Open the file with Minecraft, then turn the pack on for your world or server.')}</p><Button icon="download" onClick={onExport}>{tr('Export .mcpack')}</Button></li>
-      {onCode && <li><strong>{tr('Open it from your server')}</strong><p>{tr('The pack is only the look. This code shows it, with the words of your example.')}</p><Button icon="server" onClick={onCode}>{tr('Show the code')}</Button></li>}
+      {!game && <li><strong>{tr('Install in Minecraft')}</strong><p>{tr('Open the file with Minecraft, then turn the pack on for your world or server.')}</p><Button icon="download" onClick={onExport}>{tr('Export .mcpack')}</Button></li>}
+      {onCode && <li><strong>{tr('Open it from your server')}</strong><p>{game ? tr('This code shows it, with the words of your example.') : tr('The pack is only the look. This code shows it, with the words of your example.')}</p><Button icon="server" onClick={onCode}>{tr('Show the code')}</Button></li>}
     </ol>
   )
 }

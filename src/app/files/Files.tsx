@@ -6,10 +6,7 @@ import { createBitmap } from '../../core/pixel/image.ts'
 import { encodePng } from '../../core/pixel/png.ts'
 import { followForm, formName, isFormFile } from '../../core/forms/form.ts'
 import { Floating, Icon, MenuList, Pop, ROW, Tool, useRows, useVoice, type MenuItem } from '../kit.tsx'
-import { addMenuTo } from '../ui/addMenu.ts'
-import { LAYOUT_GROUPS, LAYOUT_NAMES } from '../start/kits.ts'
-import { type LayoutId } from '../../core/templates/menus.ts'
-import { addForm } from '../../core/forms/samples.ts'
+import { MenuLibrary } from '../ui/MenuLibrary.tsx'
 import { NewGlyphs } from '../pixel/Glyphs.tsx'
 import { newSound } from './Sounds.tsx'
 import { Recolor } from '../pixel/Recolor.tsx'
@@ -64,7 +61,7 @@ const FileRow = memo(function FileRow({ path, name, depth, folder, kind, active,
 
 export function Files() {
   const w = useWorkspace(), pack = w.pack!, { ask, attempt, tell } = useVoice()
-  const [find, setFind] = useState(''), [closed, setClosed] = useState<ReadonlySet<string>>(new Set()), [menu, setMenu] = useState<Asked | null>(null), [glyphs, setGlyphs] = useState(false), [recolor, setRecolor] = useState<string | null>(null)
+  const [find, setFind] = useState(''), [closed, setClosed] = useState<ReadonlySet<string>>(new Set()), [menu, setMenu] = useState<Asked | null>(null), [glyphs, setGlyphs] = useState(false), [library, setLibrary] = useState(false), [recolor, setRecolor] = useState<string | null>(null)
   const rows = useMemo(() => {
     const words = find.trim().toLowerCase(), out: Line[] = [], seen = new Set<string>()
     for (const path of pack.paths()) {
@@ -102,11 +99,6 @@ export function Files() {
       ws.open(path)
     })
   }
-  const addLayout = (id: LayoutId) => attempt(async () => {
-    await addMenuTo(id)
-    ws.open('ui/menus.json')
-    tell(tr('Added. Click a text in it to write your own'))
-  })
   const badName = (v: string, end: string): string | null => {
     try {
       checkPath(v)
@@ -142,7 +134,7 @@ export function Files() {
       <div className="head">
         <h3>{tr('Files')}</h3>
         <Pop menu button={(b) => <Tool tiny icon="plus" label={tr('New file')} {...b} />}>
-          {(close) => <MenuList close={close} items={[{ label: tr('Menu'), icon: 'layout', items: LAYOUT_GROUPS.map(([label, ids]) => ({ label, items: ids.map((id) => ({ label: LAYOUT_NAMES[id], icon: 'layout', run: () => void addLayout(id) })) })) }, { label: tr('Data-driven form'), icon: 'list-box', items: [['custom', tr('Form')] as const, ['message', tr('Message box')] as const].map(([kind, label]) => ({ label, icon: 'list-box', run: () => ws.open(addForm(pack, kind)) })) }, null, { label: tr('UI file'), icon: 'layout', run: () => void make('ui') }, { label: tr('Picture'), icon: 'image', run: () => void make('texture') }, { label: tr('Glyph sheet'), icon: 'grid-3x3', run: () => setGlyphs(true) }, { label: tr('Text file'), icon: 'file-text', run: () => void make('text') }, { label: tr('Sound file…'), icon: 'zap', run: () => void attempt(async () => {
+          {(close) => <MenuList close={close} items={[{ label: tr('Menu or form…'), icon: 'layout', run: () => setLibrary(true) }, null, { label: tr('UI file'), icon: 'layout', run: () => void make('ui') }, { label: tr('Picture'), icon: 'image', run: () => void make('texture') }, { label: tr('Glyph sheet'), icon: 'grid-3x3', run: () => setGlyphs(true) }, { label: tr('Text file'), icon: 'file-text', run: () => void make('text') }, { label: tr('Sound file…'), icon: 'zap', run: () => void attempt(async () => {
             const name = await newSound()
             if (name) tell(tr('Added. Its name is {0}', name))
           }) }]} />}
@@ -160,6 +152,7 @@ export function Files() {
         {!rows.length && <p className="empty">{tr('Nothing found')}</p>}
       </div>
       {menu && <Floating menu at={() => menu} onClose={() => setMenu(null)}><MenuList items={menu.folder ? folderItems(menu.path) : items(menu.path)} close={() => setMenu(null)} /></Floating>}
+      {library && <MenuLibrary onClose={() => setLibrary(false)} />}
       {glyphs && <NewGlyphs onClose={() => setGlyphs(false)} />}
       {recolor && <Recolor folder={recolor} onClose={() => setRecolor(null)} />}
     </>

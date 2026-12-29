@@ -1,22 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { language, tr, within } from '../../core/i18n.ts'
-import { createPack } from '../../core/pack/create.ts'
+import { setFact, setVersion, type Pack } from '../../core/pack/pack.ts'
+import { decodePng } from '../../core/pixel/png.ts'
 import type { SkinId } from '../../core/templates/skins.ts'
 import { onDesktop } from '../../storage/desktop.ts'
 import { canOpenFolders, pickFolder, readChosen, readDropped } from '../../storage/folder.ts'
 import { forgetProject, listProjects, type Project } from '../../storage/projects.ts'
-import { gameFilesAllowed } from '../../storage/vanilla.ts'
 import { Button, Dialog, Icon, Tool, useVoice, mix } from '../kit.tsx'
-import { startOf } from '../../core/forms/form.ts'
-import { SAMPLES } from '../../core/forms/samples.ts'
-import { FormView } from '../forms/FormView.tsx'
-import { dressed, EMPTY, FORMS_KIT, FREE, fillKit, KITS, type Kit, linked } from './kits.ts'
-import { LookSwitch } from './LookSwitch.tsx'
-import { general } from '../prefs.ts'
-import { menuPainter } from '../ui/preview.ts'
+import { dressed, EMPTY, fillKit, KITS, type Kit, linked } from './kits.ts'
+import { KitPicture } from './KitPicture.tsx'
 import { learnUrl } from '../wiki/learn.ts'
+import { FACTS } from '../Settings.tsx'
 import { SITE } from '../site.ts'
-import { drawWorld } from '../ui/background.ts'
 import { ws } from '../workspace.ts'
 
 const ago = (t: number): string => {
@@ -110,16 +105,21 @@ export function Start({ settings }: { settings: () => void }) {
             </div>
           </>
         )}
-        <h2>{tr('Templates')}</h2>
-        <div className="kits">
-          {KITS.map((k) => (
-            <button key={k.id} type="button" className="card" onClick={() => setKit(k)}>
-              <KitPicture kit={k} />
-              <strong>{k.name}</strong>
-              <span className="muted small">{k.about}</span>
-            </button>
-          ))}
-        </div>
+        {GROUPS.map(([title, about, kits]) => (
+          <div key={title}>
+            <h2>{title}</h2>
+            <p className="muted small">{about}</p>
+            <div className="kits">
+              {kits.map((k) => (
+                <button key={k.id} type="button" className="card" onClick={() => setKit(k)}>
+                  <KitPicture kit={k} />
+                  <strong>{k.name}</strong>
+                  <span className="muted small">{k.about}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
       </section>
       {over && <div className="drop">{tr('Drop your pack here')}</div>}
       {kit && <NewPack kit={kit} onClose={() => setKit(null)} />}
@@ -127,40 +127,51 @@ export function Start({ settings }: { settings: () => void }) {
   )
 }
 
-const TYPES = {
-  menus: { kit: FREE, name: tr('Menus (JSON UI)'), about: tr('Your own look. Players need your resource pack') },
-  forms: { kit: FORMS_KIT, name: tr('Data-driven forms (DDUI)'), about: tr('The look of the game, with live values. No pack needed') },
-  blank: { kit: EMPTY, name: tr('Blank pack'), about: tr('For textures, sounds, or your own files') },
-}
-function NewPack({ kit: asked, onClose }: { kit: Kit; onClose: () => void }) {
-  // both kinds of menus fit into one pack, but whoever begins wants one of them
-  const [type, setType] = useState<keyof typeof TYPES>('menus'), kit = asked === EMPTY ? TYPES[type].kit : asked
-  const { attempt } = useVoice(), [name, setName] = useState('My pack'), [about, setAbout] = useState(''), { style } = general.use(), looks = kit.layouts.length > 0
+/** What the pack draws and what the game draws, because players need the pack only for the first. */
+const isGames = (k: Kit): boolean => Boolean(k.plain || k.forms)
+const GROUPS = [[tr('Sponge designs'), tr('Your pack draws them. Players need the pack.'), KITS.filter((k) => !isGames(k))], [tr('Minecraft forms'), tr('The game draws them. No pack needed.'), KITS.filter(isGames)]] as const
+
+function NewPack({ kit, onClose }: { kit: Kit; onClose: () => void }) {
+  const { attempt } = useVoice(), [name, setName] = useState('My pack'), [about, setAbout] = useState(''), [icon, setIcon] = useState<{ png: Uint8Array<ArrayBuffer>; src: string } | null>(null), file = useRef<HTMLInputElement>(null)
+  const [more, setMore] = useState({ version: '1.0.0', game: '1.21.0', authors: '', url: '', license: '' })
   return (
-    <Dialog title={asked === EMPTY ? tr('New pack') : tr('New pack: {0}', within(kit.name))} onClose={onClose}>
+    <Dialog title={kit === EMPTY ? tr('New pack') : tr('New pack: {0}', within(kit.name))} onClose={onClose}>
       <form onSubmit={(e) => {
         e.preventDefault()
         void attempt(async () => {
-          await newPack(kit, name.trim(), about.trim(), looks ? style : 'sponge')
+          // what it shall have is chosen from pictures, in the pack
+          ws.begin = kit === EMPTY
+          await newPack(kit, name.trim(), about.trim(), 'sponge', (pack) => {
+            setVersion(pack, more.version)
+            for (const [field] of FACTS) setFact(pack, field, more[field])
+            if (icon) pack.write('pack_icon.png', icon.png)
+          })
         })
       }}>
         <label className="label"><span>{tr('Name')}</span><input className="field" autoFocus required value={name} onChange={(e) => setName(e.target.value)} /></label>
         <label className="label"><span>{tr('Description, shown in the game')}</span><input className="field" value={about} onChange={(e) => setAbout(e.target.value)} /></label>
-        {asked === EMPTY && (
-          <fieldset className="types">
-            <legend>{tr('Project type')}</legend>
-            {(Object.keys(TYPES) as (keyof typeof TYPES)[]).map((id) => (
-              <label key={id}><input type="radio" name="type" checked={type === id} onChange={() => setType(id)} /><span><strong>{TYPES[id].name}</strong><span className="muted small">{TYPES[id].about}</span></span></label>
-            ))}
-          </fieldset>
-        )}
-        {looks && (
-          <>
-            <div className="label"><span>{tr('Default starter')}</span><LookSwitch /></div>
-            <KitPicture kit={kit} style={style} key={style + kit.id} />
-            {style === 'minecraft' && ws.game.state !== 'on' && !gameFilesAllowed() && <p className="muted small">{tr('Shown with simple stand-ins until you load the game’s files in Settings, Storage. In the game it looks right in any case.')}</p>}
-          </>
-        )}
+        <details className="names more">
+          <summary>{tr('More options')}</summary>
+          <p className="muted small">{tr('All of it can wait. It is in Settings, Pack, later.')}</p>
+          <div className="row">
+            <img className="pixels" src={icon?.src ?? `${SITE}icon.png`} width={48} height={48} alt="" />
+            <Button onClick={() => file.current!.click()}>{tr('Choose icon')}</Button>
+            <span className="muted small">{tr('A square PNG')}</span>
+            <input ref={file} hidden type="file" accept="image/png" aria-label={tr('Choose icon')} onChange={(e) => {
+              const f = e.target.files?.[0]
+              e.target.value = ''
+              if (f) void attempt(async () => {
+                const png = new Uint8Array(await f.arrayBuffer()), { width, height } = decodePng(png)
+                if (width !== height) throw new Error(tr('The icon of a pack should be square'))
+                setIcon({ png, src: URL.createObjectURL(f) })
+              })
+            }} />
+          </div>
+          {[['version', tr('Version'), '', /^\d+\.\d+\.\d+$/] as const, ...FACTS].map(([field, label, note, check]) => (
+            <label key={field} className="label"><span>{label}</span><input className="field" required={field === 'version' || field === 'game'} pattern={check.source.slice(1).replace(/\$$/, '') || undefined} title={note} value={more[field]} onChange={(e) => setMore({ ...more, [field]: e.target.value })} /></label>
+          ))}
+        </details>
+        {kit !== EMPTY && <KitPicture kit={kit} />}
         <div className="ends"><Button onClick={onClose}>{tr('Cancel')}</Button><Button main type="submit" disabled={!name.trim()}>{tr('Create pack')}</Button></div>
       </form>
     </Dialog>
@@ -168,32 +179,9 @@ function NewPack({ kit: asked, onClose }: { kit: Kit; onClose: () => void }) {
 }
 
 /** Makes a pack from a kit and opens it. */
-export async function newPack(kit: Kit, name: string, about: string, style: SkinId = 'sponge'): Promise<void> {
-  await ws.create(name, about, (pack) => fillKit(pack, kit, style))
+export async function newPack(kit: Kit, name: string, about: string, style: SkinId = 'sponge', more?: (pack: Pack) => void): Promise<void> {
+  await ws.create(name, about, async (pack) => (more?.(pack), fillKit(pack, kit, style)))
   if (kit.scenes.length) ws.setScenes(linked(kit.scenes.map((s) => dressed(s, style))), 0)
   if (kit.open) ws.open(kit.open)
   await ws.save()
-}
-
-/** The card of a kit shows the real thing: the same engine draws the kit's own files. */
-const noop = (): void => {}
-function KitPicture({ kit, style = 'sponge' }: { kit: Kit; style?: SkinId }) {
-  const ref = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    let gone = false
-    void (async () => {
-      const pack = createPack(tr('Preview'), '', () => '')
-      await fillKit(pack, kit, style).catch(() => {})
-      const pen = ref.current?.getContext('2d'), w = 400, h = 225
-      if (gone || !pen) return
-      pen.resetTransform()
-      pen.imageSmoothingEnabled = false
-      pen.scale(2, 2)
-      pen.drawImage(drawWorld(w, h), 0, 0)
-      if (kit.scenes[0]) menuPainter(pack)(pen, dressed(kit.scenes[0], style), w, h)
-    })()
-    return () => void (gone = true)
-  }, [kit])
-  if (kit.forms) return <span className="kit-picture kit-form" aria-hidden inert><FormView form={SAMPLES.settings!} state={startOf(SAMPLES.settings!)} onState={noop} play chosen={-1} onChoose={noop} onOrder={noop} onPress={noop} onClose={noop} scale={1} still /></span>
-  return <canvas ref={ref} className="kit-picture" width={800} height={450} aria-hidden />
 }

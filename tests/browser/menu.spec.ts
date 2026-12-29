@@ -706,6 +706,7 @@ test('in a free menu buttons are drawn, copied and deleted, and keep their words
   await page.goto('/app/')
   await page.getByRole('button', { name: 'New pack', exact: true }).click()
   await page.getByRole('button', { name: 'Create pack', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /^Free menu/ }).click()
   const names = () => page.evaluate(() => window.ws.currentScene.buttons.map((b: Any) => b.text.replace(/§./g, '').split('\n')[0]).join())
   const at = (word: string) => page.evaluate((w) => { const s = window.stage, b = s.items.find((i: Any) => i.kind === 'label' && s.boxOf(i.el).text?.includes(w)).box, r = document.querySelector('.stage')!.getBoundingClientRect(); return [r.x + s.pan.x + (b.x + b.w / 2) * s.zoom, r.y + s.pan.y + (b.y + b.h / 2) * s.zoom] as [number, number] }, word)
   await expect.poll(names).toBe('Play,Shop,Friends,Rewards,Settings')
@@ -923,8 +924,8 @@ test('an element can be saved as my own component and put into another pack', as
   // a new, empty pack
   await page.evaluate(() => window.ws.close())
   await page.getByRole('button', { name: 'New pack', exact: true }).click()
-  await page.getByRole('radio', { name: /^Blank pack/ }).check()
   await page.getByRole('button', { name: 'Create pack' }).click()
+  await page.getByRole('dialog', { name: 'New menu' }).getByRole('button', { name: 'Cancel' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.evaluate(() => {
     const { ws } = window
@@ -1020,7 +1021,7 @@ test('pieces are found, clicked or dragged into the menu, and work in Try it', a
   const at = (id: string) => page.evaluate((id) => { const { stage } = window, b = stage.boxOf(stage.find(id)), r = document.querySelector('.stage')!.getBoundingClientRect(); return [r.x + stage.pan.x + (b.x + b.w / 2) * stage.zoom, r.y + stage.pan.y + (b.y + b.h / 2) * stage.zoom] as [number, number] }, id)
   await page.evaluate(() => window.ws.select([]))
   await open()
-  await expect(page.locator('.library .shot img')).toHaveCount(58)
+  await expect(page.locator('.library .shot img')).toHaveCount(37)
   // by a word that is not in its name
   await page.getByPlaceholder('Search components').fill('toggle pages')
   await expect(page.locator('.library .tile')).toHaveCount(1)
@@ -1091,9 +1092,10 @@ test('menus can look like the game, and a picture of the game becomes my own', a
   await context.route('https://raw.githubusercontent.com/**', (r) => /button_borderless_light\.png$/.test(r.request().url()) ? r.fulfill({ body: Buffer.from(red, 'base64'), headers: { 'access-control-allow-origin': '*' } }) : /button_borderless_light\.json$/.test(r.request().url()) ? r.fulfill({ body: '{ "nineslice_size": 1, "base_size": [4, 4] }', headers: { 'access-control-allow-origin': '*' } }) : r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' } }))
   await page.evaluate(() => window.ws.close())
   // cards bring frames of their own, so this is a pack without them
-  await page.getByText('Shops and chests').click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Minecraft', exact: true }).click()
+  await page.getByRole('button', { name: 'New pack', exact: true }).click()
   await page.getByRole('button', { name: 'Create pack' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Like Minecraft', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /^Item shop/ }).click()
   await expect(page.locator('.tree').nth(1)).toContainText('menus_factory')
   // made of the game's pictures by their name, none is copied
   const before = await text(page), pictures = () => page.evaluate(() => window.ws.pack.paths().filter((p: string) => p.startsWith('textures/ui/') && !/\/(icons|art)\//.test(p)) as string[])
@@ -1103,7 +1105,7 @@ test('menus can look like the game, and a picture of the game becomes my own', a
   await expect(page.locator('footer')).toContainText('No mistakes found')
   // the choice is kept for the pieces
   await page.locator('.bar').getByRole('button', { name: 'Add', exact: true }).click()
-  await expect(page.locator('.library').getByRole('button', { name: 'Minecraft', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.library').getByRole('button', { name: 'Like Minecraft', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await page.keyboard.press('Escape')
   await page.evaluate(() => {
     const { ws, stage } = window
@@ -1184,7 +1186,7 @@ test('pieces for the screen keep their value, come with an example and the code 
 
 test('the rows of a form with fields can be changed, and the code follows them', async ({ page }) => {
   await page.goto('/app/')
-  await starter(page, 'Questions and forms', 'Form with fields')
+  await starter(page, 'Questions and fields', 'Form with fields')
   await page.locator('.example').click()
   const rows = () => page.evaluate(() => window.ws.currentScene.inputs.map((r: Any) => [r.kind, r.text, r.value, r.options?.join()].join('|')))
   const drawn = () => page.evaluate(() => window.stage.screen.all.filter((e: Any) => e.type === 'label').flatMap((e: Any) => window.stage.boxOf(e)?.lines?.map((l: Any) => l.glyphs.map((g: Any) => g.char).join('')) ?? []).join('|'))
@@ -1270,7 +1272,6 @@ test('packs stand in rows of three, and the whole card lights up', async ({ page
   for (let i = 0; i < 4; i++) {
     await page.goto('/app/')
     await page.getByRole('button', { name: 'New pack', exact: true }).click()
-  await page.getByRole('radio', { name: /^Blank pack/ }).check()
     await page.getByRole('button', { name: 'Create pack', exact: true }).click()
     await expect(page.locator('.tree').first()).toContainText('manifest.json')
   }
@@ -1293,7 +1294,7 @@ test('packs stand in rows of three, and the whole card lights up', async ({ page
 test('only the right side of the start screen scrolls', async ({ page }) => {
   await page.setViewportSize({ width: 1000, height: 760 })
   await page.goto('/app/')
-  await expect(page.locator('.kits .card')).toHaveCount(8)
+  await expect(page.locator('.kits .card')).toHaveCount(9)
   const top = (name: string | RegExp) => page.getByText(name).first().boundingBox().then((b) => Math.round(b!.y)), before = [await top('Sponge'), await top('New pack'), await top('qwrtsdev')], card = await top('Shops and chests')
   expect(before[2]).toBeLessThan(760)
   await page.mouse.move(700, 500)
@@ -1312,7 +1313,7 @@ test('only the right side of the start screen scrolls', async ({ page }) => {
 
 test('a question with two buttons has its own window, answers and code', async ({ page }) => {
   await page.goto('/app/')
-  await starter(page, 'Questions and forms', 'Yes or no')
+  await starter(page, 'Questions and fields', 'Yes or no')
   const drawn = () => page.evaluate(() => window.stage.screen.all.filter((e: Any) => e.type === 'label' && window.stage.boxOf(e)).map((e: Any) => window.stage.boxOf(e).text ?? '').join('|'))
   await expect.poll(drawn).toContain('Delete this home?')
   await page.locator('.example').click()
@@ -1358,7 +1359,7 @@ test('scoreboard, boss bar, chat and toasts are in the preview and get a design'
     await page.locator('.library').getByRole('button', { name, exact: true }).click()
   }
   await page.locator('.bar').getByRole('button', { name: 'Add', exact: true }).click()
-  await page.locator('.library').getByRole('radio', { name: 'Minecraft' }).or(page.locator('.library').getByRole('button', { name: 'Minecraft', exact: true })).first().click()
+  await page.locator('.library').getByRole('button', { name: 'Like Minecraft', exact: true }).click()
   await page.keyboard.press('Escape')
   await look('Add toast')
   expect(await page.evaluate(() => [window.ws.active, window.ws.currentScene.kind, window.ws.pack.history.done])).toEqual(['ui/toast_screen.json', 'toast', before + 1])
@@ -1550,7 +1551,7 @@ test('a card has several values, and the server code packs them', async ({ page 
   await page.goto('/app/')
   await starter(page, 'Full screen', 'Store')
   // its panel has a field for each
-  await page.locator('[data-tour="example"], [aria-label="Example data"]').first().click().catch(() => {})
+  await page.locator('[data-tour="example"], [aria-label="Example"]').first().click().catch(() => {})
   await page.evaluate(() => window.ws.changeScene((s: Any) => ({ ...s, buttons: s.buttons.map((b: Any, i: number) => (i === 8 ? { ...b, card: { ...b.card, price: '§e999' } } : b)) })))
   const seen = await page.evaluate(() => { const { screen } = window.stage; return screen.all.map((e: Any) => screen.layout.boxes.get(e)?.text).filter(Boolean).join('|') as string })
   expect(seen).toContain('999')
@@ -1590,4 +1591,69 @@ test('a frame of your own is drawn from settings and stands in the menu at once'
   await box.getByRole('button', { name: 'Add to menu' }).click()
   await expect.poll(() => page.evaluate(() => window.ws.pack.paths().filter((p: string) => p.startsWith('textures/ui/my/') && p.endsWith('.png')).length)).toBe(3)
   await expect.poll(() => page.evaluate(() => window.stage.items.some((i: Any) => i.el.props.texture === 'textures/ui/my/buy'))).toBe(true)
+})
+
+test('the library keeps the forms of the game apart from the designs, and a form can get a design', async ({ page }) => {
+  const box = page.getByRole('dialog', { name: 'New menu' }), scene = () => page.evaluate(() => { const s = window.ws.currentScene; return [s.kind, s.title, s.buttons.filter((b: Any) => b.text).length] }), paths = () => page.evaluate(() => window.ws.pack.paths() as string[])
+  await page.goto('/app/')
+  await page.getByRole('button', { name: 'New pack', exact: true }).click()
+  await page.getByRole('button', { name: 'Create pack', exact: true }).click()
+  // the new pack asks for its first menu, with a picture and what the server has to send
+  await expect(box.locator('.card')).toHaveCount(26)
+  await expect(box.getByRole('button', { name: /^Map vote/ })).toContainText('Buttons, 4 places')
+  await box.getByRole('button', { name: 'Minecraft forms' }).click()
+  await expect(box.locator('.card')).toHaveCount(5)
+  await box.getByRole('button', { name: /^Buttons/ }).click()
+  await expect(box).toHaveCount(0)
+  expect(await scene()).toEqual(['form', 'Games', 3])
+  expect(await paths()).toEqual(['manifest.json', 'pack_icon.png', 'ui/server_form.json'])
+  await expect(page.locator('footer')).toContainText('No mistakes found')
+  const ask = page.getByRole('button', { name: 'Not now' })
+  if (await ask.isVisible()) await ask.click()
+  // nothing to install for it
+  await expect(page.locator('.right')).not.toContainText('Install in Minecraft')
+  await page.getByRole('button', { name: 'Choose a design' }).click()
+  const designs = page.getByRole('dialog', { name: 'Choose a design' })
+  // only those that are made of the same form
+  await expect(designs.getByRole('button', { name: /^Yes or no/ })).toHaveCount(0)
+  await designs.getByRole('button', { name: /^Tiles/ }).click()
+  await expect.poll(scene).toEqual(['form', 'ui:grid:Games', 3])
+  await expect(page.locator('.right')).toContainText('Install in Minecraft')
+  await expect(page.locator('footer')).toContainText('No mistakes found')
+  // and back to none in the settings of the example
+  await page.locator('.example').click()
+  await page.getByLabel('Design', { exact: true }).selectOption({ label: 'None, Minecraft draws it' })
+  expect(await scene()).toEqual(['form', 'Games', 3])
+  await page.keyboard.press('Escape')
+  // a word finds menus on both sides
+  await page.getByRole('button', { name: 'New file' }).click()
+  await page.getByRole('menuitem', { name: 'Menu or form…' }).click()
+  await page.getByLabel('Find menu').fill('two buttons')
+  await expect(box.locator('.card')).toHaveCount(3)
+  await expect(box.getByRole('heading', { level: 3 })).toHaveText(['Sponge designs', 'Minecraft forms'])
+})
+
+test('a new pack takes its icon and the rest of the manifest, and the settings change them', async ({ page }) => {
+  await page.goto('/app/')
+  await page.getByRole('button', { name: 'New pack', exact: true }).click()
+  const box = page.getByRole('dialog')
+  await box.getByText('More options').click()
+  await box.getByLabel('Authors').fill('Alex, Sam')
+  await box.getByLabel('Lowest game version').fill('1.21')
+  await box.getByRole('button', { name: 'Create pack' }).click()
+  // an incomplete number stays where it is
+  await expect(box.getByLabel('Authors')).toBeVisible()
+  await box.getByLabel('Lowest game version').fill('1.21.90')
+  const icon = await page.evaluate(() => { const c = document.createElement('canvas'); [c.width, c.height] = [8, 8]; return c.toDataURL().split(',')[1]! })
+  await box.getByLabel('Choose icon').last().setInputFiles({ name: 'icon.png', mimeType: 'image/png', buffer: Buffer.from(icon, 'base64') })
+  await box.getByRole('button', { name: 'Create pack' }).click()
+  await page.getByRole('dialog', { name: 'New menu' }).getByRole('button', { name: 'Cancel' }).click()
+  const manifest = () => page.evaluate(() => { const m = window.ws.pack.json('manifest.json'); return [m.header.min_engine_version, m.metadata] })
+  expect(await manifest()).toEqual([[1, 21, 90], { authors: ['Alex', 'Sam'] }])
+  expect(await page.evaluate(() => window.ws.pack.bytes('pack_icon.png').length)).toBe(Buffer.from(icon, 'base64').length)
+  await page.getByRole('button', { name: 'Menu', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Settings' }).click()
+  await page.getByLabel('License', { exact: true }).fill('MIT')
+  await page.getByLabel('License', { exact: true }).press('Enter')
+  await expect.poll(manifest).toEqual([[1, 21, 90], { authors: ['Alex', 'Sam'], license: 'MIT' }])
 })

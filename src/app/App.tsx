@@ -12,6 +12,7 @@ import { Languages } from './files/Languages.tsx'
 import { Button, Dialog, Edge, Icon, MenuList, middle, Picker, Pop, Tool, useVoice, type MenuItem } from './kit.tsx'
 import { learnItems } from './wiki/learn.ts'
 import { general, viewing } from './prefs.ts'
+import { MenuLibrary } from './ui/MenuLibrary.tsx'
 import { Search } from './files/Search.tsx'
 import { SITE } from './site.ts'
 import { onDesktop, saveOnDesktop } from '../storage/desktop.ts'
@@ -163,7 +164,7 @@ export function App({ settings }: { settings: () => void }) {
         {side && <aside className="side"><Side split={kind === 'ui' && !active!.endsWith('_ui_defs.json')} /></aside>}
         {side && <div className="beside" onClick={() => setSide(false)} />}
         {!active ? (
-          <div className="empty"><p>{tr('Open a file on the left or press Ctrl K.')}</p></div>
+          <Empty />
         ) : kind === 'ui' && !/_(ui_defs|global_variables)\.json$/.test(active) ? (
           <UiEditor key="ui" path={active} onExport={() => void exportPack(false)} />
         ) : kind === 'form' ? (
@@ -326,5 +327,20 @@ function Deploy({ onClose }: { onClose: () => void }) {
         {state !== 'done' && <Button main disabled={state === 'running'} onClick={() => void run()}>{state === 'running' ? tr('Sending') : state === 'failed' ? tr('Try again') : tr('Send')}</Button>}
       </div>
     </Dialog>
+  )
+}
+
+/** Nothing is open. A pack that was just made asks for its first menu at once. */
+function Empty() {
+  const [library, setLibrary] = useState(() => ws.begin)
+  useEffect(() => void (ws.begin = false), [])
+  return (
+    <>
+      <div className="empty">
+        <p>{tr('Open a file on the left or press Ctrl K.')}</p>
+        <Button icon="layout" onClick={() => setLibrary(true)}>{tr('Menu or form…')}</Button>
+      </div>
+      {library && <MenuLibrary onClose={() => setLibrary(false)} />}
+    </>
   )
 }

@@ -11,15 +11,19 @@ import { RichText } from './RichText.tsx'
 import { TexturePicker } from './TexturePicker.tsx'
 import { CardFields } from './CardFields.tsx'
 import { Slots } from './Slots.tsx'
+import { formOf, LAYOUT_NAMES } from '../start/kits.ts'
 import { Opens, Rules, Values } from './Rules.tsx'
 
-const KINDS = [['form', tr('Server menu')], ['confirm', tr('Yes or no')], ['input', tr('Form with fields')], ['chest', tr('Chest with real items')], ['hud', tr('Screen texts and scoreboard')], ['toast', tr('Toast')], ['npc', tr('NPC dialog')], ['loading', tr('Loading screen')], ['pause', tr('Pause menu')], ['element', tr('One element or screen')]] as const
+const KINDS = [['form', tr('Form: {0}', tr('Buttons'))], ['input', tr('Form: {0}', tr('Fields'))], ['confirm', tr('Form: {0}', tr('Two buttons'))], ['chest', tr('Chest with real items')], ['hud', tr('Screen texts and scoreboard')], ['toast', tr('Toast')], ['npc', tr('NPC dialog')], ['loading', tr('Loading screen')], ['pause', tr('Pause menu')], ['element', tr('One element or screen')]] as const
+
+/** A design is made of one of the forms. Those of other packs may be for any. */
+const fits = (mark: string, kind: Scene['kind']): boolean => { const id = layoutOf(mark); return !id || formOf(id) === kind }
 
 /** Lets the user decide what the server "sends", so that menus can be tried without a server. */
 export function ScenePanel({ scene }: { scene: Scene }) {
   const put = (more: Partial<Scene>, join: boolean | 'soon' = false) => ws.changeScene((s) => ({ ...s, ...more }), join)
   const marks = titleMarks(ws.pack!), [reading, setReading] = useState(false)
-  const layout = layoutOf(scene.title), add = (b: Scene['buttons'][number]) => put({ buttons: [...scene.buttons, b] }), addButton = () => add({ text: `Button ${scene.buttons.filter((b) => !b.kind).length + 1}`, picture: '', ...(takesCards(ws.pack!, scene.title) ? { card: {} } : {}) })
+  const mark = marks.find((m) => scene.title.includes(m)) ?? '', layout = layoutOf(scene.title), add = (b: Scene['buttons'][number]) => put({ buttons: [...scene.buttons, b] }), addButton = () => add({ text: `Button ${scene.buttons.filter((b) => !b.kind).length + 1}`, picture: '', ...(takesCards(ws.pack!, scene.title) ? { card: {} } : {}) })
   const asks = scene.kind === 'confirm', places = placesOf(scene.title, scene.buttons.length), free = layout === 'free', last = scene.buttons.findLastIndex((b) => b.text || b.picture), used = places ? Math.max(scene.buttons.filter((b) => b.text || b.picture).length, last >= places ? last + 1 : 0) : scene.buttons.filter((b) => !b.kind).length
   // servers count only the buttons
   let count = 0
@@ -47,13 +51,10 @@ export function ScenePanel({ scene }: { scene: Scene }) {
         <RichText label={tr('Title')} value={scene.title} onChange={(title, more) => put({ title }, more)} />
       </div>
       {marks.length > 0 && /^(form|confirm|input|chest)$/.test(scene.kind) && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-          {marks.map((m) => (
-            <button key={m} type="button" className="btn mono small" style={{ minHeight: 26, padding: '1px 8px 3px' }} title={tr('This pack looks for it in the title')} onClick={() => put({ title: scene.title.includes(m) ? scene.title.replace(m, '') : m + scene.title })}>
-              {m}
-            </button>
-          ))}
-        </div>
+        <label className="label">
+          <span>{tr('Design')}</span>
+          <Choice label={tr('Design')} value={mark} options={[['', tr('None, Minecraft draws it')], ...marks.filter((m) => m === mark || fits(m, scene.kind)).map((m) => { const id = layoutOf(m); return [m, id ? `${LAYOUT_NAMES[id]} (${m})` : m] as const })]} onChange={(m) => put({ title: m + scene.title.replace(mark, '') })} />
+        </label>
       )}
       {scene.kind === 'chest' && <Slots scene={scene} />}
       {scene.kind !== 'input' && scene.kind !== 'hud' && scene.kind !== 'chest' && scene.kind !== 'pause' && (

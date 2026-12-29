@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as Press, type ReactNode } from 'react'
 import { tr } from '../../core/i18n.ts'
 import { withoutProgress } from '../../core/templates/menus.ts'
-import { Button, Floating, Icon, MenuList, Pop, Tool, type MenuItem } from '../kit.tsx'
-import { LAYOUT_GROUPS, LAYOUT_NAMES } from '../start/kits.ts'
+import { Button, Floating, Icon, MenuList, Tool } from '../kit.tsx'
 import { onPinch } from '../pinch.ts'
 import { menuPainter } from './preview.ts'
 import type { Scene } from './scenes.ts'
 import { useWorkspace, ws } from '../workspace.ts'
 import { drawWorld } from './background.ts'
-import type { LayoutId } from '../../core/templates/menus.ts'
 
 const W = 230, HEAD = 34, SHOT = (W * 9) / 16, ROW = 28, GAP = 70, MOST = 14
 type Spot = [number, number]
@@ -189,7 +187,7 @@ export function Board({ nodes, hint, add, onLead, onPlace, onOpen, onTry, onClos
 const isMenu = (s: Scene): boolean => s.kind === 'form' || s.kind === 'confirm' || s.kind === 'input'
 
 /** The menus of a pack, with the example of each. */
-export function Flow({ onOpen, onTry, onAdd, onClose }: { onOpen: (i: number) => void; onTry: (i: number) => void; onAdd: (id: LayoutId) => void; onClose: () => void }) {
+export function Flow({ onOpen, onTry, onAdd, onClose }: { onOpen: (i: number) => void; onTry: (i: number) => void; onAdd: () => void; onClose: () => void }) {
   const { scenes, version } = useWorkspace(), painter = useMemo(() => menuPainter(ws.pack!, (n) => ws.pictures.texture(n)), [version])
   const nodes = useMemo(() => scenes.flatMap((s, id): Node[] => (!isMenu(s) ? [] : [{
     id, name: s.name, spot: s.spot, shot: <Shot scene={s} painter={painter} />, special: [{ label: tr('No action'), to: '' }, { label: tr('Previous menu'), to: '<' }],
@@ -198,7 +196,7 @@ export function Flow({ onOpen, onTry, onAdd, onClose }: { onOpen: (i: number) =>
   const held = (spots: Spots): Scene[] => ws.scenes.map((s, n) => (spots.has(n) ? { ...s, spot: spots.get(n)! } : s))
   return (
     <Board nodes={nodes} hint={tr('Drag from a button to the menu that it opens.')} onOpen={onOpen} onTry={onTry} onClose={onClose}
-      add={<Pop menu button={(b) => <Button icon="plus" {...b}>{tr('Add menu')}</Button>}>{(close) => <MenuList close={close} items={LAYOUT_GROUPS.map(([label, ids]): MenuItem => ({ label, items: ids.map((id) => ({ label: LAYOUT_NAMES[id], run: () => onAdd(id) })) }))} />}</Pop>}
+      add={<Button icon="plus" onClick={onAdd}>{tr('Add menu')}</Button>}
       onLead={(i, at, to, spots) => ws.changeScenes(held(spots).map((s, n) => (n === i ? { ...s, buttons: s.buttons.map((b, m) => (m === at ? { ...b, to } : b)) } : s)), { label: tr('Connect menus') })}
       onPlace={(spots) => (spots ? ws.changeScenes(held(spots), { label: tr('Move a menu') }) : ws.changeScenes(ws.scenes.map(({ spot: _, ...s }) => s), { label: tr('Tidy up') }))} />
   )

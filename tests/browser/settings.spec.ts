@@ -159,12 +159,9 @@ test('nothing has to be scrolled sideways: the new pack dialog and the toolbar, 
     await page.evaluate(() => window.ws.close())
     await page.getByText('Server menus').first().click()
     const box = page.getByRole('dialog')
-    for (const look of ['Sponge', 'Minecraft']) {
-      await box.getByRole('button', { name: look, exact: true }).click()
-      await expect(box.locator('canvas')).toBeVisible()
-      expect([width, look, await wide('dialog[open], dialog[open] *')]).toEqual([width, look, []])
-    }
-    await box.getByRole('button', { name: 'Sponge', exact: true }).click()
+    await expect(box.locator('canvas')).toBeVisible()
+    await box.getByText('More options').click()
+    expect([width, await wide('dialog[open], dialog[open] *')]).toEqual([width, []])
     await box.getByRole('button', { name: 'Create pack' }).click()
     await expect(page.locator('.stage')).toBeVisible()
     // one row, and everything in it is in sight

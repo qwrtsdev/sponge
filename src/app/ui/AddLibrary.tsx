@@ -9,7 +9,7 @@ import { putComponent, type Component } from '../../core/ui/components.ts'
 import { Library } from '../../core/ui/library.ts'
 import { builtinLibrary, openScreen, packSources } from '../../core/ui/screen.ts'
 import { dropComponent, listComponents } from '../../storage/components.ts'
-import { Button, Icon, Tool, useVoice } from '../kit.tsx'
+import { Button, Icon, Switcher, Tool, useVoice } from '../kit.tsx'
 import { LookSwitch } from '../start/LookSwitch.tsx'
 import { FrameMaker } from './FrameMaker.tsx'
 import { general, viewing } from '../prefs.ts'
@@ -39,6 +39,9 @@ interface Entry {
   /** Something that the game has already and that gets another look. */
   part?: GamePart
 }
+
+/** What stands on the screen while playing is of no use in a menu. */
+const sideOf = (e: Entry): 'menu' | 'hud' => (e.hud || e.part ? 'hud' : 'menu')
 
 /** How much room a component wants, and whether it is something to press. */
 export const needOf = (c: Component): Need => {
@@ -80,7 +83,7 @@ export function AddLibrary({ basics, close, onDraw, onPut, onScreen, onPart, onA
   /** While something is dragged: shows where it would go. Tells whether it can go there. */
   onAim: (at: PointerEvent | null, need: Need) => boolean
 }) {
-  const { style } = general.use(), { version } = useWorkspace(), skin = useMemo(() => skinOf(ws.pack!, style), [version, style]), { attempt } = useVoice(), [typed, setTyped] = useState(''), [framing, setFraming] = useState(false), [own, setOwn] = useState<Component[]>([]), look = () => attempt(async () => setOwn(await listComponents()))
+  const { style } = general.use(), { version } = useWorkspace(), skin = useMemo(() => skinOf(ws.pack!, style), [version, style]), { attempt } = useVoice(), [typed, setTyped] = useState(''), [framing, setFraming] = useState(false), [side, setSide] = useState<'menu' | 'hud'>(/^(hud|toast)$/.test(ws.currentScene.kind) ? 'hud' : 'menu'), [own, setOwn] = useState<Component[]>([]), look = () => attempt(async () => setOwn(await listComponents()))
   useEffect(() => void look(), [])
   const all = useMemo((): Entry[] => [
     ...basics.map((b) => ({ id: b.kind, group: tr('Basic'), name: b.label, help: b.key, words: b.kind, icon: b.icon })),
@@ -89,8 +92,8 @@ export function AddLibrary({ basics, close, onDraw, onPut, onScreen, onPart, onA
     ...HUD_PIECES.map((p) => ({ id: `hud:${p.id}`, group: tr('HUD elements'), name: tr(p.name), help: tr(p.help), words: `${p.name} ${p.words} hud`, hud: p, make: () => ({ name: p.id, key: p.id, body: p.shot(skin), parts: {}, files: filesFor(p.shot(skin)) }) })),
     ...GAME_PARTS.map((p) => ({ id: `part:${p.id}`, group: tr('Vanilla HUD styles'), name: tr(p.name), help: tr(p.help), words: `${p.name} ${p.words} hud`, part: p, make: () => ({ name: p.id, key: p.id, body: p.shot(skin), parts: {}, files: filesFor(p.shot(skin)) }) })),
   ], [basics, own, skin])
-  const words = typed.toLowerCase().split(/\s+/).filter(Boolean), found = all.filter((e) => words.every((w) => `${e.name} ${e.group} ${e.help} ${e.words}`.toLowerCase().includes(w)))
-  const { used } = viewing.use(), last = words.length ? [] : used.flatMap((id) => all.filter((e) => e.id === id && e.make)).slice(0, 4)
+  const words = typed.toLowerCase().split(/\s+/).filter(Boolean), found = all.filter((e) => (words.length ? words.every((w) => `${e.name} ${e.group} ${e.help} ${e.words}`.toLowerCase().includes(w)) : sideOf(e) === side))
+  const { used } = viewing.use(), last = words.length ? [] : used.flatMap((id) => found.filter((e) => e.id === id && e.make)).slice(0, 4)
   const add = (e: Entry, at?: PointerEvent): void => {
     if (e.make) viewing.set({ used: [e.id, ...used.filter((u) => u !== e.id)].slice(0, 8) })
     close()
@@ -145,7 +148,8 @@ export function AddLibrary({ basics, close, onDraw, onPut, onScreen, onPart, onA
   return (
     <div className="library">
       <input className="field" type="search" autoFocus placeholder={tr('Search components')} aria-label={tr('Search components')} value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && found[0] && add(found[0])} />
-      <LookSwitch />
+      <Switcher label={tr('Where it belongs')} value={words.length ? ('' as 'menu') : side} options={[['menu', tr('For menus')], ['hud', tr('While playing')]]} onChange={(v) => (setSide(v), setTyped(''))} />
+      <div className="row small look"><span className="muted">{tr('Look')}</span><LookSwitch /></div>
       <div className="row makers"><Button plain icon="frame" onClick={() => setFraming(true)}>{tr('Draw a frame')}</Button><Button plain icon="colors-swatch" onClick={() => (close(), document.dispatchEvent(new Event('sponge:theme')))}>{tr('Menu theme')}</Button></div>
       {framing && <FrameMaker onClose={() => setFraming(false)} onDone={(c) => (setFraming(false), close(), onPut(c))} />}
       <div className="scroll">

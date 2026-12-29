@@ -23,8 +23,8 @@ export function GameFiles({ why }: { why: string }) {
 
 /** Asked once, when the first pack with menus opens: without these files the preview only has simple stand-ins. */
 export function AskGameFiles() {
-  const { pack, project, game } = useWorkspace(), [later, setLater] = useState(false)
-  if (later || !pack || project?.kind === 'practice' || game.state !== 'off' || gameFilesAsked()) return null
+  const { pack, project, game, active } = useWorkspace(), [later, setLater] = useState(false)
+  if (later || !pack || !active?.startsWith('ui/') || project?.kind === 'practice' || game.state !== 'off' || gameFilesAsked()) return null
   const no = (): void => (allowGameFiles(false), setLater(true))
   return (
     <Dialog title={tr('Preview with the real game files?')} onClose={no}>

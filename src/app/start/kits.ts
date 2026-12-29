@@ -1,10 +1,11 @@
 import { tr } from '../../core/i18n.ts'
-import type { Pack } from '../../core/pack/pack.ts'
+import { kindOf, type Pack } from '../../core/pack/pack.ts'
 import { addMenu, markOf, PLACES, withProgress, type LayoutId } from '../../core/templates/menus.ts'
 import { addHud } from '../../core/templates/parts.ts'
 import type { Card } from '../../core/templates/cards.ts'
 import type { SkinId } from '../../core/templates/skins.ts'
-import { addSamples } from '../../core/forms/samples.ts'
+import type { DataForm } from '../../core/forms/form.ts'
+import { addSamples, SAMPLES } from '../../core/forms/samples.ts'
 import { DEFAULT_SCENES, newScene, type Scene } from '../ui/scenes.ts'
 import { SITE } from '../site.ts'
 
@@ -16,7 +17,9 @@ export interface Kit {
   hud: boolean
   scenes: Scene[]
   /** The newer forms of the game, which are no menus of the pack. */
-  forms?: true
+  forms?: DataForm
+  /** Forms as the game draws them, without a design. */
+  plain?: true
   open?: string
 }
 
@@ -60,6 +63,13 @@ const SCENES: Record<LayoutId, Scene> = {
   confirm: newScene({ name: 'Yes or no', kind: 'confirm', title: `${markOf('confirm')}Delete this home?`, text: '§fThe place disappears from your list. What you have built there stays.', buttons: [b('§cDelete'), b('Keep', '', '<')] }),
   input: newScene({ name: 'Form with fields', kind: 'input', title: `${markOf('input')}Settings`, inputs: [{ kind: 'label', text: '§7What you change here counts in every game.' }, { kind: 'input', text: 'Nickname', value: 'Your name' }, { kind: 'toggle', text: 'Show other players', value: 'true' }, { kind: 'toggle', text: 'Invitations from friends', value: '' }, { kind: 'slider', text: 'Players in a team', value: '4', options: ['1', '8'] }, { kind: 'dropdown', text: 'Language', value: 'English', options: ['English', 'Español'] }] }),
 }
+/** The three forms that a server can send, as the game draws them. Every design is one of these with a mark in its title. */
+export const PLAIN = {
+  form: newScene({ name: 'Buttons', title: 'Games', text: 'Pick a game.', buttons: [b('Bed Wars\n24 playing'), b('Duels\n8 playing'), b('Settings')] }),
+  input: newScene({ name: 'Fields', kind: 'input', title: 'Settings', inputs: [{ kind: 'input', text: 'Nickname', value: 'Your name' }, { kind: 'toggle', text: 'Show other players', value: 'true' }, { kind: 'slider', text: 'Players in a team', value: '4', options: ['1', '8'] }, { kind: 'dropdown', text: 'Language', value: 'English', options: ['English', 'Español'] }] }),
+  confirm: newScene({ name: 'Two buttons', kind: 'confirm', title: 'Delete this home?', text: 'What you have built there stays.', buttons: [b('Delete'), b('Keep', '', '<')] }),
+}
+export type PlainId = keyof typeof PLAIN
 export const HUD = newScene({ ...DEFAULT_SCENES[1]! }), TOAST = newScene({ name: 'Toast', kind: 'toast', title: 'Quest done', text: 'You get 50 coins' })
 export const NPC = newScene({ name: 'NPC dialog', kind: 'npc', title: 'Mira the smith', text: 'Good to see you, {player}! Bring me five iron ingots, and I will make a sword for you.', buttons: ['Here they are', 'What do you sell?', 'See you later'].map((text) => ({ text, picture: '' })), values: { player: 'Alex' } })
 export const LOADING = newScene({ name: 'Loading screen', kind: 'loading', title: 'Joining the lobby', text: 'Building terrain' })
@@ -93,7 +103,15 @@ export const LAYOUT_NAMES: Record<LayoutId, string> = {
   map: tr('Places on a map'),
 }
 /** For menus with entries inside entries. */
-export const LAYOUT_GROUPS: readonly (readonly [string, LayoutId[]])[] = [[tr('Pictures'), ['grid', 'games', 'maps', 'overview', 'rewards', 'free', 'featured', 'sections', 'map']], [tr('Full screen'), ['lobby', 'store', 'pass', 'reward']], [tr('Shops and chests'), ['shop', 'chest', 'large_chest', 'real_chest']], [tr('Lists'), ['list', 'wide', 'quests', 'profile', 'stats']], [tr('Questions and forms'), ['question', 'confirm', 'input', 'news']]]
+export const LAYOUT_GROUPS: readonly (readonly [string, LayoutId[]])[] = [[tr('Pictures'), ['grid', 'games', 'maps', 'overview', 'rewards', 'free', 'featured', 'sections', 'map']], [tr('Full screen'), ['lobby', 'store', 'pass', 'reward']], [tr('Shops and chests'), ['shop', 'chest', 'large_chest', 'real_chest']], [tr('Lists'), ['list', 'wide', 'quests', 'profile', 'stats']], [tr('Questions and fields'), ['question', 'confirm', 'input', 'news']]]
+/** Which of the three forms a design is made of. A real chest is none of them. */
+export const formOf = (id: LayoutId): PlainId | 'chest' => SCENES[id].kind as PlainId | 'chest'
+export const PLAIN_NAMES: Record<PlainId, string> = { form: tr('Buttons'), input: tr('Fields'), confirm: tr('Two buttons') }
+/** What the server has to send for a design. */
+export function sentTo(id: LayoutId): string {
+  const form = formOf(id), places = PLACES[id]
+  return form === 'chest' ? tr('A chest, {0} places', places) : form !== 'form' ? PLAIN_NAMES[form] : places ? tr('Buttons, {0} places', places) : tr('Buttons, any number')
+}
 export const sceneFor = (id: LayoutId, style: SkinId = 'sponge'): Scene => dressed(SCENES[id], style)
 
 /** Examples lead to each other by name. A way to one that is not in the pack is left out, or Flow and the prompt for an AI would call it missing. */
@@ -118,18 +136,26 @@ export const KITS: Kit[] = [
     return { id: `group${i}`, name, about: names(ids), layouts: ids, hud: false, scenes: ids.map((id) => SCENES[id]), open: 'ui/menus.json' }
   }),
   { id: 'hud', name: tr('Screen texts'), about: tr('Scoreboard, boss bar, chat and toasts'), layouts: [], hud: true, scenes: [HUD, TOAST], open: 'ui/hud_screen.json' },
-  { id: 'forms', name: tr('Data-driven forms'), about: tr('The new forms of the game, with values that change live'), layouts: [], hud: false, scenes: [], forms: true, open: 'forms/settings.json' },
+  { id: 'plain', name: tr('Forms'), about: tr('Buttons, fields and two buttons, as every player has them'), layouts: [], hud: false, scenes: Object.values(PLAIN), plain: true, open: 'ui/server_form.json' },
+  { id: 'forms', name: tr('Data-driven forms'), about: tr('Buttons and inputs together, with values that change live'), layouts: [], hud: false, scenes: [], forms: SAMPLES.settings!, open: 'forms/settings.json' },
 ]
 export const FORMS_KIT: Kit = KITS.at(-1)!
 export const EMPTY: Kit = { id: 'empty', name: '', about: '', layouts: [], hud: false, scenes: [] }
 export const FREE: Kit = { id: 'free', name: '', about: '', layouts: ['free'], hud: false, scenes: [SCENES.free], open: 'ui/menus.json' }
 
 /** Puts everything of a kit into a pack. The icons come with the editor. */
-export async function fillKit(pack: Pack, kit: Pick<Kit, 'layouts' | 'hud' | 'forms'>, style: SkinId = 'sponge'): Promise<void> {
+export async function fillKit(pack: Pack, kit: Pick<Kit, 'layouts' | 'hud' | 'forms' | 'plain'>, style: SkinId = 'sponge'): Promise<void> {
   for (const id of kit.layouts) addMenu(pack, id, style)
   if (kit.hud) addHud(pack, style)
   if (kit.forms) addSamples(pack)
+  if (kit.plain) fileForForms(pack)
   await fillPictures(pack, kit.layouts.flatMap((id) => SCENES[id].buttons.map((x) => x.picture)))
+}
+/** Examples are shown beside a UI file. Forms of the game need none, so a pack without one gets the empty file in which their look could be changed. */
+export function fileForForms(pack: Pack): string {
+  const own = ['ui/menus.json', 'ui/server_form.json', ...pack.paths().filter((p) => !/\/_/.test(p) && kindOf(p, pack.has) === 'ui')].find((p) => pack.has(p)), file = own ?? 'ui/server_form.json'
+  if (!own) pack.editText(file, 'Add form', '{\n  "namespace": "server_form"\n}\n')
+  return file
 }
 /** Our pictures for examples come with the editor: those that are named, and those that a menu or piece has in it. */
 export async function fillPictures(pack: Pack, names: string[] = []): Promise<void> {
