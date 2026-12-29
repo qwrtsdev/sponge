@@ -367,12 +367,16 @@ test('the way to the Discord server is on the landing page, on the start page an
 test('the page about privacy is there in both languages, one click from the landing page', async ({ page }) => {
   for (const [path, title, other] of [['/', 'Privacy', 'ไทย'], ['/th/', 'ความเป็นส่วนตัว', 'English']] as const) {
     await page.goto(path)
-    await page.getByRole('contentinfo').getByRole('link', { name: title }).click()
+    await page.locator('footer').getByRole('link', { name: title }).click()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
     await expect(page.getByRole('link', { name: /Discord/ }).first()).toBeVisible()
     await page.getByRole('link', { name: other }).click()
     await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(title)
   }
+  // the page of the downloads leads to who signs them
+  await page.goto('/')
+  await page.locator('#download').getByRole('link', { name: 'Code signing policy' }).click()
+  await expect(page.getByRole('main')).toContainText('certificate by SignPath Foundation')
   await page.goto('/privacy')
   await expect(page).toHaveURL(/\/privacy\/$/)
 })

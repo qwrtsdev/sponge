@@ -16,7 +16,9 @@ The program:
 
 The website has a **Download** part: the right file for the computer of the visitor, a list of all systems, and always the newest release on GitHub. The bar at the top has four names instead of eight.
 
-A new pack is in the list before it is shown. Closing the window in that moment lost it.
+Nothing gets lost any more in two rare moments: a change while Sponge is saving, and a new pack whose window is closed at once.
+
+In the wiki, the note of a word also stays for people who come to it with the keyboard.
 
 There is a Discord server for people who make menus. The way there is on the website, on the start page, and in the menu of the editor.
 
