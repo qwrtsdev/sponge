@@ -6,7 +6,7 @@ import { lengthOf, valueAt } from '../../core/ui/animate.ts'
 import { addPixels, listTarget, moveEl, ownValue, placeOfEl, setProps, targetOf } from '../../core/ui/edit.ts'
 import { isAuto } from '../../core/ui/auto.ts'
 import { freeButton, isFreeBody } from '../../core/ui/free.ts'
-import { belongsTo, goesInto, isWhole, pickOf, stepInto } from '../../core/ui/group.ts'
+import { belongsTo, goesInto, isWhole, isWindow, pickOf, stepInto } from '../../core/ui/group.ts'
 import { relocate } from '../../core/ui/wrap.ts'
 import { inBox } from '../../core/ui/inbox.ts'
 import { Layout, stackAxis, type Box } from '../../core/ui/layout.ts'
@@ -58,6 +58,8 @@ interface Drag {
   whole?: boolean
   /** Drawing a box with Shift: what is in it so far. */
   found?: El[]
+  /** Drawing a box in a window, without Shift: what is meant if nothing is drawn. */
+  click?: El
 }
 
 /** The picture an element shows, from its property or from the server. Undefined for everything that is no picture. */
@@ -159,7 +161,7 @@ export class Stage {
       if (this.view.play || this.drawing || this.holds || e.shiftKey) return
       const chosen = this.chosen.at(-1), deep = this.hit(e)
       // into a group first. Text and pictures of a button are opened at once, because that is what people want of a button
-      if (chosen && deep && deep !== chosen && goesInto(chosen) && belongsTo(deep, chosen)) return ws.select([stepInto(deep, chosen).id])
+      if (chosen && deep && deep !== chosen && goesInto(chosen) && belongsTo(deep, chosen) && !(isWindow(chosen) && deep.type === 'label')) return ws.select([stepInto(deep, chosen).id])
       const p = this.point(e), on = (b: { x: number; y: number; w: number; h: number }) => p.x >= b.x && p.y >= b.y && p.x < b.x + b.w && p.y < b.y + b.h
       // a text, but only where its letters are: beside them is the picture it stands on
       const words = this.items.findLast(({ el, box }) => el.type === 'label' && on(box) && this.reallyShown(el) && this.free(el) && !!box.text?.trim())
@@ -707,7 +709,13 @@ export class Stage {
     }
     // a press inside the selection keeps it, so that a group can be dragged by everything in it. With Ctrl the one under the pointer is meant
     const exact = e.ctrlKey || e.metaKey, within = !exact && this.chosen.some((c) => belongsTo(el, c))
-    if (!within) ws.select([(exact ? el : pickOf(el, this.chosen.at(-1))).id])
+    const meant = exact ? el : pickOf(el, this.chosen.at(-1))
+    // the empty part of a window: a click takes the window, but dragging chooses what lies in the box. A finger moves the view
+    if (!within && isWindow(meant)) {
+      this.drag = { ...start, kind: e.pointerType === 'touch' ? 'pan' : 'box', click: meant }
+      return
+    }
+    if (!within) ws.select([meant.id])
     const main = this.chosen.at(-1)
     if (!main) return
     const row = this.rowOf(main)
@@ -771,7 +779,7 @@ export class Stage {
     if (d.kind === 'draw') return this.overlay()
     if (d.kind === 'box') {
       d.found = this.screen?.root ? inBox(this.screen.root, this.screen.layout.boxes, this.drawn(d), (el) => ws.hidden.has(el.id) || ws.locked.has(el.id)) : []
-      d.found = [...new Set(d.found.map((el) => pickOf(el, undefined)))]
+      d.found = [...new Set(d.found.map((el) => pickOf(el, undefined)))].filter((el) => el.id !== d.click?.id)
       return this.overlay()
     }
     if (d.kind === 'sort') return this.sort(d, e)
@@ -916,7 +924,8 @@ export class Stage {
         this.drawing = null
         const parent = this.containerAt(e)
         if (parent) draw(box, parent)
-      } else if (d.kind === 'box' && d.moved) ws.select([...new Set([...ws.selected, ...(d.found ?? []).map((x) => x.id)])])
+      } else if (d.kind === 'box' && d.moved) ws.select([...new Set([...(d.click ? [] : ws.selected), ...(d.found ?? []).map((x) => x.id)])])
+      else if (!d.moved && d.click && !e.shiftKey) ws.select([d.click.id])
       else if (!d.moved && e.shiftKey) {
         // adds one element or takes it away, also when the click lands on a handle
         const el = this.picked(e)
@@ -930,7 +939,7 @@ export class Stage {
       }
       else if (d.moved && (d.kind === 'move' || d.kind === 'size')) {
         const edits = new Map<string, string>()
-        for (const g of d.els) setProps(ws.pack!, ws.library, g.el, d.kind === 'move' ? { offset: g.el.props.offset! } : { size: g.el.props.size!, ...(changed(g.el.props.offset, g.offset) ? { offset: g.el.props.offset! } : {}) }, edits)
+        for (const g of d.els) setProps(ws.pack!, ws.library, g.el, d.kind === 'move' ? { offset: g.el.props.offset! } : { [isWindow(g.el) && ownValue(ws.pack!, g.el, 'size') === undefined ? '$size' : 'size']: g.el.props.size!, ...(changed(g.el.props.offset, g.offset) ? { offset: g.el.props.offset! } : {}) }, edits)
         ws.apply(d.kind === 'move' ? tr('Move') : 'Resize', edits)
       } else if (!d.moved && !d.whole && d.kind !== 'pan' && !e.shiftKey) {
         // one of several, or something in a selected box. A group stays selected, only a double click goes into it

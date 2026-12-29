@@ -7,7 +7,7 @@ test('greets, shows around by doing, and stays away when asked to', async ({ pag
   const hello = page.getByRole('dialog', { name: 'Welcome to Sponge!' }), tip = (name: string) => page.getByRole('dialog', { name })
   await hello.getByRole('button', { name: 'Show me around' }).click()
 
-  await expect(tip('Click the title bar')).toBeVisible()
+  await expect(tip('Click the window')).toBeVisible()
   const b = (await page.locator('.stage').boundingBox())!, bar = [b.x + b.width / 2, b.y + b.height / 2 - 145] as const
   await page.mouse.click(...bar)
   await expect(tip('Drag it')).toBeVisible()

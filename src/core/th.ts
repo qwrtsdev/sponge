@@ -8,10 +8,7 @@ export const TH: Record<string, string> = {
   'Not now': 'ไว้ทีหลัง',
   'Tour again': 'ดูทัวร์อีกครั้ง',
   'Show me around': 'พาดูหน่อย',
-  'Click the title bar': 'คลิกแถบชื่อเมนู',
-  'This looks as it does in the game. Click the yellow bar at the top.': 'หน้าตาเหมือนในเกม คลิกแถบสีเหลืองด้านบน',
   'Drag it': 'ลากดู',
-  'Drag the bar somewhere else. Only its position changes in the file.': 'ลากแถบไปที่อื่น ในไฟล์จะเปลี่ยนแค่ตำแหน่ง',
   'Size, place, picture and color. The small arrow undoes a field.': 'ขนาด ตำแหน่ง รูป และสี ลูกศรเล็กคืนค่าเดิม',
   'Turn this on to use the menu like a player.': 'เปิดเพื่อลองใช้เมนูแบบผู้เล่น',
   'Open a picture': 'เปิดรูปภาพ',
@@ -2285,4 +2282,7 @@ export const TH: Record<string, string> = {
   'Press Add for a button, a text or a picture. Click it to change it in this panel.': 'กดเพิ่ม เพื่อใส่ปุ่ม ข้อความ หรือรูป แล้วคลิกเพื่อแก้ในแผงนี้',
   'Use it in a menu': 'ใช้ในเมนู',
   'Minecraft shows an element only where another one uses it. For a menu that your server opens, begin with a blank menu.': 'Minecraft แสดงองค์ประกอบเฉพาะที่ที่มีอันอื่นเรียกใช้ ถ้าต้องการเมนูที่เซิร์ฟเวอร์เปิด ให้เริ่มจากเมนูเปล่า',
+  'Click the window': 'คลิกหน้าต่าง',
+  'This looks as it does in the game. Click the yellow bar at the top: it takes the whole window.': 'นี่คือหน้าตาในเกมจริง คลิกแถบสีเหลืองด้านบน เพื่อเลือกทั้งหน้าต่าง',
+  'Drag the window somewhere else. Only its position changes in the file.': 'ลากหน้าต่างไปที่อื่น ในไฟล์จะเปลี่ยนแค่ตำแหน่ง',
 }

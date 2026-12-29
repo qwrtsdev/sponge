@@ -5,10 +5,13 @@ import { freeButton } from './free.ts'
 /**
  * Groups, as in other design tools: a click picks the whole group, a double click goes into it. A group is a panel with "$grouped",
  * which the game ignores. With false it is a frame: what lies in it is picked by itself. Buttons, switches and auto layouts are groups by
- * nature.
+ * nature, and so is the window of a menu: its background, bar and title are nothing by themselves, and all menus share them. What stands in
+ * the window is picked by itself.
  */
 const CONTROLS = new Set(['button', 'toggle', 'dropdown', 'slider', 'edit_box'])
-export const groupedOf = (el: El): boolean | null => { const v = el.chain.findLast((p) => typeof p.body.$grouped === 'boolean')?.body.$grouped; return typeof v === 'boolean' ? v : null }
+export const groupedOf = (el: El): boolean | null => { const v = el.chain.findLast((p) => typeof p.body.$grouped === 'boolean')?.body.$grouped; return typeof v === 'boolean' ? v : isWindow(el) ? true : String(el.where?.path.at(-1) ?? '').endsWith('@$body') ? false : null }
+/** "$mark" says for which title it is, and "$body" what stands in it, see templates/menus.ts. */
+export const isWindow = (el: El): boolean => el.chain.some((p) => typeof p.body.$mark === 'string' && typeof p.body.$body === 'string')
 /** Whether it was grouped by somebody, or came as one piece from the library. */
 export const isGroup = (el: El): boolean => groupedOf(el) === true
 export const isWhole = (el: El): boolean => groupedOf(el) ?? (CONTROLS.has(el.type) || isAuto(el) || freeButton(el) === el)
@@ -16,11 +19,17 @@ export const isWhole = (el: El): boolean => groupedOf(el) ?? (CONTROLS.has(el.ty
 /** What a double click goes into. Pictures and texts of a button are opened at once instead. */
 export const goesInto = (el: El): boolean => isGroup(el) || isAuto(el)
 
+/** Whether somebody put it into this window, and it is not a part of the one that all menus have. */
+function isPutInto(window: El, el: El): boolean {
+  const [a, b] = [window.where, el.where]
+  return !!a && !!b && a.file === b.file && a.path.every((k, i) => b.path[i] === k)
+}
 /** The groups around an element and itself, the outermost first. A frame ends the search. */
 export function groupsOf(el: El): El[] {
   const out: El[] = []
-  for (let at: El | null = el; at; at = at.parent) {
-    if (at !== el && groupedOf(at) === false) break
+  let below = el
+  for (let at: El | null = el; at; below = at, at = at.parent) {
+    if (at !== el && (groupedOf(at) === false || (isWindow(at) && isPutInto(at, below)))) break
     if (isWhole(at)) out.unshift(at)
   }
   return out
@@ -29,8 +38,9 @@ const above = (a: El, b: El | null | undefined): boolean => { for (let at = b?.p
 
 /** What a click on {@link el} means, while {@link chosen} is selected: the outermost group that nobody has gone into yet. */
 export function pickOf(el: El, chosen: El | undefined): El {
-  const groups = groupsOf(el)
-  return groups[groups.findLastIndex((g) => above(g, chosen)) + 1] ?? el
+  // what stands in the frame of a group is not in the group, so nobody has gone into it with that
+  const groups = groupsOf(el), into = chosen ? groupsOf(chosen).filter((g) => g.id !== chosen.id) : []
+  return groups[groups.findLastIndex((g) => into.some((x) => x.id === g.id)) + 1] ?? el
 }
 /** One step into what is selected. */
 export function stepInto(el: El, chosen: El): El {

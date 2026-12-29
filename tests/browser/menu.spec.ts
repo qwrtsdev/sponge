@@ -874,6 +874,36 @@ test('the preview shows the file that is opened, and comes back to the example f
   await page.getByRole('dialog').getByRole('button', { name: 'Create' }).click()
   await expect.poll(seen).toEqual(['ui/my_ui.json', 'One element', 'element'])
   expect(await page.evaluate(() => window.ws.scenes.length)).toBe(1)
+test('the window of a menu is one thing: it is clicked, moved and resized as a whole', async ({ page }) => {
+  await page.evaluate(() => { const { ws } = window; ws.setScenes(ws.scenes, ws.scenes.findIndex((s: Any) => s.name === 'Free menu')) })
+  await page.waitForFunction(() => window.stage?.items.some((i: Any) => window.stage.boxOf(i.el).text === 'Shop'))
+  const at = (name: string, x: number, y: number) => page.evaluate(([n, x, y]) => { const s = window.stage, b = s.boxOf(s.screen.all.find((e: Any) => e.name === n && s.reallyShown(e))), r = s.host.getBoundingClientRect(); return [r.x + s.pan.x + (b.x + b.w * (x as number)) * s.zoom, r.y + s.pan.y + (b.y + b.h * (y as number)) * s.zoom] as [number, number] }, [name, x, y] as const)
+  const box = (name: string) => page.evaluate((n) => { const s = window.stage, b = s.boxOf(s.screen.all.find((e: Any) => e.name === n && s.reallyShown(e))); return [b.x, b.y, b.w, b.h].map(Math.round) }, name), chosen = () => page.evaluate(() => window.ws.selected.map((s: string) => s.split('/').pop()))
+  const drag = async ([x, y]: [number, number], dx: number, dy: number) => { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx, y + dy, { steps: 6 }); await page.mouse.up() }
+  // without a click before, a drag in its empty part draws a box around the buttons, and moves nothing
+  const back = await box('back'), other = await page.evaluate((f) => JSON.stringify(window.ws.pack.json(f).window), FILE), [x0, y0] = await at('back', 0.01, 0.99), [x1, y1] = await at('settings', 1, 0)
+  await drag([x0, y0], x1 + 6 - x0, y1 - 6 - y0)
+  expect((await chosen()).sort()).toEqual(['rewards', 'settings'])
+  expect(await box('back')).toEqual(back)
+  // a button first, then the bar: still the whole window
+  await page.mouse.click(...(await at('shop', 0.5, 0.5)))
+  expect(await chosen()).toEqual(['shop'])
+  await page.mouse.click(...(await at('bar', 0.6, 0.5)))
+  expect(await chosen()).toEqual(['free'])
+  const bar = await box('bar'), shop = await box('shop')
+  await drag(await at('bar', 0.6, 0.5), 60, 40)
+  const moved = await box('back'), by = [moved[0]! - back[0]!, moved[1]! - back[1]!]
+  expect(by[0]).toBeGreaterThan(5)
+  expect([await box('bar'), await box('shop')]).toEqual([[bar[0]! + by[0]!, bar[1]! + by[1]!, bar[2], bar[3]], [shop[0]! + by[0]!, shop[1]! + by[1]!, shop[2], shop[3]]])
+  await drag(await at('back', 1, 1), 40, 30)
+  expect((await box('bar'))[2]).toBeGreaterThan(bar[2]!)
+  // the other menus have the same window, and nothing of it has changed
+  expect(await page.evaluate((f) => JSON.stringify(window.ws.pack.json(f).window), FILE)).toBe(other)
+  expect(await page.evaluate((f) => { const w = Object.values(window.ws.pack.json(f).menus_root.controls.find((c: Any) => Object.keys(c)[0]!.startsWith('free@')))[0] as Any; return [w.size, Array.isArray(w.$size)] }, FILE)).toEqual([undefined, true])
+  await page.mouse.dblclick(...(await at('title', 0.5, 0.5)))
+  await expect(page.getByLabel('Example: Title', { exact: true })).toBeFocused()
+})
+
 })
 
 test('a drawn picture asks at once which one it should be', async ({ page }) => {
