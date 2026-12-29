@@ -217,6 +217,9 @@ code { font: 0.94em var(--mono); padding: 1px 5px; border-radius: var(--corner);
 .status .visit { padding: 7px; border-radius: 4px; background: #45474e; text-align: center; font-size: 14px; }
 
 .meet { display: flex; flex-wrap: wrap; align-items: center; gap: 28px 56px; }
+/* Discord's own colour, and like there it gets darker under the mouse: lighter, white would be hard to read on it */
+.blurple { --accent: #5865f2; --accent-edge: #3c46b8; --on-accent: #fff; }
+@media (hover: hover) and (pointer: fine) { .btn.main.blurple:hover:not(:disabled) { background: #4752c4; } }
 .meet .sign { flex: none; width: clamp(120px, 16vw, 192px); height: auto; color: var(--accent); shape-rendering: crispEdges; }
 
 .bedrock > .wide { padding-bottom: 130px; }
