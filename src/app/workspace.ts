@@ -698,8 +698,9 @@ class Workspace {
       await store.save(paths.map((path) => ({ path, bytes: pack.bytes(path) ?? null })))
       // what changed again meanwhile stays unsaved
       const done = paths.filter((p) => pack.bytes(p) === before.get(p))
-      await dropDrafts(project.id, done)
+      // at once: what changes while the drafts are deleted would count as saved, and be lost
       pack.markSaved(done)
+      await dropDrafts(project.id, done)
     } finally {
       this.saving = false
       this.changed()

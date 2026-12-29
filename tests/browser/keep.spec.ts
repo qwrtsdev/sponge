@@ -89,6 +89,26 @@ test('a drawn TGA picture is changed itself, because the game takes it before a 
   expect(await page.evaluate(() => window.ws.pack.has('textures/ui/icons/old.png'))).toBe(false)
 })
 
+test('a change in the middle of saving is either saved too or still counts as unsaved', async ({ page }) => {
+  await pack(page)
+  await page.waitForFunction(() => !window.ws.saving)
+  const lost = await page.evaluate(async () => {
+    const { ws } = window, path = 'ui/menus.json', wait = (ms: number) => new Promise((r) => setTimeout(r, ms)), out: number[] = []
+    const stored = async (): Promise<number> => { const db = await new Promise<IDBDatabase>((ok) => { const r = indexedDB.open('sponge'); r.onsuccess = () => ok(r.result) }), n = await new Promise<number>((ok) => { const r = db.transaction('files').objectStore('files').openCursor(); r.onsuccess = () => { const c = r.result!; (c.key as string[])[1] === path && (c.key as string[])[0] === ws.project.id ? ok((c.value.bytes ?? c.value).length) : c.continue() } }); db.close(); return n }
+    // a change at every moment of a save that has many files
+    for (let ms = 0; ms < 90; ms += 6) {
+      for (const p of ws.pack.paths()) ws.pack.unsaved.add(p)
+      const save = ws.save()
+      await wait(ms)
+      ws.pack.editText(path, 'x', `${ws.pack.text(path)}\n`)
+      await save
+      if (!ws.pack.unsaved.has(path) && (await stored()) !== ws.pack.bytes(path).length) out.push(ms)
+    }
+    return out
+  })
+  expect(lost).toEqual([])
+})
+
 test('a changed text is kept when the tab closes right after it', async ({ page }) => {
   await pack(page)
   const was = await content(page, 'ui/menus.json')
