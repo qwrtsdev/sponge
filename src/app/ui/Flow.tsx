@@ -84,6 +84,12 @@ export function Board({ nodes, hint, add, onLead, onPlace, onOpen, onTry, more, 
     const r = host.current!.getBoundingClientRect(), k = Math.max(0.2, Math.min(2, v.k * by)), px = (at?.x ?? r.left + r.width / 2) - r.left, py = (at?.y ?? r.top + r.height / 2) - r.top
     return { k, x: px - ((px - v.x) * k) / v.k, y: py - ((py - v.y) * k) / v.k }
   })
+  // a new one may lie outside of what is seen
+  const many = useRef(nodes.length)
+  useEffect(() => {
+    if (nodes.length > many.current) fit()
+    many.current = nodes.length
+  }, [nodes.length])
   useEffect(() => {
     fit()
     const el = host.current!, wheel = (e: WheelEvent) => {
@@ -136,10 +142,11 @@ export function Board({ nodes, hint, add, onLead, onPlace, onOpen, onTry, more, 
     <div className="flow" role="region" aria-label={tr('Flow')}>
       <div className="bar">
         {add}
-        <span className="muted small cut grow">{hint}</span>
+        <span className="muted small cut grow hide-phone">{hint}</span>
+        <span className="grow" />
         <Tool icon="layout" label={tr('Tidy up')} onClick={() => onPlace(null)} />
-        <Tool icon="zoom-out" label={tr('Smaller')} onClick={() => zoom(0.8)} />
-        <Tool icon="zoom-in" label={tr('Bigger')} onClick={() => zoom(1.25)} />
+        <Tool icon="zoom-out" className="hide-phone" label={tr('Smaller')} onClick={() => zoom(0.8)} />
+        <Tool icon="zoom-in" className="hide-phone" label={tr('Bigger')} onClick={() => zoom(1.25)} />
         <Tool icon="scale" label={tr('Zoom to fit')} onClick={fit} />
         <Button onClick={onClose}>{tr('Back to editing')}</Button>
       </div>
