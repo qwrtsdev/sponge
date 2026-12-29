@@ -95,7 +95,7 @@ code { padding: 1px 5px 2px; border-radius: 2px; background: var(--hover); font:
 kbd { display: inline-block; min-width: 1.7em; padding: 0 6px 1px; border-radius: var(--corner); background: var(--raised); box-shadow: inset 0 -2px 0 var(--edge), inset 0 0 0 1px var(--line); font: 0.84em/1.65 var(--text); text-align: center; }
 .code { margin: 0 0 22px; border-radius: 6px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
 .code figcaption { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 0 6px 0 16px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13.5px; }
-.code pre { margin: 0; padding: 14px 16px 16px; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; tab-size: 4; }
+.code pre { margin: 0; padding: 14px 16px 16px; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; tab-size: 4; /* a tab is as wide as in the block it stands in, and lines with a note are blocks of their own */ font: 14px/1.6 var(--mono); }
 .code pre code { padding: 0; background: none; font-size: 14px; line-height: 1.6; overflow-wrap: normal; }
 .copy { flex: none; min-width: 86px; min-height: 32px; padding: 0 11px 2px; border: 0; border-radius: var(--corner); background: none; color: var(--ink); font-weight: 500; transition: scale var(--fast) var(--ease-out); }
 .copy[data-done] { color: var(--good); animation: done 300ms var(--ease-out); }
