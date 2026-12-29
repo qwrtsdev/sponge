@@ -1,10 +1,9 @@
 import { useEffect } from 'react'
+import { DOING } from '../core/doing.ts'
 import { onDesktop, showOnDiscord } from '../storage/desktop.ts'
 import { general } from './prefs.ts'
 
-/** What friends read, always in English. Each has a picture of the same name in Discord's Developer Portal. */
-const TEXTS = { menu: 'In designing', draw: 'Drawing pixels', form: 'Building a form', code: 'Writing some code', learn: 'Reading the wiki', start: 'Choosing a pack' }
-export type Sign = keyof typeof TEXTS
+export type Sign = keyof typeof DOING
 
 /** Tells Discord what is being done, if it runs on this computer and the settings allow it. The name of the pack has a setting of its own. */
 export function useDiscord(sign: Sign, name = ''): void {
@@ -13,7 +12,7 @@ export function useDiscord(sign: Sign, name = ''): void {
     if (!onDesktop) return
     let gone = false, t: ReturnType<typeof setTimeout>
     const tell = async (): Promise<void> => {
-      await showOnDiscord(discord ? { details: TEXTS[sign], pack, sign, version: import.meta.env.SPONGE_VERSION as string } : null).catch(() => false)
+      await showOnDiscord(discord ? { details: DOING[sign], pack, sign, version: import.meta.env.SPONGE_VERSION as string } : null).catch(() => false)
       // again and again, because Discord can be started later than Sponge
       if (discord && !gone) t = setTimeout(() => void tell(), 60_000)
     }

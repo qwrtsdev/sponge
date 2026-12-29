@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { DOING } from '../../src/core/doing.ts'
 
 test('the landing page shows a live menu and leads to the editor', async ({ page }) => {
   await page.goto('/')
@@ -343,6 +344,32 @@ test('the download button names this computer, has the newest release, and a lis
   await expect(phone.box.getByRole('link')).toHaveText(['What is new'])
   await expect(phone.box.getByRole('status')).toHaveText('Version 9.8.7')
   await phone.done()
+})
+
+test('the picture of the program shows the status as friends see it on Discord', async ({ browser }) => {
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    const context = await browser.newContext({ reducedMotion }), page = await context.newPage()
+    await page.goto('/')
+    const card = page.getByRole('img', { name: 'The status that friends see on Discord' }), time = card.locator('.time')
+    await card.scrollIntoViewIfNeeded()
+    await expect(card).toContainText('Visit Sponge')
+    expect(Object.values(DOING)).toContain(await card.locator('.doing').textContent())
+    await expect(card.locator('i svg')).toHaveCount(1)
+    const was = await time.textContent()
+    if (reducedMotion === 'reduce') { await page.waitForTimeout(2200); await expect(time).toHaveText(was!) } else await expect(time).not.toHaveText(was!)
+    await context.close()
+  }
+})
+
+test('the end of the page uses the width of a computer, and stands in one column on a phone', async ({ page }) => {
+  const at = async (width: number) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/')
+    const links = page.locator('footer .maker a'), [code, learn] = [(await links.nth(1).boundingBox())!, (await links.nth(2).boundingBox())!]
+    return { row: Math.abs(code.y - learn.y) < 1, align: await page.locator('footer p').evaluate((p) => getComputedStyle(p).textAlign) }
+  }
+  expect(await at(1300)).toEqual({ row: true, align: 'end' })
+  expect(await at(390)).toEqual({ row: false, align: 'start' })
 })
 
 test('the way to the Discord server is on the landing page, on the start page and in the menu of the editor', async ({ page, context }) => {

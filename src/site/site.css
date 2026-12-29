@@ -203,6 +203,19 @@ code { font: 0.94em var(--mono); padding: 1px 5px; border-radius: var(--corner);
 @media (prefers-reduced-motion: no-preference) { .split ul { transition: opacity 160ms var(--ease-out), scale 160ms var(--ease-out); } @starting-style { .split [open] ul { opacity: 0; scale: 0.97; } } }
 @media (hover: hover) and (pointer: fine) { .split li a:hover { background: oklch(1 0 0 / 0.09); } }
 
+/* the status on Discord, on the corner of the program */
+.app { position: relative; padding-bottom: 64px; }
+.status { position: absolute; right: 24px; bottom: 0; display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 10px 14px; width: min(290px, 100% - 32px); padding: 14px; border-radius: 8px; background: #2b2d31; color: #f2f3f5; font-size: 15px; line-height: 1.35; box-shadow: 0 0 0 1px oklch(1 0 0 / 0.12), 0 2px 3px oklch(0 0 0 / 0.2), 0 14px 32px oklch(0 0 0 / 0.45); }
+.status .play, .status .visit { grid-column: 1 / -1; font-size: 13px; font-weight: 600; }
+.status .play { color: #d5d7db; }
+.pics { position: relative; }
+.pics img { display: block; border-radius: 6px; image-rendering: pixelated; }
+.pics i { position: absolute; right: -7px; bottom: -7px; display: grid; place-items: center; width: 28px; height: 28px; border: 3px solid #2b2d31; border-radius: 50%; background: #231c06; color: #f0e07c; }
+.pics svg { width: 14px; height: 14px; }
+.status p { display: grid; align-content: center; gap: 1px; }
+.status .time { color: #7fd39a; font-size: 14px; font-variant-numeric: tabular-nums; }
+.status .visit { padding: 7px; border-radius: 4px; background: #45474e; text-align: center; font-size: 14px; }
+
 .meet { display: flex; flex-wrap: wrap; align-items: center; gap: 28px 56px; }
 .meet .sign { flex: none; width: clamp(120px, 16vw, 192px); height: auto; color: var(--accent); shape-rendering: crispEdges; }
 
@@ -216,6 +229,11 @@ footer p { max-width: 46ch; font-size: 14px; letter-spacing: 0.01em; color: oklc
 .maker a { display: flex; align-items: center; gap: 12px; min-height: 48px; color: oklch(0.95 0.012 95); font-size: 21px; font-weight: 500; text-decoration: none; }
 .maker b { display: inline-flex; align-items: center; gap: 12px; font-weight: 700; }
 .maker img { border-radius: var(--corner); }
+@media (min-width: 901px) {
+  footer p { text-align: end; }
+  .maker { grid-template-columns: auto auto; justify-content: start; column-gap: 32px; }
+  .maker a:first-child { grid-column: 1 / -1; }
+}
 
 /* How deep you are, as the game counts it: 64 is the ground, -59 lies on the bedrock. Only where the browser can tie it to scrolling. */
 @property --y { syntax: '<integer>'; inherits: false; initial-value: 64; }

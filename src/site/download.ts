@@ -1,3 +1,4 @@
+import { DOING } from '../core/doing.ts'
 import { tr } from '../core/i18n.ts'
 
 /** The files of a release, each known by its ending. Their names have the version in them, so they are asked for every time. */
@@ -30,6 +31,26 @@ export function filesOf(release: Release): Partial<Record<System, { url: string;
     if (a) out[id] = { url: a.browser_download_url, size: a.size }
   }
   return out
+}
+
+/** The card on the picture of the program: the same texts as the program sends, one after the other, and a clock. */
+export function showStatus(card: HTMLElement, signs: Partial<Record<keyof typeof DOING, string>>, calm: boolean): void {
+  const text = card.querySelector('.doing')!, sign = card.querySelector('i')!, clock = card.querySelector('.time')!, all = Object.keys(signs) as (keyof typeof DOING)[]
+  let seconds = 754
+  const turn = (): void => {
+    const now = all[Math.floor(seconds / 4) % all.length]!
+    clock.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+    if (text.textContent === DOING[now] && sign.childElementCount) return
+    text.textContent = DOING[now]
+    sign.innerHTML = signs[now]! // our own files, nothing from outside
+  }
+  turn()
+  if (calm) return
+  let timer = 0
+  new IntersectionObserver((seen) => {
+    clearInterval(timer)
+    if (seen.at(-1)!.isIntersecting) timer = window.setInterval(() => { seconds++; turn() }, 1000)
+  }).observe(card)
 }
 
 /** The button for this computer, three of them on Linux, and the list of all systems. Without an answer from GitHub every link still leads to the page of the release. */

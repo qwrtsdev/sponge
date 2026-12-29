@@ -8,11 +8,15 @@ import pause from 'pixelarticons/svg/pause.svg?raw'
 import check from 'pixelarticons/svg/check.svg?raw'
 import copy from 'pixelarticons/svg/copy.svg?raw'
 import play from 'pixelarticons/svg/play.svg?raw'
+import layoutSign from 'pixelarticons/svg/layout.svg?raw'
+import pencilSign from 'pixelarticons/svg/pencil.svg?raw'
+import formSign from 'pixelarticons/svg/list-box.svg?raw'
+import codeSign from 'pixelarticons/svg/code.svg?raw'
 import type { El } from '../core/ui/build.ts'
 import type { Scene } from '../app/ui/scenes.ts'
 import { digCaves } from './cave.ts'
 import { colored } from './code.ts'
-import { offerDownload } from './download.ts'
+import { offerDownload, showStatus } from './download.ts'
 
 /** The size of the pretended game screen. The biggest of the menus just fits. */
 const W = 304, H = 216
@@ -147,6 +151,7 @@ draw()
 write()
 
 offerDownload(document.querySelector<HTMLElement>('.download')!)
+showStatus(document.querySelector<HTMLElement>('.status')!, { draw: pencilSign, menu: layoutSign, form: formSign, code: codeSign }, calm)
 digCaves(document.querySelector<HTMLElement>('.ground')!)
 
 /** The bar shows which part of the page is in the middle of the screen. */
