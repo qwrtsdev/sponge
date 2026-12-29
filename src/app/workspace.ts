@@ -188,6 +188,8 @@ class Workspace {
   async start(pack: Pack, project: Project, store: Store, isNew: boolean): Promise<void> {
     // the pack that is open may be the same one
     this.settle()
+    // first, or a pack whose window is closed at once has its files but is in no list
+    if (project.kind !== 'practice') await rememberProject({ ...project, opened: Date.now() })
     // before anything else: from here on until it listens to the pack nothing may wait, or a change in between goes unnoticed
     const drafts = isNew ? [] : await loadDrafts(project.id)
     this.close()
@@ -227,7 +229,6 @@ class Workspace {
       this.changed()
     }).catch(() => {})
     if (this.kept) this.hold(project.id)
-    if (this.kept) await rememberProject({ ...project, opened: Date.now() })
     if (store.kind === 'browser') void protectStorage()
     if (gameFilesAllowed()) void this.loadGame()
     this.changed()
