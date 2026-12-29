@@ -4,6 +4,8 @@
 mod browser;
 mod discord;
 mod folders;
+#[cfg(target_os = "linux")]
+mod pinch;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -170,7 +172,7 @@ fn main() {
             app.manage(discord::Discord::default());
             app.manage(folders::Folders::load(app.path().app_config_dir()?.join("folders.json")));
             let (here, there) = (app.handle().clone(), app.handle().clone());
-            WebviewWindowBuilder::new(app, "main", WebviewUrl::App("app/index.html".into()))
+            let _editor = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("app/index.html".into()))
                 .title("Sponge")
                 // the name of the pack, with a star while something is not saved
                 .on_document_title_changed(|window, title| {
@@ -193,6 +195,8 @@ fn main() {
                     NewWindowResponse::Deny
                 })
                 .build()?;
+            #[cfg(target_os = "linux")]
+            pinch::hear(&_editor)?;
             Ok(())
         })
         .run(tauri::generate_context!())

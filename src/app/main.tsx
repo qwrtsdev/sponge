@@ -4,6 +4,7 @@ import { App } from './App.tsx'
 import { useVoice, Voices } from './kit.tsx'
 import { Net } from './Net.tsx'
 import { general, setTheme } from './prefs.ts'
+import { hearTouchpad } from './pinch.ts'
 import { asProgram } from './program.ts'
 import { AskGameFiles } from './start/GameFiles.tsx'
 import { Settings } from './Settings.tsx'
@@ -21,6 +22,7 @@ import { useWorkspace, ws } from './workspace.ts'
 
 setTheme(general.get().theme)
 asProgram()
+hearTouchpad()
 document.documentElement.lang = language
 
 // The bridge puts its address and secret behind "#", which browsers never send anywhere. It leaves the address line right away.

@@ -735,6 +735,27 @@ test('in a free menu buttons are drawn, copied and deleted, and keep their words
   await expect.poll(() => page.evaluate(() => window.ws.pack.text('ui/menus.json').includes('menus.plain_face'))).toBe(true)
   await page.locator('.bar').getByRole('button', { name: 'Code for the server' }).click()
   await expect(page.getByRole('dialog').locator('pre')).toContainText('Button 6')
+test('two fingers on a touchpad zoom the preview, whoever tells of them, and nothing else', async ({ page }) => {
+  const zoom = () => page.evaluate(() => window.stage.zoom as number), r = (await page.locator('.stage').boundingBox())!, x = Math.round(r.x + r.width / 3), y = Math.round(r.y + r.height / 3)
+  // the program for Linux tells it itself, because its web view says nothing
+  const program = (by: number, x: number, y: number) => page.evaluate((detail) => void document.dispatchEvent(new CustomEvent('sponge:pinch', { detail })), [by, x, y])
+  const point = () => page.evaluate(([x, y]) => { const s = window.stage, r = document.querySelector('.stage')!.getBoundingClientRect(); return [(x! - r.x - s.pan.x) / s.zoom, (y! - r.y - s.pan.y) / s.zoom] }, [x, y]), was = await zoom(), under = await point()
+  for (let i = 0; i < 10; i++) await program(1.05, x, y)
+  expect(await zoom()).toBeGreaterThan(was * 1.4)
+  // what lies between the fingers stays there
+  for (const [i, v] of (await point()).entries()) expect(v).toBeCloseTo(under[i]!, 1)
+  for (let i = 0; i < 10; i++) await program(1 / 1.05, x, y)
+  expect(await zoom()).toBeCloseTo(was, 3)
+  // over the panel on the right there is nothing to zoom
+  await program(1.5, r.x + r.width + 80, y)
+  expect(await zoom()).toBeCloseTo(was, 3)
+  // Safari has events of its own. It would make the page bigger too, but not where the preview has taken it
+  const safari = (type: string, scale: number, x: number) => page.evaluate(([type, scale, x, y]) => { const e = Object.assign(new Event(type as string, { bubbles: true, cancelable: true }), { scale, clientX: x, clientY: y }); document.dispatchEvent(e); return e.defaultPrevented }, [type, scale, x, y] as const)
+  expect([await safari('gesturestart', 1, x), await safari('gesturechange', 1.2, x), await safari('gesturechange', 1.5, x)]).toEqual([true, true, true])
+  expect(await zoom()).toBeGreaterThan(was * 1.4)
+  expect(await safari('gesturechange', 1.6, r.x + r.width + 80)).toBe(false)
+})
+
 })
 
 test('a real chest: click a place, choose the item, see the code', async ({ page }) => {

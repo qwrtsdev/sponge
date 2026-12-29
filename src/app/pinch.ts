@@ -1,6 +1,32 @@
 type Spot = { x: number; y: number }
 
 /**
+ * Two fingers on a touchpad. Chrome tells of them as a wheel with Ctrl, and everything that zooms listens to that. The others are
+ * made to say the same: Safari has events of its own, and in the program for Linux the page hears nothing, so its window tells it,
+ * see desktop/src/pinch.rs.
+ */
+export function hearTouchpad(): void {
+  /** Whether something below the fingers has zoomed. A big step is told in small ones, because a big one is taken for the wheel of a mouse. */
+  const turn = (by: number, x: number, y: number): boolean => {
+    const all = -100 * Math.log(by), times = Math.ceil(Math.abs(all) / 15) || 1, el = document.elementFromPoint(x, y)
+    let taken = false
+    for (let i = 0; i < times; i++) taken = el?.dispatchEvent(new WheelEvent('wheel', { deltaY: all / times, ctrlKey: true, clientX: x, clientY: y, bubbles: true, cancelable: true })) === false
+    return taken
+  }
+  document.addEventListener('sponge:pinch', (e) => turn(...(e as CustomEvent<[number, number, number]>).detail))
+  // an iPad has them for fingers on the glass too, see onPinch
+  if (navigator.maxTouchPoints) return
+  let last = 1
+  const heard = (e: Event): void => {
+    const { scale, clientX, clientY } = e as Event & { scale: number; clientX: number; clientY: number }
+    if (e.type === 'gesturestart') last = scale
+    if (turn(scale / last, clientX, clientY)) e.preventDefault()
+    last = scale
+  }
+  for (const n of ['gesturestart', 'gesturechange']) document.addEventListener(n, heard, { passive: false })
+}
+
+/**
  * A short tap with two fingers takes the last step back, with three it does it again, as in the drawing apps of tablets.
  */
 const TAP = 280, STILL = 12
