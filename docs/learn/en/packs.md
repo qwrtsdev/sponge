@@ -21,7 +21,7 @@ You can open packs of others too, and look how they are made. Only pass them on 
 
 ## Several packs
 
-**Your packs** on the start page has all of them, the latest first. A right click, or the three dots, offers a copy, another name, and deleting.
+**Your packs** on the start page has all of them, the latest first. A right click, or the three dots, offers a copy, another name, and deleting. A copy has a number of its own, so Minecraft keeps both. For a pack in a folder, the copy is in Sponge and the folder stays as it is.
 
 ## Out of Sponge
 

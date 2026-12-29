@@ -385,6 +385,14 @@ export function describePack(pack: Pack, field: 'name' | 'description', value: s
   else pack.editText('manifest.json', label, set(pack.text('manifest.json')!, ['header', field], value))
 }
 
+/** Numbers of its own for a copy, because Minecraft takes two packs with the same one for the same pack. */
+export function renewIds(pack: Pack, uuid: () => string = () => crypto.randomUUID()): void {
+  let text = set(pack.text('manifest.json')!, ['header', 'uuid'], uuid())
+  const { modules } = parse(text).value as { modules?: Json[] }
+  modules?.forEach((_, i) => { text = set(text, ['modules', i, 'uuid'], uuid()) })
+  pack.editText('manifest.json', 'Change name', text)
+}
+
 /** What a manifest can say besides. An empty text takes it away again. */
 export function setFact(pack: Pack, field: 'game' | 'authors' | 'url' | 'license', value: string): void {
   const text = pack.text('manifest.json')!, m = parse(text).value as { header?: JsonObject; metadata?: Json }, put = (path: string[], v: Json | undefined): void => pack.editText('manifest.json', 'Change manifest', set(text, path, v))

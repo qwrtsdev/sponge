@@ -5,8 +5,8 @@ import { decodePng } from '../../core/pixel/png.ts'
 import type { SkinId } from '../../core/templates/skins.ts'
 import { onDesktop } from '../../storage/desktop.ts'
 import { canOpenFolders, pickFolder, readChosen, readDropped } from '../../storage/folder.ts'
-import { forgetProject, listProjects, type Project } from '../../storage/projects.ts'
-import { Button, Dialog, Icon, Tool, useVoice, mix } from '../kit.tsx'
+import { copyProject, forgetProject, listProjects, renameProject, type Project } from '../../storage/projects.ts'
+import { Button, Dialog, Floating, Icon, MenuList, Tool, useVoice, mix, type MenuItem } from '../kit.tsx'
 import { dressed, EMPTY, fillKit, KITS, type Kit, linked } from './kits.ts'
 import { KitPicture } from './KitPicture.tsx'
 import { learnUrl } from '../wiki/learn.ts'
@@ -24,7 +24,7 @@ const PLACE = { browser: onDesktop ? tr('in Sponge') : tr('in this browser'), fo
 
 export function Start({ settings }: { settings: () => void }) {
   const { attempt, ask } = useVoice(), [projects, setProjects] = useState<Project[] | null>(null), [over, setOver] = useState(false), [kit, setKit] = useState<Kit | null>(null), [busy, setBusy] = useState(false)
-  const zip = useRef<HTMLInputElement>(null), folder = useRef<HTMLInputElement>(null)
+  const zip = useRef<HTMLInputElement>(null), folder = useRef<HTMLInputElement>(null), [menu, setMenu] = useState<{ p: Project; at: DOMRect | { x: number; y: number } } | null>(null)
   const refresh = () => void listProjects().then(setProjects, () => setProjects([]))
   useEffect(refresh, [])
   useDiscord('start')
@@ -53,6 +53,15 @@ export function Start({ settings }: { settings: () => void }) {
     addEventListener('drop', drop)
     return () => (removeEventListener('dragover', drag), removeEventListener('dragleave', out), removeEventListener('drop', drop))
   }, [])
+
+  const more = (p: Project): (MenuItem | null)[] => [
+    { label: tr('Open'), icon: p.kind === 'browser' ? 'box' : 'folder', run: () => void open(() => ws.reopen(p)) },
+    ...(p.kind === 'browser' ? [{ label: tr('Rename'), icon: 'label', run: () => void ask({ title: tr('Rename pack'), yes: tr('Rename'), field: { label: tr('Name'), value: p.name, check: (v) => (v.trim() ? null : tr('Write a name')) } }).then((name) => { if (name) void open(async () => (await renameProject(p, name.trim()), refresh())) }) }] : []),
+    // the bridge answers only while it runs
+    { label: tr('Duplicate'), icon: 'copy', off: p.kind === 'bridge', run: () => void open(async () => (await copyProject(p), refresh())) },
+    null,
+    { label: p.kind === 'browser' ? tr('Delete') : tr('Remove from list'), icon: 'trash', bad: true, run: () => void ask({ title: tr('Remove {0}?', p.name), text: p.kind === 'browser' ? tr('It exists only here. Export it first to keep it.') : tr('The files in the folder stay.'), yes: p.kind === 'browser' ? tr('Delete pack') : tr('Remove from list'), bad: true }).then((y) => y !== null && forgetProject(p.id).then(refresh)) },
+  ]
 
   return (
     <main className="start" aria-busy={busy}>
@@ -101,12 +110,12 @@ export function Start({ settings }: { settings: () => void }) {
             <h2>{tr('Your packs')}</h2>
             <div className="recent">
               {projects.map((p) => (
-                <div key={p.id}>
+                <div key={p.id} onContextMenu={(e) => { e.preventDefault(); setMenu({ p, at: { x: e.clientX, y: e.clientY } }) }}>
                   <button type="button" className="item grow" onClick={() => void open(() => ws.reopen(p))}>
                     <Icon name={p.kind === 'browser' ? 'box' : 'folder'} />
                     <span className="grow"><strong style={{ fontWeight: 600 }}>{p.name.replace(/§./g, '')}</strong> <span className="muted small">{PLACE[p.kind as keyof typeof PLACE]}, {ago(p.opened)}</span></span>
                   </button>
-                  <Tool tiny icon="trash" label={tr('Remove {0}', p.name)} onClick={() => void ask({ title: tr('Remove {0}?', p.name), text: p.kind === 'browser' ? tr('It exists only here. Export it first to keep it.') : tr('The files in the folder stay.'), yes: p.kind === 'browser' ? tr('Delete pack') : tr('Remove from list'), bad: true }).then((y) => y !== null && forgetProject(p.id).then(refresh))} />
+                  <Tool tiny icon="more-vertical" label={tr('More for {0}', p.name)} aria-haspopup="menu" onClick={(e) => setMenu({ p, at: e.currentTarget.getBoundingClientRect() })} />
                 </div>
               ))}
             </div>
@@ -129,6 +138,7 @@ export function Start({ settings }: { settings: () => void }) {
         ))}
       </section>
       {over && <div className="drop">{tr('Drop your pack here')}</div>}
+      {menu && <Floating menu at={() => menu.at} onClose={() => setMenu(null)}><MenuList items={more(menu.p)} close={() => setMenu(null)} /></Floating>}
       {kit && <NewPack kit={kit} onClose={() => setKit(null)} />}
     </main>
   )

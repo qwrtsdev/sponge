@@ -318,7 +318,9 @@ function Problems({ onClose }: { onClose: () => void }) {
 function Commands({ items, close }: { items: (MenuItem | null)[]; close: () => void }) {
   const pack = ws.pack!, runs = new Map<string, () => void>()
   for (const m of items) if (m?.run) runs.set(m.label, m.run)
+  const pages = ws.scenes.flatMap((s, i) => (/^(form|input|confirm|chest)$/.test(s.kind) && pack.has('ui/menus.json') ? [{ id: `>${i}`, label: s.name, note: tr('Menu'), picture: <Icon name="layout" size={12} /> }] : []))
   const options = [
+    ...pages,
     ...pack.paths().map((id) => ({ id, label: id.split('/').pop()!, note: id.includes('/') ? id.slice(0, id.lastIndexOf('/')) : undefined, picture: <Icon name={fileIcon(id)} size={12} /> })),
     ...[...ws.library.defs.values()].filter((d) => d.parts.at(-1)!.origin === 'pack').map((d) => ({ id: `@${d.id}`, label: d.name, note: tr('Element in {0}', d.parts.at(-1)!.file), picture: <Icon name="frame" size={12} /> })),
     ...[...runs.keys()].map((id) => ({ id, note: tr('Command'), picture: <Icon name="zap" size={12} /> })),
@@ -328,6 +330,7 @@ function Commands({ items, close }: { items: (MenuItem | null)[]; close: () => v
       <Picker placeholder={tr('Find anything')} options={options} onPick={(id) => {
         close()
         if (runs.has(id)) runs.get(id)!()
+        else if (id.startsWith('>')) ws.open('ui/menus.json'), ws.setScenes(ws.scenes, Number(id.slice(1)))
         else if (id.startsWith('@')) {
           const part = ws.library.defs.get(id.slice(1))!.parts.at(-1)!
           ws.show(part.file, part.path)
@@ -371,6 +374,7 @@ function Empty() {
       <div className="empty">
         {empty ? <><h2>{tr('This pack is empty')}</h2><p>{tr('Begin with a menu. Each menu is a page, and a button in it can open the next.')}</p></> : <p>{tr('Open a file on the left or press Ctrl K.')}</p>}
         <div className="row">
+          {menus && pack.has('ui/menus.json') && <Button main icon="image" onClick={() => ws.open('ui/menus.json')}>{tr('Open your menus')}</Button>}
           {!menus && <Button main={empty} icon="plus" onClick={() => void attempt(async () => (await addMenuTo('free', true), ws.open('ui/menus.json')))}>{tr('Blank menu')}</Button>}
           <Button icon="layout" onClick={() => setLibrary(true)}>{tr('Menu or form…')}</Button>
         </div>

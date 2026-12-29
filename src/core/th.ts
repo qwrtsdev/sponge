@@ -38,7 +38,6 @@ export const TH: Record<string, string> = {
   'Without a pack: one gray list.': 'ถ้าไม่มีแพ็ก: รายการสีเทาแบบเดียว',
   'Free software under the {0}. Packs you make with it are yours. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.': 'ซอฟต์แวร์เสรีภายใต้ {0} แพ็กที่คุณสร้างเป็นของคุณ ไม่ใช่ผลิตภัณฑ์ทางการของ Minecraft และไม่ได้รับการรับรองหรือเกี่ยวข้องกับ Mojang หรือ Microsoft',
   'Your packs': 'แพ็กของคุณ',
-  'Remove {0}': 'เอา {0} ออก',
   'Remove {0}?': 'เอา {0} ออกไหม',
   'It exists only here. Export it first to keep it.': 'แพ็กนี้มีอยู่แค่ที่นี่ ส่งออกก่อนถ้าอยากเก็บไว้',
   'The files in the folder stay.': 'ไฟล์ในโฟลเดอร์ยังอยู่',
@@ -2292,4 +2291,6 @@ export const TH: Record<string, string> = {
   'Drag the window somewhere else. Only its position changes in the file.': 'ลากหน้าต่างไปที่อื่น ในไฟล์จะเปลี่ยนแค่ตำแหน่ง',
   'Delete menu': 'ลบเมนู',
   'Copy menu': 'คัดลอกเมนู',
+  'Open your menus': 'เปิดเมนูของคุณ',
+  'Rename pack': 'เปลี่ยนชื่อแพ็ก',
 }
