@@ -31,10 +31,12 @@ const FORMS: Entry[] = [
  * {@link dress} gives a design to a form that is there already. {@link flow}: the new one lies beside the others, to be connected. */
 export function MenuLibrary({ dress, flow, onClose }: { dress?: PlainId; flow?: boolean; onClose: () => void }) {
   const { attempt, tell } = useVoice(), { style } = general.use(), [side, setSide] = useState<Side>('designs'), [typed, setTyped] = useState('')
-  const words = typed.toLowerCase().split(/\s+/).filter(Boolean), under = (e: Entry): string => (words.length && !dress ? SIDES[e.side] : e.group)
+  const words = typed.toLowerCase().split(/\s+/).filter(Boolean), under = (e: Entry): string => (none ? tr('Nothing found. Draw your own') : words.length && !dress ? SIDES[e.side] : e.group)
   const all = dress ? DESIGNS.filter((e) => e.id !== 'free' && e.id !== 'blank' && formOf(e.id as LayoutId) === dress).map((e): Entry => ({ ...e, run: async () => (await giveDesign(e.id as LayoutId), ws.open('ui/menus.json')) })) : [...DESIGNS, ...FORMS]
   // who types a word looks for it on both sides
-  const found = all.filter((e) => (words.length || dress ? words.every((w) => `${e.name} ${e.group} ${e.about} ${e.words}`.toLowerCase().includes(w)) : e.side === side)), groups = [...new Set(found.map(under))]
+  const found = all.filter((e) => (words.length || dress ? words.every((w) => `${e.name} ${e.group} ${e.about} ${e.words}`.toLowerCase().includes(w)) : e.side === side)), none = !found.length && !dress
+  if (none) found.push(DESIGNS[0]!)
+  const groups = [...new Set(found.map(under))]
   const pick = (e: Entry) => attempt(async () => {
     await e.run()
     onClose()

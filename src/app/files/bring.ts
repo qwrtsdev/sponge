@@ -1,4 +1,5 @@
 import { tr } from '../../core/i18n.ts'
+import { sameBytes } from '../../core/pack/pack.ts'
 import { addSound } from '../../core/pack/sounds.ts'
 import { decodePng, decodeTga, encodePng } from '../../core/pixel/png.ts'
 import { readPicture } from '../pixel/stage.ts'
@@ -11,7 +12,7 @@ export const fromComputer = (e: { dataTransfer: DataTransfer | null }): boolean 
 
 /** Puts pictures and sounds from the computer into the pack, as one step. Gives what a menu calls the pictures, and the names of the sounds. */
 export async function bring(files: Iterable<File>, folder = 'textures/ui'): Promise<{ pictures: string[]; sounds: string[] }> {
-  const pack = ws.pack!, made: [string, Uint8Array<ArrayBuffer>][] = [], sounds: string[] = [], left: string[] = []
+  const pack = ws.pack!, made: [string, Uint8Array<ArrayBuffer>][] = [], sounds: string[] = [], left: string[] = [], pictures: string[] = []
   for (const f of files) {
     if (SOUND.test(f.name)) {
       sounds.push(addSound(pack, f.name, new Uint8Array(await f.arrayBuffer())))
@@ -26,13 +27,16 @@ export async function bring(files: Iterable<File>, folder = 'textures/ui'): Prom
     if (tga) decodeTga(bytes)
     else if (png) decodePng(bytes)
     const base = `${folder}/${f.name.replace(/\.\w+$/, '').toLowerCase().replace(/[^\w-]+/g, '_').replace(/^_+|_+$/g, '') || 'picture'}`, ending = tga ? 'tga' : 'png', taken = (name: string): boolean => !!pack.texturePath(name) || made.some(([p]) => p.startsWith(`${name}.`))
+    // the same file again is the same picture
+    const own = tga || png ? bytes : encodePng(await readPicture(f, decodePng)), there = (name: string): boolean => sameBytes(pack.bytes(`${name}.${ending}`), own)
     let name = base
-    for (let n = 2; taken(name); n++) name = `${base}_${n}`
-    made.push([`${name}.${ending}`, tga || png ? bytes : encodePng(await readPicture(f, decodePng))])
+    for (let n = 2; taken(name) && !there(name); n++) name = `${base}_${n}`
+    pictures.push(name)
+    if (!there(name)) made.push([`${name}.${ending}`, own])
   }
   if (made.length) pack.editTexts(tr('Import files'), made)
-  if (!made.length && !sounds.length) throw new Error(left.some((n) => /\.(mcpack|mcaddon|zip)$/i.test(n)) ? tr('Open a pack on the start page. Here, Sponge takes pictures and sounds') : tr('Sponge takes pictures and sounds, such as .png and .ogg'))
-  return { pictures: made.map(([p]) => p.replace(/\.\w+$/, '')), sounds }
+  if (!pictures.length && !sounds.length) throw new Error(left.some((n) => /\.(mcpack|mcaddon|zip)$/i.test(n)) ? tr('Open a pack on the start page. Here, Sponge takes pictures and sounds') : tr('Sponge takes pictures and sounds, such as .png and .ogg'))
+  return { pictures, sounds }
 }
 
 /** Lets the person choose files. */

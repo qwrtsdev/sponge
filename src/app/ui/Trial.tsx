@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { tr } from '../../core/i18n.ts'
 import { allFormsCode } from '../../core/forms/code.ts'
 import { formsOf } from '../../core/forms/form.ts'
@@ -14,7 +15,7 @@ import { codeOf } from './ServerCode.tsx'
 
 /** A file with which the menus open in a world of one's own. Without it the pack shows nothing there, because no server asks for a menu. */
 export function Trial({ onClose }: { onClose: () => void }) {
-  const { attempt, tell } = useVoice(), now = new Date(), stamp = `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`, name = manifestOf(ws.pack!)?.name.replace(/§./g, '') || ws.project!.name
+  const { attempt, tell } = useVoice(), [saved, setSaved] = useState(false), [stamp] = useState(() => new Date().toTimeString().slice(0, 5)), name = manifestOf(ws.pack!)?.name.replace(/§./g, '') || ws.project!.name
   const save = () => attempt(async () => {
     ws.flushAll()
     const pack = ws.pack!, menus = examples().filter((s) => isSent(s.kind)).map((s) => ({ name: s.name, code: codeOf(s, 'js') })).filter((m) => canShow(m.code)), forms = formsOf(pack)
@@ -23,7 +24,8 @@ export function Trial({ onClose }: { onClose: () => void }) {
     const where = await download(`${name.replace(/[^\w.-]+/g, '-')}-test.mcaddon`, await zipFiles(files))
     if (!where) return
     tell(where)
-    onClose()
+    // it stays open, because the steps are needed now
+    setSaved(true)
   })
   return (
     <Dialog title={tr('Test in Minecraft')} onClose={onClose}>
@@ -34,7 +36,7 @@ export function Trial({ onClose }: { onClose: () => void }) {
         <li>{tr('Join it, hold the compass and use it.')}</li>
       </ol>
       <p className="muted small">{tr('Only for testing. After a change, save a new file.')} <a href={learnUrl('testing')} target="_blank" rel="noopener">{tr('More ways to test')}</a></p>
-      <div className="ends"><Button onClick={onClose}>{tr('Cancel')}</Button><Button main icon="download" onClick={() => void save()}>{tr('Save test file')}</Button></div>
+      <div className="ends"><Button onClick={onClose}>{saved ? tr('Close') : tr('Cancel')}</Button><Button main icon="download" onClick={() => void save()}>{tr('Save test file')}</Button></div>
     </Dialog>
   )
 }

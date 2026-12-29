@@ -9,7 +9,6 @@ export const TH: Record<string, string> = {
   'Tour again': 'ดูทัวร์อีกครั้ง',
   'Show me around': 'พาดูหน่อย',
   'Drag it': 'ลากดู',
-  'Size, place, picture and color. The small arrow undoes a field.': 'ขนาด ตำแหน่ง รูป และสี ลูกศรเล็กคืนค่าเดิม',
   'Turn this on to use the menu like a player.': 'เปิดเพื่อลองใช้เมนูแบบผู้เล่น',
   'Open a picture': 'เปิดรูปภาพ',
   'Double click the crown to draw on it. All pictures are also on the left.': 'ดับเบิลคลิกมงกุฎเพื่อวาด รูปทั้งหมดอยู่ทางซ้ายด้วย',
@@ -2299,5 +2298,7 @@ export const TH: Record<string, string> = {
   'From your computer…': 'จากคอมพิวเตอร์…',
   'Everybody who has the pack sees it. It needs no code.': 'ทุกคนที่มีแพ็กจะเห็น ไม่ต้องใช้โค้ด',
   'For pictures, texts and sounds, press the plus above the files.': 'ถ้าต้องการรูป ข้อความ หรือเสียง กดเครื่องหมายบวกเหนือไฟล์',
+  'Size, place and look as numbers. The small arrow undoes a field.': 'ขนาด ตำแหน่ง และหน้าตาเป็นตัวเลข ลูกศรเล็กย้อนช่องนั้นกลับ',
+  'Nothing found. Draw your own': 'ไม่พบ วาดเองได้',
   'Icon': 'ไอคอน',
 }

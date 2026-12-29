@@ -18,9 +18,12 @@ const PRESETS: readonly (readonly [string, MenuTheme])[] = [
   ['Sponge', DEFAULT_THEME],
   [tr('Red'), { main: '#c8102e', end: null, panel: '#1f1f21', button: '#2e2e31', corners: 'square' }],
   [tr('Gradient'), { main: '#0075b8', end: '#7a12f5', panel: '#2b2c30', button: '#3b3c41', corners: 'square' }],
+  [tr('Blue'), { main: '#2563c4', end: null, panel: '#161c2b', button: '#2a3552', corners: 'square' }],
   [tr('Purple'), { main: '#6d28b8', end: null, panel: '#17131f', button: '#473d52', corners: 'block' }],
   [tr('Gold'), { main: '#a87914', end: null, panel: '#14151a', button: '#2a2b33', corners: 'step' }],
   [tr('Forest'), { main: '#3f7a35', end: null, panel: '#23281f', button: '#3d4635', corners: 'round' }],
+  [tr('Pink'), { main: '#c2417c', end: null, panel: '#241a21', button: '#48323f', corners: 'round' }],
+  [tr('Gray'), { main: '#6b6e76', end: null, panel: '#1c1d20', button: '#34363b', corners: 'square' }],
 ]
 export const CORNER_NAMES: Record<MenuTheme['corners'], string> = { square: tr('Square'), round: tr('Round'), step: tr('Notched'), block: tr('Blocks') }
 const PARTS = [['main', tr('Main color')], ['panel', tr('Panel')], ['button', tr('Buttons')]] as const

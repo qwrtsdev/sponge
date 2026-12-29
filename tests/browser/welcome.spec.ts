@@ -26,6 +26,9 @@ test('greets, shows around by doing, and stays away when asked to', async ({ pag
   await expect(tip('Edit the texture')).toBeVisible()
   const s = (await page.locator('.stage').boundingBox())!
   await page.mouse.click(s.x + s.width / 2, s.y + s.height / 2)
+  // it waits, because nobody is done after one dot
+  await expect(tip('Edit the texture')).toBeVisible()
+  await page.getByRole('button', { name: 'Next' }).click()
   await expect(tip('Export to Minecraft')).toBeVisible()
   await page.getByRole('button', { name: 'Finish' }).click()
   await expect(page.locator('.tour')).toHaveCount(0)
