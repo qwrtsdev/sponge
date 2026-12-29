@@ -31,7 +31,7 @@ export function AskGameFiles() {
       <p>{tr('Then menus, buttons and pictures of the game look exactly as players see them. Without the files Sponge draws simple stand-ins.')}</p>
       <p className="muted">{LEGAL}</p>
       <div className="ends">
-        <Button onClick={no}>{tr('Not now')}</Button>
+        <Button data-first onClick={no}>{tr('Not now')}</Button>
         <Button main onClick={() => (allowGameFiles(), setLater(true), void ws.loadGame())}>{tr('Accept and load')}</Button>
       </div>
     </Dialog>
