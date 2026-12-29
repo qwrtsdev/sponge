@@ -92,6 +92,7 @@ function Panel({ el, count, stage, change, onArrange }: { el: El; count: number;
       <Conditions scene={ws.currentScene} />
       <Face el={el} change={change} />
       <div className="section">
+        <Part name={tr('In your pack')} about={tr('Place, size and look. The same for every player.')} />
         <div className="title">
           <span className="grow">{count > 1 ? tr('{0} elements', count) : tr(TYPES[el.type] ?? el.type)}</span>
           {target && <Tool tiny icon="code" label={tr('Show code')} onClick={() => ws.show(target.file, target.path)} />}
@@ -124,7 +125,7 @@ function Panel({ el, count, stage, change, onArrange }: { el: El; count: number;
           </div>
         )}
         {!target && <p className="note small" style={{ marginTop: 10 }}>{tr('Made by the game, cannot be changed here.')}</p>}
-        {target?.borrowed && <p className="note small" style={{ marginTop: 10 }}>{tr('From the game. Your changes go into {0}.', target.file)}</p>}
+        {target?.borrowed && <p className="note small" style={{ marginTop: 10 }}>{tr('From the game. Your changes go into {0}.', target.file)}{/(server_form|popup_dialog)\.json$/.test(target.file) && ` ${tr('They count for every form without a design.')}`}</p>}
         {!el.where && el.chain.length > 0 && !target?.borrowed && <p className="note small" style={{ marginTop: 10 }}>{tr('Repeated by the game. Changes show on every copy.')}</p>}
         {el.parent?.type === 'stack_panel' && el.parent.props.use_child_anchors !== true && <p className="muted small" style={{ marginTop: 8 }}>{tr('Placed by the stack. Drag to sort.')}</p>}
         {box && (
@@ -137,18 +138,19 @@ function Panel({ el, count, stage, change, onArrange }: { el: El; count: number;
       <Spacing el={el} />
       <Contents el={el} />
 
-      {template.length > 0 && (
-        <details className="section" open>
-          <summary>{tr('Settings of {0}', base ?? tr('the template'))}</summary>
+      {([[tr('Settings of {0}', base ?? tr('the template')), template.filter((v) => !isWired(v, own[v] ?? el.scope.get(v))), true], [tr('Connections'), template.filter((v) => isWired(v, own[v] ?? el.scope.get(v))), false]] as const).map(([title, some, open]) => some.length > 0 && (
+        <details key={title} className="section" open={open && !target?.borrowed}>
+          <summary>{title}</summary>
+          {!open && <p className="muted small">{tr('Where the words come from and what a press reports. Leave them as they are, or the element stays empty.')}</p>}
           <div className="props">
-            {template.map((v) => (
+            {some.map((v) => (
               <PropRow key={v} name={v} label={v.slice(1).replaceAll('_', ' ')} own={own[v]} value={el.scope.get(v)} from={null} onChange={(x) => change({ [v]: x }, 'Change setting')}>
                 <Free name={v} value={(own[v] ?? el.scope.get(v)) as Json} onChange={(x) => change({ [v]: x }, 'Change setting')} />
               </PropRow>
             ))}
           </div>
         </details>
-      )}
+      ))}
 
       {GROUPS.map((g) => {
         const some = propertiesFor(el.type).filter((p) => p.group === g && names.has(p.name))
@@ -231,6 +233,9 @@ function startValue(p: Property, el: El): Json {
   }
 }
 
+/** Settings that are no design: names of values that the server fills in, and of what a press reports. */
+const isWired = (name: string, value: Json | undefined): boolean => (typeof value === 'string' && value.startsWith('#')) || /button_name|button_id|collection|binding/.test(name)
+
 /** Whether a value would be cut off in the narrow field beside its name. */
 const isLong = (v: Json | undefined, name = ''): boolean => (typeof v === 'string' ? v.length > (/texture|sound/.test(name) ? 8 : 14) : Array.isArray(v) && v.length === 2 && v.some((x) => typeof x === 'string' && x.length > 7))
 
@@ -273,10 +278,14 @@ function Face({ el, change }: { el: El; change: Change }) {
   return <div className="section"><div className="label"><span>{tr('Button layout')}</span><Choice label={tr('Button layout')} value={now} options={now.startsWith('card_') ? CARD_FACES : FACES} onChange={(v) => change({ $face: look + v }, tr('Button layout'))} /></div></div>
 }
 
+/** The panel has two halves, because one is sent by a server every time and the other is kept in the pack. */
+const Part = ({ name, about }: { name: string; about: string }) => <div className="part"><h3>{name}</h3><p className="muted small">{about}</p></div>
+const SENT = tr('Example words and pictures. They go into the code, and your server sends the real ones.')
+
 /** What the server fills in, right where it is seen. It changes the example, because the pack does not hold these words. */
 function FromServer({ el, stage }: { el: El; stage: Stage }) {
   const slot = ws.currentScene.kind === 'chest' ? stage.screen?.builder.indexOf(el, 'container_items') : undefined
-  if (slot !== undefined) return <div className="section sent"><div className="title">{tr('Example data')}</div><Slots key={slot} scene={ws.currentScene} start={slot} /></div>
+  if (slot !== undefined) return <div className="section sent"><Part name={tr('From your server')} about={SENT} /><Slots key={slot} scene={ws.currentScene} start={slot} /></div>
   return <Sentences el={el} stage={stage} />
 }
 function Sentences({ el, stage }: { el: El; stage: Stage }) {
@@ -289,7 +298,7 @@ function Sentences({ el, stage }: { el: El; stage: Stage }) {
   const put = (f: Sent, v: string, more = false) => ws.changeScene((s) => f.put(s, v), more)
   return (
     <div className="section sent">
-      <div className="title">{tr('Example data')}</div>
+      <Part name={tr('From your server')} about={SENT} />
       {found.filter((f) => one === undefined || !f.id.startsWith('card')).map((f) => (
         <div key={f.id} className="label">
           <span>{f.label}</span>
@@ -299,7 +308,6 @@ function Sentences({ el, stage }: { el: El; stage: Stage }) {
       ))}
       {one !== undefined && scenes[scene]!.buttons[one]!.card && <CardFields of={tr('button {0}', one)} name={scenes[scene]!.buttons[one]!.text} card={scenes[scene]!.buttons[one]!.card!} set={(card, more) => ws.changeScene((s) => ({ ...s, buttons: s.buttons.map((x, n) => (n === one ? { ...x, card } : x)) }), more)} />}
       {one !== undefined && <><div className="label"><span>{tr('On press')}</span><Opens scene={scenes[scene]!} index={one} label={tr('On press')} /></div>{scenes[scene]!.kind !== 'confirm' && <Rules scene={scenes[scene]!} index={one} />}</>}
-      <p className="muted small">{tr('In the game your server sends this. The code for it has your words in it.')}</p>
     </div>
   )
 }

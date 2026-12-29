@@ -15,6 +15,19 @@ The preview in the middle shows the menu as the game draws it. Everything you ch
 - A double click on a picture opens it in the pixel editor.
 - The colored sign beside a text opens an editor for colors, bold and your own icons.
 
+## Two kinds of settings
+
+Select a button in a menu, and the panel on the right has two halves:
+
+| Half | What is in it | Where it goes |
+|---|---|---|
+| **From your server** | Words, pictures, what a press opens | Into the example, and from there into the code |
+| **In your pack** | Place, size, colors, borders, animations | Into the files of the pack |
+
+A menu begins with example words, so that you see something and can change it at once. They are not in the pack: your server sends its own each time, such as the real number of players. The design stays the same.
+
+An element with a fixed text, such as a heading that you draw yourself, has only the second half. Its words are in the pack.
+
 ## Group and arrange
 
 - `Ctrl G` makes a group of what is selected, and `Ctrl Shift G` takes it apart. A group moves as one. What you add from the library is a group from the start.
