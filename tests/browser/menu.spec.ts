@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 
 type Any = Record<string, any>
@@ -937,6 +938,29 @@ test('a pack on the start page is renamed, copied and deleted, and a closed menu
   await expect.poll(() => page.evaluate(() => [window.ws.pack?.json('manifest.json').header.name, window.ws.pack?.json('manifest.json').header.uuid, window.ws.pack?.text('texts/en_US.lang')])).toEqual(['Lobby', id, 'a=One\n'])
 })
 
+test('a new button gets a picture, and an empty pack has some to choose from', async ({ page }) => {
+  await page.goto('/app/')
+  await page.getByRole('button', { name: 'New blank pack' }).click()
+  await page.getByRole('button', { name: 'Create pack', exact: true }).click()
+  await page.getByRole('button', { name: 'Blank menu' }).click()
+  await page.waitForFunction(() => window.stage?.screen?.root)
+  await key(page, 'b')
+  const r = (await page.locator('.stage').boundingBox())!
+  await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2)
+  await expect(page.locator('.sent')).toContainText('Picture')
+  await page.locator('.sent').getByRole('button', { name: 'Choose picture' }).click()
+  // every one that Sponge has can be loaded
+  const all = page.getByRole('group', { name: 'Pictures of Sponge' }).locator('img')
+  await expect(all).toHaveCount(readdirSync('public/kits', { recursive: true }).filter((f) => String(f).endsWith('.png')).length)
+  await expect.poll(() => all.evaluateAll((i) => (i as HTMLImageElement[]).every((x) => x.complete && x.naturalWidth > 0))).toBe(true)
+  await page.getByRole('group', { name: 'Pictures of Sponge' }).getByRole('button', { name: 'icons/crown' }).click()
+  await expect.poll(() => page.evaluate(() => [window.ws.currentScene.buttons[0].picture, window.ws.pack.has('textures/ui/icons/crown.png')])).toEqual(['textures/ui/icons/crown', true])
+  // and one from the computer
+  await page.locator('.sent').getByRole('button', { name: 'Choose picture' }).first().click()
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'From your computer…' }).click()
+  await (await chooser).setFiles('public/kits/chest.png')
+  await expect.poll(() => page.evaluate(() => window.ws.currentScene.buttons[0].picture)).toBe('textures/ui/chest')
 })
 
 test('files from the computer are dropped, pasted or imported', async ({ page }) => {

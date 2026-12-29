@@ -2,7 +2,9 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { tr } from '../../core/i18n.ts'
 import type { Value } from '../../core/ui/expr.ts'
 import { kindOf } from '../../core/pack/pack.ts'
-import { Picker, Pop, Switcher, Text, Tool } from '../kit.tsx'
+import { bring, chooseFiles } from '../files/bring.ts'
+import { Button, Picker, Pop, Switcher, Text, Tool, useVoice } from '../kit.tsx'
+import { fillPictures, OWN_PICTURES, urlOf } from '../start/kits.ts'
 import { ws } from '../workspace.ts'
 
 const GamePictures = lazy(() => import('./GamePictures.tsx').then((m) => ({ default: m.GamePictures })))
@@ -30,14 +32,18 @@ export function Thumb({ name, size = 28 }: { name: string; size?: number }) {
 
 export const texturesOf = (): string[] => ws.pack!.paths().filter((p) => kindOf(p) === 'texture').map((p) => p.replace(/\.\w+$/, ''))
 
-/** Those of the pack, and those that the game has. */
+/** Those of the pack, those that come with Sponge, and those that the game has. */
 function Pictures({ now, onPick }: { now: string; onPick: (id: string) => void }) {
-  const own = texturesOf(), [from, setFrom] = useState<'pack' | 'game'>(own.length && !(now && !ws.pack!.texturePath(now)) ? 'pack' : 'game')
+  const { attempt } = useVoice(), own = texturesOf()
+  // the icon of the pack and the parts of a window are nothing that anybody looks for
+  const [from, setFrom] = useState<'pack' | 'sponge' | 'game'>(now && !ws.pack!.texturePath(now) ? 'game' : own.some((p) => /^textures\/(?!ui\/menus\/)/.test(p)) ? 'pack' : 'sponge')
   return (
     <div className="stack" style={{ gap: 6 }}>
-      <Switcher label={tr('Source')} value={from} options={[['pack', tr('Your pack')], ['game', 'Minecraft']]} onChange={setFrom} />
+      <Switcher label={tr('Source')} value={from} options={[['pack', tr('Your pack')], ['sponge', 'Sponge'], ['game', 'Minecraft']]} onChange={setFrom} />
       {from === 'pack' ? <div><Picker placeholder={tr('Find picture')} options={own.map((id) => ({ id, picture: <Thumb name={id} /> }))} onPick={onPick} /></div>
+        : from === 'sponge' ? <div className="pictures scroll" role="group" aria-label={tr('Pictures of Sponge')}>{OWN_PICTURES.map((id) => { const name = id.replace('textures/ui/', ''); return <button key={id} type="button" className="tool" aria-label={name} title={name} onClick={() => void attempt(async () => (await fillPictures(ws.pack!, [id]), onPick(id)))}><img className="pixels" src={urlOf(id)} width={36} height={36} style={{ objectFit: 'contain' }} alt="" /></button> })}</div>
         : <Suspense fallback={null}><GamePictures onPick={onPick} /></Suspense>}
+      <Button plain icon="upload" onClick={() => void attempt(async () => { const files = await chooseFiles(), [first] = files.length ? (await bring(files)).pictures : []; if (first) onPick(first) })}>{tr('From your computer…')}</Button>
     </div>
   )
 }

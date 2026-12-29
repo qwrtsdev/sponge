@@ -161,12 +161,16 @@ export function fileForForms(pack: Pack): string {
   if (!own) pack.editText(file, 'Add form', '{\n  "namespace": "server_form"\n}\n')
   return file
 }
+/** What {@link fillPictures} can bring, for people who want to choose one. */
+export const OWN_PICTURES: readonly string[] = [...'archer back bedwars chest compass crown duels lobby profile settings stats sumo'.split(' ').map(icon), ...'archer bedwars chest desert duels forest islands lobby map snow sumo'.split(' ').map(art)]
+/** Where the editor has one of them. */
+export const urlOf = (name: string): string => `${SITE}kits/${name.replace(/^textures\/ui\/(icons\/)?/, '')}.png`
 /** Our pictures for examples come with the editor: those that are named, and those that a menu or piece has in it. */
 export async function fillPictures(pack: Pack, names: string[] = []): Promise<void> {
   const inside = ['ui/menus.json', 'ui/pieces.json'].flatMap((f) => [...(pack.text(f) ?? '').matchAll(/"(textures\/ui\/art\/\w+)"/g)].map((m) => m[1]!))
   const pictures = new Set([...names, ...inside].filter((x) => /^textures\/ui\/(icons|art)\//.test(x)))
   await Promise.all([...pictures].map(async (name) => {
     const path = `${name}.png`
-    if (!pack.has(path)) pack.write(path, new Uint8Array(await (await fetch(`${SITE}kits/${path.replace(/^textures\/ui\/(icons\/)?/, '')}`)).arrayBuffer()))
+    if (!pack.has(path)) pack.write(path, new Uint8Array(await (await fetch(urlOf(name))).arrayBuffer()))
   }))
 }

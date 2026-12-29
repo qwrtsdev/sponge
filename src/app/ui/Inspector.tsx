@@ -306,6 +306,7 @@ function Sentences({ el, stage }: { el: El; stage: Stage }) {
           {f.kind === 'text' && <Values texts={[f.value]} own={f.button === undefined ? [] : fieldsOf(scenes[scene]!.buttons[f.button]!, scenes[scene]!)} {...(found.length < 4 ? { onAdd: (sign: string) => put(f, `${f.value} ${sign}`) } : {})} />}
         </div>
       ))}
+      {one !== undefined && scenes[scene]!.kind === 'form' && !found.some((f) => f.kind === 'picture') && <div className="label"><span>{tr('Picture')}</span><TexturePicker value="" onChange={(picture) => ws.changeScene((s) => ({ ...s, buttons: s.buttons.map((x, n) => (n === one ? { ...x, picture } : x)) }))} /></div>}
       {one !== undefined && scenes[scene]!.buttons[one]!.card && <CardFields of={tr('button {0}', one)} name={scenes[scene]!.buttons[one]!.text} card={scenes[scene]!.buttons[one]!.card!} set={(card, more) => ws.changeScene((s) => ({ ...s, buttons: s.buttons.map((x, n) => (n === one ? { ...x, card } : x)) }), more)} />}
       {one !== undefined && <><div className="label"><span>{tr('On press')}</span><Opens scene={scenes[scene]!} index={one} label={tr('On press')} /></div>{scenes[scene]!.kind !== 'confirm' && <Rules scene={scenes[scene]!} index={one} />}</>}
     </div>

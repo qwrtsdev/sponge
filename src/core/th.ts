@@ -2293,4 +2293,6 @@ export const TH: Record<string, string> = {
   'Copy menu': 'คัดลอกเมนู',
   'Open your menus': 'เปิดเมนูของคุณ',
   'Rename pack': 'เปลี่ยนชื่อแพ็ก',
+  'Pictures of Sponge': 'รูปของ Sponge',
+  'From your computer…': 'จากคอมพิวเตอร์…',
 }
