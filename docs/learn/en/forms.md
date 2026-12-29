@@ -20,13 +20,9 @@ ui:games:Choose a game
 
 The pack never decides anything. It cannot run commands, and it knows only what the form says. If a button should open another menu, the server sends the next form.
 
-## Three kinds of forms
+## The code
 
-| Kind | For | Script API | PocketMine and others |
-|---|---|---|---|
-| Buttons | Most menus | `ActionFormData` | Simple form |
-| Fields | Text, switches, sliders, lists | `ModalFormData` | Custom form |
-| Two buttons | Yes or no | `MessageFormData` | Modal form |
+Minecraft has three forms: with buttons, with fields, and with two buttons. [Forms and designs](#form-kinds) compares them.
 
 The button with the server sign above the preview writes the code for your server. This is a menu with three buttons:
 

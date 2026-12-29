@@ -1,4 +1,4 @@
-import { fillKit, KITS, sceneFor } from '../app/start/kits.ts'
+import { fillKit, KITS, LAYOUT_NAMES, PLAIN, sceneFor, type PlainId } from '../app/start/kits.ts'
 import { menuPainter, type Drawn } from '../app/ui/preview.ts'
 import { newScene, type Scene } from '../app/ui/scenes.ts'
 import { createPack } from '../core/pack/create.ts'
@@ -107,6 +107,19 @@ const KINDS: Record<string, (host: HTMLElement) => void | Promise<void>> = {
     host.append(sent)
     board.draw()
   },
+  /** The three forms of the game, each beside a design of the same form. */
+  async kinds(host) {
+    const { paint } = await kit(), plain = menuPainter(createPack('Plain', '', () => ''))
+    const rows: [PlainId, LayoutId, string][] = [['form', 'grid', say('Buttons', 'ปุ่ม')], ['input', 'input', say('Fields', 'ช่องกรอก')], ['confirm', 'confirm', say('Two buttons', 'สองปุ่ม')]]
+    for (const [id, design, name] of rows) for (const own of [false, true]) {
+      const f = document.createElement('figure'), c = document.createElement('figcaption'), s = own ? sceneFor(design) : { ...PLAIN[id], ...(id === 'form' ? { title: 'Games', buttons: sceneFor('grid').buttons.filter((b) => b.text).slice(0, 5).map((b) => ({ text: b.text.replace(/§./g, ''), picture: '' })) } : {}) }
+      f.className = 'menu'
+      c.append(own ? say(`${name}, with a design`, `${name} แบบมีดีไซน์`) : say(`${name}, drawn by Minecraft`, `${name} ที่ Minecraft วาด`), document.createElement('br'), Object.assign(document.createElement('code'), { textContent: s.title }))
+      host.append(f)
+      new Board(box(f, 'board'), 304, 216, (pen) => (own ? paint : plain)(pen, s, 304, 216, {})).draw()
+      f.append(c)
+    }
+  },
   /** All menus as they look. */
   async gallery(host) {
     const { paint } = await kit()
@@ -114,7 +127,7 @@ const KINDS: Record<string, (host: HTMLElement) => void | Promise<void>> = {
       const f = document.createElement('figure'), c = document.createElement('figcaption'), s = sceneFor(id), code = document.createElement('code')
       f.className = 'menu'
       code.textContent = markOf(id)
-      c.append(code)
+      c.append(LAYOUT_NAMES[id], document.createElement('br'), code)
       host.append(f)
       new Board(box(f, 'board'), 304, 216, (pen) => paint(pen, s, 304, 216, {})).draw()
       f.append(c)

@@ -2,6 +2,8 @@
 
 {{manifest}}
 
+You need not write it by hand. **New pack** has these values under **More options**, and later they are in the settings under **Pack**.
+
 ## The version
 
 Three numbers: `[1, 4, 2]`. Minecraft downloads a pack again only when it is higher than before. **Export new version** raises the last one.

@@ -166,6 +166,7 @@ kbd { display: inline-block; min-width: 1.7em; padding: 0 6px 1px; border-radius
 .nine button[aria-pressed='true'] { background: var(--accent); box-shadow: inset 0 -2px 0 var(--accent-edge); }
 .codebar { display: flex; flex-wrap: wrap; gap: 4px; }
 .codebar button { min-width: 36px; min-height: 34px; padding: 0 6px; border: 0; border-radius: var(--corner); background: var(--raised); box-shadow: inset 0 -2px 0 var(--edge), inset 0 0 0 1px var(--line); font: 14px var(--mono); }
+.live[data-live='kinds'] { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 304px), 1fr)); gap: 18px 16px; }
 .live[data-live='gallery'] { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 18px 16px; }
 .menu { margin: 0; }
 .menu figcaption { margin-top: 6px; font-size: 14px; text-align: center; }

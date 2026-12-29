@@ -1,4 +1,4 @@
-Each menu has a mark for the title. Some have a fixed number of places, and the server has to send that many buttons. Empty ones stay invisible.
+These are the designs of Sponge. Minecraft has only [three gray default forms](#form-kinds), which have no mark. Each design is one of them, and its mark stands at the beginning of the title. Some have a fixed number of places, and the server has to send that many buttons. Empty ones stay invisible.
 
 | Title begins with | Menu | Buttons |
 |---|---|---|
@@ -30,7 +30,7 @@ Each menu has a mark for the title. Some have a fixed number of places, and the 
 
 ## Which one to take
 
-Some of them look alike. This is what each one is best at:
+A new one comes from the plus above the files, **Menu or form**. Some of them look alike. This is what each one is best at:
 
 | You want to | Take |
 |---|---|
@@ -52,7 +52,7 @@ Menus made of [cards](#cards) can show more in one button. The others need less 
 
 ## A menu of your own
 
-**New pack** begins with a free menu. Its buttons stand anywhere:
+**Free menu** is the first one in the library. Its buttons stand anywhere:
 
 - Drag one to move it, pull its corners to change its size. `Ctrl D` copies it, `Del` takes it away.
 - `F2` gives it another name, such as `play` instead of `button1`. Names are for you and for the pack: the server does not see them.
@@ -91,7 +91,7 @@ Click a place in the preview to choose the item, its name and how many there are
 
 ## Two looks
 
-**Sponge** brings its own pictures into your pack. **Minecraft** looks like the menus of the game and uses the pictures that every player already has. You choose when you create a pack, and above the library of pieces.
+**Sponge** brings its own pictures into your pack. **Like Minecraft** looks like the menus of the game and uses the pictures that every player already has. You choose it in the library of menus and above the library of pieces. Packs from the start page begin with **Sponge**.
 
 {{support buttons headings question fields chest}}
 

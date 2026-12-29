@@ -15,7 +15,7 @@ Both can be in one pack, and one can open the other. A game selector is better a
 
 ## Build one
 
-Choose **Data-driven forms** on the start page, or the plus above the files, **Data-driven form**. **Add** gives you rows:
+Choose **Data-driven forms** on the start page, or the plus above the files, **Menu or form**, **Minecraft forms**. **Add** gives you rows:
 
 - **Buttons:** a button, or up to three in a row
 - **Inputs:** toggle, slider, dropdown, text field

@@ -5,7 +5,7 @@ Sponge runs in your browser. There is no account and no upload: what you make st
 | On the start page | Gives you |
 |---|---|
 | **Server menus** and the other cards | A pack with examples that work, ready to change |
-| **New pack** | Asks for the type: menus, [data-driven forms](#data-forms), or blank |
+| **New pack** | An empty pack. Choose its first menu from the pictures, or cancel for a pack without menus |
 | **Open .mcpack or .zip** | A pack from a file. Sponge works on a copy |
 | **Open pack folder** | A folder on your computer. **Save** writes into it. Chrome and Edge can do that |
 

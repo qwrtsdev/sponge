@@ -2,7 +2,7 @@ A server can send only one text and one picture for each button. A card puts sev
 
 ## Fill a card
 
-1. **New pack**, **Full screen**. Or open a pack and add the menu **Store**.
+1. Choose **Full screen** on the start page. Or open a pack and add the menu **Store**.
 2. Click a card. The panel on the right has a field for every value.
 3. **Code for the server** has your words in it, and a function called `card` that puts them together.
 
