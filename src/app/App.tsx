@@ -14,6 +14,7 @@ import { learnItems } from './wiki/learn.ts'
 import { general, viewing } from './prefs.ts'
 import { MenuLibrary } from './ui/MenuLibrary.tsx'
 import { Search } from './files/Search.tsx'
+import { useDiscord } from './discord.ts'
 import { SITE } from './site.ts'
 import { onDesktop, saveOnDesktop } from '../storage/desktop.ts'
 import { SoundFile } from './files/Sounds.tsx'
@@ -38,9 +39,11 @@ const HOME = document.title
 
 export function App({ settings }: { settings: () => void }) {
   const w = useWorkspace(), { attempt, tell, ask } = useVoice(), pack = w.pack!
-  const { side } = viewing.use(), setSide = (on: boolean) => viewing.set({ side: on }), [problems, setProblems] = useState(false), [commands, setCommands] = useState(false), [deploying, setDeploying] = useState(false), [comparing, setComparing] = useState(false), [asking, setAsking] = useState(false), [theming, setTheming] = useState(false), [tagging, setTagging] = useState(false), [searching, setSearching] = useState(false), [page, setPage] = useState<string | null>(null)
+  const { side, mode } = viewing.use(), setSide = (on: boolean) => viewing.set({ side: on }), [problems, setProblems] = useState(false), [commands, setCommands] = useState(false), [deploying, setDeploying] = useState(false), [comparing, setComparing] = useState(false), [asking, setAsking] = useState(false), [theming, setTheming] = useState(false), [tagging, setTagging] = useState(false), [searching, setSearching] = useState(false), [page, setPage] = useState<string | null>(null)
   const active = w.active && pack.has(w.active) ? w.active : null, kind = active ? kindOf(active, pack.has) : null, title = manifestOf(pack)?.name || w.project!.name
   const errors = w.checked.filter((f) => f.level === 'error').length, warnings = w.checked.filter((f) => f.level === 'warning').length, unsaved = pack.unsaved.size, forms = formsOf(pack)
+
+  useDiscord(page !== null || !ws.kept ? 'learn' : kind === 'texture' || kind === 'glyphs' ? 'draw' : kind === 'form' ? 'form' : active && (kind !== 'ui' || mode === 'code') ? 'code' : 'menu', title)
 
   const save = () => (ws.kept ? attempt(async () => (await ws.save(), tell(tr('Saved')))) : tell(tr('This is only practice, so nothing is saved')))
   const exportPack = (raise: boolean) => attempt(async () => {

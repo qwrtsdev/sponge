@@ -29,7 +29,7 @@ function pref<T extends object>(key: string, start: T, always: Partial<T> = {}) 
 }
 
 export type Theme = 'auto' | 'light' | 'dark'
-export const general = pref('sponge:general', { theme: 'auto' as Theme, language: 'java' as Engine, style: 'sponge' as SkinId, lang: 'auto' as 'auto' | Language, welcome: true, toured: false, autosave: false })
+export const general = pref('sponge:general', { theme: 'auto' as Theme, language: 'java' as Engine, style: 'sponge' as SkinId, lang: 'auto' as 'auto' | Language, welcome: true, toured: false, autosave: false, discord: true, discordPack: false })
 /** The preview, code beside it, code below it, or only the code. */
 export type Mode = 'design' | 'split' | 'below' | 'code'
 export const viewing = pref('sponge:view', { device: 'pc', mode: 'design' as Mode, code: 'split' as 'split' | 'below', dock: true, side: innerWidth > 900, outlines: false, safe: false, backdrop: 'world' as View['backdrop'], fits: true, table: true, byLayer: false, used: [] as string[] })

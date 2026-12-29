@@ -61,5 +61,8 @@ export async function pickDesktopFolder(): Promise<FileSystemDirectoryHandle | n
 export const toKeep = (folder: FileSystemDirectoryHandle): FileSystemDirectoryHandle => (onDesktop ? ({ path: (folder as unknown as DesktopFolder).path } as unknown as FileSystemDirectoryHandle) : folder)
 export const fromKept = (folder: FileSystemDirectoryHandle): FileSystemDirectoryHandle => (onDesktop ? asHandle((folder as unknown as { path: string }).path) : folder)
 
+/** True: Discord shows it. Null takes it away. */
+export const showOnDiscord = (doing: { details: string; pack: string; sign: string; version: string } | null): Promise<boolean> => tauri!.invoke('discord', { doing })
+
 /** Asks where the file should go. False: closed without saving. */
 export const saveOnDesktop = (name: string, bytes: Uint8Array): Promise<boolean> => tauri!.invoke('save', bytes, { headers: { name: encodeURIComponent(name) } })

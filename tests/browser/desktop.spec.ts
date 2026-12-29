@@ -9,7 +9,7 @@ const program = (): void => {
   const put = (path: string, bytes: Uint8Array): number => (disk.set(path, { bytes: bytes.slice(), modified: (window.clock = (window.clock ?? 1000) + 1) }), window.clock)
   put('/home/me/My pack/manifest.json', text(JSON.stringify({ format_version: 2, header: { name: 'From the disk', description: '', uuid: 'a5a8a1f2-9c37-4b0c-8a4e-0b5f1f0a7d11', version: [1, 0, 0], min_engine_version: [1, 21, 0] }, modules: [{ type: 'resources', uuid: 'b5a8a1f2-9c37-4b0c-8a4e-0b5f1f0a7d12', version: [1, 0, 0] }] })))
   put('/home/me/My pack/texts/en_US.lang', text('a=One\n'))
-  Object.assign(window, { disk, saved: [], put: (p: string, s: string) => put(p, text(s)), at: (p: string) => { const f = disk.get(p); return f ? new TextDecoder().decode(f.bytes) : null } })
+  Object.assign(window, { disk, saved: [], told: [], put: (p: string, s: string) => put(p, text(s)), at: (p: string) => { const f = disk.get(p); return f ? new TextDecoder().decode(f.bytes) : null } })
   window.__TAURI_INTERNALS__ = {
     invoke: async (command: string, args: Any, more: Any) => {
       const head = (n: string): string => decodeURIComponent(more.headers[n])
@@ -18,6 +18,7 @@ const program = (): void => {
       if (command === 'read') return disk.get(args.path)!.bytes.slice().buffer
       if (command === 'write') return put(head('path'), args)
       if (command === 'remove') return void disk.delete(args.path)
+      if (command === 'discord') return window.told.push(args.doing), true
       if (command === 'save') return window.saved.push([head('name'), args.length]), true
       if (command !== 'list') throw new Error(command)
       const inside = [...disk].filter(([p]) => p.startsWith(`${args.path}/`)).map(([p, f]) => [p.slice(args.path.length + 1), f] as const)
@@ -46,4 +47,19 @@ test('as a program, Sponge works in a folder of the disk, finds it again, and as
   await page.getByRole('menuitem', { name: 'Export .mcpack' }).first().click()
   await expect.poll(() => page.evaluate(() => window.saved.length)).toBe(1)
   expect(await page.evaluate(() => [/\.mcpack$/.test(window.saved[0][0]), window.saved[0][1] > 200])).toEqual([true, true])
+})
+
+test('Discord hears what is being done, the name of the pack only after a yes, and nothing when it is turned off', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('sponge:general', localStorage.getItem('sponge:general') ?? JSON.stringify({ welcome: false, lang: 'en' })))
+  await page.addInitScript(program)
+  await page.goto('/app/')
+  const last = () => page.evaluate(() => { const d = window.told.at(-1); return d && [d.sign, d.details, d.pack] }), choose = async (name: string) => { await page.keyboard.press('Control+,'); await page.getByRole('dialog').getByRole('button', { name: 'Discord' }).click(); await page.getByLabel(name).click(); await page.getByRole('button', { name: 'Done' }).click() }
+  await expect.poll(last, { timeout: 9_000 }).toEqual(['start', 'Choosing a pack', ''])
+  await page.getByRole('button', { name: 'Open pack folder' }).click()
+  await page.evaluate(() => { window.ws.open('texts/en_US.lang') })
+  await expect.poll(last, { timeout: 9_000 }).toEqual(['code', 'Writing some code', ''])
+  await choose('Show the name of the pack')
+  await expect.poll(last, { timeout: 9_000 }).toEqual(['code', 'Writing some code', 'From the disk'])
+  await choose('Show what I am doing')
+  await expect.poll(last, { timeout: 9_000 }).toBe(null)
 })

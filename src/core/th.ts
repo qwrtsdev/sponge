@@ -2194,7 +2194,6 @@ export const TH: Record<string, string> = {
   'Buttons and inputs together, with values that change live': 'ปุ่มกับช่องกรอกอยู่ด้วยกันได้ ค่าเปลี่ยนได้ทันที',
   'Where it belongs': 'ใช้ที่ไหน',
   'For menus': 'สำหรับเมนู',
-  'Screens of the game': 'หน้าจอของเกม',
   'They count for every form without a design.': 'มีผลกับทุกฟอร์มที่ไม่มีดีไซน์',
   'A text and any number of buttons': 'ข้อความหนึ่งช่องกับปุ่มกี่ปุ่มก็ได้',
   'Text fields, switches, sliders and lists, one button to send': 'ช่องข้อความ สวิตช์ ตัวเลื่อน และรายการ มีปุ่มส่งปุ่มเดียว',
@@ -2233,4 +2232,9 @@ export const TH: Record<string, string> = {
   'Website': 'เว็บไซต์',
   'License': 'สัญญาอนุญาต',
   'Change manifest': 'แก้ manifest',
+  'Screens of the game': 'หน้าจอของเกม',
+  'Show what I am doing': 'แสดงว่ากำลังทำอะไร',
+  'Friends see “Drawing pixels”, for example. Discord has to run on this computer': 'เพื่อนจะเห็นข้อความ เช่น “Drawing pixels” ต้องเปิด Discord บนเครื่องนี้',
+  'Show the name of the pack': 'แสดงชื่อแพ็ก',
+  'Off: nobody sees what your pack is called': 'ปิดอยู่: ไม่มีใครเห็นชื่อแพ็กของคุณ',
 }

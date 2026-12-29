@@ -10,6 +10,7 @@ import { Button, Dialog, Icon, Tool, useVoice, mix } from '../kit.tsx'
 import { dressed, EMPTY, fillKit, KITS, type Kit, linked } from './kits.ts'
 import { KitPicture } from './KitPicture.tsx'
 import { learnUrl } from '../wiki/learn.ts'
+import { useDiscord } from '../discord.ts'
 import { FACTS } from '../Settings.tsx'
 import { SITE } from '../site.ts'
 import { ws } from '../workspace.ts'
@@ -25,6 +26,7 @@ export function Start({ settings }: { settings: () => void }) {
   const zip = useRef<HTMLInputElement>(null), folder = useRef<HTMLInputElement>(null)
   const refresh = () => void listProjects().then(setProjects, () => setProjects([]))
   useEffect(refresh, [])
+  useDiscord('start')
   const open = async (work: () => Promise<unknown>) => {
     setBusy(true)
     await attempt(work)

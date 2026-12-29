@@ -7,6 +7,7 @@ What is different from the browser:
 - **Open pack folder** works everywhere, also where the browser cannot do it (Safari, Firefox)
 - It starts without a network
 - Exports ask where the file should go
+- Discord, if it runs on the same computer, shows what is being done. **Settings**, **Discord** turns it off. The name of the pack is only sent after it was allowed there
 - Packs that are kept "in this browser" are kept in the program instead. Both do not know of each other: export a pack to take it along
 
 ## Where everything is
@@ -16,6 +17,7 @@ desktop/
   tauri.conf.json      name, icons, packages. The version comes from package.json
   src/main.rs          the window, and which addresses open in the browser instead
   src/folders.rs       reads and writes in the folders that were chosen, and nowhere else
+  src/discord.rs       the status on Discord. Its texts are in src/app/discord.ts
   icons/
   linux.Dockerfile     what it takes to build for Linux
   build-linux.sh

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { tr } from '../core/i18n.ts'
 import { describePack, manifestOf, setFact, setVersion } from '../core/pack/pack.ts'
+import { onDesktop } from '../storage/desktop.ts'
 import { nextVersion } from '../storage/next.ts'
 import { chooseGameVersion, forgetGameFiles, GAME_VERSIONS, gameFilesAllowed, gameVersion } from '../storage/vanilla.ts'
 import { GameFiles } from './start/GameFiles.tsx'
@@ -11,18 +12,18 @@ import { BACKDROPS, DEVICES } from './ui/UiEditor.tsx'
 import { useWorkspace, ws } from './workspace.ts'
 import { KEYS } from '../core/keys.ts'
 
-const PARTS = [['pack', 'box', tr('Pack')], ['look', 'sun', tr('Look')], ['editors', 'sliders', tr('Editors')], ['storage', 'server', tr('Storage')], ['help', 'info-box', tr('Help')]] as const
+const PARTS = [['pack', 'box', tr('Pack')], ['look', 'sun', tr('Look')], ['editors', 'sliders', tr('Editors')], ['storage', 'server', tr('Storage')], ['discord', 'gamepad', 'Discord'], ['help', 'info-box', tr('Help')]] as const
 type Part = (typeof PARTS)[number][0]
 
 /** Everything that can be chosen, in one place. The part about the pack is only there while one is open. */
 export function Settings({ onClose, onTour }: { onClose: () => void; onTour: () => void }) {
-  const { pack } = useWorkspace(), parts = PARTS.filter(([id]) => id !== 'pack' || pack), [part, setPart] = useState<Part>(pack ? 'pack' : 'look')
+  const { pack } = useWorkspace(), parts = PARTS.filter(([id]) => (id === 'pack' ? pack : id !== 'discord' || onDesktop)), [part, setPart] = useState<Part>(pack ? 'pack' : 'look')
   return (
     <Dialog title={tr('Settings')} className="settings" onClose={onClose}>
       <nav aria-label={tr('Settings')}>
         {parts.map(([id, icon, name]) => <button key={id} type="button" className="item" aria-current={id === part ? 'page' : undefined} onClick={() => setPart(id)}><Icon name={icon} />{name}</button>)}
       </nav>
-      <div className="panel scroll" key={part}>{{ pack: <PackPart />, look: <Look />, editors: <Editors />, storage: <Storage />, help: <Help onTour={onTour} /> }[part]}</div>
+      <div className="panel scroll" key={part}>{{ pack: <PackPart />, look: <Look />, editors: <Editors />, storage: <Storage />, discord: <Discord />, help: <Help onTour={onTour} /> }[part]}</div>
       <div className="ends"><Button main onClick={onClose}>{tr('Done')}</Button></div>
     </Dialog>
   )
@@ -84,6 +85,17 @@ function PackPart() {
       </Setting>
       <NextVersion />
       {FACTS.map(([field, label, note, check]) => <Setting key={field} name={label} note={note}><Text label={label} mono={field === 'game'} value={m[field]} check={(v) => check.test(v)} onChange={(v) => setFact(pack, field, v)} /></Setting>)}
+    </>
+  )
+}
+
+/** Only the program can reach Discord, a page in the browser cannot. */
+function Discord() {
+  const { discord, discordPack } = general.use()
+  return (
+    <>
+      <Check name={tr('Show what I am doing')} note={tr('Friends see “Drawing pixels”, for example. Discord has to run on this computer')} on={discord} set={(on) => general.set({ discord: on })} />
+      {discord && <Check name={tr('Show the name of the pack')} note={tr('Off: nobody sees what your pack is called')} on={discordPack} set={(on) => general.set({ discordPack: on })} />}
     </>
   )
 }

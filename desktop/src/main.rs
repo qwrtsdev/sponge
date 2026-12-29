@@ -1,6 +1,7 @@
 //! Sponge as a program: the editor of the website in a window of its own, with real folders and no network needed.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod discord;
 mod folders;
 
 use tauri::{webview::NewWindowResponse, AppHandle, Manager, Url, WebviewUrl, WebviewWindowBuilder};
@@ -46,8 +47,9 @@ fn main() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![folders::pick, folders::allowed, folders::list, folders::read, folders::write, folders::remove, folders::save])
+        .invoke_handler(tauri::generate_handler![discord::discord, folders::pick, folders::allowed, folders::list, folders::read, folders::write, folders::remove, folders::save])
         .setup(|app| {
+            app.manage(discord::Discord::default());
             app.manage(folders::Folders::load(app.path().app_config_dir()?.join("folders.json")));
             let (here, there) = (app.handle().clone(), app.handle().clone());
             WebviewWindowBuilder::new(app, "main", WebviewUrl::App("app/index.html".into()))
