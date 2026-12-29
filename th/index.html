@@ -16,11 +16,8 @@
     <header class="wide">
       <a class="home" href="./"><img class="logo" src="/icon.png" width="32" height="32" alt="" /><span>Sponge</span><span class="beta">Beta</span></a>
       <nav aria-label="ในหน้านี้" id="parts">
-        <a href="#start">เริ่ม</a>
-        <a href="#menus">เมนู</a>
-        <a href="#textures">เท็กซ์เจอร์</a>
-        <a href="#code-editor">โค้ด</a>
-        <a href="#server">เซิร์ฟเวอร์</a>
+        <a href="#start">ความสามารถ</a>
+        <a href="#download">ดาวน์โหลด</a>
         <a href="#questions">คำถาม</a>
         <a href="./learn/">เรียนรู้</a>
       </nav>
@@ -40,7 +37,7 @@
           <div class="say">
             <h1>ปลุก<span class="keep">เซิร์ฟเวอร์</span>ให้มีชีวิต <span class="keep">ทีละเมนู</span></h1>
             <p>ตัวแก้ไขเมนูฟรีสำหรับ Minecraft Bedrock เปลี่ยนฟอร์มสีเทาของ<span class="keep">เซิร์ฟเวอร์</span>เป็นเมนูที่มีไอคอนและสี<span class="keep">ของคุณเอง</span></p>
-            <p class="aside">ไม่ต้องสมัคร ไม่ต้องติดตั้ง</p>
+            <p class="aside">ไม่ต้องสมัคร ไม่ต้องติดตั้ง หรือใช้<a href="#download">แบบแอป</a></p>
             <div class="go">
               <a class="btn main big" href="../app/">เปิดตัวแก้ไข</a>
               <a class="btn big" href="#start">ใช้งานอย่างไร</a>
@@ -155,6 +152,58 @@
               <button type="button" class="square" id="copy" aria-label="คัดลอกโค้ด" title="คัดลอกโค้ด"></button>
             </div>
             <pre id="code" tabindex="0" aria-label="โค้ดของเมนูด้านบน"></pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="layer deep" data-rock="deep" id="download">
+        <div class="wide two">
+          <div class="say">
+            <h2>ใช้แบบแอป</h2>
+            <ul>
+              <li>ทำได้ทุกอย่างเหมือนบนเว็บ แม้ไม่มีเน็ต</li>
+              <li>บันทึกลงโฟลเดอร์แพ็กโดยตรง</li>
+              <li>มีวิกิทั้งหมดในตัว</li>
+              <li>ขึ้นสถานะบน Discord ระหว่างทำ</li>
+            </ul>
+            <div class="download">
+              <p class="which"><b role="status"></b> <a href="https://github.com/qwrtsdev/sponge/releases/latest">มีอะไรใหม่</a></p>
+              <div class="three" hidden>
+                <a class="btn big" data-for="debian" href="https://github.com/qwrtsdev/sponge/releases/latest"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">  <path d="M21 15v4h-2v-4zm-2 4v2H5v-2zM5 15v4H3v-4zm8-12v14h-2V3z"/>  <path d="M7 11v2h10v-2zm2 2v2h2v-2zm4 0v2h2v-2z"/>  <path d="M15 11v2h2v-2z"/></svg><span>Debian, Ubuntu</span><small>.deb</small></a>
+                <a class="btn big" data-for="fedora" href="https://github.com/qwrtsdev/sponge/releases/latest"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">  <path d="M21 15v4h-2v-4zm-2 4v2H5v-2zM5 15v4H3v-4zm8-12v14h-2V3z"/>  <path d="M7 11v2h10v-2zm2 2v2h2v-2zm4 0v2h2v-2z"/>  <path d="M15 11v2h2v-2z"/></svg><span>Fedora</span><small>.rpm</small></a>
+                <a class="btn big" data-for="linux" href="https://github.com/qwrtsdev/sponge/releases/latest"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">  <path d="M21 15v4h-2v-4zm-2 4v2H5v-2zM5 15v4H3v-4zm8-12v14h-2V3z"/>  <path d="M7 11v2h10v-2zm2 2v2h2v-2zm4 0v2h2v-2z"/>  <path d="M15 11v2h2v-2z"/></svg><span>Linux อื่น ๆ</span><small>.AppImage</small></a>
+              </div>
+              <div class="split">
+                <a class="btn main big get" href="https://github.com/qwrtsdev/sponge/releases/latest"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">  <path d="M21 15v4h-2v-4zm-2 4v2H5v-2zM5 15v4H3v-4zm8-12v14h-2V3z"/>  <path d="M7 11v2h10v-2zm2 2v2h2v-2zm4 0v2h2v-2z"/>  <path d="M15 11v2h2v-2z"/></svg><span>ดาวน์โหลดแอป</span></a>
+                <details>
+                  <summary class="btn main big" aria-label="ทุกระบบ" title="ทุกระบบ"><span>ทุกระบบ</span><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">  <path d="M13 16h-2v-2h2v2Zm-2-2H9v-2h2v2Zm4 0h-2v-2h2v2Zm-6-2H7v-2h2v2Zm8 0h-2v-2h2v2ZM7 10H5V8h2v2Zm12 0h-2V8h2v2Z"/></svg></summary>
+                  <ul>
+                  <li><a data-for="windows" href="https://github.com/qwrtsdev/sponge/releases/latest"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">  <path d="M4 3h16v2H4zm0 16h16v2H4zM2 5h2v14H2zm18 0h2v14h-2zM4 7h16v2H4zm8-2h2v2h-2zm4 0h2v2h-2z"/></svg><span>Windows</span><small>.exe</small></a></li>
+                  <li><a data-for="mac" href="https://github.com/qwrtsdev/sponge/releases/latest"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 8h3v2h-3zm3-2h4v2h-4zm4 2h2v3h-2zm-2 3h2v4h-2zm2 4h2v5h-2zm-4 5h4v2h-4zm-3-2h3v2h-3zm-4 2h4v2H7zm-2-2h2v2H5zm-2-8h2v8H3zm2-2h2v2H5zm2-2h4v2H7zm5-3h2v2h-2zm2-2h2v2h-2z"/></svg><span>Mac</span><small>.dmg</small></a></li>
+                  <li><a data-for="debian" href="https://github.com/qwrtsdev/sponge/releases/latest"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15 22H9v-2h6v2Zm-6-2H7v-2h2v2Zm8 0h-2v-2h2v2ZM3 14h4v4H5v-2H1v-4h2v2Zm20 2h-4v2h-2v-4h4v-2h2v4Zm-10-3h-2v-2H9V9h6v2h-2v2Zm-8-1H3v-2h2v2Zm16 0h-2v-2h2v2ZM7 10H5V8h2v2Zm12 0h-2V8h2v2ZM9 8H7V4h2v4Zm8 0h-2V4h2v4Zm-2-4H9V2h6v2Z"/></svg><span>Debian, Ubuntu</span><small>.deb</small></a></li>
+                  <li><a data-for="fedora" href="https://github.com/qwrtsdev/sponge/releases/latest"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15 22H9v-2h6v2Zm-6-2H7v-2h2v2Zm8 0h-2v-2h2v2ZM3 14h4v4H5v-2H1v-4h2v2Zm20 2h-4v2h-2v-4h4v-2h2v4Zm-10-3h-2v-2H9V9h6v2h-2v2Zm-8-1H3v-2h2v2Zm16 0h-2v-2h2v2ZM7 10H5V8h2v2Zm12 0h-2V8h2v2ZM9 8H7V4h2v4Zm8 0h-2V4h2v4Zm-2-4H9V2h6v2Z"/></svg><span>Fedora</span><small>.rpm</small></a></li>
+                  <li><a data-for="linux" href="https://github.com/qwrtsdev/sponge/releases/latest"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15 22H9v-2h6v2Zm-6-2H7v-2h2v2Zm8 0h-2v-2h2v2ZM3 14h4v4H5v-2H1v-4h2v2Zm20 2h-4v2h-2v-4h4v-2h2v4Zm-10-3h-2v-2H9V9h6v2h-2v2Zm-8-1H3v-2h2v2Zm16 0h-2v-2h2v2ZM7 10H5V8h2v2Zm12 0h-2V8h2v2ZM9 8H7V4h2v4Zm8 0h-2V4h2v4Zm-2-4H9V2h6v2Z"/></svg><span>Linux อื่น ๆ</span><small>.AppImage</small></a></li>
+                  </ul>
+                </details>
+              </div>
+              <button type="button" class="btn big none" disabled hidden>สำหรับคอมพิวเตอร์เท่านั้น</button>
+            </div>
+            <p class="aside">Windows หรือ Mac ถามก่อนเปิด? <a href="https://github.com/qwrtsdev/sponge/releases/latest">ต้องกดอะไร</a></p>
+          </div>
+          <div class="window shot">
+            <div class="bar" aria-hidden="true"><img src="/icon.png" width="16" height="16" alt="" />Sponge</div>
+            <img src="/landing/menus-th.webp" width="1440" height="900" loading="lazy" alt="ตัวแก้ไขที่มีเมนูอยู่ตรงกลาง ไฟล์อยู่ด้านซ้าย และค่าขององค์ประกอบอยู่ด้านขวา" />
+          </div>
+        </div>
+      </section>
+
+      <section class="layer deep" data-rock="deep" id="community">
+        <div class="wide meet">
+          <svg class="sign" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 21H5v-2h4v2Zm10 0h-4v-2h4v2ZM5 19H3v-2h2v2Zm12-2h-2v2h-2v-2h-2v2H9v-2H7v-2h10v2Zm4 2h-2v-2h2v2ZM3 17H1V7h2v10Zm20 0h-2V7h2v10Zm-12-4H8v-3h3v3Zm5 0h-3v-3h3v3ZM5 7H3V5h2v2Zm10 0H9V5h6v2Zm6 0h-2V5h2v2ZM9 5H5V3h4v2Zm10 0h-4V3h4v2Z"/></svg>
+          <div class="say">
+            <h2>คุยกับครีเอเตอร์คนอื่น</h2>
+            <p>อวดเมนู ถามปัญหา แชร์ไอเดีย</p>
+            <a class="btn main big" href="https://discord.gg/ggskG8PrMc">เข้าร่วม Discord</a>
           </div>
         </div>
       </section>

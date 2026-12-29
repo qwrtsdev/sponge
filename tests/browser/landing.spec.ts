@@ -53,8 +53,11 @@ test('the address works without the last slash, and nothing sticks out on a phon
   await page.evaluate(() => scrollTo({ top: 1e6, behavior: 'instant' }))
   await expect.poll(depth).toBe('-59')
   // the bar stays in reach and shows the part one is in
-  await page.getByRole('navigation').getByRole('link', { name: 'Textures' }).click()
-  await expect(page.locator('nav [aria-current]')).toHaveText('Textures')
+  await page.getByRole('navigation').getByRole('link', { name: 'Features' }).click()
+  await expect(page.locator('nav [aria-current]')).toHaveText('Features')
+  // parts without a name in it belong to the one before
+  await page.locator('#textures').evaluate((e) => e.scrollIntoView({ behavior: 'instant' }))
+  await expect(page.locator('nav [aria-current]')).toHaveText('Features')
   await expect(page.getByRole('link', { name: 'ไทย' })).toBeInViewport()
 })
 
@@ -303,4 +306,58 @@ test('the wiki has menus to play with, drawn by the engine of the editor', async
   await film.locator('video').click()
   await expect(film).not.toHaveAttribute('data-on', '')
   expect(wrong).toEqual([])
+})
+
+test('the download button names this computer, has the newest release, and a list of all systems', async ({ browser }) => {
+  const at = 'https://github.com/qwrtsdev/sponge/releases/download/v9.8.7/', names = ['Sponge-9.8.7-1.x86_64.rpm', 'Sponge_9.8.7_amd64.AppImage', 'Sponge_9.8.7_amd64.deb', 'Sponge_9.8.7_universal.dmg', 'Sponge_9.8.7_x64-setup.exe']
+  const open = async (userAgent: string, works = true) => {
+    const context = await browser.newContext({ userAgent, viewport: { width: 1300, height: 900 } }), page = await context.newPage()
+    await page.route('https://api.github.com/**', (r) => (works ? r.fulfill({ json: { tag_name: 'v9.8.7', assets: names.map((name, i) => ({ name, size: (i + 10) * 1e6, browser_download_url: at + name })) }, headers: { 'access-control-allow-origin': '*' } }) : r.abort()))
+    await page.goto('/')
+    await page.locator('#download').scrollIntoViewIfNeeded()
+    return { page, box: page.locator('#download .download'), done: () => context.close() }
+  }
+  const windows = await open('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36')
+  await expect(windows.box.getByRole('link', { name: 'Download for Windows' })).toHaveAttribute('href', `${at}Sponge_9.8.7_x64-setup.exe`)
+  await expect(windows.box.getByRole('status')).toHaveText('Version 9.8.7, 14 MB')
+  await windows.box.locator('summary').click()
+  for (const [name, file] of [['Windows', names[4]], ['Mac', names[3]], ['Debian, Ubuntu', names[2]], ['Fedora', names[0]], ['Other Linux', names[1]]] as const) await expect(windows.box.getByRole('listitem').filter({ hasText: name }).getByRole('link')).toHaveAttribute('href', at + file)
+  await windows.page.keyboard.press('Escape')
+  await expect(windows.box.getByRole('listitem').first()).toBeHidden()
+  await windows.done()
+  // Linux has three, and the one that the browser names stands out. Without GitHub they lead to the page of the release
+  const fedora = await open('Mozilla/5.0 (X11; Fedora; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0', false), three = fedora.box.locator('.three a')
+  await expect(three).toHaveCount(3)
+  await expect(fedora.box.locator('.three .main')).toHaveText(/Fedora/)
+  await expect(three.first()).toHaveAttribute('href', 'https://github.com/qwrtsdev/sponge/releases/latest')
+  await fedora.box.getByText('All systems').click()
+  await expect(fedora.box.getByRole('listitem').filter({ hasText: 'Mac' })).toBeVisible()
+  await fedora.done()
+  const linux = await open('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36')
+  await expect(linux.box.locator('.three .main')).toHaveCount(3)
+  await expect(linux.box.locator('.three a').nth(2)).toHaveAttribute('href', `${at}Sponge_9.8.7_amd64.AppImage`)
+  await linux.done()
+  // there is nothing for a phone, and it says so
+  const phone = await open('Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1')
+  await expect(phone.box.getByRole('button', { name: 'Only for computers' })).toBeDisabled()
+  await expect(phone.box.getByRole('link')).toHaveText(['What is new'])
+  await expect(phone.box.getByRole('status')).toHaveText('Version 9.8.7')
+  await phone.done()
+})
+
+test('the way to the Discord server is on the landing page, on the start page and in the menu of the editor', async ({ page, context }) => {
+  await context.route('https://discord.gg/**', (r) => r.fulfill({ body: 'ok' }))
+  const address = 'https://discord.gg/ggskG8PrMc'
+  for (const path of ['/', '/th/']) {
+    await page.goto(path)
+    await expect(page.locator('#community a')).toHaveAttribute('href', address)
+  }
+  await page.goto('/app/')
+  let [there] = await Promise.all([context.waitForEvent('page'), page.getByRole('button', { name: 'Discord' }).click()])
+  expect(there!.url()).toBe(address)
+  await page.getByText('Server menus').first().click()
+  await page.getByRole('button', { name: 'Create pack' }).click()
+  await page.getByRole('button', { name: 'Menu', exact: true }).click()
+  ;[there] = await Promise.all([context.waitForEvent('page'), page.getByRole('menuitem', { name: 'Discord' }).click()])
+  expect(there!.url()).toBe(address)
 })

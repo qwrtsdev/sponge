@@ -12,6 +12,7 @@ import type { El } from '../core/ui/build.ts'
 import type { Scene } from '../app/ui/scenes.ts'
 import { digCaves } from './cave.ts'
 import { colored } from './code.ts'
+import { offerDownload } from './download.ts'
 
 /** The size of the pretended game screen. The biggest of the menus just fits. */
 const W = 304, H = 216
@@ -145,17 +146,22 @@ new ResizeObserver(draw).observe(demo)
 draw()
 write()
 
+offerDownload(document.querySelector<HTMLElement>('.download')!)
 digCaves(document.querySelector<HTMLElement>('.ground')!)
 
 /** The bar shows which part of the page is in the middle of the screen. */
+const named = [...document.querySelectorAll<HTMLAnchorElement>('nav a[href^="#"]')]
 const middle = new IntersectionObserver((all) => {
   for (const { target, isIntersecting } of all) {
-    const link = document.querySelector(`nav a[href="#${target.id}"]`)
-    if (isIntersecting) link?.setAttribute('aria-current', 'location')
-    else link?.removeAttribute('aria-current')
+    // a part without a name in the bar belongs to the last one that has one
+    if (!isIntersecting) continue
+    for (const a of named) a.removeAttribute('aria-current')
+    named.findLast((a) => { const at = document.querySelector(a.hash)!; return at === target || at.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING })?.setAttribute('aria-current', 'location')
   }
 }, { rootMargin: '-45% 0px -55%' })
 for (const part of document.querySelectorAll('.layer')) middle.observe(part)
+// above the first part nothing is marked
+new IntersectionObserver((all) => { if (all.at(-1)!.isIntersecting) for (const a of named) a.removeAttribute('aria-current') }, { rootMargin: '-45% 0px -55%' }).observe(document.querySelector('.hero')!)
 
 /** The landscape comes last, the page is complete without it. Out of sight and with reduced motion its time stands still. */
 async function landscape(): Promise<void> {

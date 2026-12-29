@@ -32,7 +32,8 @@ function finish(): Plugin {
       out = join(c.root, c.build.outDir)
       if (c.mode === 'desktop') policy = POLICY.replace(/connect-src [^;]*/, `$&${DESKTOP}`)
     },
-    transformIndexHtml: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: policy }, injectTo: 'head-prepend' }],
+    // only the two landing pages, where no pack is ever opened, may ask GitHub for the newest release
+    transformIndexHtml: (_, { path }) => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: /^\/(th\/)?index\.html$/.test(path) ? policy.replace(/connect-src [^;]*/, '$& https://api.github.com') : policy }, injectTo: 'head-prepend' }],
     closeBundle() {
       for (const f of ['LICENSE', 'NOTICE.md']) copyFileSync(f, join(out, f))
       // Vite lists the libraries, fonts are missing there
