@@ -1,7 +1,8 @@
-import { keyOf } from '../core/keys.ts'
 import { inProgram } from '../storage/desktop.ts'
 
-/** Takes away what belongs to a page and not to a program: the menu with Back and Reload, the keys for it, and printing. */
+/** Also for the wiki, so this file asks for nothing that it would have to load first, such as the texts of the editor.
+ *
+ * Takes away what belongs to a page and not to a program: the menu with Back and Reload, the keys for it, and printing. */
 export function asProgram(): void {
   if (!inProgram) return
   document.documentElement.dataset.program = ''
@@ -10,7 +11,8 @@ export function asProgram(): void {
     if (!(e.target as Element).closest('input, textarea, [contenteditable]') && !String(getSelection())) e.preventDefault()
   })
   addEventListener('keydown', (e: KeyboardEvent) => {
-    const key = keyOf(e).toLowerCase()
-    if (e.key === 'F5' || ((e.ctrlKey || e.metaKey) && (key === 'r' || key === 'p')) || (e.altKey && /^Arrow(Left|Right)$/.test(e.key))) e.preventDefault()
+    // the place of the key counts too, because a Thai keyboard has other letters there
+    const letter = /^[rp]$/i.test(e.key) || (e.key > '~' && /^Key[RP]$/.test(e.code))
+    if (e.key === 'F5' || ((e.ctrlKey || e.metaKey) && letter) || (e.altKey && /^Arrow(Left|Right)$/.test(e.key))) e.preventDefault()
   }, true)
 }
