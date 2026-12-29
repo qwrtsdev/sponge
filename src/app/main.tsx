@@ -32,9 +32,9 @@ if (address) {
   history.replaceState(null, '', location.pathname + location.search)
 }
 
-// the page was loaded again on purpose, for another language
-const back = sessionStorage.getItem('sponge:back')
-sessionStorage.removeItem('sponge:back')
+// the page was loaded again, so the pack that was open comes back. Whoever comes from another page sees the start
+const back = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'navigate' ? null : sessionStorage.getItem('sponge:open')
+sessionStorage.removeItem('sponge:open')
 
 // the bridge runs on this computer anyway and must never be answered from a cache
 // a tab can be closed at any time, and phones do it without asking

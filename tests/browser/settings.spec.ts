@@ -31,7 +31,7 @@ test('settings open from the start page and with the keyboard, and work at once'
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Code for the server' }).click()
   await expect(page.locator('.log')).toContainText('ActionFormData')
-  await page.reload()
+  await page.goto('/app/')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   // the title of a pack goes away with it
   await expect(page).toHaveTitle('Sponge')
@@ -137,7 +137,7 @@ test('a pack opens where one left it: tabs, zoom and selection', async ({ page }
   const before = await now()
   expect(before.tabs).toHaveLength(3)
   await page.waitForTimeout(400)
-  await page.reload()
+  await page.goto('/app/')
   await page.locator('.recent .item').first().click()
   await page.waitForFunction(() => window.ws.pack)
   await expect(page.locator('.right')).toContainText('bar')
@@ -145,7 +145,7 @@ test('a pack opens where one left it: tabs, zoom and selection', async ({ page }
   // files that are gone are left out
   await page.evaluate(() => window.ws.pack.delete('manifest.json'))
   await page.waitForTimeout(500)
-  await page.reload()
+  await page.goto('/app/')
   await page.locator('.recent .item').first().click()
   await page.waitForFunction(() => window.ws.pack)
   await expect.poll(() => page.evaluate(() => window.ws.tabs)).toEqual(['ui/menus.json', 'textures/ui/icons/crown.png'])
@@ -189,7 +189,7 @@ for (const [name, width, height] of [['computer', 1300, 800], ['iPad upright', 8
     const bigger = (await page.locator('.stage').boundingBox())!
     expect(lying ? bigger.height > stage.height + 100 : bigger.width > stage.width + 100).toBe(true)
     // it stays away after a reload, until the grip is tapped
-    await page.reload()
+    await page.goto('/app/')
     await page.locator('.recent .item').first().click()
     await expect(edge).toBeVisible()
     await expect(dock).toBeHidden()

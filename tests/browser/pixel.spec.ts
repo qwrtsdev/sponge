@@ -245,7 +245,7 @@ test('a line has no holes, also when a pattern is chosen, and the pattern is for
   await expect(pattern).toHaveCount(0)
   await page.getByRole('button', { name: 'Filled' }).click()
   await expect(pattern).toHaveAttribute('aria-pressed', 'true')
-  await page.reload()
+  await page.goto('/app/')
   expect(await page.evaluate(() => (JSON.parse(localStorage.getItem('sponge:pixels')!) as { dither: number }).dither)).toBe(0.75)
   await page.locator('.recent .item').first().click()
   await page.evaluate(() => window.ws.open('textures/ui/icons/crown.png'))

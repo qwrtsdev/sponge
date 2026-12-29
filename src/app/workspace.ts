@@ -192,6 +192,7 @@ class Workspace {
     // before anything else: from here on until it listens to the pack nothing may wait, or a change in between goes unnoticed
     const drafts = isNew ? [] : await loadDrafts(project.id)
     this.close()
+    if (project.kind === 'browser') sessionStorage.setItem('sponge:open', project.id)
     this.project = project
     this.store = store
     this.pack = pack
@@ -276,10 +277,7 @@ class Workspace {
 
   /** Loads the page again and comes back to the pack. A folder has to be allowed again by hand, so its pack only waits in the list. */
   async restart(): Promise<void> {
-    if (this.kept && this.project && this.pack) {
-      await keepDrafts(this.project.id, this.pack)
-      if (this.project.kind === 'browser') sessionStorage.setItem('sponge:back', this.project.id)
-    }
+    if (this.kept && this.project && this.pack) await keepDrafts(this.project.id, this.pack)
     location.reload()
   }
 
@@ -330,6 +328,7 @@ class Workspace {
 
   close(): void {
     this.settle()
+    sessionStorage.removeItem('sponge:open')
     this.stopWatching?.()
     this.stopListening?.()
     this.docs.clear()
@@ -495,8 +494,11 @@ class Workspace {
   }
 
   setScenes(scenes: Scene[], at = this.scene): void {
+    const old = this.scene
     this.scenes = scenes
     this.scene = Math.max(0, Math.min(scenes.length - 1, at))
+    // the panel would show something of the menu from before
+    if (this.scene !== old) this.selected = []
     if (this.kept) this.remember(`sponge:scenes:${this.project!.id}`, scenes)
     this.changed()
   }
