@@ -2,6 +2,20 @@
 
 The number has three parts. The last one goes up when mistakes are fixed, the middle one when something new is added, and the first one when old packs or habits stop working. It is set in `package.json`, and Sponge shows it in the settings under **Help**.
 
+## 1.10.0 (2026-12-29)
+
+What Minecraft draws and what your pack draws stand apart now:
+
+- The plus above the files opens a library with a picture of every menu: **Sponge designs** and **Minecraft forms**. The line below each says which form it is and how many places it has. **Flow** uses it too
+- The three forms of the game can be made without a design, for players without a pack
+- **Choose a design** turns such a form into a menu of your own. Its texts stay
+- The settings of an example have **Design**, to change between the designs of the pack and none
+- The start page has the same two groups. **New pack** no longer asks for a type, because one pack can hold everything: it opens the library instead. The look is chosen there too. **More options** has the icon, version, authors, website and license, which are also in the settings under **Pack** now
+- The panel on the right has two halves with names: **From your server** are the example words, **In your pack** is the design. Values that nobody has to touch lie in **Connections**, which is closed
+- **Add** keeps parts for menus apart from what stands on the screen while playing
+- The two looks are called **Sponge** and **Like Minecraft**
+- New in the wiki: **Forms and designs**, with every form gray and with a design side by side
+
 ## 1.9.0 (2026-12-27)
 
 New in the wiki, both with code for all eight kinds of server and an explanation of every step:
