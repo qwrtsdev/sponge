@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as Press, type ReactNode } from 'react'
 import { tr } from '../../core/i18n.ts'
+import { keyOf, zoomBy } from '../../core/keys.ts'
 import { withoutProgress } from '../../core/templates/menus.ts'
 import { Button, Floating, Icon, MenuList, Tool } from '../kit.tsx'
 import { onPinch } from '../pinch.ts'
@@ -87,9 +88,18 @@ export function Board({ nodes, hint, add, onLead, onPlace, onOpen, onTry, onClos
       if (e.ctrlKey || e.metaKey) zoom(Math.exp(-e.deltaY * 0.004), { x: e.clientX, y: e.clientY })
       else setView((v) => ({ ...v, x: v.x - e.deltaX, y: v.y - e.deltaY }))
     }
+    // before the preview, which lies below and has the same keys
+    const down = (e: KeyboardEvent) => {
+      const by = zoomBy(e), all = (e.ctrlKey || e.metaKey) && keyOf(e) === '0'
+      if (!(by || all) || (e.target as Element).closest('input, dialog')) return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      by ? zoom(by) : fit()
+    }
+    addEventListener('keydown', down, true)
     el.addEventListener('wheel', wheel, { passive: false })
     const off = onPinch(el, () => (setCarried(null), setPulled(null)), (factor, at, dx, dy) => (zoom(factor, at as unknown as { x: number; y: number }), setView((v) => ({ ...v, x: v.x + dx, y: v.y + dy }))))
-    return () => (el.removeEventListener('wheel', wheel), off())
+    return () => (removeEventListener('keydown', down, true), el.removeEventListener('wheel', wheel), off())
   }, [])
 
   const inside = (e: { clientX: number; clientY: number }): Spot => { const r = host.current!.getBoundingClientRect(), v = now.current; return [(e.clientX - r.left - v.x) / v.k, (e.clientY - r.top - v.y) / v.k] }

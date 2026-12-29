@@ -756,6 +756,28 @@ test('two fingers on a touchpad zoom the preview, whoever tells of them, and not
   expect(await safari('gesturechange', 1.6, r.x + r.width + 80)).toBe(false)
 })
 
+test('Ctrl with plus, minus and 0 zooms the preview, a picture and the flow, and not the page', async ({ page }) => {
+  const zoom = () => page.evaluate(() => window.stage.zoom as number), taken = (k: string) => page.evaluate((k) => { const e = new KeyboardEvent('keydown', { key: k, ctrlKey: true, bubbles: true, cancelable: true }); document.querySelector('.stage, .flow')!.dispatchEvent(e); return e.defaultPrevented }, k)
+  const was = await zoom()
+  expect([await taken('='), await taken('+')]).toEqual([true, true])
+  expect(await zoom()).toBeCloseTo(was * 1.25 * 1.25, 3)
+  expect(await taken('-')).toBe(true)
+  expect(await zoom()).toBeCloseTo(was * 1.25, 3)
+  // in the flow it is the flow, and the preview below it stays as it is
+  await page.locator('[data-tour=flow]').click()
+  const board = () => page.locator('.flow canvas').first().boundingBox().then((b) => b!.width), wide = await board(), held = await zoom()
+  expect(await page.evaluate(() => { const e = new KeyboardEvent('keydown', { key: '-', ctrlKey: true, bubbles: true, cancelable: true }); document.querySelector('.flow')!.dispatchEvent(e); return e.defaultPrevented })).toBe(true)
+  await expect.poll(board).toBeCloseTo(wide * 0.8, 0)
+  expect(await zoom()).toBe(held)
+  await page.getByRole('button', { name: 'Back to editing' }).click()
+  await page.evaluate(() => window.ws.open('textures/ui/icons/crown.png'))
+  const shown = () => page.getByTitle('Fit (Ctrl 0)').textContent().then((t) => parseInt(t!))
+  await expect.poll(shown).toBeGreaterThan(100)
+  const big = await shown()
+  await taken('=')
+  await expect.poll(shown).toBeGreaterThan(big)
+  await taken('0')
+  await expect.poll(shown).toBe(big)
 })
 
 test('a real chest: click a place, choose the item, see the code', async ({ page }) => {

@@ -236,6 +236,11 @@ export class PixelStage {
     this.onChange()
   }
 
+  /** A noticeable step: big pixels stay whole ones on the screen. */
+  step(z: number, at?: { x: number; y: number }): void {
+    this.setZoom(z > 4 ? (z > this.zoom ? Math.ceil(z) : Math.floor(z)) : z, at)
+  }
+
   setZoom(z: number, at = { x: this.size.w / 2, y: this.size.h / 2 }): void {
     this.touched = true
     const next = Math.max(0.5, Math.min(MOST_ZOOM, z)), k = next / this.zoom
@@ -679,7 +684,7 @@ export class PixelStage {
       return this.ask()
     }
     const f = Math.exp(-e.deltaY * (Math.abs(e.deltaY) < 20 ? 0.012 : 0.0018)), z = this.zoom * f
-    this.setZoom(z > 4 && Math.abs(e.deltaY) >= 20 ? (f > 1 ? Math.ceil(z) : Math.floor(z)) : z, at)
+    Math.abs(e.deltaY) >= 20 ? this.step(z, at) : this.setZoom(z, at)
   }
 }
 

@@ -6,7 +6,7 @@ import type { El } from '../../core/ui/build.ts'
 import { arrange, type Arrange } from '../../core/ui/arrange.ts'
 import { addChild, addPixels, duplicateEl, freeName, listTarget, nodeValue, ownValue, removeEl, renameEl, setProps, targetOf } from '../../core/ui/edit.ts'
 import { relayer, type Way } from '../../core/ui/layers.ts'
-import { keyOf } from '../../core/keys.ts'
+import { keyOf, zoomBy } from '../../core/keys.ts'
 import { putComponent, takeComponent, type Component } from '../../core/ui/components.ts'
 import { freeButton, isFreeBody } from '../../core/ui/free.ts'
 import { autoLayout, swapEntries } from '../../core/ui/auto.ts'
@@ -192,6 +192,7 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
       else if (mod && key === 'v') act.paste()
       else if (mod && key === 'x') act.copy(), act.remove()
       else if (mod && (key === '0' || key === '1')) key === '0' ? s.fit() : s.setZoom(1)
+      else if (zoomBy(e)) s.setZoom(s.zoom * zoomBy(e)!)
       else if (arrows[key] && ws.selected.length && !t.closest('[role=tree]')) void attempt(() => s.nudge(...arrows[key]!))
       else if (!mod && !e.altKey && key === 'p') setPlay((p) => !p)
       else if (!mod && !e.altKey && (key === 'l' || key === 'H') && ws.selected.length) ws.toggleMark(key === 'l' ? 'locked' : 'hidden', ws.selected)

@@ -2248,4 +2248,5 @@ export const TH: Record<string, string> = {
   'Close Sponge?': 'ปิด Sponge ไหม',
   'Show on Discord what I am doing': 'แสดงบน Discord ว่ากำลังทำอะไร',
   'Privacy': 'ความเป็นส่วนตัว',
+  'Zoom in, zoom out': 'ซูมเข้า ซูมออก',
 }

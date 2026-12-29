@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { keyOf } from '../src/core/keys.ts'
+import { keyOf, zoomBy } from '../src/core/keys.ts'
 
 const press = (key: string, code: string, shiftKey = false): string => keyOf({ key, code, shiftKey })
 
@@ -12,4 +12,11 @@ it('shortcuts are the same keys on every keyboard', () => {
 })
 it('Caps Lock is not Shift', () => {
   expect([press('L', 'KeyL'), press('h', 'KeyH', true)]).toEqual(['l', 'H'])
+})
+
+it('Ctrl with plus and minus zooms, on every keyboard and also without Shift', () => {
+  const by = (key: string, code: string, more = {}) => zoomBy({ key, code, shiftKey: false, ctrlKey: true, metaKey: false, altKey: false, ...more })
+  expect([by('=', 'Equal'), by('+', 'Equal', { shiftKey: true }), by('+', 'NumpadAdd'), by('ช', 'Equal')]).toEqual([1.25, 1.25, 1.25, 1.25])
+  expect([by('-', 'Minus'), by('-', 'NumpadSubtract'), by('ข', 'Minus')]).toEqual([0.8, 0.8, 0.8])
+  expect([by('0', 'Digit0'), by('=', 'Equal', { ctrlKey: false })]).toEqual([null, null])
 })

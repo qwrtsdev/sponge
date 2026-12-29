@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { tr } from '../../core/i18n.ts'
-import { keyOf } from '../../core/keys.ts'
+import { keyOf, zoomBy } from '../../core/keys.ts'
 import { parse, set, stringify, type Json, type JsonObject } from '../../core/json.ts'
 import type { PixelDoc } from '../../core/pixel/doc.ts'
 import { alpha, blue, bytesOf, cloneBitmap, contentRect, createBitmap, cut, fromHsv, green, parseHex, paste, red, rgba, toHex, toHsv, type Bitmap } from '../../core/pixel/image.ts'
@@ -125,6 +125,7 @@ function Editor({ doc, path }: { doc: PixelDoc; path: string }) {
       else if (mod && key === 'c') copy()
       else if (mod && key === 'x') copy(), inArea('Cut', (b) => createBitmap(b.width, b.height))
       else if (mod && key === '0') s.fit()
+      else if (zoomBy(e)) s.step(s.zoom * zoomBy(e)!)
       else if (/^arrow/.test(key)) {
         const n = e.shiftKey ? 8 : 1, [dx, dy] = ({ arrowleft: [-n, 0], arrowright: [n, 0], arrowup: [0, -n], arrowdown: [0, n] } as Record<string, [number, number]>)[key]!
         inArea('Move', (b) => wrap(b, dx, dy))
