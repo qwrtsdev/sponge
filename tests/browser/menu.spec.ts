@@ -863,6 +863,7 @@ test('safe areas show what the game keeps for itself, and what lies under its bu
   }
   const at = (name: string) => page.evaluate((n) => { const { stage } = window, b = stage.boxOf(stage.screen.all.find((e: Any) => e.name === n)); return [Math.round(b.x), Math.round(b.y)] }, name)
   await page.locator('.bar').getByRole('button', { name: 'Add', exact: true }).click()
+  await page.locator('.library').getByRole('button', { name: 'Screens of the game' }).click()
   await page.locator('.library').getByRole('button', { name: 'Add quest tracker', exact: true }).last().click()
   await view('Screen size', 'Tablet, 2360 x 1640')
   // the game moves everything in on such a device, so it stands there with and without the drawing over it
@@ -1164,6 +1165,7 @@ test('the hand moves the view and touches nothing', async ({ page }) => {
 test('pieces for the screen keep their value, come with an example and the code that sends it', async ({ page }) => {
   const add = async (name: string) => {
     await page.locator('.bar').getByRole('button', { name: 'Add', exact: true }).click()
+    await page.locator('.library').getByRole('button', { name: 'Screens of the game' }).click()
     await page.locator('.library').getByRole('button', { name, exact: true }).last().click()
   }
   const seen = (name: string) => page.evaluate((n) => { const { stage } = window, e = stage.screen.all.find((e: Any) => e.name === n), t = e?.children.find((c: Any) => c.type === 'label'); return t && (stage.boxOf(t)?.lines ?? []).map((l: Any) => l.glyphs.map((g: Any) => g.char).join('')).join() }, name)
@@ -1437,7 +1439,7 @@ test('the real files of the game are offered once', async ({ page }) => {
 })
 
 test('an NPC dialog and a loading screen, with code for the dialog', async ({ page }) => {
-  const add = async (name: string) => { await page.locator('.bar').getByRole('button', { name: 'Add', exact: true }).click(); await page.locator('.library').getByRole('button', { name, exact: true }).click() }
+  const add = async (name: string) => { await page.locator('.bar').getByRole('button', { name: 'Add', exact: true }).click(); await page.locator('.library').getByRole('button', { name: 'Screens of the game' }).click(); await page.locator('.library').getByRole('button', { name, exact: true }).click() }
   await add('Add NPC dialog')
   await expect.poll(() => page.evaluate(() => window.ws.currentScene.kind)).toBe('npc')
   await expect.poll(() => page.evaluate(() => window.stage.screen.all.filter((e: Any) => /^answer\d$/.test(e.name) && e.visible).length)).toBe(3)

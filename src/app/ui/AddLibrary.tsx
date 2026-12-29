@@ -40,7 +40,7 @@ interface Entry {
   part?: GamePart
 }
 
-/** What stands on the screen while playing is of no use in a menu. */
+/** The scoreboard, the pause menu and the like are screens that the game has already. They are of no use in a menu. */
 const sideOf = (e: Entry): 'menu' | 'hud' => (e.hud || e.part ? 'hud' : 'menu')
 
 /** How much room a component wants, and whether it is something to press. */
@@ -148,7 +148,7 @@ export function AddLibrary({ basics, close, onDraw, onPut, onScreen, onPart, onA
   return (
     <div className="library">
       <input className="field" type="search" autoFocus placeholder={tr('Search components')} aria-label={tr('Search components')} value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && found[0] && add(found[0])} />
-      <Switcher label={tr('Where it belongs')} value={words.length ? ('' as 'menu') : side} options={[['menu', tr('For menus')], ['hud', tr('While playing')]]} onChange={(v) => (setSide(v), setTyped(''))} />
+      <Switcher label={tr('Where it belongs')} value={words.length ? ('' as 'menu') : side} options={[['menu', tr('For menus')], ['hud', tr('Screens of the game')]]} onChange={(v) => (setSide(v), setTyped(''))} />
       <div className="row small look"><span className="muted">{tr('Look')}</span><LookSwitch /></div>
       <div className="row makers"><Button plain icon="frame" onClick={() => setFraming(true)}>{tr('Draw a frame')}</Button><Button plain icon="colors-swatch" onClick={() => (close(), document.dispatchEvent(new Event('sponge:theme')))}>{tr('Menu theme')}</Button></div>
       {framing && <FrameMaker onClose={() => setFraming(false)} onDone={(c) => (setFraming(false), close(), onPut(c))} />}

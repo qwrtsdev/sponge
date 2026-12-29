@@ -2194,7 +2194,7 @@ export const TH: Record<string, string> = {
   'Buttons and inputs together, with values that change live': 'ปุ่มกับช่องกรอกอยู่ด้วยกันได้ ค่าเปลี่ยนได้ทันที',
   'Where it belongs': 'ใช้ที่ไหน',
   'For menus': 'สำหรับเมนู',
-  'While playing': 'ขณะเล่น',
+  'Screens of the game': 'หน้าจอของเกม',
   'They count for every form without a design.': 'มีผลกับทุกฟอร์มที่ไม่มีดีไซน์',
   'A text and any number of buttons': 'ข้อความหนึ่งช่องกับปุ่มกี่ปุ่มก็ได้',
   'Text fields, switches, sliders and lists, one button to send': 'ช่องข้อความ สวิตช์ ตัวเลื่อน และรายการ มีปุ่มส่งปุ่มเดียว',

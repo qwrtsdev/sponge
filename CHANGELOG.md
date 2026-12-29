@@ -12,7 +12,7 @@ What Minecraft draws and what your pack draws stand apart now:
 - The settings of an example have **Design**, to change between the designs of the pack and none
 - The start page has the same two groups. **New pack** no longer asks for a type, because one pack can hold everything: it opens the library instead. The look is chosen there too. **More options** has the icon, version, authors, website and license, which are also in the settings under **Pack** now
 - The panel on the right has two halves with names: **From your server** are the example words, **In your pack** is the design. Values that nobody has to touch lie in **Connections**, which is closed
-- **Add** keeps parts for menus apart from what stands on the screen while playing
+- **Add** keeps parts for menus apart from the screens of the game, such as the scoreboard, the pause menu and the NPC dialog
 - The two looks are called **Sponge** and **Like Minecraft**
 - New in the wiki: **Forms and designs**, with every form gray and with a design side by side
 
