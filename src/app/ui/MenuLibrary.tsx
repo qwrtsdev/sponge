@@ -6,7 +6,7 @@ import { gameFilesAllowed } from '../../storage/vanilla.ts'
 import { Button, Dialog, Switcher, useVoice } from '../kit.tsx'
 import { general } from '../prefs.ts'
 import { KitPicture } from '../start/KitPicture.tsx'
-import { EMPTY, formOf, LAYOUT_GROUPS, LAYOUT_NAMES, PLAIN, PLAIN_NAMES, sceneFor, sentTo, type Kit, type PlainId } from '../start/kits.ts'
+import { BLANK, EMPTY, formOf, LAYOUT_GROUPS, LAYOUT_NAMES, PLAIN, PLAIN_NAMES, sceneFor, sentTo, type Kit, type PlainId } from '../start/kits.ts'
 import { LookSwitch } from '../start/LookSwitch.tsx'
 import { learnUrl } from '../wiki/learn.ts'
 import { ws } from '../workspace.ts'
@@ -19,7 +19,7 @@ const SIDES: Record<Side, string> = { designs: tr('Sponge designs'), forms: tr('
 interface Entry { id: string; side: Side; group: string; name: string; about: string; words: string; kit: Kit; run: () => Promise<void> | void }
 
 const ofPack = (id: LayoutId): Kit => ({ ...EMPTY, layouts: [id], scenes: [sceneFor(id)] })
-const DESIGNS: Entry[] = [[tr('Draw it yourself'), ['free']] as const, ...LAYOUT_GROUPS.map(([g, ids]) => [g, ids.filter((id) => id !== 'free')] as const)].flatMap(([group, ids]) => ids.map((id): Entry => ({ id, side: 'designs', group, name: LAYOUT_NAMES[id], about: sentTo(id), words: `${id} ${sceneFor(id).name}`, kit: ofPack(id), run: async () => (await addMenuTo(id), ws.open('ui/menus.json')) })))
+const DESIGNS: Entry[] = [{ id: 'blank', side: 'designs', group: tr('Draw it yourself'), name: tr('Blank menu'), about: tr('An empty window'), words: 'empty new page frame', kit: { ...EMPTY, layouts: ['free'], blank: true, scenes: [BLANK] }, run: async () => (await addMenuTo('free', true), ws.open('ui/menus.json')) }, ...[[tr('Draw it yourself'), ['free']] as const, ...LAYOUT_GROUPS.map(([g, ids]) => [g, ids.filter((id) => id !== 'free')] as const)].flatMap(([group, ids]) => ids.map((id): Entry => ({ id, side: 'designs', group, name: LAYOUT_NAMES[id], about: sentTo(id), words: `${id} ${sceneFor(id).name}`, kit: ofPack(id), run: async () => (await addMenuTo(id), ws.open('ui/menus.json')) })))]
 const about: Record<PlainId, string> = { form: tr('A text and any number of buttons'), input: tr('Text fields, switches, sliders and lists, one button to send'), confirm: tr('A question with two answers') }
 const FORMS: Entry[] = [
   ...(Object.keys(PLAIN) as PlainId[]).map((id): Entry => ({ id, side: 'forms', group: tr('Forms'), name: PLAIN_NAMES[id], about: about[id], words: PLAIN[id].name, kit: { ...EMPTY, scenes: [PLAIN[id]] }, run: () => ws.open(addPlain(id)) })),
@@ -32,13 +32,13 @@ const FORMS: Entry[] = [
 export function MenuLibrary({ dress, onClose }: { dress?: PlainId; onClose: () => void }) {
   const { attempt, tell } = useVoice(), { style } = general.use(), [side, setSide] = useState<Side>('designs'), [typed, setTyped] = useState('')
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean), under = (e: Entry): string => (words.length && !dress ? SIDES[e.side] : e.group)
-  const all = dress ? DESIGNS.filter((e) => e.id !== 'free' && formOf(e.id as LayoutId) === dress).map((e): Entry => ({ ...e, run: async () => (await giveDesign(e.id as LayoutId), ws.open('ui/menus.json')) })) : [...DESIGNS, ...FORMS]
+  const all = dress ? DESIGNS.filter((e) => e.id !== 'free' && e.id !== 'blank' && formOf(e.id as LayoutId) === dress).map((e): Entry => ({ ...e, run: async () => (await giveDesign(e.id as LayoutId), ws.open('ui/menus.json')) })) : [...DESIGNS, ...FORMS]
   // who types a word looks for it on both sides
   const found = all.filter((e) => (words.length || dress ? words.every((w) => `${e.name} ${e.group} ${e.about} ${e.words}`.toLowerCase().includes(w)) : e.side === side)), groups = [...new Set(found.map(under))]
   const pick = (e: Entry) => attempt(async () => {
     await e.run()
     onClose()
-    if (!dress && e.side === 'designs') tell(tr('Added. Click a text in it to write your own'))
+    if (!dress && e.side === 'designs' && e.id !== 'blank') tell(tr('Added. Click a text in it to write your own'))
   })
   return (
     <Dialog className="wide menus" title={dress ? tr('Choose a design') : tr('New menu')} onClose={onClose}>

@@ -447,7 +447,7 @@ function create(s: Stage, kind: string, parent: El, box: { x: number; y: number;
   if (!stacked && drawn) Object.assign(body, { anchor_from: 'top_left', anchor_to: 'top_left', offset: [Math.round(box.x - pb.x), Math.round(box.y - pb.y)] })
   let key = freeName(used, kind === 'label' ? 'text' : kind)
   // in a free menu it is one that the server knows. It gets its number afterwards, see renumber
-  const mark = kind === 'button' && isFreeBody(parent) ? parent.chain.map((p) => JSON.stringify(p.body.controls ?? []).match(/@(menus\.(?:mc_)?(?:card_)?free_button)"/)?.[1]).find(Boolean) ?? 'menus.free_button' : null
+  const mark = kind === 'button' && isFreeBody(parent) ? parent.chain.map((p) => JSON.stringify(p.body.controls ?? []).match(/@(menus\.(?:mc_)?(?:card_)?free_button)"/)?.[1]).find(Boolean) ?? (parent.chain.some((p) => String(p.path[0]).startsWith('mc_')) ? 'menus.mc_free_button' : 'menus.free_button') : null
   if (mark) {
     key += `@${mark}`
     body.collection_index = -1

@@ -3,6 +3,7 @@ import { insert, move, nodeAt, parse, remove, rename, set, type Json, type JsonO
 import type { Pack } from '../pack/pack.ts'
 import { isAuto, SPACE } from './auto.ts'
 import type { El, Where } from './build.ts'
+import { isFree } from './free.ts'
 import { isObject, splitKey, type Library } from './library.ts'
 
 /** Text of files that change together. */
@@ -81,12 +82,12 @@ export function sourceOf(el: El, name: string): { id: string; file: string; path
 
 /**
  * Where the list of an element's children is written. An element that inherits its children gets new ones in the definition they come
- * from: a list of its own would hide them.
+ * from: a list of its own would hide them. An empty list says nothing, but a free menu keeps its buttons there, also the first one.
  */
 export function listTarget(pack: Pack, el: El): Target | null {
   const own = targetOf(pack, el)
   if (own && nodeAt(parse(pack.text(own.file) ?? '').root, [...own.path, 'controls'])) return own
-  const part = el.chain.findLast((p) => Array.isArray(p.body.controls) && p.body.controls.length > 0)
+  const part = el.chain.findLast((p) => Array.isArray(p.body.controls) && (p.body.controls.length > 0 || isFree(p.body)))
   return part ? targetAt(pack, part) : own
 }
 

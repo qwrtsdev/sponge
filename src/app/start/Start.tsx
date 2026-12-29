@@ -64,7 +64,7 @@ export function Start({ settings }: { settings: () => void }) {
           <Button plain icon="discord" onClick={() => void window.open(DISCORD, '_blank', 'noopener')}><span>Discord</span></Button>
         </nav>
         <div className="actions">
-          <Button main icon="plus" onClick={() => setKit(EMPTY)}>{tr('New pack')}</Button>
+          <Button main icon="plus" onClick={() => setKit(EMPTY)}>{tr('New blank pack')}</Button>
           {canOpenFolders() && <Button icon="folder" onClick={() => void open(async () => {
             const f = await pickFolder()
             if (f) await ws.openFolder(f)
@@ -140,12 +140,10 @@ function NewPack({ kit, onClose }: { kit: Kit; onClose: () => void }) {
   const { attempt } = useVoice(), [name, setName] = useState('My pack'), [about, setAbout] = useState(''), [icon, setIcon] = useState<{ png: Uint8Array<ArrayBuffer>; src: string } | null>(null), file = useRef<HTMLInputElement>(null)
   const [more, setMore] = useState({ version: '1.0.0', game: '1.21.0', authors: '', url: '', license: '' })
   return (
-    <Dialog title={kit === EMPTY ? tr('New pack') : tr('New pack: {0}', within(kit.name))} onClose={onClose}>
+    <Dialog title={kit === EMPTY ? tr('New blank pack') : tr('New pack: {0}', within(kit.name))} onClose={onClose}>
       <form onSubmit={(e) => {
         e.preventDefault()
         void attempt(async () => {
-          // what it shall have is chosen from pictures, in the pack
-          ws.begin = kit === EMPTY
           await newPack(kit, name.trim(), about.trim(), 'sponge', (pack) => {
             setVersion(pack, more.version)
             for (const [field] of FACTS) setFact(pack, field, more[field])

@@ -93,8 +93,12 @@ async function open(lang: 'en' | 'th', theme: 'dark' | 'light', kit: string, [w,
   const say: Say = (t) => (lang === 'th' ? (TH[t] ?? t) : t), p = await browser.newPage({ viewport: { width: w, height: h }, colorScheme: theme, deviceScaleFactor: 1 })
   await p.addInitScript((lang) => { localStorage.setItem('sponge:general', JSON.stringify({ welcome: false, lang, language: 'js' })); localStorage.setItem('sponge:game-files', 'no') }, lang)
   await p.goto(`${SITE}/app/`)
-  await (kit === 'blank' ? p.getByRole('button', { name: say('New pack') }).first() : p.locator('.kits').getByText(say(kit), { exact: true }).first()).click()
+  await (kit === 'blank' ? p.getByRole('button', { name: say('New blank pack') }).first() : p.locator('.kits').getByText(say(kit), { exact: true }).first()).click()
   await p.getByRole('button', { name: say('Create pack'), exact: true }).click()
+  if (kit === 'blank') {
+    await p.getByRole('button', { name: say('Menu or form…') }).click()
+    await p.getByRole('dialog').getByRole('button', { name: new RegExp(`^${say('Free menu')}`) }).click()
+  }
   await p.locator('.stage, .dd-form').first().waitFor()
   await p.waitForTimeout(1100)
   return [p, say]

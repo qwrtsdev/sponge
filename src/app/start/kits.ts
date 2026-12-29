@@ -18,6 +18,8 @@ export interface Kit {
   scenes: Scene[]
   /** The newer forms of the game, which are no menus of the pack. */
   forms?: DataForm
+  /** The layouts without anything in them. */
+  blank?: true
   /** Forms as the game draws them, without a design. */
   plain?: true
   open?: string
@@ -141,15 +143,17 @@ export const KITS: Kit[] = [
 ]
 export const FORMS_KIT: Kit = KITS.at(-1)!
 export const EMPTY: Kit = { id: 'empty', name: '', about: '', layouts: [], hud: false, scenes: [] }
+/** A window with nothing in it, to draw into. */
+export const BLANK: Scene = newScene({ name: 'Menu', title: `${markOf('free')}My menu` })
 export const FREE: Kit = { id: 'free', name: '', about: '', layouts: ['free'], hud: false, scenes: [SCENES.free], open: 'ui/menus.json' }
 
 /** Puts everything of a kit into a pack. The icons come with the editor. */
-export async function fillKit(pack: Pack, kit: Pick<Kit, 'layouts' | 'hud' | 'forms' | 'plain'>, style: SkinId = 'sponge'): Promise<void> {
-  for (const id of kit.layouts) addMenu(pack, id, style)
+export async function fillKit(pack: Pack, kit: Pick<Kit, 'layouts' | 'hud' | 'forms' | 'plain' | 'blank'>, style: SkinId = 'sponge'): Promise<void> {
+  for (const id of kit.layouts) addMenu(pack, id, style, kit.blank)
   if (kit.hud) addHud(pack, style)
   if (kit.forms) addSamples(pack)
   if (kit.plain) fileForForms(pack)
-  await fillPictures(pack, kit.layouts.flatMap((id) => SCENES[id].buttons.map((x) => x.picture)))
+  await fillPictures(pack, kit.blank ? [] : kit.layouts.flatMap((id) => SCENES[id].buttons.map((x) => x.picture)))
 }
 /** Examples are shown beside a UI file. Forms of the game need none, so a pack without one gets the empty file in which their look could be changed. */
 export function fileForForms(pack: Pack): string {

@@ -2,7 +2,7 @@ These are the designs of Sponge. Minecraft has only [three gray default forms](#
 
 | Title begins with | Menu | Buttons |
 |---|---|---|
-| `ui:free:` | Free menu: draw, copy and delete buttons where you like | As many as you draw |
+| `ui:free:` | Blank menu, or Free menu with five buttons: draw, copy and delete them where you like | As many as you draw |
 | `ui:grid:` | Nine tiles with pictures | 9 |
 | `ui:games:` | Game selector with big pictures | 12 |
 | `ui:maps:` | Map vote | 4 |

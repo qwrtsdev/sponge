@@ -74,8 +74,6 @@ class Workspace {
   pack: Pack | null = null
   tabs: string[] = []
   active: string | null = null
-  /** A pack that was just made without anything in it, so its first menu is still to be chosen. */
-  begin = false
   /** Ids of the selected elements in the preview, the main one last. */
   selected: string[] = []
   scenes: Scene[] = []

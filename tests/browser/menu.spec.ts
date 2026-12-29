@@ -704,8 +704,9 @@ test('menus are connected on a table, and the code follows the arrows', async ({
 
 test('in a free menu buttons are drawn, copied and deleted, and keep their words', async ({ page }) => {
   await page.goto('/app/')
-  await page.getByRole('button', { name: 'New pack', exact: true }).click()
+  await page.getByRole('button', { name: 'New blank pack' }).click()
   await page.getByRole('button', { name: 'Create pack', exact: true }).click()
+  await page.getByRole('button', { name: 'Menu or form…' }).click()
   await page.getByRole('dialog').getByRole('button', { name: /^Free menu/ }).click()
   const names = () => page.evaluate(() => window.ws.currentScene.buttons.map((b: Any) => b.text.replace(/§./g, '').split('\n')[0]).join())
   const at = (word: string) => page.evaluate((w) => { const s = window.stage, b = s.items.find((i: Any) => i.kind === 'label' && s.boxOf(i.el).text?.includes(w)).box, r = document.querySelector('.stage')!.getBoundingClientRect(); return [r.x + s.pan.x + (b.x + b.w / 2) * s.zoom, r.y + s.pan.y + (b.y + b.h / 2) * s.zoom] as [number, number] }, word)
@@ -735,6 +736,55 @@ test('in a free menu buttons are drawn, copied and deleted, and keep their words
   await expect.poll(() => page.evaluate(() => window.ws.pack.text('ui/menus.json').includes('menus.plain_face'))).toBe(true)
   await page.locator('.bar').getByRole('button', { name: 'Code for the server' }).click()
   await expect(page.getByRole('dialog').locator('pre')).toContainText('Button 6')
+})
+
+test('a blank pack has nothing in it, and its menus begin empty, one page after the other', async ({ page }) => {
+  await page.goto('/app/')
+  await page.getByRole('button', { name: 'New blank pack' }).click()
+  await page.getByRole('button', { name: 'Create pack', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'This pack is empty' })).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(await page.evaluate(() => window.ws.pack.paths())).toEqual(['manifest.json', 'pack_icon.png'])
+  await page.getByRole('button', { name: 'Blank menu' }).click()
+  const scenes = () => page.evaluate(() => window.ws.scenes.map((s: Any) => [s.name, s.title, s.buttons.map((b: Any) => b.text).join()]))
+  // only what was made, none of the examples that show what a server can send, and no pictures nobody asked for
+  await expect.poll(scenes).toEqual([['Menu', 'ui:free:My menu', '']])
+  expect(await page.evaluate(() => window.ws.pack.paths().filter((p: string) => p.includes('/icons/')))).toEqual([])
+  // a button is drawn into the empty window
+  await expect(page.getByText('Draw a button, a text or a picture with the tools above.')).toBeVisible()
+  await page.waitForFunction(() => window.stage?.screen?.root)
+  await key(page, 'b')
+  const [x, y] = await page.evaluate(() => { const s = window.stage, b = s.boxOf(s.screen.all.find((e: Any) => e.chain.some((p: Any) => p.body.$free === 'ui:free:'))), r = document.querySelector('.stage')!.getBoundingClientRect(); return [r.x + s.pan.x + (b.x + 20) * s.zoom, r.y + s.pan.y + (b.y + 20) * s.zoom] as [number, number] })
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 120, y + 60, { steps: 5 })
+  await page.mouse.up()
+  await expect.poll(scenes).toEqual([['Menu', 'ui:free:My menu', 'Button 1']])
+  // the next page, and the way to it
+  await page.evaluate(() => window.ws.select([]))
+  await page.getByRole('button', { name: 'Open Flow' }).click()
+  await page.getByRole('button', { name: 'Add menu' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /^Blank menu/ }).click()
+  await expect.poll(scenes).toEqual([['Menu', 'ui:free:My menu', 'Button 1'], ['Menu 2', 'ui:free2:My menu', '']])
+  await expect(page.getByRole('region', { name: 'Flow' }).locator('canvas')).toHaveCount(2)
+  await page.getByRole('button', { name: 'Button 1 opens' }).click()
+  await page.getByRole('menuitem', { name: 'Menu 2' }).click()
+  expect(await page.evaluate(() => window.ws.scenes[0].buttons[0].to)).toBe('Menu 2')
+})
+
+test('a button drawn into a blank menu that looks like Minecraft has that look', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('sponge:general', JSON.stringify({ ...JSON.parse(localStorage.getItem('sponge:general') ?? '{}'), welcome: false, style: 'minecraft' })))
+  await page.goto('/app/')
+  await page.getByRole('button', { name: 'New blank pack' }).click()
+  await page.getByRole('button', { name: 'Create pack', exact: true }).click()
+  await page.getByRole('button', { name: 'Blank menu' }).click()
+  await page.waitForFunction(() => window.stage?.screen?.root)
+  await key(page, 'b')
+  const r = (await page.locator('.stage').boundingBox())!
+  await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2)
+  await expect.poll(() => page.evaluate(() => Object.keys(window.ws.pack.json('ui/menus.json').mc_free_body.controls[0] ?? {})[0])).toBe('button@menus.mc_free_button')
+})
+
 test('two fingers on a touchpad zoom the preview, whoever tells of them, and nothing else', async ({ page }) => {
   const zoom = () => page.evaluate(() => window.stage.zoom as number), r = (await page.locator('.stage').boundingBox())!, x = Math.round(r.x + r.width / 3), y = Math.round(r.y + r.height / 3)
   // the program for Linux tells it itself, because its web view says nothing
@@ -967,10 +1017,8 @@ test('an element can be saved as my own component and put into another pack', as
   await expect(page.getByText('Saved in “My components”')).toBeVisible()
   // a new, empty pack
   await page.evaluate(() => window.ws.close())
-  await page.getByRole('button', { name: 'New pack', exact: true }).click()
+  await page.getByRole('button', { name: 'New blank pack' }).click()
   await page.getByRole('button', { name: 'Create pack' }).click()
-  await page.getByRole('dialog', { name: 'New menu' }).getByRole('button', { name: 'Cancel' }).click()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.evaluate(() => {
     const { ws } = window
     ws.pack.editTexts('x', [['ui/own.json', '{\n  "namespace": "own",\n  "root": { "type": "panel", "controls": [] }\n}\n'], ['ui/_ui_defs.json', '{\n  "ui_defs": ["ui/own.json"]\n}\n']])
@@ -1136,8 +1184,9 @@ test('menus can look like the game, and a picture of the game becomes my own', a
   await context.route('https://raw.githubusercontent.com/**', (r) => /button_borderless_light\.png$/.test(r.request().url()) ? r.fulfill({ body: Buffer.from(red, 'base64'), headers: { 'access-control-allow-origin': '*' } }) : /button_borderless_light\.json$/.test(r.request().url()) ? r.fulfill({ body: '{ "nineslice_size": 1, "base_size": [4, 4] }', headers: { 'access-control-allow-origin': '*' } }) : r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' } }))
   await page.evaluate(() => window.ws.close())
   // cards bring frames of their own, so this is a pack without them
-  await page.getByRole('button', { name: 'New pack', exact: true }).click()
+  await page.getByRole('button', { name: 'New blank pack' }).click()
   await page.getByRole('button', { name: 'Create pack' }).click()
+  await page.getByRole('button', { name: 'Menu or form…' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Like Minecraft', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: /^Item shop/ }).click()
   await expect(page.locator('.tree').nth(1)).toContainText('menus_factory')
@@ -1316,7 +1365,7 @@ test('packs stand in rows of three, and the whole card lights up', async ({ page
   await page.setViewportSize({ width: 1700, height: 900 })
   for (let i = 0; i < 4; i++) {
     await page.goto('/app/')
-    await page.getByRole('button', { name: 'New pack', exact: true }).click()
+    await page.getByRole('button', { name: 'New blank pack' }).click()
     await page.getByRole('button', { name: 'Create pack', exact: true }).click()
     await expect(page.locator('.tree').first()).toContainText('manifest.json')
   }
@@ -1340,12 +1389,12 @@ test('only the right side of the start screen scrolls', async ({ page }) => {
   await page.setViewportSize({ width: 1000, height: 760 })
   await page.goto('/app/')
   await expect(page.locator('.kits .card')).toHaveCount(9)
-  const top = (name: string | RegExp) => page.getByText(name).first().boundingBox().then((b) => Math.round(b!.y)), before = [await top('Sponge'), await top('New pack'), await top('qwrtsdev')], card = await top('Shops and chests')
+  const top = (name: string | RegExp) => page.getByText(name).first().boundingBox().then((b) => Math.round(b!.y)), before = [await top('Sponge'), await top('New blank pack'), await top('qwrtsdev')], card = await top('Shops and chests')
   expect(before[2]).toBeLessThan(760)
   await page.mouse.move(700, 500)
   await page.mouse.wheel(0, 200)
   await expect.poll(() => top('Shops and chests')).toBeLessThan(card - 100)
-  expect([await top('Sponge'), await top('New pack'), await top('qwrtsdev')]).toEqual(before)
+  expect([await top('Sponge'), await top('New blank pack'), await top('qwrtsdev')]).toEqual(before)
   expect(await page.evaluate(() => document.scrollingElement!.scrollTop)).toBe(0)
   // the last card can be reached
   await page.mouse.wheel(0, 9999)
@@ -1641,10 +1690,11 @@ test('a frame of your own is drawn from settings and stands in the menu at once'
 test('the library keeps the forms of the game apart from the designs, and a form can get a design', async ({ page }) => {
   const box = page.getByRole('dialog', { name: 'New menu' }), scene = () => page.evaluate(() => { const s = window.ws.currentScene; return [s.kind, s.title, s.buttons.filter((b: Any) => b.text).length] }), paths = () => page.evaluate(() => window.ws.pack.paths() as string[])
   await page.goto('/app/')
-  await page.getByRole('button', { name: 'New pack', exact: true }).click()
+  await page.getByRole('button', { name: 'New blank pack' }).click()
   await page.getByRole('button', { name: 'Create pack', exact: true }).click()
-  // the new pack asks for its first menu, with a picture and what the server has to send
-  await expect(box.locator('.card')).toHaveCount(26)
+  // every menu has a picture and what the server has to send
+  await page.getByRole('button', { name: 'Menu or form…' }).click()
+  await expect(box.locator('.card')).toHaveCount(27)
   await expect(box.getByRole('button', { name: /^Map vote/ })).toContainText('Buttons, 4 places')
   await box.getByRole('button', { name: 'Minecraft forms' }).click()
   await expect(box.locator('.card')).toHaveCount(5)
@@ -1680,7 +1730,7 @@ test('the library keeps the forms of the game apart from the designs, and a form
 
 test('a new pack takes its icon and the rest of the manifest, and the settings change them', async ({ page }) => {
   await page.goto('/app/')
-  await page.getByRole('button', { name: 'New pack', exact: true }).click()
+  await page.getByRole('button', { name: 'New blank pack' }).click()
   const box = page.getByRole('dialog')
   await box.getByText('More options').click()
   await box.getByLabel('Authors').fill('Alex, Sam')
@@ -1692,7 +1742,6 @@ test('a new pack takes its icon and the rest of the manifest, and the settings c
   const icon = await page.evaluate(() => { const c = document.createElement('canvas'); [c.width, c.height] = [8, 8]; return c.toDataURL().split(',')[1]! })
   await box.getByLabel('Choose icon').last().setInputFiles({ name: 'icon.png', mimeType: 'image/png', buffer: Buffer.from(icon, 'base64') })
   await box.getByRole('button', { name: 'Create pack' }).click()
-  await page.getByRole('dialog', { name: 'New menu' }).getByRole('button', { name: 'Cancel' }).click()
   const manifest = () => page.evaluate(() => { const m = window.ws.pack.json('manifest.json'); return [m.header.min_engine_version, m.metadata] })
   expect(await manifest()).toEqual([[1, 21, 90], { authors: ['Alex', 'Sam'] }])
   expect(await page.evaluate(() => window.ws.pack.bytes('pack_icon.png').length)).toBe(Buffer.from(icon, 'base64').length)

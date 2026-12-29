@@ -354,19 +354,19 @@ const confirmParts = ({ ask, press, onButton }: Skin): { window: JsonObject; ele
 
 // ---- putting it into a pack ----
 
-/** Adds a layout, and says how titles for it begin. What is there already stays, so several can be added one after the other. */
-export function addMenu(pack: Pack, id: LayoutId, style: SkinId = 'sponge'): string {
+/** Adds a layout, and says how titles for it begin. What is there already stays, so several can be added one after the other. {@link blank}: the window without anything in it. */
+export function addMenu(pack: Pack, id: LayoutId, style: SkinId = 'sponge', blank = false): string {
   let mark = markOf(id)
   // there can be many free ones, each with a title of its own
   for (let n = 2; isFreeLayout(id) && (pack.text(FILE) ?? '').includes(`"${mark}"`); n++) mark = `${MARK}free${n}:`
-  pack.together('Add menu', () => (id === 'real_chest' ? addChest(pack, style) : putMenu(pack, id, skinOf(pack, style), mark)))
+  pack.together('Add menu', () => (id === 'real_chest' ? addChest(pack, style) : putMenu(pack, id, skinOf(pack, style), mark, blank)))
   return mark
 }
 
 /** Definitions of the second look have names of their own, so that a pack can have menus of both. */
 const renamed = (v: Json, skin: Skin): Json => (skin.id === 'sponge' ? v : (JSON.parse(JSON.stringify(v).replace(/menus\.([a-z_]+)/g, 'menus.mc_$1')) as Json))
 
-function putMenu(pack: Pack, layout: LayoutId, skin: Skin, mark: string): void {
+function putMenu(pack: Pack, layout: LayoutId, skin: Skin, mark: string, blank: boolean): void {
   const id = mark.slice(MARK.length, -1)
   const label = 'Add menu', { window, elements, full }: Shape = id === 'input' ? inputParts(skin) : id === 'confirm' ? confirmParts(skin) : partsOf(skin)[layout as Exclude<LayoutId, 'input' | 'confirm' | 'real_chest'>], mc = skin.id === 'sponge' ? '' : 'mc_'
   let text = pack.text(FILE) ?? `{\n  // Menus for forms whose title begins with "${MARK}". Made with Sponge, change what you like.\n  "namespace": "${NS}"\n}\n`
@@ -376,7 +376,7 @@ function putMenu(pack: Pack, layout: LayoutId, skin: Skin, mark: string): void {
   if (id === 'input' && !nodeAt(parse(text).root, ['input_root'])) text = set(text, ['input_root'], { type: 'panel', controls: [{ menus_root: { type: 'panel', bindings: [{ binding_name: '#title_text' }], controls: [] } }] })
   if (id === 'confirm' && !nodeAt(parse(text).root, ['confirm_root'])) text = set(text, ['confirm_root'], { type: 'panel', controls: [] })
   if (!hasChild(text, root, id)) text = insert(text, root, 99, renamed(id === 'confirm' ? { [`confirm@${NS}.confirm_window`]: { $mark: mark } } : { [`${id}@${NS}.${full ? 'full' : 'window'}`]: { $mark: mark, $body: `${NS}.${id}_body`, ...window } }, skin) as JsonObject)
-  for (const [name, body] of Object.entries(renamed({ ...(id === layout ? elements : Object.fromEntries(Object.entries(elements).map(([k, v]) => (k === `${layout}_body` ? [`${id}_body`, { ...(v as JsonObject), $free: mark }] : [k, v])))), ...(id === 'confirm' ? {} : shared(skin)) }, skin) as JsonObject).map(([k, v]) => [mc + k, v] as const)) if (!nodeAt(parse(text).root, [name]) && !Object.keys(parse(text).value as JsonObject).some((k) => k.split('@')[0] === name.split('@')[0])) text = set(text, [name], body)
+  for (const [name, body] of Object.entries(renamed({ ...(id === layout && !blank ? elements : Object.fromEntries(Object.entries(elements).map(([k, v]) => (k === `${layout}_body` ? [`${id}_body`, { ...(v as JsonObject), $free: mark, ...(blank ? { controls: [] } : {}) }] : [k, v])))), ...(id === 'confirm' ? {} : shared(skin)) }, skin) as JsonObject).map(([k, v]) => [mc + k, v] as const)) if (!nodeAt(parse(text).root, [name]) && !Object.keys(parse(text).value as JsonObject).some((k) => k.split('@')[0] === name.split('@')[0])) text = set(text, [name], body)
   pack.editText(FILE, label, text)
   listFile(pack, FILE, label)
   if (id === 'confirm') hookPopup(pack, label)

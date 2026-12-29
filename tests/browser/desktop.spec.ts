@@ -48,6 +48,7 @@ test('as a program, Sponge works in a folder of the disk, finds it again, and as
   await page.getByRole('menuitem', { name: 'Export .mcpack' }).first().click()
   await expect.poll(() => page.evaluate(() => window.saved.length)).toBe(1)
   expect(await page.evaluate(() => [/\.mcpack$/.test(window.saved[0][0]), window.saved[0][1] > 200])).toEqual([true, true])
+  await expect(page.getByRole('button', { name: 'New blank pack' })).toBeVisible()
 })
 
 test('Discord hears what is being done, the name of the pack only after a yes, and nothing when it is turned off', async ({ page }) => {
@@ -114,6 +115,6 @@ test('nothing goes to Discord before the first window has told about it', async 
   await expect.poll(sent, { timeout: 9_000 }).toBe(1)
   // and it does not come again
   await page.reload()
-  await expect(page.getByRole('button', { name: 'New pack' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'New blank pack' })).toBeVisible()
   await expect(box).toHaveCount(0)
 })

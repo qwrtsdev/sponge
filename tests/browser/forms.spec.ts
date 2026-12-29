@@ -104,8 +104,9 @@ test('mistakes are shown before the game refuses the form, and new forms begin w
 
 test('a new project can begin with a data-driven form, and forms can leave as code', async ({ page }) => {
   await page.goto('/app/')
-  await page.getByRole('button', { name: 'New pack' }).click()
+  await page.getByRole('button', { name: 'New blank pack' }).click()
   await page.getByRole('button', { name: 'Create pack' }).click()
+  await page.getByRole('button', { name: 'Menu or form…' }).click()
   await page.getByRole('button', { name: 'Minecraft forms' }).click()
   await page.getByRole('dialog').getByRole('button', { name: /^Form/ }).click()
   await expect(page.locator('.dd-form')).toBeVisible()

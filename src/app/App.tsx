@@ -12,6 +12,7 @@ import { Languages } from './files/Languages.tsx'
 import { Button, Dialog, Edge, Icon, MenuList, middle, Picker, Pop, Tool, useVoice, type MenuItem } from './kit.tsx'
 import { learnItems } from './wiki/learn.ts'
 import { general, viewing } from './prefs.ts'
+import { addMenuTo } from './ui/addMenu.ts'
 import { MenuLibrary } from './ui/MenuLibrary.tsx'
 import { Search } from './files/Search.tsx'
 import { useDiscord } from './discord.ts'
@@ -338,15 +339,18 @@ function Deploy({ onClose }: { onClose: () => void }) {
   )
 }
 
-/** Nothing is open. A pack that was just made asks for its first menu at once. */
+/** Nothing is open. A pack without menus says how to begin. */
 function Empty() {
-  const [library, setLibrary] = useState(() => ws.begin)
-  useEffect(() => void (ws.begin = false), [])
+  const { attempt } = useVoice(), [library, setLibrary] = useState(false), pack = ws.pack!, menus = pack.paths().some((p) => kindOf(p, pack.has) === 'ui'), empty = pack.paths().every((p) => !p.includes('/'))
   return (
     <>
       <div className="empty">
-        <p>{tr('Open a file on the left or press Ctrl K.')}</p>
-        <Button icon="layout" onClick={() => setLibrary(true)}>{tr('Menu or form…')}</Button>
+        {empty ? <><h2>{tr('This pack is empty')}</h2><p>{tr('Begin with a menu. Each menu is a page, and a button in it can open the next.')}</p></> : <p>{tr('Open a file on the left or press Ctrl K.')}</p>}
+        <div className="row">
+          {!menus && <Button main={empty} icon="plus" onClick={() => void attempt(async () => (await addMenuTo('free', true), ws.open('ui/menus.json')))}>{tr('Blank menu')}</Button>}
+          <Button icon="layout" onClick={() => setLibrary(true)}>{tr('Menu or form…')}</Button>
+        </div>
+        {empty && <p className="small">{tr('For pictures, texts and sounds, press the plus beside Files.')}</p>}
       </div>
       {library && <MenuLibrary onClose={() => setLibrary(false)} />}
     </>

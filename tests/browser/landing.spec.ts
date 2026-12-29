@@ -41,7 +41,7 @@ test('the landing page shows a live menu and leads to the editor', async ({ page
 test('the address works without the last slash, and nothing sticks out on a phone', async ({ page }) => {
   await page.goto('/app')
   await expect(page).toHaveURL(/\/app\/$/)
-  await expect(page.getByRole('button', { name: 'New pack' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'New blank pack' })).toBeVisible()
   await page.setViewportSize({ width: 360, height: 740 })
   await page.goto('/')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)

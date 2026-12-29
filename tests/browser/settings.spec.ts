@@ -47,7 +47,7 @@ test('settings open from the start page and with the keyboard, and work at once'
 
 test('buttons with depth sink without changing their size, also when pressed on the upper rim', async ({ page }) => {
   await page.goto('/app/')
-  const button = page.getByRole('button', { name: 'New pack' }), look = () => button.evaluate((e) => ({ box: JSON.stringify(e.getBoundingClientRect()), text: e.lastChild!.parentElement!.querySelector('.icon')!.getBoundingClientRect().top })), up = await look()
+  const button = page.getByRole('button', { name: 'New blank pack' }), look = () => button.evaluate((e) => ({ box: JSON.stringify(e.getBoundingClientRect()), text: e.lastChild!.parentElement!.querySelector('.icon')!.getBoundingClientRect().top })), up = await look()
   const b = (await button.boundingBox())!
   await page.mouse.move(b.x + b.width / 2, b.y + 0.5)
   await page.mouse.down()
