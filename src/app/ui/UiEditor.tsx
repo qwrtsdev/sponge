@@ -196,7 +196,21 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
     ws.toggleMark(what, some)
     if (on) tell(what === 'locked' ? tr('Locked') : tr('Hidden here, players still see it'), false, { label: tr('Undo'), run: () => ws.toggleMark(what, some) })
   }
+  const actNow = useRef<ReturnType<typeof actions> | null>(null)
+  // one from the list of files, which was dragged here. With frames it plays
+  useEffect(() => {
+    const put = (e: Event) => void attempt(async () => {
+      const { texture, at } = (e as CustomEvent<{ texture: string; at: PointerEvent | null }>).detail, path = ws.pack!.texturePath(texture), doc = path ? await ws.doc(path) : null
+      if (!path || doc?.cells?.kind !== 'frames' || doc.cellCount < 2) return putPicture(stage.current, texture, at)
+      if (stage.current?.view.play) return
+      const base = flipbook(path, doc), name = base.split('.').pop()!
+      actNow.current!.component({ name, key: `${name}@${base}`, body: { layer: 1 }, parts: {}, files: [] }, at ?? undefined)
+    })
+    document.addEventListener('sponge:picture', put)
+    return () => document.removeEventListener('sponge:picture', put)
+  }, [attempt])
   const act = useMemo(() => actions(() => stage.current, attempt, tell, ask), [attempt, tell, ask])
+  actNow.current = act
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const s = stage.current, t = e.target as HTMLElement, key = keyOf(e)
@@ -414,9 +428,9 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
         </div>
         <div className={both ? `split ${o.mode}` : ''} style={both ? undefined : { display: 'flex', flex: 1, minHeight: 0 }}>
           {o.mode !== 'code' && (
-            <div className="view"><div ref={host} className="stage" style={{ flex: 1 }} tabIndex={0} role="application" aria-label={tr('Preview')} onDragOver={(e) => e.dataTransfer.types.includes('text/sponge-texture') && e.preventDefault()} onDrop={(e) => {
-              const texture = e.dataTransfer.getData('text/sponge-texture'), files = [...e.dataTransfer.files], at = e.nativeEvent
-              if (!texture && !fromComputer(e)) return
+            <div className="view"><div ref={host} className="stage" style={{ flex: 1 }} tabIndex={0} role="application" aria-label={tr('Preview')} onDrop={(e) => {
+              const files = [...e.dataTransfer.files], at = e.nativeEvent
+              if (!fromComputer(e)) return
               e.preventDefault()
               void attempt(async () => texture ? putPicture(stage.current, texture, at) : putFiles(files, at))
             }}>

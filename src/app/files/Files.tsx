@@ -13,16 +13,18 @@ import { NewGlyphs } from '../pixel/Glyphs.tsx'
 import { bring, broughtText, KNOWN } from './bring.ts'
 import { chooseFiles } from './choose.ts'
 import { Recolor } from '../pixel/Recolor.tsx'
+import { carry } from '../carry.ts'
 import { Thumb } from '../ui/TexturePicker.tsx'
+import { theStage } from '../wiki/lessons.ts'
 import { useWorkspace, ws } from '../workspace.ts'
 
 const KIND_ICONS: Record<Kind, string> = { ui: 'layout', form: 'list-box', texture: 'image', nineslice: 'slices', glyphs: 'grid-3x3', manifest: 'info-box', lang: 'text-align-left', json: 'brackets', text: 'file-text', sound: 'zap', other: 'file' }
 export const fileIcon = (path: string): string => KIND_ICONS[kindOf(path, ws.pack?.has)]
 
-interface Line { path: string; name: string; depth: number; folder: boolean }
+interface Line { path: string; name: string; depth: number; folder: boolean; where?: string }
 interface Asked { path: string; folder: boolean; x: number; y: number }
 /** One line of the list. It is only drawn again when something about it has changed, also what is in the file. */
-const FileRow = memo(function FileRow({ path, name, depth, folder, kind, active, closed, unsaved, onFold, onMenu }: Line & { kind: Kind | null; active: boolean; closed: boolean; unsaved: boolean; content: Uint8Array | undefined; onFold: Dispatch<SetStateAction<ReadonlySet<string>>>; onMenu: (m: Asked) => void }) {
+const FileRow = memo(function FileRow({ path, name, where, depth, folder, kind, active, closed, unsaved, onFold, onMenu }: Line & { kind: Kind | null; active: boolean; closed: boolean; unsaved: boolean; content: Uint8Array | undefined; onFold: Dispatch<SetStateAction<ReadonlySet<string>>>; onMenu: (m: Asked) => void }) {
   return (
     <div
       className="node"
@@ -31,8 +33,16 @@ const FileRow = memo(function FileRow({ path, name, depth, folder, kind, active,
       title={path}
       // files from the computer that are dropped here go into this folder
       data-folder={/^textures\//.test(path) ? (folder ? path : path.slice(0, path.lastIndexOf('/'))) : undefined}
-      draggable={kind === 'texture'}
-      onDragStart={(e) => e.dataTransfer.setData('text/sponge-texture', path.replace(/\.\w+$/, ''))}
+      onPointerDown={(e) => {
+        if (kind !== 'texture' || e.pointerType !== 'mouse' || e.button) return
+        const from = e.currentTarget
+        carry(e, () => {
+          const box = document.createElement('div'), img = box.appendChild(new Image())
+          box.className = 'shot'
+          img.src = from.querySelector('canvas')!.toDataURL()
+          return box
+        }, (at) => theStage.now?.aim(at) ?? false, (at) => document.dispatchEvent(new CustomEvent('sponge:picture', { detail: { texture: path.replace(/\.\w+$/, ''), at } })))
+      }}
       onContextMenu={(e) => {
         e.preventDefault()
         onMenu({ path, folder, x: e.clientX, y: e.clientY })
@@ -53,7 +63,8 @@ const FileRow = memo(function FileRow({ path, name, depth, folder, kind, active,
         }}
       >
         {kind === 'texture' ? <Thumb name={path.replace(/\.\w+$/, '')} size={18} /> : <Icon name={folder ? (closed ? 'chevron-right' : 'chevron-down') : fileIcon(path)} size={12} />}
-        <span className="cut">{name}</span>
+        <span className={where ? '' : 'cut'}>{name}</span>
+        {where && <span className="cut muted small">{where}</span>}
         {unsaved && <span className="dot" title={tr('Not saved')} />}
       </button>
       <Tool tiny className="more" icon="more-vertical" label={tr('More for {0}', name)} onClick={(e) => {
@@ -72,7 +83,7 @@ export function Files() {
     for (const path of pack.paths()) {
       if (words && !path.toLowerCase().includes(words)) continue
       if (words) {
-        out.push({ path, name: path, depth: 0, folder: false })
+        out.push({ path, name: path.split('/').pop()!, depth: 0, folder: false, where: path.split('/').slice(0, -1).join('/') })
         continue
       }
       const parts = path.split('/')
@@ -125,13 +136,12 @@ export function Files() {
     { label: tr('Rename'), icon: 'pencil', run: () => void ask({ title: tr('Rename file'), yes: tr('Rename'), field: { label: tr('New path'), value: path, check: (v) => (v === path ? tr('This is the old name') : badName(v, '')) } }).then(async (to) => {
       if (to) await attempt(() => (ws.flush(path), pack.rename(path, to), ws.renamed(path, to), followTexture(path, to, tell), isFormFile(path) && isFormFile(to) && pack.editTexts('Rename', followForm(pack, formName(path), formName(to)))))
     }) },
-    { label: tr('Duplicate'), icon: 'copy', run: () => void attempt(() => {
-      ws.flush(path)
+    { label: tr('Duplicate'), icon: 'copy', run: () => void attempt(async () => {
       const dot = path.lastIndexOf('.')
       let to = '', n = 2
       do to = `${path.slice(0, dot)}_${n++}${path.slice(dot)}`
       while (pack.has(to))
-      pack.write(to, pack.bytes(path)!.slice())
+      await ws.copyPicture(path, to)
       ws.open(to)
     }) },
     { label: tr('Copy path'), icon: 'link', run: () => void navigator.clipboard.writeText(kindOf(path) === 'texture' ? path.replace(/\.\w+$/, '') : path).then(() => tell(tr('Path copied'))) },

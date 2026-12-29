@@ -12,6 +12,7 @@ import { dropComponent, listComponents } from '../../storage/components.ts'
 import { Button, Icon, Switcher, Tool, useVoice } from '../kit.tsx'
 import { LookSwitch } from '../start/LookSwitch.tsx'
 import { FrameMaker } from './FrameMaker.tsx'
+import { carry } from '../carry.ts'
 import { general, viewing } from '../prefs.ts'
 import { menuPainter } from './preview.ts'
 import { newScene } from './scenes.ts'
@@ -104,42 +105,14 @@ export function AddLibrary({ basics, close, onDraw, onPut, onScreen, onPart, onA
     else e.make ? onPut(e.make(), at) : onDraw(e.id, at)
   }
   /** Follows the mouse with the picture. A press that does not move is a click. */
-  const carry = (e: Entry, press: Press<HTMLButtonElement>): void => {
+  const drag = (e: Entry, press: Press<HTMLButtonElement>): void => {
     if (press.pointerType !== 'mouse' || press.button !== 0 || e.hud) return
-    const from = press.currentTarget, x = press.clientX, y = press.clientY, need = e.make ? needOf(e.make()) : { w: 0, h: 0, press: e.id === 'button' }
-    let ghost: HTMLElement | null = null
-    const move = (m: PointerEvent): void => {
-      if (!ghost) {
-        if (Math.hypot(m.clientX - x, m.clientY - y) < 6) return
-        ghost = from.querySelector('.shot')!.cloneNode(true) as HTMLElement
-        ghost.classList.add('carried')
-        document.body.append(ghost)
-        document.body.classList.add('carrying')
-      }
-      ghost.style.translate = `${m.clientX}px ${m.clientY}px`
-      ghost.classList.toggle('off', !onAim(m, need))
-    }
-    const end = (m: PointerEvent | KeyboardEvent): void => {
-      if (m instanceof KeyboardEvent && m.key !== 'Escape') return
-      removeEventListener('pointermove', move)
-      removeEventListener('pointerup', end)
-      removeEventListener('pointercancel', end)
-      removeEventListener('keydown', end, true)
-      if (!ghost) return
-      ghost.remove()
-      document.body.classList.remove('carrying')
-      const fits = m instanceof PointerEvent && m.type === 'pointerup' && onAim(m, need)
-      onAim(null, need)
-      if (fits) add(e, m)
-    }
-    addEventListener('pointermove', move)
-    addEventListener('pointerup', end)
-    addEventListener('pointercancel', end)
-    addEventListener('keydown', end, true)
+    const from = press.currentTarget, need = e.make ? needOf(e.make()) : { w: 0, h: 0, press: e.id === 'button' }
+    carry(press, () => from.querySelector('.shot')!.cloneNode(true) as HTMLElement, (at) => onAim(at, need), (at) => add(e, at))
   }
   const tile = (e: Entry) => (
     <div key={`${e.id} ${style}`} className="tile">
-      <button type="button" title={e.icon ? `${e.name} (${e.help})` : e.help || e.name} aria-label={tr('Add {0}', within(e.name))} onPointerDown={(p) => carry(e, p)} onClick={() => add(e)}>
+      <button type="button" title={e.icon ? `${e.name} (${e.help})` : e.help || e.name} aria-label={tr('Add {0}', within(e.name))} onPointerDown={(p) => drag(e, p)} onClick={() => add(e)}>
         <span className="shot">{e.icon ? <Icon name={e.icon} /> : <Shot entry={e} id={`${style} ${e.id}`} />}</span>
         <span className="cut">{e.name}</span>
       </button>
