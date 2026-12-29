@@ -22,6 +22,7 @@ import { Choice, Edge, Floating, Button, MenuList, Pop, Tool, useNarrow, useVoic
 import { canBeQr } from '../../core/templates/pause.ts'
 import { fillPictures, HUD, LOADING, NPC, PAUSE, TOAST, type PlainId } from '../start/kits.ts'
 import { theStage } from '../wiki/lessons.ts'
+import { layoutOf } from '../../core/templates/menus.ts'
 import { Flow } from './Flow.tsx'
 import { MenuLibrary } from './MenuLibrary.tsx'
 import { Conditions } from './Rules.tsx'
@@ -78,7 +79,7 @@ const BASICS = Object.entries(NEW).map(([kind, n]) => ({ kind, icon: n.icon, lab
 
 let clipboard: { name: string; key: string; body: Json } | null = null
 
-export function UiEditor({ path, onExport }: { path: string; onExport: () => void }) {
+export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: () => void; onTrial: () => void }) {
   const w = useWorkspace(), { attempt, tell, ask } = useVoice()
   const o = viewing.use(), option = viewing.set, narrow = useNarrow()
   const [play, setPlay] = useState(false), [hand, setHand] = useState(false), [state, setState] = useState<View['state']>('default'), [tick, setTick] = useState(0)
@@ -392,7 +393,7 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
         </div>
       </div>
       {o.mode !== 'code' && <Edge of="dock" open={o.dock} onOpen={(dock) => option({ dock })} />}
-      {o.mode !== 'code' && <div className="right"><Inspector stage={stage.current} screen={screen} version={tick + w.version} onArrange={act.arrange} steps={<div className="scroll" style={{ height: '100%' }}><Conditions scene={scene} />{gameForm && <div className="game-form"><p>{tr('Minecraft draws this form. Players need no pack for it.')}</p><Button icon="layout" onClick={() => setLibrary(scene.kind as PlainId)}>{tr('Choose a design')}</Button></div>}<Steps game={gameForm} hud={scene.kind === 'hud' || scene.kind === 'toast'} onTry={() => setPlay(true)} onExport={onExport} onCode={scene.kind === 'element' ? null : () => setCoding(true)} /></div>} /></div>}
+      {o.mode !== 'code' && <div className="right"><Inspector stage={stage.current} screen={screen} version={tick + w.version} onArrange={act.arrange} steps={<div className="scroll" style={{ height: '100%' }}><Conditions scene={scene} />{gameForm && <div className="game-form"><p>{tr('Minecraft draws this form. Players need no pack for it.')}</p><Button icon="layout" onClick={() => setLibrary(scene.kind as PlainId)}>{tr('Choose a design')}</Button></div>}<Steps game={gameForm} hud={scene.kind === 'hud' || scene.kind === 'toast'} blank={scene.kind === 'form' && !scene.buttons.length && layoutOf(scene.title) === 'free'} onFlow={/^(form|input|confirm)$/.test(scene.kind) ? () => setFlow(true) : null} onTry={() => setPlay(true)} onExport={onExport} onTrial={onTrial} onCode={scene.kind === 'element' ? null : () => setCoding(true)} /></div>} /></div>}
       {flow && <Flow onClose={() => setFlow(false)} onOpen={(i) => (ws.setScenes(ws.scenes, i), setFlow(false))} onTry={(i) => (ws.setScenes(ws.scenes, i), setFlow(false), setPlay(true))} onAdd={() => setLibrary('new')} />}
       {library && <MenuLibrary {...(library === 'new' ? {} : { dress: library })} onClose={() => setLibrary(null)} />}
       {screens && <Screens path={path} scene={scene} onClose={() => setScreens(false)} />}
@@ -404,14 +405,22 @@ export function UiEditor({ path, onExport }: { path: string; onExport: () => voi
 }
 
 /** The way to a menu that works in the game, for as long as nothing is selected. */
-function Steps({ game, hud, onTry, onExport, onCode }: { game: boolean; hud: boolean; onTry: () => void; onExport: () => void; onCode: (() => void) | null }) {
+function Steps({ game, hud, blank, onFlow, onTry, onExport, onTrial, onCode }: { game: boolean; hud: boolean; blank: boolean; onFlow: (() => void) | null; onTry: () => void; onExport: () => void; onTrial: () => void; onCode: (() => void) | null }) {
   const touch = matchMedia('(pointer: coarse)').matches
   return (
     <ol className="way">
-      <li><strong>{tr('Edit the menu')}</strong><p>{game ? tr('Choose a text. Its words are then in this panel.') : touch ? tr('Tap a text or picture. Its words are then in this panel. Drag to move.') : tr('Click a text or picture. Its words are then in this panel. Drag to move.')}</p></li>
+      <li><strong>{tr('Edit the menu')}</strong><p>{blank ? tr('Draw a button, a text or a picture with the tools above. Click it to change it in this panel.') : game ? tr('Choose a text. Its words are then in this panel.') : touch ? tr('Tap a text or picture. Its words are then in this panel. Drag to move.') : tr('Click a text or picture. Its words are then in this panel. Drag to move.')}</p></li>
+      {onFlow && <li><strong>{tr('Add more pages')}</strong><p>{tr('Each menu is a page. In Flow you add menus and connect a button to the menu it opens.')}</p><Button icon="git-branch" onClick={onFlow}>{tr('Open Flow')}</Button></li>}
       {!hud && <li><strong>{tr('Try it')}</strong><p>{tr('Press the buttons like a player.')}</p><Button icon="play" onClick={onTry}>{tr('Start')}</Button></li>}
-      {!game && <li><strong>{tr('Install in Minecraft')}</strong><p>{tr('Open the file with Minecraft, then turn the pack on for your world or server.')}</p><Button icon="download" onClick={onExport}>{tr('Export .mcpack')}</Button></li>}
-      {onCode && <li><strong>{tr('Open it from your server')}</strong><p>{game ? tr('This code shows it, with the words of your example.') : tr('The pack is only the look. This code shows it, with the words of your example.')}</p><Button icon="server" onClick={onCode}>{tr('Show the code')}</Button></li>}
+      {onCode && <li><strong>{tr('Test in Minecraft')}</strong><p>{tr('In a world of your own, without a server.')}</p><Button icon="gamepad" onClick={onTrial}>{tr('Show how')}</Button></li>}
+      <li>
+        <strong>{game ? tr('Open it from your server') : tr('Put it on your server')}</strong>
+        <p>{game ? tr('This code shows it, with the words of your example.') : tr('The pack is the look. The code opens it, with the words of your example.')}</p>
+        <div className="row">
+          {!game && <Button icon="download" onClick={onExport}>{tr('Export .mcpack')}</Button>}
+          {onCode && <Button icon="server" onClick={onCode}>{tr('Show the code')}</Button>}
+        </div>
+      </li>
     </ol>
   )
 }

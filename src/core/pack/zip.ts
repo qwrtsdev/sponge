@@ -76,10 +76,12 @@ export function subFiles(files: Files, root: string): Files {
   return new Map([...files].filter(([p]) => p.startsWith(root)).map(([p, b]) => [p.slice(root.length), b]))
 }
 
-/** A .mcpack is a zip with manifest.json at the top. Hidden files stay out. */
-export function zipPack(pack: Pack): Promise<Uint8Array<ArrayBuffer>> {
+/** A .mcpack is a zip with manifest.json at the top. */
+export const zipPack = (pack: Pack): Promise<Uint8Array<ArrayBuffer>> => zipFiles(pack.entries())
+/** Hidden files stay out. */
+export function zipFiles(files: Iterable<[string, Uint8Array]>): Promise<Uint8Array<ArrayBuffer>> {
   const all: AsyncZippable = {}
-  for (const [path, bytes] of pack.entries()) {
+  for (const [path, bytes] of files) {
     if (path.split('/').some((p) => p.startsWith('.'))) continue
     all[path] = [bytes, { level: /\.(png|ogg|jpe?g|fsb)$/i.test(path) ? 0 : 9 }]
   }

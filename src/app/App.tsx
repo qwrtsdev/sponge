@@ -20,6 +20,7 @@ import { DISCORD, SITE } from './site.ts'
 import { onDesktop, saveOnDesktop } from '../storage/desktop.ts'
 import { SoundFile } from './files/Sounds.tsx'
 import { UiEditor } from './ui/UiEditor.tsx'
+import { Trial } from './ui/Trial.tsx'
 import { Wiki } from './wiki/Wiki.tsx'
 import { useWorkspace, ws } from './workspace.ts'
 import { TagMaker } from './pixel/TagMaker.tsx'
@@ -43,6 +44,7 @@ const HOME = document.title
 export function App({ settings }: { settings: () => void }) {
   const w = useWorkspace(), { attempt, tell, ask } = useVoice(), pack = w.pack!
   const { side, mode } = viewing.use(), setSide = (on: boolean) => viewing.set({ side: on }), [problems, setProblems] = useState(false), [commands, setCommands] = useState(false), [deploying, setDeploying] = useState(false), [comparing, setComparing] = useState(false), [asking, setAsking] = useState(false), [theming, setTheming] = useState(false), [tagging, setTagging] = useState(false), [searching, setSearching] = useState(false), [page, setPage] = useState<string | null>(null)
+  const [trying, setTrying] = useState(false)
   const active = w.active && pack.has(w.active) ? w.active : null, kind = active ? kindOf(active, pack.has) : null, title = manifestOf(pack)?.name || w.project!.name
   const errors = w.checked.filter((f) => f.level === 'error').length, warnings = w.checked.filter((f) => f.level === 'warning').length, unsaved = pack.unsaved.size, forms = formsOf(pack)
 
@@ -133,6 +135,7 @@ export function App({ settings }: { settings: () => void }) {
     { label: tr('Menu theme'), icon: 'colors-swatch', run: () => setTheming(true) },
     { label: tr('Rank tag'), icon: 'badge', run: () => setTagging(true) },
     { label: tr('Connect with AI'), icon: 'message-text', run: () => setAsking(true) },
+    { label: tr('Test in Minecraft'), icon: 'gamepad', run: () => setTrying(true) },
     { label: tr('Export .mcpack'), icon: 'download', run: () => void exportPack(false) },
     { label: tr('Export new version'), icon: 'upload', run: () => void exportPack(true) },
     null,
@@ -175,7 +178,7 @@ export function App({ settings }: { settings: () => void }) {
         {!active ? (
           <Empty />
         ) : kind === 'ui' && !/_(ui_defs|global_variables)\.json$/.test(active) ? (
-          <UiEditor key="ui" path={active} onExport={() => void exportPack(false)} />
+          <UiEditor key="ui" path={active} onExport={() => void exportPack(false)} onTrial={() => setTrying(true)} />
         ) : kind === 'form' ? (
           <Suspense fallback={<div />}><FormEditor path={active} /></Suspense>
         ) : kind === 'texture' || kind === 'glyphs' ? (
@@ -209,6 +212,7 @@ export function App({ settings }: { settings: () => void }) {
       {searching && <Search onClose={() => setSearching(false)} />}
       {comparing && <Compare onClose={() => setComparing(false)} />}
       {theming && <Suspense fallback={null}><ThemeDialog onClose={() => setTheming(false)} /></Suspense>}
+      {trying && <Trial onClose={() => setTrying(false)} />}
       {tagging && <TagMaker onClose={() => setTagging(false)} />}
       {asking && <Suspense fallback={null}><Assistant onClose={() => setAsking(false)} /></Suspense>}
       {deploying && <Deploy onClose={() => setDeploying(false)} />}
