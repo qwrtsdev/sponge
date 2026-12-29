@@ -643,6 +643,14 @@ class Workspace {
     if (this.kept) void db.put('art', [this.project!.id, path], kept).catch(() => {})
   }
 
+  /** The same picture under another name, with its layers. */
+  async copyPicture(path: string, to: string): Promise<void> {
+    this.flush(path)
+    const { id } = this.project!, kept = this.kept && (await db.get('art', [id, path]).catch(() => undefined))
+    if (kept) await db.put('art', [id, to], kept)
+    this.pack!.write(to, this.pack!.bytes(path)!.slice())
+  }
+
   // ---- changing and saving ----
 
   /** Does what a finding suggests. */

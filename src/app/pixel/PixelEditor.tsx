@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { tr } from '../../core/i18n.ts'
 import { keyOf, zoomBy } from '../../core/keys.ts'
-import { parse, set, stringify, type Json, type JsonObject } from '../../core/json.ts'
+import { parse, set, stringify, type JsonObject } from '../../core/json.ts'
+import { kindOf } from '../../core/pack/pack.ts'
 import type { PixelDoc } from '../../core/pixel/doc.ts'
 import { alpha, blue, bytesOf, cloneBitmap, contentRect, createBitmap, cut, fromHsv, green, parseHex, paste, red, rgba, toHex, toHsv, type Bitmap } from '../../core/pixel/image.ts'
 import { colorsOf, PALETTES, readPalette, shades, writeHex, type Palette } from '../../core/pixel/palette.ts'
@@ -12,7 +13,9 @@ import { LINE_HEIGHT, letterTop } from '../../core/ui/font.ts'
 import { sliceOf } from '../../core/ui/paint.ts'
 import { inSheet, isAlphabet, pageOf, usedFields } from '../../core/pixel/glyphs.ts'
 import { download } from '../App.tsx'
-import { newUiFile } from '../files/Files.tsx'
+import { copied, copyPixels } from '../copied.ts'
+import { FLIPBOOKS, flipbook } from './flipbook.ts'
+import { theStage } from '../wiki/lessons.ts'
 import { NewGlyphs } from './Glyphs.tsx'
 import { Button, Choice, Dialog, Edge, Icon, MenuList, Pop, Text, Tool, useVoice, type MenuItem } from '../kit.tsx'
 import { drawing, viewing } from '../prefs.ts'
@@ -28,7 +31,6 @@ const TOOLS: [ToolName, string, string, string][] = [
   ['line', 'line', tr('Line'), 'L'], ['rect', 'square', tr('Rectangle'), 'U'], ['ellipse', 'circle', tr('Ellipse'), 'O'], ['shade', 'shade', tr('Shading (right button darkens)'), 'D'], ['text', 'label', tr('Text'), 'T'],
   ['select', 'marquee', tr('Select'), 'M'], ['lasso', 'lasso', tr('Lasso'), 'Q'], ['wand', 'wand', tr('Magic wand'), 'W'], ['hand', 'hand', tr('Hand tool'), 'H'], ['move', 'move', tr('Move'), 'V'],
 ]
-let clip: Bitmap | null = null
 
 export default function PixelEditor({ path }: { path: string }) {
   const [doc, setDoc] = useState<PixelDoc | null | undefined>(undefined)
@@ -93,14 +95,17 @@ function Editor({ doc, path }: { doc: PixelDoc; path: string }) {
     }
   }
   const copy = () => {
-    clip = doc.copySelection().bitmap
-    void navigator.clipboard?.write?.([new ClipboardItem({ 'image/png': new Blob([encodePng(clip)], { type: 'image/png' }) })]).catch(() => {})
+    const { bitmap } = doc.copySelection()
+    copyPixels(bitmap)
+    void navigator.clipboard?.write?.([new ClipboardItem({ 'image/png': new Blob([encodePng(bitmap)], { type: 'image/png' }) })]).catch(() => {})
   }
   const pasteIn = (b: Bitmap) => {
     const a = stage.current!.area
     if (b.width > doc.width || b.height > doc.height) tell(tr('The picture was too big and got cut'))
     const layer = createBitmap(doc.width, doc.height), x = a.x + Math.max(0, Math.floor((a.w - b.width) / 2)), y = a.y + Math.max(0, Math.floor((a.h - b.height) / 2))
     paste(layer, b, x, y)
+    // it moves as a whole, and not only what lies in the old selection
+    doc.setSelection(null)
     doc.addLayer('Pasted', layer)
     option({ tool: 'move' })
   }
@@ -139,7 +144,11 @@ function Editor({ doc, path }: { doc: PixelDoc; path: string }) {
       if (typing(e)) return
       const file = [...(e.clipboardData?.items ?? [])].find((i) => i.type.startsWith('image/'))?.getAsFile()
       if (file) void attempt(async () => act.current.pasteIn(await readPicture(file, decodePng)))
-      else if (clip) act.current.pasteIn(clip)
+      else {
+        // a picture that was copied in a menu
+        const body = copied.element?.body, texture = isObject(body) && typeof body.texture === 'string' ? ws.pack!.texturePath(body.texture) : null, b = copied.pixels ?? (texture && ws.pack!.bitmap(texture))
+        if (b) act.current.pasteIn(b)
+      }
     }
     // a change to the whole file, such as recoloring a folder, belongs to the pack
     const ofPack = (i: number) => ws.pack!.history.steps[ws.pack!.history.done + i]?.paths!.includes(path)
@@ -339,12 +348,8 @@ function Colors({ o, option, doc }: { o: PixelOptions; option: (m: Partial<Pixel
         <Slide label={tr('Brightness')} max={1} value={now[2]} track={`linear-gradient(to right, #000, ${toHex(fromHsv(now[0], now[1], 1))})`} onChange={(v) => put(now[0], now[1], v)} />
         <Slide label={tr('Solid')} max={255} value={a} track={`linear-gradient(to right, transparent, ${toHex(o.color | (255 << 24)).slice(0, 7)})`} onChange={(v) => put(...now, Math.round(v))} />
         <div className="swatches ramp" role="group" aria-label={tr('Shades')}>{shades(o.color).map((c, i) => swatch(c, i))}</div>
-        {recent().length > 0 && (
-          <>
-            <div className="muted small" style={{ margin: '10px 0 4px' }}>{tr('Recent colors')}</div>
-            <div className="swatches" role="group" aria-label={tr('Recent colors')}>{recent().map((c) => swatch(c))}</div>
-          </>
-        )}
+        <div className="muted small" style={{ margin: '10px 0 4px' }}>{tr('Recent colors')}</div>
+        <div className="swatches one" role="group" aria-label={tr('Recent colors')}>{recent().map((c) => swatch(c))}</div>
       </div>
       <div className="section">
         <div className="title" style={{ gap: 2 }}>
@@ -456,7 +461,7 @@ function Borders({ doc, slices, set }: { doc: PixelDoc; slices: readonly [number
 // ---- frames and glyphs ----
 
 function Frames({ doc, stage, fps, setFps, onion, setOnion, path }: { doc: PixelDoc; stage: PixelStage | null; fps: number | null; setFps: (f: number | null) => void; onion: boolean; setOnion: (o: boolean) => void; path: string }) {
-  const [speed, setSpeed] = useState(8), { attempt, tell } = useVoice(), at = stage?.cell ?? 0, flat = doc.flatten()
+  const speed = doc.cells?.fps ?? 8, { attempt, tell } = useVoice(), at = stage?.cell ?? 0, flat = doc.flatten()
   const go = (i: number) => {
     if (!stage) return
     stage.cell = Math.max(0, Math.min(doc.cellCount - 1, i))
@@ -464,20 +469,20 @@ function Frames({ doc, stage, fps, setFps, onion, setOnion, path }: { doc: Pixel
     stage.onChange()
   }
   const useInUi = () => attempt(() => {
-    const name = path.split('/').pop()!.replace(/\.\w+$/, '').replace(/\W+/g, '_'), file = 'ui/animations.json', c = doc.cells!, pack = ws.pack!
-    ws.flush(path)
-    if (!pack.has(file)) newUiFile(file, { namespace: 'animations' })
-    const anim: JsonObject = { anim_type: 'flip_book', initial_uv: [0, 0], frame_count: doc.cellCount, frame_step: c.h, fps: speed, orientation: 'vertical' }
-    const image: JsonObject = { type: 'image', texture: path.replace(/\.\w+$/, ''), uv: `@animations.${name}_frames`, uv_size: [c.w, c.h], size: [c.w, c.h] }
-    let text = set(pack.text(file)!, [`${name}_frames`], anim)
-    text = set(text, [name], image as Json)
-    pack.editText(file, 'Animation for the UI', text)
-    tell(tr('Ready. Base an element on "animations.{0}"', name))
+    flipbook(path, doc)
+    // the menu that somebody works on, or the first
+    const menu = ws.tabs.findLast((t) => kindOf(t) === 'ui' && t !== FLIPBOOKS) ?? ws.pack!.paths().find((p) => kindOf(p) === 'ui' && !/\/_/.test(p) && p !== FLIPBOOKS)
+    if (!menu) return tell(tr('Ready. Add a menu, then drag the picture into it'))
+    ws.open(menu)
+    // the preview has to be there first
+    const wait = (n: number): unknown => theStage.now?.screen?.root ? document.dispatchEvent(new CustomEvent('sponge:picture', { detail: { texture: path.replace(/\.\w+$/, ''), at: null } })) : n && setTimeout(wait, 60, n - 1)
+    setTimeout(wait, 60, 50)
+    tell(tr('The animation is in the menu. It moves in Try it'))
   })
   return (
     <div className="frames">
       <Tool icon={fps ? 'pause' : 'play'} label={fps ? tr('Stop') : tr('Play')} on={!!fps} onClick={() => setFps(fps ? null : speed)} />
-      <label className="row small" style={{ gap: 6, flex: 'none' }}><input type="range" min={1} max={30} value={speed} style={{ width: 70 }} aria-label={tr('Speed')} onChange={(e) => (setSpeed(Number(e.target.value)), fps && setFps(Number(e.target.value)))} /><span className="num" style={{ width: 52 }}>{speed} / s</span></label>
+      <label className="row small" style={{ gap: 6, flex: 'none' }}><input type="range" min={1} max={30} value={speed} style={{ width: 70 }} aria-label={tr('Speed')} onChange={(e) => (doc.setSpeed(Number(e.target.value)), fps && setFps(Number(e.target.value)))} /><span className="num" style={{ width: 52 }}>{speed} / s</span></label>
       {Array.from({ length: doc.cellCount }, (_, i) => (
         <button key={i} type="button" className="frame num" aria-pressed={i === at} onClick={() => go(i)}>
           <Show bitmap={cut(flat, doc.cellRect(i))} version={doc.version} />
@@ -591,7 +596,7 @@ function Adjust({ doc, area, palette, onClose }: { doc: PixelDoc; area: () => { 
     return v.palette ? toPalette(b, palette.colors) : b
   }, [v])
   return (
-    <Dialog title={tr('Colors')} onClose={onClose}>
+    <Dialog title={tr('Adjust colors')} onClose={onClose}>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
         {[before, after].map((b, i) => <Show key={i} bitmap={b} version={i ? Object.values(v).length + v.hue + v.saturation + v.brightness : 0} style={{ width: '100%', aspectRatio: '1', objectFit: 'contain', borderRadius: 3 }} />)}
       </div>
@@ -605,14 +610,14 @@ function Adjust({ doc, area, palette, onClose }: { doc: PixelDoc; area: () => { 
 }
 
 function Replace({ o, colors, run, onClose }: { o: PixelOptions; colors: number[]; run: (a: number, b: number) => void; onClose: () => void }) {
-  const [from, setFrom] = useState(colors[0] ?? 0)
+  const [from, setFrom] = useState(colors[0] ?? 0), [to, setTo] = useState(o.color)
   const row = (c: number, on: () => void, pressed: boolean): ReactNode => <button key={c} type="button" className="swatch" style={{ '--c': toHex(c) } as CSSProperties} aria-pressed={pressed} aria-label={toHex(c)} onClick={on} />
   return (
     <Dialog title={tr('Replace a color')} onClose={onClose}>
-      <p>{tr('Pick the old color. It becomes the main color.')}</p>
+      <p>{tr('Pick the old color, then the new one.')}</p>
       <div className="swatches">{colors.map((c) => row(c, () => setFrom(c), c === from))}</div>
-      <div className="row mono"><span className="swatch" style={{ '--c': toHex(from), width: 32 } as CSSProperties} />{toHex(from)}<Icon name="arrow-right" /><span className="swatch" style={{ '--c': toHex(o.color), width: 32 } as CSSProperties} />{toHex(o.color)}</div>
-      <div className="ends"><Button onClick={onClose}>{tr('Cancel')}</Button><Button main disabled={!colors.length} onClick={() => (run(from, o.color), onClose())}>{tr('Replace color')}</Button></div>
+      <div className="row mono"><span className="swatch" style={{ '--c': toHex(from), width: 32 } as CSSProperties} />{toHex(from)}<Icon name="arrow-right" /><input type="color" aria-label={tr('New color')} value={toHex(to).slice(0, 7)} onChange={(e) => setTo(parseHex(e.target.value)!)} />{toHex(to)}</div>
+      <div className="ends"><Button onClick={onClose}>{tr('Cancel')}</Button><Button main disabled={!colors.length} onClick={() => (run(from, to), onClose())}>{tr('Replace color')}</Button></div>
     </Dialog>
   )
 }

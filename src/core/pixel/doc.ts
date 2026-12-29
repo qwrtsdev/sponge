@@ -16,11 +16,14 @@ export interface Cells {
   kind: 'frames' | 'glyphs'
   w: number
   h: number
+  /** Frames in a second. */
+  fps?: number
 }
 
 /** One undo step. Holds only the changed rectangle of a layer, or a full copy when the structure changed. */
 type Step =
-  | { kind: 'pixels'; label: string; layer: number; rect: Rect; before: Bitmap; after: Bitmap }
+  /** {@link moved}: the selection before and after, if it went along. */
+  | { kind: 'pixels'; label: string; layer: number; rect: Rect; before: Bitmap; after: Bitmap; moved?: { before: Uint8Array; after: Uint8Array } }
   | { kind: 'structure'; label: string; before: Snapshot; after: Snapshot }
 
 interface Snapshot {
@@ -281,6 +284,13 @@ export class PixelDoc {
     for (const l of this.listeners) l(null)
   }
 
+  /** How fast the frames follow each other. Kept with the layers, and no step to undo. */
+  setSpeed(fps: number): void {
+    if (!this.cells) return
+    this.cells = { ...this.cells, fps }
+    this.changed({ x: 0, y: 0, w: 0, h: 0 })
+  }
+
   setCells(cells: Cells | null): void {
     this.restructure(cells ? 'Set cells' : 'Remove cells', () => (this.cells = cells))
   }
@@ -319,6 +329,13 @@ export class PixelDoc {
   setSelection(mask: Uint8Array | null): void {
     this.selection = mask?.some((v) => v) ? mask : null
     for (const l of this.listeners) l({ x: 0, y: 0, w: 0, h: 0 })
+  }
+
+  /** The selection has gone with its pixels, which was the last step. */
+  moveSelection(mask: Uint8Array): void {
+    const step = this.steps[this.done - 1]
+    if (step?.kind === 'pixels' && this.selection) step.moved = { before: this.selection, after: mask }
+    this.setSelection(mask)
   }
 
   /** The smallest rectangle around the selection, or null. */
@@ -398,6 +415,7 @@ export class PixelDoc {
       return
     }
     paste(this.layers.find((l) => l.id === step.layer)!.bitmap, step[side], step.rect.x, step.rect.y)
+    if (step.moved) this.selection = step.moved[side]
     this.changed(step.rect)
   }
 }

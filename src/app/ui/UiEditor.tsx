@@ -23,11 +23,13 @@ import { drawnOn, guiSize, type Screen } from '../../core/ui/screen.ts'
 import { Choice, Edge, Floating, Button, Icon, MenuList, Pop, Tool, useNarrow, useVoice, type MenuItem } from '../kit.tsx'
 import { canBeQr } from '../../core/templates/pause.ts'
 import { fillPictures, HUD, LOADING, NPC, PAUSE, TOAST, type PlainId } from '../start/kits.ts'
+import { copied, copyElement, type CopiedElement } from '../copied.ts'
 import { theStage } from '../wiki/lessons.ts'
+import { flipbook } from '../pixel/flipbook.ts'
 import { layoutOf } from '../../core/templates/menus.ts'
 import { bring, broughtText, fromComputer } from '../files/bring.ts'
 import { chooseFiles, PICTURES } from '../files/choose.ts'
-import { pngSize } from '../../core/pixel/png.ts'
+import { encodePng, pngSize } from '../../core/pixel/png.ts'
 import { Flow } from './Flow.tsx'
 import { MenuLibrary } from './MenuLibrary.tsx'
 import { Conditions } from './Rules.tsx'
@@ -82,8 +84,6 @@ const NEW: Record<string, { icon: string; label: string; body: JsonObject }> = {
 const MODES = [['design', 'image', tr('Preview')], ['split', 'columns', tr('Code beside the preview')], ['below', 'rows', tr('Code below the preview')], ['code', 'code', tr('Code')]] as const
 const BASICS = Object.entries(NEW).map(([kind, n]) => ({ kind, icon: n.icon, label: n.label, key: ({ panel: 'R', label: 'T', image: 'I', stack: 'S', button: 'B' } as Record<string, string>)[kind]! }))
 
-/** {@link sent}: the words, pictures and actions of the buttons in it. They stand in the example and not in the element. */
-let clipboard: { name: string; key: string; body: Json; sent: Scene['buttons'] } | null = null
 const buttonsIn = (el: El): El[] => (freeButton(el) === el ? [el] : el.children.flatMap(buttonsIn))
 /** Buttons without a number get new ones, behind those that are there. */
 const unnumbered = (v: Json): Json => (Array.isArray(v) ? v.map(unnumbered) : isObject(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'collection_index' ? -1 : unnumbered(x)])) : v)
@@ -237,7 +237,7 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
       else if (!e.altKey && (key === ']' || key === '[')) act.layer(key === ']' ? (mod ? 'forward' : 'front') : mod ? 'backward' : 'back')
       else if (mod && key === 'c') act.copy()
       // without a copied element it may be a picture from another program, see below
-      else if (mod && key === 'v' && clipboard) act.paste()
+      else if (mod && key === 'v' && copied.element) act.paste()
       else if (mod && key === 'x' && !s.chosen.some(isWindow)) act.copy(), act.remove()
       else if (mod && (key === '0' || key === '1')) key === '0' ? s.fit() : s.setZoom(1)
       else if (zoomBy(e)) s.setZoom(s.zoom * zoomBy(e)!)
@@ -256,7 +256,8 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
     const up = (e: KeyboardEvent) => stage.current?.key(e, false)
     const paste = (e: ClipboardEvent) => {
       const files = [...(e.clipboardData?.files ?? [])].filter((f) => f.type.startsWith('image/'))
-      if (files.length && !(e.target as Element).closest?.('input, textarea, .cm-editor, dialog')) void attempt(() => putFiles(files, null))
+      if (!files.length && copied.pixels) files.push(new File([encodePng(copied.pixels)], 'pasted.png', { type: 'image/png' }))
+      if (files.length && !flow && !play && !(e.target as Element).closest?.('input, textarea, .cm-editor, dialog')) void attempt(() => putFiles(files, null))
     }
     addEventListener('keydown', down)
     addEventListener('keyup', up)
@@ -304,7 +305,7 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
     { label: tr('Edit picture'), icon: 'brush', keys: 'Enter', off: !stage.current?.pictureIn(el), run: () => drawOn(stage.current!.pictureIn(el)!) },
     null,
     { label: tr('Copy'), icon: 'copy', keys: 'Ctrl C', run: act.copy },
-    { label: tr('Paste'), icon: 'clipboard', keys: 'Ctrl V', off: !clipboard, run: act.paste },
+    { label: tr('Paste'), icon: 'clipboard', keys: 'Ctrl V', off: !copied.element, run: act.paste },
     { label: tr('Rename'), icon: 'text-cursor-input', keys: 'F2', run: () => void renameIt(el) },
     { label: tr('Duplicate'), icon: 'images', keys: 'Ctrl D', run: act.duplicate },
     { label: tr('Auto layout'), icon: 'layout', keys: 'Shift A', run: act.auto },
@@ -432,7 +433,7 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
               const files = [...e.dataTransfer.files], at = e.nativeEvent
               if (!fromComputer(e)) return
               e.preventDefault()
-              void attempt(async () => texture ? putPicture(stage.current, texture, at) : putFiles(files, at))
+              void attempt(() => putFiles(files, at))
             }}>
               {stage.current && !screen?.root && <div className="empty" style={{ position: 'absolute', inset: 0 }}><p>{ws.game.state === 'on' || scene.kind === 'element' ? tr('There is no element "{0}".', view.root) : tr('This needs the game’s files. Turn them on in Settings.')}</p></div>}
             </div>{ws.reference && !play && <ReferenceBar />}</div>
@@ -583,11 +584,14 @@ function actions(get: () => Stage | null, attempt: Attempt, say: ReturnType<type
         if (ws.scenes.length < 2) throw new Error(tr('This is the only menu. Add another one first'))
         return deleteExample()
       }
+      const places = Math.max(...s.chosen.map((e) => s.copies(e)))
       // the last ones first, so that the places of the others stay right
       for (const e of [...s.chosen].sort((a, b) => s.screen!.all.indexOf(b) - s.screen!.all.indexOf(a))) removeEl(ws.pack!, ws.library, e, edits)
       ws.apply('Delete', edits)
       // nothing, or a second press would take what is around it
       ws.select([])
+      const at = ws.pack!.version
+      if (places > 1) say(tr('It was in {0} places, which share one part', places), false, { label: tr('Undo'), run: () => ws.pack?.version === at && ws.undo() })
     }),
     duplicate: () => run((el) => {
       if (isWindow(el)) return void (copyExample() || say(SHARED))
@@ -602,11 +606,12 @@ function actions(get: () => Stage | null, attempt: Attempt, say: ReturnType<type
       const t = targetOf(ws.pack!, el)
       if (!t) return
       const body = el.where ? valueAt(t.file, t.path) : null
-      clipboard = { name: el.name, key: String(t.path.at(-1)).split('/').pop()!, body: body ?? {}, sent: buttonsIn(el).map((b) => structuredClone(ws.currentScene.buttons[Number(b.props.collection_index)] ?? { text: '', picture: '' })) }
-      void navigator.clipboard?.writeText(JSON.stringify({ [clipboard.key]: clipboard.body }, null, 2)).catch(() => {})
+      const copy: CopiedElement = { name: el.name, key: String(t.path.at(-1)).split('/').pop()!, body: body ?? {}, sent: buttonsIn(el).map((b) => structuredClone(ws.currentScene.buttons[Number(b.props.collection_index)] ?? { text: '', picture: '' })) }
+      copyElement(copy)
+      void navigator.clipboard?.writeText(JSON.stringify({ [copy.key]: copy.body }, null, 2)).catch(() => {})
     }),
     paste: () => void attempt(() => {
-      const s = get(), sel = s?.chosen.at(-1) ?? s?.middle()
+      const s = get(), sel = s?.chosen.at(-1) ?? s?.middle(), clipboard = copied.element
       if (!clipboard || !s || !sel) return
       const el = roomIn(sel), { sent } = clipboard
       const into = s.inFree(listTarget(ws.pack!, el) && !['label', 'image'].includes(el.type) ? el : el.parent)!, name = freeName(new Set(into.children.map((c) => c.name)), clipboard.name), base = clipboard.key.split('@')[1]

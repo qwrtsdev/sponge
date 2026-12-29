@@ -25,7 +25,7 @@ const WORDS = { '*': '' }, SHAPE = {
 const fits = (v: unknown, as: unknown): boolean => Array.isArray(as) ? Array.isArray(v) && v.every((x) => fits(x, as[0]))
   : isObject(as as Json) ? isObject(v as Json) && Object.entries(as as object).every(([k, shape]) => k === '*' ? Object.values(v as object).every((x) => fits(x, shape)) : (v as Record<string, unknown>)[k.replace('?', '')] === undefined ? k.endsWith('?') : fits((v as Record<string, unknown>)[k.replace('?', '')], shape))
   : typeof v === typeof as
-const LAYERS = { '*': { of: 0, 'cells?': { kind: '', w: 0, h: 0 }, layers: [{ name: '', visible: true, locked: true, opacity: 0, png: '' }] } }
+const LAYERS = { '*': { of: 0, 'cells?': { kind: '', w: 0, h: 0, 'fps?': 0 }, layers: [{ name: '', visible: true, locked: true, opacity: 0, png: '' }] } }
 const KINDS = 'form confirm input chest hud toast npc loading pause element'.split(' ')
 
 export function readOwn(text: string | undefined): Own {

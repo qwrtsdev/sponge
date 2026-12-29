@@ -77,9 +77,19 @@ const written = new Map<string, OffscreenCanvas>()
 export function lettering(text: string): OffscreenCanvas {
   let s = written.get(text)
   if (!s) {
-    const b = textBitmap({ text, color: 0xffffffff, bold: false, shadow: false, scale: 1 }).bitmap!
-    s = new OffscreenCanvas(b.width, b.height)
-    s.getContext('2d')!.putImageData(new ImageData(bytesOf(b), b.width, b.height), 0, 0)
+    const { bitmap: b, missing } = textBitmap({ text, color: 0xffffffff, bold: false, shadow: false, scale: 1 })
+    s = new OffscreenCanvas(b?.width || 1, b?.height || 1)
+    let pen = s.getContext('2d')!
+    if (missing.length || !b) {
+      // letters of other alphabets come from the computer, as in the preview of a menu
+      const font = '600 8px "Noto Sans Thai Variable", sans-serif'
+      pen.font = font
+      s = new OffscreenCanvas(Math.ceil(pen.measureText(text).width) || 1, 12)
+      pen = s.getContext('2d')!
+      pen.font = font
+      pen.fillStyle = '#fff'
+      pen.fillText(text, 0, 8)
+    } else pen.putImageData(new ImageData(bytesOf(b), b.width, b.height), 0, 0)
     written.set(text, s)
   }
   return s
@@ -501,10 +511,11 @@ export class PixelStage {
     if (tool === 'text') {
       const { bitmap, missing } = this.lettering(e.button)
       if (!bitmap) return this.onText(tr('Write the text above first'))
+      // half a word is worse than none
+      if (missing.length) return this.onText(tr('The pixel font has no {0}', missing.join(' ')))
       const at = this.textAt(p, bitmap)
       this.doc.edit(tr('Text'), this.area, (b) => stamp(b, bitmap, at.x, at.y, this.area))
       this.onUse(this.ink(e.button))
-      if (missing.length) this.onText(tr('The pixel font has no {0}', missing.join(' ')))
       return
     }
     if (tool === 'wand') {
@@ -580,7 +591,7 @@ export class PixelStage {
         const x = (i % W) + dx, y = Math.floor(i / W) + dy
         if (v && inside(this.doc.bounds, x, y)) moved[y * W + x] = 1
       })
-      this.doc.setSelection(moved)
+      s.started ? this.doc.moveSelection(moved) : this.doc.setSelection(moved)
     }
     if (['pencil', 'line', 'rect', 'ellipse'].includes(this.options.tool) && s.started) this.onUse(this.ink(s.button))
     if ((this.options.tool === 'select' || this.options.tool === 'lasso') && s.path.length < 2 && !e.shiftKey) this.doc.setSelection(null)
