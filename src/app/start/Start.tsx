@@ -1,7 +1,7 @@
+import { PackIcon } from './PackIcon.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { language, tr, within } from '../../core/i18n.ts'
 import { setFact, setVersion, type Pack } from '../../core/pack/pack.ts'
-import { decodePng } from '../../core/pixel/png.ts'
 import type { SkinId } from '../../core/templates/skins.ts'
 import { onDesktop } from '../../storage/desktop.ts'
 import { canOpenFolders, pickFolder, readChosen, readDropped } from '../../storage/folder.ts'
@@ -167,7 +167,7 @@ const isGames = (k: Kit): boolean => Boolean(k.plain || k.forms)
 const GROUPS = [[tr('Sponge designs'), tr('Your pack draws them. Players need the pack.'), KITS.filter((k) => !isGames(k))], [tr('Minecraft forms'), tr('The game draws them. No pack needed.'), KITS.filter(isGames)]] as const
 
 function NewPack({ kit, onClose }: { kit: Kit; onClose: () => void }) {
-  const { attempt } = useVoice(), [name, setName] = useState('My pack'), [about, setAbout] = useState(''), [icon, setIcon] = useState<{ png: Uint8Array<ArrayBuffer>; src: string } | null>(null), file = useRef<HTMLInputElement>(null)
+  const { attempt } = useVoice(), [name, setName] = useState('My pack'), [about, setAbout] = useState(''), [icon, setIcon] = useState<Uint8Array<ArrayBuffer> | null>(null)
   const [more, setMore] = useState({ version: '1.0.0', game: '1.21.0', authors: '', url: '', license: '' })
   return (
     <Dialog title={kit === EMPTY ? tr('New blank pack') : tr('New pack: {0}', within(kit.name))} onClose={onClose}>
@@ -177,7 +177,7 @@ function NewPack({ kit, onClose }: { kit: Kit; onClose: () => void }) {
           await newPack(kit, name.trim(), about.trim(), 'sponge', (pack) => {
             setVersion(pack, more.version)
             for (const [field] of FACTS) setFact(pack, field, more[field])
-            if (icon) pack.write('pack_icon.png', icon.png)
+            if (icon) pack.write('pack_icon.png', icon)
           })
         })
       }}>
@@ -186,20 +186,7 @@ function NewPack({ kit, onClose }: { kit: Kit; onClose: () => void }) {
         <details className="names more">
           <summary>{tr('More options')}</summary>
           <p className="muted small">{tr('All of it can wait. It is in Settings, Pack, later.')}</p>
-          <div className="row">
-            <img className="pixels" src={icon?.src ?? `${SITE}icon.png`} width={48} height={48} alt="" />
-            <Button onClick={() => file.current!.click()}>{tr('Choose icon')}</Button>
-            <span className="muted small">{tr('A square PNG')}</span>
-            <input ref={file} hidden type="file" accept="image/png" aria-label={tr('Choose icon')} onChange={(e) => {
-              const f = e.target.files?.[0]
-              e.target.value = ''
-              if (f) void attempt(async () => {
-                const png = new Uint8Array(await f.arrayBuffer()), { width, height } = decodePng(png)
-                if (width !== height) throw new Error(tr('The icon of a pack should be square'))
-                setIcon({ png, src: URL.createObjectURL(f) })
-              })
-            }} />
-          </div>
+          <PackIcon png={icon} onChange={setIcon} />
           {[['version', tr('Version'), '', /^\d+\.\d+\.\d+$/] as const, ...FACTS].map(([field, label, note, check]) => (
             <label key={field} className="label"><span>{label}</span><input className="field" required={field === 'version' || field === 'game'} pattern={check.source.slice(1).replace(/\$$/, '') || undefined} title={note} value={more[field]} onChange={(e) => setMore({ ...more, [field]: e.target.value })} /></label>
           ))}

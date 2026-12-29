@@ -381,7 +381,7 @@ function Empty() {
           {!menus && <Button main={empty} icon="plus" onClick={() => void attempt(async () => (await addMenuTo('free', true), ws.open('ui/menus.json')))}>{tr('Blank menu')}</Button>}
           <Button icon="layout" onClick={() => setLibrary(true)}>{tr('Menu or form…')}</Button>
         </div>
-        {empty && <p className="small">{tr('For pictures, texts and sounds, press the plus beside Files.')}</p>}
+        {empty && <p className="small">{tr('For pictures, texts and sounds, press the plus above the files.')}</p>}
       </div>
       {library && <MenuLibrary onClose={() => setLibrary(false)} />}
     </>

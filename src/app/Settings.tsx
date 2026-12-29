@@ -5,6 +5,7 @@ import { onDesktop } from '../storage/desktop.ts'
 import { nextVersion } from '../storage/next.ts'
 import { chooseGameVersion, forgetGameFiles, GAME_VERSIONS, gameFilesAllowed, gameVersion } from '../storage/vanilla.ts'
 import { GameFiles } from './start/GameFiles.tsx'
+import { PackIcon } from './start/PackIcon.tsx'
 import { Button, Choice, Dialog, Icon, Switcher, Text, useVoice } from './kit.tsx'
 import { drawing, general, setTheme, viewing } from './prefs.ts'
 import { ENGINES } from '../core/templates/servers.ts'
@@ -82,6 +83,7 @@ function PackPart() {
     <>
       <Setting name={tr('Name')}><Text label={tr('Name')} value={m.name} check={(v) => !!v.trim()} onChange={(v) => describePack(pack, 'name', v.trim())} /></Setting>
       <Setting name={tr('Description')}><Text label={tr('Description')} value={m.description} onChange={(v) => describePack(pack, 'description', v)} /></Setting>
+      <Setting name={tr('Icon')} note={tr('A square PNG')}><PackIcon png={(pack.bytes('pack_icon.png') as Uint8Array<ArrayBuffer> | undefined) ?? null} onChange={(png) => pack.editTexts(tr('Choose icon'), [['pack_icon.png', png]])} /></Setting>
       <Setting name={tr('Version')} note={fixed ? tr('{0} is filled in by a build script', m.version) : tr('Raise it so players download the pack again')}>
         {fixed ? <span /> : <Text label={tr('Version')} mono value={m.version} check={(v) => /^\d+\.\d+\.\d+$/.test(v)} onChange={(v) => setVersion(pack, v)} />}
       </Setting>

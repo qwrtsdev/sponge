@@ -2238,7 +2238,6 @@ export const TH: Record<string, string> = {
   'An empty window': 'หน้าต่างว่าง',
   'This pack is empty': 'แพ็กนี้ยังว่างอยู่',
   'Begin with a menu. Each menu is a page, and a button in it can open the next.': 'เริ่มจากเมนู แต่ละเมนูคือหนึ่งหน้า และปุ่มในเมนูเปิดหน้าถัดไปได้',
-  'For pictures, texts and sounds, press the plus beside Files.': 'ถ้าต้องการรูป ข้อความ หรือเสียง กดเครื่องหมายบวกข้างคำว่าไฟล์',
   'Add more pages': 'เพิ่มหน้า',
   'Each menu is a page. In Flow you add menus and connect a button to the menu it opens.': 'แต่ละเมนูคือหนึ่งหน้า ในเส้นทางเมนู คุณเพิ่มเมนูและเชื่อมปุ่มไปยังเมนูที่จะเปิด',
   'Open Flow': 'เปิดเส้นทางเมนู',
@@ -2299,4 +2298,6 @@ export const TH: Record<string, string> = {
   'Pictures of Sponge': 'รูปของ Sponge',
   'From your computer…': 'จากคอมพิวเตอร์…',
   'Everybody who has the pack sees it. It needs no code.': 'ทุกคนที่มีแพ็กจะเห็น ไม่ต้องใช้โค้ด',
+  'For pictures, texts and sounds, press the plus above the files.': 'ถ้าต้องการรูป ข้อความ หรือเสียง กดเครื่องหมายบวกเหนือไฟล์',
+  'Icon': 'ไอคอน',
 }

@@ -1,7 +1,7 @@
 import { memo, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import { tr } from '../../core/i18n.ts'
 import { parse, set, stringify, type Json } from '../../core/json.ts'
-import { checkPath, kindOf, type Kind } from '../../core/pack/pack.ts'
+import { checkPath, kindOf, manifestOf, type Kind } from '../../core/pack/pack.ts'
 import { createBitmap } from '../../core/pixel/image.ts'
 import { encodePng } from '../../core/pixel/png.ts'
 import { followForm, formName, isFormFile } from '../../core/forms/form.ts'
@@ -64,7 +64,7 @@ const FileRow = memo(function FileRow({ path, name, depth, folder, kind, active,
 })
 
 export function Files() {
-  const w = useWorkspace(), pack = w.pack!, { ask, attempt, tell } = useVoice()
+  const w = useWorkspace(), pack = w.pack!, { ask, attempt, tell } = useVoice(), name = (manifestOf(pack)?.name || w.project!.name).replace(/§./g, '')
   const [find, setFind] = useState(''), [closed, setClosed] = useState<ReadonlySet<string>>(new Set()), [menu, setMenu] = useState<Asked | null>(null), [glyphs, setGlyphs] = useState(false), [library, setLibrary] = useState(false), [recolor, setRecolor] = useState<string | null>(null)
   const rows = useMemo(() => {
     const words = find.trim().toLowerCase(), out: Line[] = [], seen = new Set<string>()
@@ -141,7 +141,7 @@ export function Files() {
   return (
     <>
       <div className="head">
-        <h3>{tr('Files')}</h3>
+        <h3 className="cut" title={name}>{name}</h3>
         <Pop menu button={(b) => <Tool tiny icon="plus" label={tr('New file')} {...b} />}>
           {(close) => <MenuList close={close} items={[{ label: tr('Menu or form…'), icon: 'layout', run: () => setLibrary(true) }, null, { label: tr('JSON UI file'), icon: 'layout', run: () => void make('ui') }, { label: tr('Picture'), icon: 'image', run: () => void make('texture') }, { label: tr('Glyph sheet'), icon: 'grid-3x3', run: () => setGlyphs(true) }, { label: tr('Text file'), icon: 'file-text', run: () => void make('text') }, null, { label: tr('Import files…'), icon: 'upload', run: () => void attempt(async () => { const files = await chooseFiles(); if (files.length) tell(broughtText(await bring(files))) }) }]} />}
         </Pop>
