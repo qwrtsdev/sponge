@@ -22,6 +22,7 @@ export function menuPainter(pack: Pack, outside: (name: string) => Texture | nul
     return known.get(name)!
   } })
   return (pen, scene, width, height, state = {}) => {
+    painter.measure()
     const { sample, root } = sampleOf(scene, {}), screen = openScreen(library, root, { width, height, sample, ...state }), items = screen.root ? drawList(screen.root, screen.layout) : []
     painter.paint(pen, items, screen.builder)
     return { screen, items }

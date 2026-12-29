@@ -99,24 +99,29 @@ export class Painter {
     const ruler = penOf(newSurface(1, 1))
     ruler.font = FALLBACK
     const widths = new Map<string, number>()
-    outside.width = (c) => {
+    const width = (c: string): number => {
       let w = widths.get(c)
       if (w === undefined) widths.set(c, (w = Math.ceil(ruler.measureText(c).width)))
       return w
     }
     // where the visible part of each cell begins and how wide it is, once per sheet
     const cells = new WeakMap<Texture, { x: number; w: number }[]>()
-    outside.glyph = (char) => {
+    const glyph = (char: string): { x: number; w: number; h: number } | null => {
       const t = this.pictures.texture(sheetOf(char))
       if (!t) return null
       let all = cells.get(t)
       if (!all) cells.set(t, (all = inkOf(t)))
       return { ...all[char.charCodeAt(0) & 255]!, h: t.width / 16 }
     }
+    this.measure = () => void Object.assign(outside, { width, glyph })
+    this.measure()
   }
+  /** Texts are measured with the pictures of whoever draws them. There are several at a time, each with its own pack, so everyone says so before. */
+  readonly measure: () => void
 
   /** {@link pen} must be set up so that one unit is one pixel of the game's screen. */
   paint(pen: Pen, items: Item[], builder: Builder): void {
+    this.measure()
     pen.imageSmoothingEnabled = false
     let clip: Box['clip'] = null
     pen.save()

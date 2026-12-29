@@ -270,6 +270,7 @@ export class Stage {
 
   private build(): void {
     if (!ws.pack) return
+    this.painter.measure()
     this.basis = this.basisNow()
     const start = performance.now(), main = this.view.play ? null : ws.selected.at(-1), state = this.view.state
     // the state of the selected button can be looked at while editing
@@ -751,7 +752,7 @@ export class Stage {
   sentRow(el: El): ReturnType<typeof rowOf> {
     for (let at: El | null = el; at; at = at.parent) {
       const row = rowOf(this.screen!.builder, at, ws.currentScene)
-      if (row) return row.list === 'inputs' || (at === el && !at.where) ? row : null
+      if (row) return row.list === 'inputs' || (!at.where && (at === el || el.type === 'button')) ? row : null
     }
     return null
   }
