@@ -31,6 +31,7 @@ Nothing that you typed or made gets lost:
 - An animation keeps its speed
 - **Rename** reaches the bindings of an element that a form puts in by itself. Until now all menus of such a pack lay on top of each other afterwards
 - What is added to a part that several menus share says so
+- With many buttons selected, **From your server** lists them by picture and name, and all of them. Until now it ended after twelve fields
 - **Write my own** and `Del` count for one button or row. Until now they reached every one of its kind
 - A name in a small window counts when you click beside it. Until now only `Enter` kept it
 - A button that is copied to another menu takes its words, picture and action along

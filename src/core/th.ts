@@ -2184,8 +2184,6 @@ export const TH: Record<string, string> = {
   'This code shows it, with the words of your example.': 'โค้ดนี้เปิดฟอร์ม พร้อมข้อความในตัวอย่างของคุณ',
   'From your server': 'มาจากเซิร์ฟเวอร์',
   'In your pack': 'อยู่ในแพ็ก',
-  'Example words and pictures. They go into the code, and your server sends the real ones.': 'ข้อความและรูปตัวอย่าง จะไปอยู่ในโค้ด แล้วเซิร์ฟเวอร์จะส่งของจริงมาแทน',
-  'Place, size and look. The same for every player.': 'ตำแหน่ง ขนาด และหน้าตา ผู้เล่นทุกคนเห็นเหมือนกัน',
   'Connections': 'การเชื่อมต่อ',
   'Where the words come from and what a press reports. Leave them as they are, or the element stays empty.': 'ข้อความมาจากไหน และการกดแจ้งอะไรออกไป ไม่ต้องแก้ ไม่อย่างนั้นองค์ประกอบจะว่างเปล่า',
   'Draw it yourself': 'วาดเอง',
@@ -2318,4 +2316,6 @@ export const TH: Record<string, string> = {
   'Others can be based on “{0}” now': 'ชิ้นอื่นอ้างอิง “{0}” ได้แล้ว',
   'Move a tab': 'ย้ายแท็บ',
   'Drag it, or Ctrl Shift ← →': 'ลาก หรือกด Ctrl Shift ← →',
+  'Words and pictures. Your server sends them, so they can change at any time. These are examples.': 'ข้อความและรูป เซิร์ฟเวอร์เป็นคนส่งมา จึงเปลี่ยนได้ตลอด ที่เห็นนี้เป็นตัวอย่าง',
+  'Place, size and look. Players download them with the pack.': 'ตำแหน่ง ขนาด และหน้าตา ผู้เล่นโหลดไปพร้อมกับแพ็ก',
 }

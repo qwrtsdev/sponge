@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { tr } from '../../core/i18n.ts'
 import { parse, type Json, type JsonObject } from '../../core/json.ts'
 import type { Arrange } from '../../core/ui/arrange.ts'
@@ -24,10 +24,10 @@ import { autoOf, isAuto, setAuto, type Auto } from '../../core/ui/auto.ts'
 import { CardFields } from './CardFields.tsx'
 import { sentTo, type Sent } from './sent.ts'
 import { expand, fieldsOf } from '../../core/templates/flow.ts'
-import { layoutOf, progressOf, withProgress } from '../../core/templates/menus.ts'
+import { layoutOf, progressOf, withoutProgress, withProgress } from '../../core/templates/menus.ts'
 import { Slots } from './Slots.tsx'
 import { Conditions, Opens, Rules, Values } from './Rules.tsx'
-import { TexturePicker } from './TexturePicker.tsx'
+import { TexturePicker, Thumb } from './TexturePicker.tsx'
 
 const ALWAYS: Record<string, string[]> = {
   label: ['text', 'color', 'text_alignment', 'font_scale_factor', 'shadow'],
@@ -96,7 +96,7 @@ function Panel({ el, count, stage, change, onArrange }: { el: El; count: number;
       <Conditions scene={ws.currentScene} />
       {count < 2 && <Face el={el} change={change} />}
       <div className="section">
-        <Part name={tr('In your pack')} about={tr('Place, size and look. The same for every player.')} />
+        <Part name={tr('In your pack')} about={tr('Place, size and look. Players download them with the pack.')} />
         <div className="title">
           <span className="grow">{count > 1 ? tr('{0} elements', count) : window === el ? tr('Window') : freeButton(el) === el ? tr('Button') : tr(TYPES[el.type] ?? el.type)}</span>
           {target && <Tool tiny icon="code" label={tr('Show code')} onClick={() => ws.show(target.file, target.path)} />}
@@ -286,7 +286,7 @@ function Face({ el, change }: { el: El; change: Change }) {
 
 /** The panel has two halves, because one is sent by a server every time and the other is kept in the pack. */
 const Part = ({ name, about }: { name: string; about: string }) => <div className="part"><h3>{name}</h3><p className="muted small">{about}</p></div>
-const SENT = tr('Example words and pictures. They go into the code, and your server sends the real ones.')
+const SENT = tr('Words and pictures. Your server sends them, so they can change at any time. These are examples.')
 
 /** How far a quest is, which is hidden in front of the text of its button. */
 function barOf(stage: Stage, el: El): ReactNode {
@@ -308,7 +308,7 @@ function FromServer({ el, stage }: { el: El; stage: Stage }) {
 function Sentences({ el, stage }: { el: El; stage: Stage }) {
   const { scenes, scene } = ws, { root, width, height, sample } = stage.view
   // the element stays the same while its text is typed, and so do the fields
-  const found = useMemo(() => sentTo(el, scenes[scene]!, scenes, ws.pack!, ws.library, { root, width, height, vars: sample.vars }).slice(0, 12), [ws.version, el, scenes, scene])
+  const found = useMemo(() => sentTo(el, scenes[scene]!, scenes, ws.pack!, ws.library, { root, width, height, vars: sample.vars }), [ws.version, el, scenes, scene])
   const bar = barOf(stage, el)
   if (!found.length) return bar && <div className="section sent"><Part name={tr('From your server')} about={SENT} />{bar}</div>
   // everything of one button
@@ -323,21 +323,36 @@ function Sentences({ el, stage }: { el: El; stage: Stage }) {
     setProps(ws.pack!, ws.library, b, { $face: face.replace('plain_face', box.w > box.h * 2 || box.h < 40 ? 'line_face' : 'tile_face') }, edits)
     ws.apply(tr('Button layout'), edits)
   })
-  return (
-    <div className="section sent">
-      <Part name={tr('From your server')} about={SENT} />
-      {found.filter((f) => one === undefined || !f.id.startsWith('card')).map((f) => (
+  const field = (f: Sent): ReactNode => (
         <div key={f.id} className="label">
           <span>{f.label}</span>
           {f.kind === 'text' ? <RichText area label={tr('Example: {0}', f.label)} value={f.value} onChange={(v, more) => put(f, v, more)} /> : <TexturePicker value={f.value} onChange={(v) => (f.button === undefined ? put(f, v) : pictureOn(f.button, v))} />}
           {f.kind === 'text' && <Values texts={[f.value]} own={f.button === undefined ? [] : fieldsOf(scenes[scene]!.buttons[f.button]!, scenes[scene]!)} {...(found.length < 4 ? { onAdd: (sign: string) => put(f, `${f.value} ${sign}`) } : {})} />}
         </div>
-      ))}
+  )
+  // of many buttons only the names, because nobody finds the right one among forty fields
+  const many = of.size > 1 && [...of].filter((n) => n !== undefined).length > 1, alone = found.filter((f) => (many ? f.button === undefined : one === undefined || !f.id.startsWith('card')))
+  return (
+    <div className="section sent">
+      <Part name={tr('From your server')} about={SENT} />
+      {alone.map(field)}
+      {many && [...of].map((n) => n !== undefined && <OneButton key={n} name={scenes[scene]!.buttons[n]!.text} picture={scenes[scene]!.buttons[n]!.picture}>{() => found.filter((f) => f.button === n).map(field)}</OneButton>)}
       {bar}
       {one !== undefined && scenes[scene]!.kind === 'form' && !found.some((f) => f.kind === 'picture') && <div className="label"><span>{tr('Picture')}</span><TexturePicker value={scenes[scene]!.buttons[one]!.picture} onChange={(picture) => pictureOn(one, picture)} /></div>}
       {one !== undefined && scenes[scene]!.buttons[one]!.card && <CardFields of={tr('button {0}', one)} name={scenes[scene]!.buttons[one]!.text} card={scenes[scene]!.buttons[one]!.card!} set={(card, more) => ws.changeScene((s) => ({ ...s, buttons: s.buttons.map((x, n) => (n === one ? { ...x, card } : x)) }), more)} />}
       {one !== undefined && <><div className="label"><span>{tr('On press')}</span><Opens scene={scenes[scene]!} index={one} label={tr('On press')} /></div>{scenes[scene]!.kind !== 'confirm' && <Rules scene={scenes[scene]!} index={one} />}</>}
     </div>
+  )
+}
+
+/** A button among others: its picture and first line, and all of it when it is opened. */
+function OneButton({ name, picture, children }: { name: string; picture: string; children: () => ReactNode }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <details className="one" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>{picture && <Thumb name={picture} size={18} />}<span className="cut">{withoutProgress(name).replace(/§./g, '').split('\n')[0]!.trim() || tr('Button')}</span></summary>
+      {open && children()}
+    </details>
   )
 }
 
