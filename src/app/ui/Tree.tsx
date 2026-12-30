@@ -210,7 +210,7 @@ const inside = (el: El, of: El): boolean => {
 }
 
 const wordsIn = (el: El, screen: Screen | null): string => (el.visible && !el.offState && (el.type === 'label' ? note(el, screen) : el.children.map((c) => wordsIn(c, screen)).find(Boolean))) || ''
-function note(el: El, screen: Screen | null): string {
+export function note(el: El, screen: Screen | null): string {
   // the words that are seen, and not the name of the value they come from
   if (el.type === 'label') return String(screen?.layout.boxes.get(el)?.text ?? el.props.text ?? '').replace(/§./g, '')
   if (el.type === 'image') return String(el.props.texture ?? el.bag.get('#texture') ?? '').split('/').pop()!

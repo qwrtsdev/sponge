@@ -2316,6 +2316,8 @@ export const TH: Record<string, string> = {
   'Others can be based on “{0}” now': 'ชิ้นอื่นอ้างอิง “{0}” ได้แล้ว',
   'Move a tab': 'ย้ายแท็บ',
   'Drag it, or Ctrl Shift ← →': 'ลาก หรือกด Ctrl Shift ← →',
+  'Select inside': 'เลือกข้างใน',
+  'A button is one element and no group. Ctrl and click selects what is in it': 'ปุ่มเป็นชิ้นเดียว ไม่ใช่กลุ่ม กด Ctrl แล้วคลิกเพื่อเลือกสิ่งที่อยู่ข้างใน',
   'Words and pictures. Your server sends them, so they can change at any time. These are examples.': 'ข้อความและรูป เซิร์ฟเวอร์เป็นคนส่งมา จึงเปลี่ยนได้ตลอด ที่เห็นนี้เป็นตัวอย่าง',
   'Place, size and look. Players download them with the pack.': 'ตำแหน่ง ขนาด และหน้าตา ผู้เล่นโหลดไปพร้อมกับแพ็ก',
 }

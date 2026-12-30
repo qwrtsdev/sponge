@@ -17,6 +17,9 @@ export const groupedOf = (el: El): boolean | null => written(el) ?? (isWindow(el
 export const isGroup = (el: El): boolean => written(el) === true
 export const isWhole = (el: El): boolean => groupedOf(el) ?? (CONTROLS.has(el.type) || isAuto(el) || freeButton(el) === el)
 
+/** Buttons, switches and the like are one thing for the game. They are whole without being a group. */
+export const isControl = (el: El): boolean => CONTROLS.has(el.type) && !isGroup(el)
+
 /** What a double click goes into. Pictures and texts of a button are opened at once instead. */
 export const goesInto = (el: El): boolean => isGroup(el) || isWindow(el) || isAuto(el)
 

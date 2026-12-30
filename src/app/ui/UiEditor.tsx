@@ -11,7 +11,7 @@ import { putComponent, takeComponent, type Component } from '../../core/ui/compo
 import { freeButton, isFreeBody } from '../../core/ui/free.ts'
 import { isObject } from '../../core/ui/library.ts'
 import { autoLayout, swapEntries } from '../../core/ui/auto.ts'
-import { aroundOf, isGroup, isWindow, roomIn } from '../../core/ui/group.ts'
+import { aroundOf, isControl, isGroup, isWindow, roomIn } from '../../core/ui/group.ts'
 import { copyExample, deleteExample, SHARED } from './addMenu.ts'
 import { unwrap, wrapThem, type Around } from '../../core/ui/wrap.ts'
 import { rowOf, swapRows } from './sent.ts'
@@ -20,7 +20,7 @@ import { stackAxis } from '../../core/ui/layout.ts'
 import { keepComponent } from '../../storage/components.ts'
 import { safeOf, type Safe } from '../../core/ui/safe.ts'
 import { drawnOn, guiSize, type Screen } from '../../core/ui/screen.ts'
-import { Choice, Edge, Floating, Button, Icon, MenuList, Pop, Tool, useNarrow, useVoice, type MenuItem } from '../kit.tsx'
+import { Choice, Edge, Floating, Button, Icon, MenuList, middle, Pop, Tool, useNarrow, useVoice, type MenuItem } from '../kit.tsx'
 import { canBeQr } from '../../core/templates/pause.ts'
 import { fillPictures, HUD, LOADING, NPC, PAUSE, TOAST, type PlainId } from '../start/kits.ts'
 import { copied, copyElement, type CopiedElement } from '../copied.ts'
@@ -50,7 +50,7 @@ import { AddLibrary, needOf } from './AddLibrary.tsx'
 import { OwnPicture } from './OwnPicture.tsx'
 import { ServerCode } from './ServerCode.tsx'
 import { Stage, type View } from './stage.ts'
-import { Tree } from './Tree.tsx'
+import { iconOf, note, Tree } from './Tree.tsx'
 
 const Code = lazy(() => import('../files/Code.tsx'))
 
@@ -233,7 +233,7 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
       } else if (key === 'Delete' || key === 'Backspace') act.remove()
       else if (key === 'F2') { const el = s.find(ws.selected.at(-1) ?? ''); if (el) void renaming.current(el) }
       else if (mod && key === 'd') act.duplicate()
-      else if (mod && key.toLowerCase() === 'g') e.shiftKey ? act.unwrap() : act.wrap('group')
+      else if (mod && key.toLowerCase() === 'g') e.shiftKey ? act.ungroup() : act.wrap('group')
       else if (!e.altKey && (key === ']' || key === '[')) act.layer(key === ']' ? (mod ? 'forward' : 'front') : mod ? 'backward' : 'back')
       else if (mod && key === 'c') act.copy()
       // without a copied element it may be a picture from another program, see below
@@ -291,7 +291,7 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
   ] })
   const grouping = (off: boolean, no: boolean): MenuItem[] => [
     { label: tr('Group'), icon: 'group', keys: 'Ctrl G', off, run: () => act.wrap('group') },
-    { label: tr('Ungroup'), icon: 'ungroup', keys: 'Ctrl Shift G', off: no, run: act.unwrap },
+    { label: tr('Ungroup'), icon: 'ungroup', keys: 'Ctrl Shift G', off: no, run: act.ungroup },
   ]
   const ordering = (off: boolean): MenuItem => ({ label: tr('Order'), icon: 'layers', off, items: [
     { label: tr('Bring to front'), icon: 'arrow-bar-up', keys: ']', run: () => act.layer('front') },
@@ -299,8 +299,14 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
     { label: tr('Send backward'), icon: 'arrow-down', keys: 'Ctrl [', run: () => act.layer('backward') },
     { label: tr('Send to back'), icon: 'arrow-bar-down', keys: '[', run: () => act.layer('back') },
   ] })
+  /** A click takes a button as a whole. This is the way to what is in it, for everybody who does not know Ctrl and click. */
+  const parts = (el: El): MenuItem[] => {
+    const all = stage.current?.partsIn(el).slice(0, 12) ?? []
+    return all.length ? [{ label: tr('Select inside'), icon: 'arrow-down', items: all.map((p) => ({ label: middle(note(p, stage.current!.screen).trim() || p.name, 28), icon: iconOf(p), run: () => ws.select([p.id]) })) }] : []
+  }
   const items = (el: El): (MenuItem | null)[] => [
     { label: tr('Select parent'), icon: 'arrow-up', keys: 'Esc', off: !el.parent, run: act.parent },
+    ...parts(el),
     { label: tr('Show code'), icon: 'code', run: act.code },
     { label: tr('Edit picture'), icon: 'brush', keys: 'Enter', off: !stage.current?.pictureIn(el), run: () => drawOn(stage.current!.pictureIn(el)!) },
     null,
@@ -310,7 +316,8 @@ export function UiEditor({ path, onExport, onTrial }: { path: string; onExport: 
     { label: tr('Duplicate'), icon: 'images', keys: 'Ctrl D', run: act.duplicate },
     { label: tr('Auto layout'), icon: 'layout', keys: 'Shift A', run: act.auto },
     ...(ws.selected.length === 2 ? [{ label: tr('Swap positions'), icon: 'repeat', keys: 'Shift X', run: act.swap }] : []),
-    ...grouping(false, !isGroup(el)),
+    // a button is no group, so there is nothing to take apart
+    ...grouping(false, !isGroup(el)).slice(0, isControl(el) ? 1 : 2),
     boxing(false, !el.children.length),
     { label: tr('Reuse'), icon: 'repeat', items: [
       { label: tr('Make reusable'), icon: 'repeat', run: act.extract },
@@ -549,6 +556,11 @@ function actions(get: () => Stage | null, attempt: Attempt, say: ReturnType<type
     const el = main(), s = get()
     if (el && s) void attempt(() => work(el, s))
   }
+  const takeApart = (el: El, s: Stage): void => {
+    const r = unwrap(ws.pack!, el, s.boxOf)
+    inPlace(s, () => ws.apply(tr('Unwrap'), r.edits))
+    ws.select(r.ids)
+  }
   /** For a change after which everything should still stand where it was. In a part that is shared, places of another size can shift. */
   const inPlace = (s: Stage, change: () => void): void => {
     const before = drawnOn(s.next())
@@ -735,11 +747,11 @@ function actions(get: () => Stage | null, attempt: Attempt, say: ReturnType<type
       ws.select([r.id])
       if (around === 'scroll') say(tr('Reduce its height now. What does not fit is scrolled'))
     }),
-    unwrap: () => run((el, s) => {
-      const r = unwrap(ws.pack!, el, s.boxOf)
-      inPlace(s, () => ws.apply(tr('Unwrap'), r.edits))
-      ws.select(r.ids)
+    ungroup: () => run((el, s) => {
+      if (isControl(el)) throw new Error(tr('A button is one element and no group. Ctrl and click selects what is in it'))
+      takeApart(el, s)
     }),
+    unwrap: () => run(takeApart),
     /** Moves the element to the top of the file, so that others can be based on it. */
     extract: () => run((el) => {
       const t = targetOf(ws.pack!, el), ns = t && ws.library.namespaces.get(t.file)

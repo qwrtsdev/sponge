@@ -584,6 +584,11 @@ export class Stage {
     return pictureOf(el) ?? (inner && pictureOf(inner))
   }
 
+  /** The texts and pictures that are seen in an element, the uppermost first. */
+  partsIn(el: El): El[] {
+    return [...new Set(this.items.filter((i) => i.el.id.startsWith(`${el.id}/`) && this.reallyShown(i.el) && (i.el.type === 'label' ? i.box.text?.trim() : pictureOf(i.el))).map((i) => i.el))].reverse()
+  }
+
   /** What a click here would select. */
   private picked(e: MouseEvent): El | null {
     const el = this.hit(e)
