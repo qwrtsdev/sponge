@@ -128,8 +128,10 @@ test('a picture keeps its layers under a new name', async ({ page }) => {
   await page.waitForTimeout(900)
   const layers = (p: string) => page.evaluate(async (x) => (await window.ws.doc(x)).layers.length, p)
   expect(await layers(crown)).toBe(2)
-  await page.evaluate((p) => { const { ws } = window; ws.flush(p); ws.pack.rename(p, 'textures/ui/icons/king.png'); ws.renamed(p, 'textures/ui/icons/king.png') }, crown)
+  await page.evaluate((p) => { window.ws.moveFiles([[p, 'textures/ui/icons/king.png']], 'x') }, crown)
   expect(await layers('textures/ui/icons/king.png')).toBe(2)
+  await page.evaluate(() => window.ws.undo())
+  expect(await layers(crown)).toBe(2)
 })
 
 test('an error while drawing leaves the pack and a way out, and no empty page', async ({ page }) => {
