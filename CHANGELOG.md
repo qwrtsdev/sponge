@@ -65,6 +65,7 @@ Files:
 - A pack opens with something to see, and not with its list of variables
 - **Your packs** have a menu: rename, duplicate, delete. The list has the name that is in the pack, and says when it was open
 - Names of files keep the letters of every language
+- The tabs of open files can be dragged into another order, and the pack keeps it
 
 The program updates itself:
 

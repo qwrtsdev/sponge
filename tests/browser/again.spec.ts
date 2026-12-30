@@ -238,3 +238,41 @@ test('a copy does not hide its original, and a new name is in the list of packs'
   await expect(page.locator('.recent')).toContainText('Toms lobby')
   await expect(page.locator('.recent')).toContainText(/opened at \d/)
 })
+
+test('a tab is dragged along the bar, the others make room, and the pack keeps the order', async ({ page }) => {
+  await start(page)
+  await page.evaluate(() => { for (const p of ['pack_icon.png', 'manifest.json']) window.ws.open(p) })
+  await page.evaluate(() => { window.ws.pack.write('texts/en_US.lang', new TextEncoder().encode('a=b\n')); window.ws.open('texts/en_US.lang') })
+  const tabs = () => page.evaluate(() => window.ws.tabs.map((t: string) => t.split('/').pop())), tab = (name: string) => page.locator('.tab', { hasText: name })
+  const middle = async (name: string): Promise<[number, number]> => { const b = (await tab(name).boundingBox())!; return [b.x + b.width / 2, b.y + b.height / 2] }
+  const before = await tabs(), first = before[0]!, last = before.at(-1)!
+  expect(before.slice(-3)).toEqual(['pack_icon.png', 'manifest.json', 'en_US.lang'])
+  // the last one to the front
+  const [x, y] = await middle(last), [fx] = await middle(first)
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(fx - 30, y + 4, { steps: 8 })
+  await expect.poll(async () => (await middle(first))[0]).toBeGreaterThan(fx + 40)
+  expect(await tabs()).toEqual(before)
+  await page.mouse.up()
+  expect(await tabs()).toEqual([last, ...before.slice(0, -1)])
+  expect(await page.locator('.tab').evaluateAll((all) => all.map((t) => (t as HTMLElement).style.translate).join(''))).toBe('')
+  // Escape leaves everything as it was, and a click only opens
+  await page.mouse.move(...(await middle(last)))
+  await page.mouse.down()
+  await page.mouse.move(x, y, { steps: 6 })
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  await tab('manifest.json').locator('.name').click()
+  expect(await tabs()).toEqual([last, ...before.slice(0, -1)])
+  await expect(page.locator('.tab[data-on=true]')).toContainText('manifest.json')
+  // the keys do the same, several times in a row
+  await page.keyboard.press('Control+Shift+ArrowLeft')
+  await page.keyboard.press('Control+Shift+ArrowLeft')
+  const now = await tabs()
+  expect(now.indexOf('manifest.json')).toBe([last, ...before.slice(0, -1)].indexOf('manifest.json') - 2)
+  await page.waitForTimeout(400)
+  await page.reload()
+  await page.waitForFunction(() => window.ws?.pack)
+  expect(await tabs()).toEqual(now)
+})

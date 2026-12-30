@@ -2316,4 +2316,6 @@ export const TH: Record<string, string> = {
   'Ready. Add a menu, then drag the picture into it': 'พร้อมแล้ว เพิ่มเมนู แล้วลากรูปนี้ใส่ในเมนู',
   'The animation is in the menu. It moves in Try it': 'แอนิเมชันอยู่ในเมนูแล้ว กดลองใช้เพื่อดูการเคลื่อนไหว',
   'Others can be based on “{0}” now': 'ชิ้นอื่นอ้างอิง “{0}” ได้แล้ว',
+  'Move a tab': 'ย้ายแท็บ',
+  'Drag it, or Ctrl Shift ← →': 'ลาก หรือกด Ctrl Shift ← →',
 }

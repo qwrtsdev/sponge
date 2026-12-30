@@ -5,6 +5,7 @@ import { allFormsCode } from '../core/forms/code.ts'
 import { formsOf } from '../core/forms/form.ts'
 import type { JsonObject } from '../core/json.ts'
 import { kindOf, manifestOf } from '../core/pack/pack.ts'
+import { slide } from './carry.ts'
 import { Compare } from './files/Compare.tsx'
 import { bring, broughtText, fromComputer } from './files/bring.ts'
 import { fileIcon, Files } from './files/Files.tsx'
@@ -174,9 +175,12 @@ export function App({ settings }: { settings: () => void }) {
         <Pop menu button={(b) => <button type="button" className="tool" data-tour="menu" aria-label={tr('Menu')} title={tr('Menu')} {...b}><img className="pixels" src={`${SITE}icon.png`} width={24} height={24} alt="" /></button>}>{(close) => <MenuList items={main} close={close} />}</Pop>
         <Tool data-tour="files" icon="folder" label={tr('Files')} on={side} onClick={() => setSide(!side)} />
         <div className="tabs grow" role="tablist">
-          {w.tabs.map((t) => (
-            <div key={t} className="tab" data-on={t === w.active} title={t} onAuxClick={(e) => e.button === 1 && ws.closeTab(t)}>
-              <button type="button" role="tab" aria-selected={t === w.active} className="name" onClick={() => ws.open(t)}>
+          {w.tabs.map((t, i) => (
+            <div key={t} className="tab" data-on={t === w.active} title={t} onAuxClick={(e) => e.button === 1 && ws.closeTab(t)}
+              // a finger scrolls the bar
+              onPointerDown={(e) => e.button || e.pointerType === 'touch' || (e.target as Element).closest('.tool') || slide(e, e.currentTarget, (to) => (ws.moveTab(t, to), ws.open(t)))}>
+              <button type="button" role="tab" aria-selected={t === w.active} className="name" onClick={() => ws.open(t)}
+                onKeyDown={(e) => { if (e.ctrlKey && e.shiftKey && /^Arrow(Left|Right)$/.test(e.key)) e.preventDefault(), ws.moveTab(t, i + (e.key === 'ArrowLeft' ? -1 : 1)) }}>
                 <Icon name={fileIcon(t)} size={12} />
                 <span className="cut">{middle(t.split('/').pop()!, 22)}</span>
                 {pack.unsaved.has(t) && <span className="dot" title={tr('Not saved')} />}

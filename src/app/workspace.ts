@@ -435,6 +435,13 @@ class Workspace {
     this.changed()
   }
 
+  /** Puts a tab at another place in the bar. */
+  moveTab(path: string, to: number): void {
+    if (!this.tabs.includes(path)) return
+    this.tabs = this.tabs.filter((t) => t !== path).toSpliced(Math.max(0, to), 0, path)
+    this.changed()
+  }
+
   renamed(from: string, to: string): void {
     this.tabs = this.tabs.map((t) => (t === from ? to : t))
     if (this.active === from) this.active = to
