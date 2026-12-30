@@ -12,6 +12,7 @@ import { KitPicture } from './KitPicture.tsx'
 import { learnUrl } from '../wiki/learn.ts'
 import { useDiscord } from '../discord.ts'
 import { FACTS } from '../Settings.tsx'
+import { News, UpdateBar } from '../News.tsx'
 import { DISCORD, NEWEST, SITE } from '../site.ts'
 import { installUpdate, lookOnce, updateLater, useUpdates } from '../updates.ts'
 import { ws } from '../workspace.ts'
@@ -157,19 +158,22 @@ export function Start({ settings }: { settings: () => void }) {
 
 /** Only in the program: a newer one is there. */
 function NewVersion() {
-  const { step, version, done, later } = useUpdates()
+  const { step, version, later } = useUpdates(), [reading, setReading] = useState(false)
   useEffect(lookOnce, [])
   if (later || !/^(found|loading|failed)$/.test(step)) return null
   return (
+    <>
     <div className="note newer" role="status">
-      <p><strong>{tr('Sponge {0} is here', version)}</strong></p>
-      <p>{step === 'found' ? tr('Your packs stay. Sponge opens again by itself.') : step === 'failed' ? tr('The update did not work. Try again, or download it.') : done < 100 ? tr('Loading, {0}%', done) : tr('Installing. Sponge opens again by itself.')}</p>
-      {step !== 'loading' && <div className="row">
-        <Button main onClick={() => void installUpdate()}>{step === 'found' ? tr('Update') : tr('Try again')}</Button>
-        <Button onClick={() => void window.open(NEWEST, '_blank', 'noopener')}>{step === 'found' ? tr('What is new') : tr('Download')}</Button>
-        <Button plain onClick={updateLater}>{tr('Later')}</Button>
+      <img className="pixels" src={`${SITE}icon.png`} width={40} height={40} alt="" />
+      <p><strong>Sponge {version}</strong><span>{step === 'failed' ? tr('The update did not work. Try again, or download it.') : step === 'loading' ? tr('It opens again by itself') : tr('New version available')}</span></p>
+      {step === 'loading' ? <UpdateBar /> : <div className="does">
+        <Button main icon="download" onClick={() => void installUpdate()}>{step === 'found' ? tr('Update') : tr('Try again')}</Button>
+        {step === 'found' ? <Button icon="gift" onClick={() => setReading(true)}>{tr('What’s new')}</Button> : <Button icon="external-link" onClick={() => void window.open(NEWEST, '_blank', 'noopener')}>{tr('Download')}</Button>}
+        <Button icon="clock" onClick={updateLater}>{tr('Later')}</Button>
       </div>}
     </div>
+    {reading && <News version={version} onClose={() => setReading(false)} />}
+    </>
   )
 }
 

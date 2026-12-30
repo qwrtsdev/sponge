@@ -18,7 +18,7 @@ The first window of the program has a switch for it, and nothing is sent before 
 
 ## The look for a newer version
 
-Only in the program, because the website is always the newest one. When you open Sponge, it asks GitHub which version is the newest. It sends nothing about you or your packs. An update is only loaded after you press **Update**.
+Only in the program, because the website is always the newest one. When you open Sponge, it asks GitHub which version is the newest. It sends nothing about you or your packs. **What’s new** loads the text about that version from GitHub, and an update is only loaded after you press **Update**.
 
 To turn it off, go to **Settings**, **Help**, **Look for updates**. The button **Check for updates** still works then.
 

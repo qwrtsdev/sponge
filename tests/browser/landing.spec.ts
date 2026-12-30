@@ -348,7 +348,7 @@ test('the download button names this computer, has the newest release, and a lis
   // there is nothing for a phone, and it says so
   const phone = await open('Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1')
   await expect(phone.box.getByRole('button', { name: 'Only for computers' })).toBeDisabled()
-  await expect(phone.box.getByRole('link')).toHaveText(['What is new'])
+  await expect(phone.box.getByRole('link')).toHaveText(['What’s new'])
   await expect(phone.box.getByRole('status')).toHaveText('Version 9.8.7')
   await phone.done()
 })

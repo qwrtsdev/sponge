@@ -9,6 +9,7 @@ import { PackIcon } from './start/PackIcon.tsx'
 import { Button, Choice, Dialog, Icon, Switcher, Text, useVoice } from './kit.tsx'
 import { drawing, general, setTheme, viewing } from './prefs.ts'
 import { ENGINES } from '../core/templates/servers.ts'
+import { News, UpdateBar } from './News.tsx'
 import { NEWEST, PRIVACY } from './site.ts'
 import { installUpdate, lookForUpdate, useUpdates } from './updates.ts'
 import { BACKDROPS, DEVICES } from './ui/UiEditor.tsx'
@@ -172,16 +173,18 @@ function Storage() {
 }
 
 function Updates() {
-  const { step, version, done } = useUpdates(), there = step === 'found' || step === 'loading' || step === 'failed'
-  const note = { start: '', looking: tr('Looking'), none: tr('You have the newest version'), unknown: tr('GitHub did not answer. Try again later'), found: tr('Sponge {0} is here', version), loading: done < 100 ? tr('Loading, {0}%', done) : tr('Installing. Sponge opens again by itself.'), failed: tr('The update did not work. Try again, or download it.') }[step]
+  const { step, version } = useUpdates(), [reading, setReading] = useState(false), there = step === 'found' || step === 'loading' || step === 'failed'
+  const note = { start: '', looking: tr('Looking'), none: tr('You have the newest version'), unknown: tr('GitHub did not answer. Try again later'), found: tr('New version available: {0}', version), loading: `Sponge ${version}`, failed: tr('The update did not work. Try again, or download it.') }[step]
   return (
     <>
       <Setting name={tr('Updates')} {...(note ? { note } : {})}>
-        <div className="row">
-          {(there || step === 'unknown') && <a href={NEWEST} target="_blank" rel="noreferrer">{step === 'failed' || step === 'unknown' ? tr('Download') : tr('What is new')}</a>}
-          {there ? <Button main disabled={step === 'loading'} onClick={() => void installUpdate()}>{step === 'failed' ? tr('Try again') : tr('Update')}</Button> : <Button disabled={step === 'looking'} onClick={() => void lookForUpdate()}>{tr('Check for updates')}</Button>}
-        </div>
+        {step === 'loading' ? <UpdateBar /> : <div className="row">
+          {(step === 'failed' || step === 'unknown') && <a href={NEWEST} target="_blank" rel="noreferrer">{tr('Download')}</a>}
+          {step === 'found' && <Button icon="gift" onClick={() => setReading(true)}>{tr('What’s new')}</Button>}
+          {there ? <Button main icon="download" onClick={() => void installUpdate()}>{step === 'failed' ? tr('Try again') : tr('Update')}</Button> : <Button disabled={step === 'looking'} onClick={() => void lookForUpdate()}>{tr('Check for updates')}</Button>}
+        </div>}
       </Setting>
+      {reading && <News version={version} onClose={() => setReading(false)} />}
       <Check name={tr('Look for updates')} note={tr('Asks GitHub each time you open Sponge')} on={general.use().updates} set={(updates) => general.set({ updates })} />
     </>
   )
@@ -190,7 +193,7 @@ function Updates() {
 function Help({ onTour }: { onTour: () => void }) {
   return (
     <>
-      <Setting name={`Sponge ${import.meta.env.SPONGE_VERSION as string}`}><a href="https://github.com/qwrtsdev/sponge/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer">{tr('What is new')}</a></Setting>
+      <Setting name={`Sponge ${import.meta.env.SPONGE_VERSION as string}`}><a href="https://github.com/qwrtsdev/sponge/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer">{tr('What’s new')}</a></Setting>
       {onDesktop && <Updates />}
       <Setting name={tr('Tour')} note={tr('The basics on an example pack')}><Button onClick={onTour}>{tr('Start the tour')}</Button></Setting>
       <Check name={tr('Welcome window')} note={tr('When you open Sponge')} on={general.use().welcome} set={(welcome) => general.set({ welcome })} />

@@ -74,7 +74,7 @@ Files:
 
 The program updates itself:
 
-- When it opens, it looks for a newer version. **Update** loads and installs it, **Later** puts it off until the next time. Your packs stay
+- When it opens, it looks for a newer version. **Update** loads and installs it, with a bar that shows how far it is, **What’s new** shows what it brings, and **Later** puts it off until the next time. Your packs stay
 - **Settings**, **Help** has **Check for updates**, and a switch for the look at the start. [Privacy](https://spge.qwrts.dev/privacy/) says what is asked
 - Versions before this one cannot do it yet. This one has to be installed by hand once more, over the old one
 
