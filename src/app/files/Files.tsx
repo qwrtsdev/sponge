@@ -1,7 +1,7 @@
 import { memo, useCallback, useMemo, useRef, useState, type Dispatch, type PointerEvent as Press, type SetStateAction } from 'react'
 import { tr } from '../../core/i18n.ts'
 import { parse, set, stringify, type Json } from '../../core/json.ts'
-import { checkPath, kindOf, manifestOf, type Kind } from '../../core/pack/pack.ts'
+import { checkPath, describePack, kindOf, manifestOf, type Kind } from '../../core/pack/pack.ts'
 import { createBitmap } from '../../core/pixel/image.ts'
 import { encodePng } from '../../core/pixel/png.ts'
 import { Floating, Icon, MenuList, Pop, ROW, Sign, Tool, useRows, useVoice, type MenuItem } from '../kit.tsx'
@@ -96,6 +96,7 @@ export function Files() {
     return out
   }, [pack.version, find, closed, pack])
 
+  const rename = (): void => void ask({ title: tr('Rename pack'), yes: tr('Rename'), field: { label: tr('Name'), value: manifestOf(pack)?.name ?? name, check: (v) => (v.trim() ? null : tr('Write a name')) } }).then((v) => { if (v) void attempt(() => describePack(pack, 'name', v.trim())) })
   const strays = w.misplaced
   /** What is said about a row. A closed folder says it for what is in it. */
   const wrong = (r: Line): string | undefined => (!r.folder ? strays.get(r.path) : closed.has(r.path) ? [...strays].find(([p]) => p.startsWith(`${r.path}/`))?.[1] : undefined)
@@ -194,7 +195,7 @@ export function Files() {
   return (
     <>
       <div className="head">
-        <h3 className="cut" title={name}>{name}</h3>
+        <h3 className="cut" title={tr('{0}. Double click renames it', name)} onDoubleClick={rename}>{name}</h3>
         <Pop menu button={(b) => <Tool tiny icon="plus" label={tr('New file')} {...b} />}>
           {(close) => <MenuList close={close} items={[{ label: tr('Menu or form…'), icon: 'layout', run: () => setLibrary(true) }, null, { label: tr('JSON UI file'), icon: 'layout', run: () => void make('ui') }, { label: tr('Picture'), icon: 'image', run: () => void make('texture') }, { label: tr('Glyph sheet'), icon: 'grid-3x3', run: () => setGlyphs(true) }, { label: tr('Text file'), icon: 'file-text', run: () => void make('text') }, null, { label: tr('Import files…'), icon: 'upload', run: () => void attempt(async () => { const files = await chooseFiles(KNOWN, true); if (files.length) tell(broughtText(await bring(files))) }) }]} />}
         </Pop>

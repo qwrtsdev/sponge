@@ -71,7 +71,8 @@ Files:
 - **Your packs** show the icon of each pack
 - **Your packs** have a menu: rename, duplicate, delete. The list has the name that is in the pack, and says when it was open
 - Names of files keep the letters of every language
-- The tabs of open files can be dragged into another order, and the pack keeps it
+- The tabs of open files can be dragged into another order, and the pack keeps it. The open one is always in sight
+- A double click on the name above the files renames the pack
 - Files and folders are dragged into other folders. Menus and sounds that name them follow, and `Ctrl Z` brings all of it back. That works for **Rename** now too
 - A file in the wrong folder has a red sign that says where it belongs
 

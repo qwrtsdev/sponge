@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { tr } from '../core/i18n.ts'
 import { keyOf } from '../core/keys.ts'
 import { allFormsCode } from '../core/forms/code.ts'
@@ -74,6 +74,13 @@ export function App({ settings }: { settings: () => void }) {
     small.addEventListener('change', away)
     return () => small.removeEventListener('change', away)
   }, [])
+  // the open file is always in sight, also among many
+  const tabs = useRef<HTMLDivElement>(null)
+  useEffect(() => { void tabs.current?.querySelector('[data-on=true]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }) }, [w.active, w.tabs.length])
+  // a drawing has a history of its own, and the pack only hears of a stroke a moment later
+  const { drawing } = w
+  useSyncExternalStore((on) => drawing?.subscribe(on) ?? (() => {}), () => drawing?.history.done)
+
   const undo = () => document.dispatchEvent(new CustomEvent('sponge:undo', { cancelable: true })) && ws.undo()
   const redo = () => document.dispatchEvent(new CustomEvent('sponge:redo', { cancelable: true })) && ws.redo()
 
@@ -173,7 +180,7 @@ export function App({ settings }: { settings: () => void }) {
       <header className="top">
         <Pop menu button={(b) => <button type="button" className="tool" data-tour="menu" aria-label={tr('Menu')} title={tr('Menu')} {...b}><img className="pixels" src={`${SITE}icon.png`} width={24} height={24} alt="" /></button>}>{(close) => <MenuList items={main} close={close} />}</Pop>
         <Tool data-tour="files" icon="folder" className={!side && w.misplaced.size ? 'marked' : ''} label={tr('Files')} on={side} onClick={() => setSide(!side)} />
-        <div className="tabs grow" role="tablist">
+        <div ref={tabs} className="tabs grow" role="tablist">
           {w.tabs.map((t, i) => (
             <div key={t} className="tab" data-on={t === w.active} title={t} onAuxClick={(e) => e.button === 1 && ws.closeTab(t)}
               // a finger scrolls the bar
@@ -191,8 +198,8 @@ export function App({ settings }: { settings: () => void }) {
         <Tool icon="search" label={tr('Find anything')} keys="Ctrl K" onClick={() => setCommands(true)} />
         <Pop menu button={(b) => <Tool icon="book-open" className="hide-small" label={tr('Learn')} {...b} />}>{(close) => <MenuList items={learnItems(setPage)} close={close} />}</Pop>
         <Tool icon="gear" className="hide-small" label={tr('Settings')} keys="Ctrl ," onClick={settings} />
-        <Tool icon="undo" label={tr('Undo')} keys="Ctrl Z" onClick={undo} />
-        <Tool icon="redo" label={tr('Redo')} keys="Ctrl Shift Z" onClick={redo} />
+        <Tool icon="undo" label={tr('Undo')} keys="Ctrl Z" disabled={!drawing?.canUndo && !pack.canUndo} onClick={undo} />
+        <Tool icon="redo" label={tr('Redo')} keys="Ctrl Shift Z" disabled={!drawing?.canRedo && !pack.canRedo} onClick={redo} />
         <History />
         {w.store?.deploy && <Button icon="deploy" onClick={() => setDeploying(true)}><span className="hide-small">{tr('Send to server')}</span></Button>}
         <Button main icon="save" disabled={w.saving || !unsaved} onClick={() => void save()}><span className="one-of">{[tr('Saving'), tr('Save'), tr('Saved')].map((t, i) => <span key={t} data-on={i === (w.saving ? 0 : unsaved ? 1 : 2)}>{t}</span>)}</span></Button>

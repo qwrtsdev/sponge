@@ -2334,4 +2334,5 @@ export const TH: Record<string, string> = {
   'This pack is from Sponge {0}, and you have {1}. Some of its menus or words may be missing here. Update Sponge before you change it.': 'แพ็กนี้มาจาก Sponge {0} แต่คุณใช้ {1} เมนูหรือข้อความบางส่วนอาจไม่แสดงที่นี่ อัปเดต Sponge ก่อนแก้ไข',
   'Rank tags': 'ป้ายยศ',
   'Too wide for this sheet, so it is in {0}. Copied, in code it is {1}': 'กว้างเกินไปสำหรับแผ่นนี้ จึงอยู่ใน {0} คัดลอกแล้ว ในโค้ดเขียนว่า {1}',
+  '{0}. Double click renames it': '{0} ดับเบิลคลิกเพื่อเปลี่ยนชื่อ',
 }
