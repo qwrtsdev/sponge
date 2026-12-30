@@ -209,6 +209,8 @@ code { font: 0.94em var(--mono); padding: 1px 5px; border-radius: var(--corner);
 .split summary span { display: none; }
 .split.alone summary { width: auto; min-height: 44px; padding: 6px 14px 8px 0; border: 0; background: none; box-shadow: none; color: oklch(0.86 0.012 95); font-size: 16px; font-weight: 500; }
 .split.alone summary.btn:hover:not(:disabled) { background: none; color: var(--accent); }
+/* only words, so there is no edge to sink onto */
+.split.alone summary.btn.big:active:not(:disabled) { padding: 6px 14px 8px 0; border: 0; background: none; box-shadow: none; scale: 0.97; }
 /* below it the rock would cut the list off */
 .split.alone ul { top: auto; bottom: calc(100% + 6px); transform-origin: bottom left; }
 .split.alone summary span { display: inline; }
