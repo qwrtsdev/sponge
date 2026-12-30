@@ -354,3 +354,23 @@ test('a button says what is in it: the menu of the right button selects inside, 
   await page.keyboard.press('Control+Shift+G')
   await expect(page.getByRole('status')).toContainText('A button is one element')
 })
+
+test('the list of packs shows the icon of each, also one that is not saved yet', async ({ page }) => {
+  await start(page)
+  const face = page.locator('.recent .face').first(), color = () => face.locator('img').evaluate((i: HTMLImageElement) => { const c = document.createElement('canvas').getContext('2d')!; c.drawImage(i, 0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data] })
+  const home = async () => { await page.evaluate(async () => { await window.ws.settled(); window.ws.close() }) }
+  await home()
+  await expect.poll(() => face.locator('img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0)
+  const open = async () => { await page.locator('.recent .item').first().click(); await page.waitForFunction(() => window.ws?.pack) }
+  await open()
+  await page.evaluate(() => window.ws.pack.writeBitmap('pack_icon.png', { width: 1, height: 1, px: new Uint32Array([0xff0000ff]) }))
+  await page.waitForTimeout(300)
+  await home()
+  await expect.poll(color).toEqual([255, 0, 0, 255])
+  // none at all: the sign for a pack
+  await open()
+  await page.evaluate(() => window.ws.pack.delete('pack_icon.png'))
+  await page.waitForTimeout(300)
+  await home()
+  await expect(face.locator('svg')).toBeVisible()
+})

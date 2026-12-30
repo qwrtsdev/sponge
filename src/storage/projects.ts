@@ -14,6 +14,8 @@ export interface Project {
   opened: number
   /** Only for folders. Browsers can keep it, but ask for permission again. */
   folder?: FileSystemDirectoryHandle
+  /** The picture of a pack that is not kept here, from the last time. Its folder cannot be read without asking. */
+  icon?: Uint8Array | undefined
 }
 
 /** Files that only live in this browser. */
@@ -31,6 +33,15 @@ export const practiceStore = (name: string): Store => ({ kind: 'practice', name,
 
 export async function listProjects(): Promise<Project[]> {
   return (await db.all<Project>('projects')).map((p) => (p.folder ? { ...p, folder: fromKept(p.folder) } : p)).sort((a, b) => b.opened - a.opened)
+}
+
+export const ICON = 'pack_icon.png'
+/** What is kept in Sponge has its picture there too. */
+export const withIcon = (p: Project, pack: Pack): Project => (p.kind === 'browser' ? p : Object.assign(p, { icon: pack.bytes(ICON) }))
+/** The picture of a pack that is not open, with what is not saved in it yet. */
+export async function iconOf(p: Project): Promise<Uint8Array | null> {
+  const draft = await db.get<{ bytes: Uint8Array | null }>('drafts', [p.id, ICON])
+  return draft ? draft.bytes : ((p.kind === 'browser' ? await db.get<Uint8Array>('files', [p.id, ICON]) : p.icon) ?? null)
 }
 
 export const rememberProject = (p: Project): Promise<unknown> => db.put('projects', p.id, p.folder ? { ...p, folder: toKeep(p.folder) } : p)

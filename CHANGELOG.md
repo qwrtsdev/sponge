@@ -65,6 +65,7 @@ Files:
 - The preview shows the file that is opened. **JSON UI file**, which was **UI file**, now shows itself. Until now the gray form of the game was beside it, and whoever changed that changed all forms
 - A drawn picture asks at once which one it should be
 - A pack opens with something to see, and not with its list of variables
+- **Your packs** show the icon of each pack
 - **Your packs** have a menu: rename, duplicate, delete. The list has the name that is in the pack, and says when it was open
 - Names of files keep the letters of every language
 - The tabs of open files can be dragged into another order, and the pack keeps it

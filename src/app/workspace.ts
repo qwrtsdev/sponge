@@ -21,7 +21,7 @@ import { Library } from '../core/ui/library.ts'
 import type { Pictures, Texture } from '../core/ui/paint.ts'
 import { builtinLibrary, packSources } from '../core/ui/screen.ts'
 import { db } from '../storage/db.ts'
-import { bridgeProject, browserStore, changesOf, dropDrafts, keepDrafts, loadDrafts, placeOf, practiceStore, projectOfFolder, protectStorage, rememberProject, storeOf, type Project } from '../storage/projects.ts'
+import { bridgeProject, browserStore, changesOf, dropDrafts, keepDrafts, loadDrafts, placeOf, practiceStore, projectOfFolder, ICON, protectStorage, rememberProject, storeOf, withIcon, type Project } from '../storage/projects.ts'
 import { mayWrite } from '../storage/folder.ts'
 import type { Store } from '../storage/store.ts'
 import { gameFilesAllowed, gameSidecar, gameTexture, loadGameUi, loadGameWords } from '../storage/vanilla.ts'
@@ -192,7 +192,8 @@ class Workspace {
     // the pack that is open may be the same one
     this.settle()
     // first, or a pack whose window is closed at once has its files but is in no list
-    if (project.kind !== 'practice') await rememberProject({ ...project, opened: Date.now() })
+    project.opened = Date.now()
+    if (project.kind !== 'practice') await rememberProject(withIcon(project, pack))
     // before anything else: from here on until it listens to the pack nothing may wait, or a change in between goes unnoticed
     const drafts = isNew ? [] : await loadDrafts(project.id)
     this.close()
@@ -772,6 +773,7 @@ class Workspace {
       // at once: what changes while the drafts are deleted would count as saved, and be lost
       pack.markSaved(done)
       await dropDrafts(project.id, done)
+      if (done.includes(ICON)) await rememberProject(withIcon(project, pack))
     } finally {
       this.saving = false
       this.changed()
