@@ -56,6 +56,8 @@ Writing and drawing:
 - **New picture** asks what it is for: a menu, an item, a block or an icon in the chat. Pick “Diamond sword” from the list, and the file gets the right name and folder
 - Texts for players show their real colors instead of codes. A switch below them shows `§l` and `§7` again
 - A small question mark explains words such as **Live value** and **Repeat per item**
+- With a finger: hold a file or a tab for a moment, then drag it. Hold and let go to open the menu of a file
+- In the desktop app for Linux, lists look like the rest of Sponge
 - Three pictures on the start page show the way from an empty pack to your server. **I understand** takes them away
 - A pack that is in Sponge already can be replaced by the file that is opened, or both are kept
 - Deleting a picture or sound says which menus use it

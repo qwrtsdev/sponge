@@ -6,7 +6,7 @@ import { formsOf } from '../core/forms/form.ts'
 import type { JsonObject } from '../core/json.ts'
 import { kindOf, manifestOf } from '../core/pack/pack.ts'
 import type { Finding } from '../core/ui/check.ts'
-import { slide } from './carry.ts'
+import { slide, steady } from './carry.ts'
 import { Compare } from './files/Compare.tsx'
 import { bring, broughtText, fromComputer } from './files/bring.ts'
 import { fileIcon, Files } from './files/Files.tsx'
@@ -85,6 +85,7 @@ export function App({ settings }: { settings: () => void }) {
   }, [])
   // the open file is always in sight, also among many
   const tabs = useRef<HTMLDivElement>(null)
+  useEffect(() => tabs.current ? steady(tabs.current) : undefined, [])
   useEffect(() => { void tabs.current?.querySelector('[data-on=true]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }) }, [w.active, w.tabs.length])
   // a drawing has a history of its own, and the pack only hears of a stroke a moment later
   const { drawing } = w
@@ -192,8 +193,7 @@ export function App({ settings }: { settings: () => void }) {
         <div ref={tabs} className="tabs grow" role="tablist">
           {w.tabs.map((t, i) => (
             <div key={t} className="tab" data-on={t === w.active} title={t} onAuxClick={(e) => e.button === 1 && ws.closeTab(t)}
-              // a finger scrolls the bar
-              onPointerDown={(e) => e.button || e.pointerType === 'touch' || (e.target as Element).closest('.tool') || slide(e, e.currentTarget, (to) => (ws.moveTab(t, to), ws.open(t)))}>
+              onPointerDown={(e) => e.button || (e.target as Element).closest('.tool') || slide(e, e.currentTarget, (to) => (ws.moveTab(t, to), ws.open(t)))}>
               <button type="button" role="tab" aria-selected={t === w.active} className="name" onClick={() => ws.open(t)}
                 onKeyDown={(e) => { if (e.ctrlKey && e.shiftKey && /^Arrow(Left|Right)$/.test(e.key)) e.preventDefault(), ws.moveTab(t, i + (e.key === 'ArrowLeft' ? -1 : 1)) }}>
                 <Icon name={fileIcon(t)} size={12} />

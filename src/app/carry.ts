@@ -1,40 +1,70 @@
+type Press = Pick<PointerEvent, 'clientX' | 'clientY' | 'pointerId' | 'pointerType'>
+/** A finger that stays this long lifts something. Shorter than the menu of the system for a long press. */
+const HOLD = 350
+
+/** Keeps a list from scrolling under a finger that has lifted something. It must listen before the finger comes, so it stands beside the list. */
+export function steady(list: HTMLElement): () => void {
+  const stay = (e: TouchEvent): void => { if (e.cancelable && document.body.classList.contains('carrying')) e.preventDefault() }
+  list.addEventListener('touchmove', stay, { passive: false })
+  return () => list.removeEventListener('touchmove', stay)
+}
+
 /**
- * Follows a press until it is let go. One that does not move is a click, and nothing of this is called. The end gets null when it was
- * broken off, for example with Escape.
+ * Follows a press until it is let go. One that does not move is a click, and nothing of this is called. A finger scrolls, so it has to stay
+ * for a moment first; {@link still} is for one that did and then moved nowhere. The end gets null when it was broken off, for example with
+ * Escape.
  */
-function pull(press: { clientX: number; clientY: number }, begin: () => void, move: (at: PointerEvent) => void, end: (at: PointerEvent | null) => void): void {
-  let pulled = false
+function pull(press: Press, begin: () => void, move: (at: PointerEvent) => void, end: (at: PointerEvent | null) => void, still?: () => void): void {
+  const finger = press.pointerType === 'touch', way = (m: PointerEvent): number => Math.hypot(m.clientX - press.clientX, m.clientY - press.clientY)
+  let pulled = false, moved = false
+  const lift = (): void => {
+    pulled = true
+    document.body.classList.add('carrying')
+    begin()
+  }
+  const wait = finger ? setTimeout(() => {
+    navigator.vibrate?.(12)
+    lift()
+    move(press as PointerEvent)
+  }, HOLD) : 0
   const go = (m: PointerEvent): void => {
+    if (m.pointerId !== press.pointerId) return
+    if (finger && !pulled) return void (way(m) > 8 && stop(m))
+    if (way(m) >= 6) moved = true
     if (!pulled) {
-      if (Math.hypot(m.clientX - press.clientX, m.clientY - press.clientY) < 6) return
-      pulled = true
-      document.body.classList.add('carrying')
-      begin()
+      if (!moved) return
+      lift()
     }
     move(m)
   }
+  const quiet = (e: Event): void => { if (pulled) e.preventDefault(), e.stopPropagation() }
   const stop = (m: PointerEvent | KeyboardEvent): void => {
-    if (m instanceof KeyboardEvent && m.key !== 'Escape') return
+    if (m instanceof KeyboardEvent ? m.key !== 'Escape' : m.pointerId !== press.pointerId) return
+    clearTimeout(wait)
     removeEventListener('pointermove', go)
     removeEventListener('pointerup', stop)
     removeEventListener('pointercancel', stop)
     removeEventListener('keydown', stop, true)
+    removeEventListener('contextmenu', quiet, true)
     if (!pulled) return
     document.body.classList.remove('carrying')
-    end(m instanceof PointerEvent && m.type === 'pointerup' ? m : null)
+    const done = m instanceof PointerEvent && m.type === 'pointerup' ? m : null
+    end(moved ? done : null)
+    if (done && !moved) still?.()
   }
   addEventListener('pointermove', go)
   addEventListener('pointerup', stop)
   addEventListener('pointercancel', stop)
   addEventListener('keydown', stop, true)
+  if (finger) addEventListener('contextmenu', quiet, true)
 }
 
 /**
- * Something is dragged with the mouse and lies under it as a picture. This is not the dragging of the browser: in the program for Linux
+ * Something is dragged with the mouse or a finger and lies under it as a picture. This is not the dragging of the browser: in the program for Linux
  * the first press after that one goes nowhere.
  * {@link aim} shows where it would go and tells whether it can go there; null when it is over.
  */
-export function carry(press: { clientX: number; clientY: number }, look: () => HTMLElement, aim: (at: PointerEvent | null) => boolean, drop: (at: PointerEvent) => void): void {
+export function carry(press: Press, look: () => HTMLElement, aim: (at: PointerEvent | null) => boolean, drop: (at: PointerEvent) => void, still?: () => void): void {
   let ghost: HTMLElement
   pull(press, () => {
     ghost = look()
@@ -48,11 +78,11 @@ export function carry(press: { clientX: number; clientY: number }, look: () => H
     const fits = m && aim(m)
     aim(null)
     if (fits) drop(m)
-  })
+  }, still)
 }
 
-/** One of a bar goes along it with the mouse, and the others make room. {@link drop} gets the place where it was let go. */
-export function slide(press: { clientX: number; clientY: number }, mine: HTMLElement, drop: (to: number) => void): void {
+/** One of a bar goes along it, and the others make room. {@link drop} gets the place where it was let go. */
+export function slide(press: Press, mine: HTMLElement, drop: (to: number) => void): void {
   const bar = mine.parentElement!, all = [...bar.children] as HTMLElement[], from = all.indexOf(mine)
   let places: DOMRect[], began: number, now = press.clientX, x = 0, to = from, frame = 0
   const place = (): void => {

@@ -301,7 +301,7 @@ test('files are dragged into folders, what names them follows, and a wrong place
   await page.mouse.up()
   expect(await has('textures/ui/icons/crown.png', 'textures/ui/art/crown.png')).toEqual([false, true])
   await expect(page.locator('.tab[data-on=true]')).toHaveAttribute('title', 'textures/ui/art/crown.png')
-  await expect(page.locator('.sign')).toHaveCount(0)
+  await expect(page.locator('.sign:not(.why)')).toHaveCount(0)
   await page.evaluate(() => window.ws.undo())
   expect(await has('textures/ui/icons/crown.png', 'textures/ui/art/crown.png')).toEqual([true, false])
   await expect(page.locator('.tab[data-on=true]')).toHaveAttribute('title', 'textures/ui/icons/crown.png')
@@ -326,7 +326,7 @@ test('files are dragged into folders, what names them follows, and a wrong place
   await fold()
   await expect(file('icons').locator('.sign')).toHaveCount(1)
   await status.getByRole('button', { name: 'Undo' }).click()
-  await expect(page.locator('.sign')).toHaveCount(0)
+  await expect(page.locator('.sign:not(.why)')).toHaveCount(0)
   // without this one there is no pack
   await drag('manifest.json', 'icons')
   await expect(status).toContainText('manifest.json belongs outside of all folders')

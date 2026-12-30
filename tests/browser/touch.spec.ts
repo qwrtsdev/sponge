@@ -95,3 +95,43 @@ test('the start page of a phone shows what one came for, and nothing is wider th
     expect((await at(page.locator('.legal'))).y).toBeGreaterThan((await at(cards.last())).y)
   }
 })
+
+test('a finger that stays lifts a file or a tab, a quick one scrolls, and one that lifts nothing opens the menu', async ({ page }) => {
+  const cdp = await page.context().newCDPSession(page)
+  const finger = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
+  const drag = async (from: [number, number], to: [number, number], wait: number) => {
+    await finger('touchStart', ...from)
+    await page.waitForTimeout(wait)
+    for (let i = 1; i <= 6; i++) await finger('touchMove', from[0] + ((to[0] - from[0]) * i) / 6, from[1] + ((to[1] - from[1]) * i) / 6), await page.waitForTimeout(30)
+    await finger('touchEnd')
+  }
+  const middle = async (text: string): Promise<[number, number]> => { const b = (await page.locator('.tree').first().locator('.node', { hasText: text }).first().boundingBox())!; return [b.x + 60, b.y + b.height / 2] }
+  const has = (path: string) => page.evaluate((p) => window.ws.pack.has(p) as boolean, path), list = page.locator('.tree').first()
+  await page.evaluate(() => window.ws.pack.write('logo.png', window.ws.pack.bytes('pack_icon.png')))
+  await expect(list.locator('.node', { hasText: 'logo.png' })).toBeVisible()
+  // quick: the list scrolls, nothing moves
+  const b = (await list.boundingBox())!
+  await drag([b.x + 80, b.y + b.height - 20], [b.x + 80, b.y + 20], 0)
+  await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(20)
+  await list.evaluate((el) => (el.scrollTop = 0))
+  expect(await has('logo.png')).toBe(true)
+  // held: it goes into the folder
+  await list.evaluate((el) => el.querySelectorAll('.node').forEach((n) => n.textContent!.trim() === 'logo.png' && n.scrollIntoView({ block: 'center' })))
+  const folder = await middle('art')
+  await drag(await middle('logo.png'), folder, 450)
+  await expect.poll(() => has('textures/ui/art/logo.png')).toBe(true)
+  // held and let go: the menu of the file
+  await list.evaluate((el) => (el.scrollTop = 0))
+  const file = await middle('manifest.json')
+  await finger('touchStart', ...file)
+  await page.waitForTimeout(500)
+  await finger('touchEnd')
+  await expect(page.getByRole('menuitem', { name: 'Copy path' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  // tabs
+  await page.evaluate(() => window.ws.open('manifest.json'))
+  const tab = async (i: number): Promise<[number, number]> => { const b = (await page.locator('.tab').nth(i).boundingBox())!; return [b.x + 40, b.y + b.height / 2] }, tabs = () => page.evaluate(() => window.ws.tabs as string[])
+  const before = await tabs(), first = await tab(0)
+  await drag(await tab(1), [first[0] - 20, first[1]], 450)
+  await expect.poll(tabs).toEqual([before[1], before[0]])
+})

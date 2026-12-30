@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useRef, useState, type Dispatch, type PointerEvent as Press, type SetStateAction } from 'react'
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type PointerEvent as Press, type SetStateAction } from 'react'
 import { tr } from '../../core/i18n.ts'
 import { parse, set, stringify, type Json } from '../../core/json.ts'
 import { checkPath, describePack, kindOf, manifestOf, type Kind } from '../../core/pack/pack.ts'
@@ -13,7 +13,7 @@ import { NewGlyphs } from '../pixel/Glyphs.tsx'
 import { bring, broughtText, KNOWN } from './bring.ts'
 import { chooseFiles } from './choose.ts'
 import { Recolor } from '../pixel/Recolor.tsx'
-import { carry } from '../carry.ts'
+import { carry, steady } from '../carry.ts'
 import { Thumb } from '../ui/TexturePicker.tsx'
 import { theStage } from '../wiki/lessons.ts'
 import { useWorkspace, ws } from '../workspace.ts'
@@ -36,8 +36,7 @@ const FileRow = memo(function FileRow({ path, name, where, depth, folder, kind, 
       data-folder={/^textures\//.test(path) ? (folder ? path : folderOf(path)) : undefined}
       // and those of the pack into this one
       data-into={folder ? path : folderOf(path)}
-      // a finger scrolls the list
-      onPointerDown={(e) => e.pointerType !== 'mouse' || e.button || (e.target as Element).closest('.tool') || onTake(e, path, folder)}
+      onPointerDown={(e) => e.button || (e.target as Element).closest('.tool') || onTake(e, path, folder)}
       onContextMenu={(e) => {
         e.preventDefault()
         onMenu({ path, folder, x: e.clientX, y: e.clientY })
@@ -116,16 +115,18 @@ export function Files() {
   const take = (e: Press<HTMLElement>, path: string, folder: boolean): void => {
     const row = e.currentTarget, tree = row.parentElement!, picture = !folder && kindOf(path) === 'texture', name = path.split('/').pop()!
     let last: PointerEvent | null = null
-    /** The folder under the mouse, null if it cannot go there. */
+    // events of a finger always belong to where it began
+    const under = (at: PointerEvent): Element | null => { const el = document.elementFromPoint(at.clientX, at.clientY); return el && tree.contains(el) ? el : null }
+    /** The folder there, null if it cannot go into it. */
     const target = (at: PointerEvent): string | null => {
-      const to = tree.contains(at.target as Node) ? ((at.target as Element).closest<HTMLElement>('[data-into]')?.dataset.into ?? '') : null
+      const el = under(at), to = el ? (el.closest<HTMLElement>('[data-into]')?.dataset.into ?? '') : null
       return to === null || to === folderOf(path) || (folder && `${to}/`.startsWith(`${path}/`)) ? null : to
     }
     // near the upper and the lower edge the list scrolls along
     const roll = (): void => {
       if (!last) return
       const b = tree.getBoundingClientRect(), y = last.clientY, over = Math.min(0, y - b.top - 20) + Math.max(0, y - b.bottom + 20)
-      if (over && tree.contains(last.target as Node)) tree.scrollTop += Math.max(-10, Math.min(10, over / 2))
+      if (over && under(last)) tree.scrollTop += Math.max(-10, Math.min(10, over / 2))
       requestAnimationFrame(roll)
     }
     carry(e, () => {
@@ -148,13 +149,14 @@ export function Files() {
       const base = to && `${to}/`
       setClosed((c) => new Set([...c].filter((f) => f !== to)))
       move(folder ? ws.pack!.paths().filter((p) => p.startsWith(`${path}/`)).map((p) => [p, `${base}${name}${p.slice(path.length)}`]) : [[path, base + name]], tr('Move file'))
-    })
+    }, () => setMenu({ path, folder, x: e.clientX, y: e.clientY }))
   }
   const taking = useRef(take), onTake = useCallback((...a: Parameters<typeof take>) => taking.current(...a), [])
   taking.current = take
 
   // a short list is there as a whole, so that the browser can find in it
   const { box, first, last, onScroll } = useRows(rows.length, ROW), long = rows.length > 400
+  useLayoutEffect(() => steady(box.current!), [])
 
   const [picture, setPicture] = useState(false)
   const make = async (kind: 'ui' | 'text') => {

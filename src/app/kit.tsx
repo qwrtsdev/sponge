@@ -1,4 +1,5 @@
 import { Fragment, createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type ReactNode, type RefObject, type UIEvent } from 'react'
+import { onDesktop } from '../storage/desktop.ts'
 import { createPortal } from 'react-dom'
 import { tr } from '../core/i18n.ts'
 import { ICONS } from './icons.ts'
@@ -105,7 +106,7 @@ export function Pop({ button, children, width, menu = false }: { button: (p: { r
   )
 }
 
-export function Floating({ at, onClose, children, width, ignore, menu = false, side = false }: { at: () => DOMRect | { x: number; y: number }; onClose: () => void; children: ReactNode; width?: number; ignore?: RefObject<HTMLElement | null>; menu?: boolean; side?: boolean }) {
+export function Floating({ at, onClose, children, width, ignore, into, menu = false, side = false }: { at: () => DOMRect | { x: number; y: number }; /** The window that it belongs to. Nothing outside of an open one can be used. */ into?: Element | null; onClose: () => void; children: ReactNode; width?: number; ignore?: RefObject<HTMLElement | null>; menu?: boolean; side?: boolean }) {
   const ref = useRef<HTMLDivElement>(null), closing = useRef(onClose), before = useRef<Element | null>(null)
   closing.current = onClose
   useLayoutEffect(() => {
@@ -135,7 +136,8 @@ export function Floating({ at, onClose, children, width, ignore, menu = false, s
       role={menu ? 'menu' : 'dialog'}
       style={width ? { width } : undefined}
       onKeyDown={(e) => {
-        if (e.key === 'Escape' || (side && e.key === 'ArrowLeft')) closing.current()
+        // the window below stays open
+        if (e.key === 'Escape' || (side && e.key === 'ArrowLeft')) e.preventDefault(), closing.current()
         else if (menu && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
           const all = [...ref.current!.querySelectorAll<HTMLElement>('button:not(:disabled)')], i = all.indexOf(document.activeElement as HTMLElement)
           all[(i + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length]?.focus()
@@ -146,7 +148,7 @@ export function Floating({ at, onClose, children, width, ignore, menu = false, s
     >
       {children}
     </div>,
-    document.body,
+    into ?? document.body,
   )
 }
 
@@ -484,7 +486,47 @@ export function Switcher<T extends string>({ value, options, onChange, label }: 
   )
 }
 
-export function Choice<T extends string>({ value, options, onChange, label }: { value: T | ''; options: readonly (T | readonly [T, string])[]; onChange: (v: T) => void; label: string }) {
+/** In the program for Linux the list of a select has the look of the desktop, in other colors and letters. There Sponge draws its own. */
+const OWN_LIST = onDesktop && /Linux/.test(navigator.userAgent)
+interface ChoiceOf<T extends string> { value: T | ''; options: readonly (T | readonly [T, string])[]; onChange: (v: T) => void; label: string }
+
+function OwnChoice<T extends string>({ value, options, onChange, label }: ChoiceOf<T>) {
+  const all = options.map((o) => (typeof o === 'string' ? ([o, o] as const) : o)), chosen = Math.max(0, all.findIndex(([v]) => v === value)), id = useId()
+  const [open, setOpen] = useState(false), [at, setAt] = useState(chosen), button = useRef<HTMLButtonElement>(null), list = useRef<HTMLDivElement>(null), typed = useRef({ text: '', at: 0 })
+  useEffect(() => { if (open) list.current!.focus() }, [open])
+  useEffect(() => { if (open) void list.current!.children[at]?.scrollIntoView({ block: 'nearest' }) }, [open, at])
+  const show = () => (setAt(chosen), setOpen(true)), take = (i: number) => { setOpen(false); if (all[i] && all[i][0] !== value) onChange(all[i][0]) }
+  return (
+    <>
+      <button ref={button} type="button" className="field choice" role="combobox" aria-label={label} aria-haspopup="listbox" aria-expanded={open} onClick={() => (open ? setOpen(false) : show())} onKeyDown={(e) => { if (/^Arrow(Up|Down)$/.test(e.key)) e.preventDefault(), show() }}><span className="cut">{all.find(([v]) => v === value)?.[1]}</span></button>
+      {open && (
+        <Floating at={() => button.current!.getBoundingClientRect()} ignore={button} into={button.current!.closest('dialog')} width={Math.max(140, button.current!.offsetWidth)} onClose={() => setOpen(false)}>
+          <div ref={list} className="choices" role="listbox" tabIndex={-1} aria-label={label} aria-activedescendant={`${id}${at}`} onKeyDown={(e) => {
+            const last = all.length - 1, to = { ArrowDown: Math.min(last, at + 1), ArrowUp: Math.max(0, at - 1), Home: 0, End: last }[e.key]
+            if (to !== undefined) setAt(to)
+            else if (e.key === 'Enter' || (e.key === ' ' && Date.now() - typed.current.at > 700)) take(at)
+            else if (e.key === 'Tab') return setOpen(false)
+            else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
+              // letters one after the other are the beginning of a name
+              const text = (Date.now() - typed.current.at > 700 ? '' : typed.current.text) + e.key.toLowerCase(), from = text.length > 1 ? at : at + 1
+              typed.current = { text, at: Date.now() }
+              const hit = [...all.keys()].map((i) => (from + i) % all.length).find((i) => all[i]![1].toLowerCase().startsWith(text))
+              if (hit !== undefined) setAt(hit)
+            } else return
+            e.preventDefault()
+            e.stopPropagation()
+          }}>
+            {all.map(([v, name], i) => <div key={v} id={`${id}${i}`} role="option" aria-selected={v === value} data-at={i === at || undefined} onPointerMove={() => setAt(i)} onClick={() => take(i)}>{name}</div>)}
+          </div>
+        </Floating>
+      )}
+    </>
+  )
+}
+
+export function Choice<T extends string>(props: ChoiceOf<T>) {
+  if (OWN_LIST) return <OwnChoice {...props} />
+  const { value, options, onChange, label } = props
   return (
     <select className="field" aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)}>
       {options.map((o) => {
