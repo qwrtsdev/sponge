@@ -17,11 +17,11 @@ MyPack/
         creeper.png
 ```
 
-1. In Sponge: the plus above the files, **Picture**, and write the path, such as `textures/items/diamond_sword.png`.
+1. In Sponge: the plus above the files, **Picture**, then **Item** or **Block**. Find it in the list. Sponge writes the file, such as `textures/items/diamond_sword.png`.
 2. Draw it. 16 x 16 pixels look like the game, 32 or 64 are finer.
 3. Export the pack and turn it on.
 
-The names of all pictures are in Mojang's own files, linked below. Some surprise: the pickaxe of gold is `gold_pickaxe`, and planks are `planks_oak`.
+Without Sponge, the names of all pictures are in Mojang's own files, linked below. Some surprise: the pickaxe of gold is `gold_pickaxe`, and planks are `planks_oak`.
 
 ## A block with six sides
 

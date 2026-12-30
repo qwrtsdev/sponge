@@ -4,12 +4,11 @@ import { parse, set, stringify, type Json } from '../../core/json.ts'
 import { checkPath, describePack, kindOf, manifestOf, type Kind } from '../../core/pack/pack.ts'
 import { formName, isFormFile } from '../../core/forms/form.ts'
 import { namedIn } from '../../core/pack/places.ts'
-import { createBitmap } from '../../core/pixel/image.ts'
-import { encodePng } from '../../core/pixel/png.ts'
 import { Floating, Icon, MenuList, Pop, ROW, Sign, Tool, useRows, useVoice, type MenuItem } from '../kit.tsx'
 import { examples } from '../ui/addMenu.ts'
 import { MenuLibrary } from '../ui/MenuLibrary.tsx'
 import { ALONE } from '../ui/scenes.ts'
+import { NewPicture } from './NewPicture.tsx'
 import { NewGlyphs } from '../pixel/Glyphs.tsx'
 import { bring, broughtText, KNOWN } from './bring.ts'
 import { chooseFiles } from './choose.ts'
@@ -157,13 +156,12 @@ export function Files() {
   // a short list is there as a whole, so that the browser can find in it
   const { box, first, last, onScroll } = useRows(rows.length, ROW), long = rows.length > 400
 
-  const make = async (kind: 'ui' | 'texture' | 'text') => {
-    const guess = { ui: 'ui/my_ui.json', texture: 'textures/ui/icon.png', text: 'texts/en_US.lang' }[kind]
-    const path = await ask({ title: { ui: tr('New UI file'), texture: tr('New picture'), text: tr('New file') }[kind], yes: tr('Create'), field: { label: tr('Path'), value: guess, check: (v) => badName(v, kind === 'texture'  ? '.png' : '') } })
+  const [picture, setPicture] = useState(false)
+  const make = async (kind: 'ui' | 'text') => {
+    const path = await ask({ title: { ui: tr('New UI file'), text: tr('New file') }[kind], yes: tr('Create'), field: { label: tr('Path'), value: { ui: 'ui/my_ui.json', text: 'texts/en_US.lang' }[kind], check: (v) => badName(v, '') } })
     if (path === null) return
     await attempt(() => {
-      if (kind === 'texture') pack.write(path, encodePng(createBitmap(16, 16)))
-      else if (kind === 'ui') {
+      if (kind === 'ui') {
         // what an empty pack has as examples is not of the pack
         const first = !examples().length
         newUiFile(path)
@@ -205,7 +203,7 @@ export function Files() {
       <div className="head">
         <h3 className="cut" title={tr('{0}. Double click renames it', name)} onDoubleClick={rename}>{name}</h3>
         <Pop menu button={(b) => <Tool tiny icon="plus" label={tr('New file')} {...b} />}>
-          {(close) => <MenuList close={close} items={[{ label: tr('Menu or form…'), icon: 'layout', run: () => setLibrary(true) }, null, { label: tr('JSON UI file'), icon: 'layout', run: () => void make('ui') }, { label: tr('Picture'), icon: 'image', run: () => void make('texture') }, { label: tr('Glyph sheet'), icon: 'grid-3x3', run: () => setGlyphs(true) }, { label: tr('Text file'), icon: 'file-text', run: () => void make('text') }, null, { label: tr('Import files…'), icon: 'upload', run: () => void attempt(async () => { const files = await chooseFiles(KNOWN, true); if (files.length) tell(broughtText(await bring(files))) }) }]} />}
+          {(close) => <MenuList close={close} items={[{ label: tr('Menu or form…'), icon: 'layout', run: () => setLibrary(true) }, null, { label: tr('JSON UI file'), icon: 'layout', run: () => void make('ui') }, { label: tr('Picture'), icon: 'image', run: () => setPicture(true) }, { label: tr('Glyph sheet'), icon: 'grid-3x3', run: () => setGlyphs(true) }, { label: tr('Text file'), icon: 'file-text', run: () => void make('text') }, null, { label: tr('Import files…'), icon: 'upload', run: () => void attempt(async () => { const files = await chooseFiles(KNOWN, true); if (files.length) tell(broughtText(await bring(files))) }) }]} />}
         </Pop>
       </div>
       <div style={{ padding: '0 8px 6px' }}>
@@ -221,6 +219,7 @@ export function Files() {
       </div>
       {menu && <Floating menu at={() => menu} onClose={() => setMenu(null)}><MenuList items={menu.folder ? folderItems(menu.path) : items(menu.path)} close={() => setMenu(null)} /></Floating>}
       {library && <MenuLibrary onClose={() => setLibrary(false)} />}
+      {picture && <NewPicture onClose={() => setPicture(false)} onGlyph={() => (setPicture(false), setGlyphs(true))} />}
       {glyphs && <NewGlyphs onClose={() => setGlyphs(false)} />}
       {recolor && <Recolor folder={recolor} onClose={() => setRecolor(null)} />}
     </>

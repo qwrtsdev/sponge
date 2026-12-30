@@ -411,6 +411,19 @@ dialog.news { width: min(620px, calc(100vw - 32px)); }
 .news li + li { margin-top: 6px; }
 .news .scroll > p { margin: 0 0 10px; }
 .news .ends > a { margin-inline-end: auto; }
+dialog.new-picture { width: min(620px, calc(100vw - 32px)); }
+.new-picture form { display: grid; gap: 14px; }
+.new-picture form > * { margin: 0; }
+.kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.kinds .card { background: var(--raised); }
+.kinds .card strong { margin-top: 6px; }
+.kinds .card[aria-pressed='true'], .known button[aria-pressed='true'] { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent-edge); }
+.known { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); align-content: start; gap: 2px; height: 208px; }
+.known button { display: flex; align-items: center; gap: 9px; min-height: 40px; min-width: 0; padding: 4px 8px 4px 4px; border: 0; border-radius: var(--corner); background: none; color: inherit; font: inherit; font-size: 14px; line-height: 1.2; text-align: start; cursor: pointer; }
+.sprite { display: grid; place-items: center; flex: none; width: 32px; height: 32px; image-rendering: pixelated; }
+.sprite.none { border-radius: 2px; background-color: var(--sunken); color: var(--muted); }
+@media (hover: hover) and (pointer: fine) { .known button:hover:not([aria-pressed='true']) { background: var(--raised); } }
+@media (max-width: 560px) { .kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); } .known { height: 168px; } }
 .face { flex: none; }
 .bar .face { width: 128px; }
 .news pre { white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -8,6 +8,7 @@ Sponge is made by [qwrtsdev](https://github.com/qwrtsdev), and its source code i
 | Pixelify Sans | Stefie Justprince | SIL OFL 1.1 |
 | Minecraft Font, the letters in the preview, drawn anew without files of the game | [Idrees Hassan](https://github.com/IdreesInc/Minecraft-Font) | SIL OFL 1.1, [text](../public/licenses/game-font-OFL.txt). `form.woff2` is a changed copy, made by `tools/form-font.py` |
 | Makham 8, the Thai pixel letters | [Salahuddin Benno, Easy Font](https://github.com/Saladin2020/easyfont) | SIL OFL 1.1, [text](../public/licenses/makham-OFL.txt). Turned into `src/core/ui/data/thaiLetters.ts` by `tools/thai-letters.ts` |
+| Pixel Perfection CE, the small pictures of items and blocks in **New picture** | Hugh “XSSheep” Rutland, StonePendant, freejusticehere, Stingraych, Nova_Wostra, lazerl0rd, collected by [Athemis](https://github.com/Athemis/PixelPerfectionCE) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), [notice](../public/licenses/pixel-perfection-CC-BY-SA.txt). `public/start/sprites.png` has the same license. The pictures are only shown in Sponge and never go into a pack |
 | Atkinson Hyperlegible Next and Mono | Braille Institute | SIL OFL 1.1 |
 | Noto Sans | Google | SIL OFL 1.1 |
 | Noto Sans Thai and Noto Sans Thai Looped | Google, Monotype and Cadson Demak. As pixel letters after the idea of [THLanguage Bedrock](https://github.com/MineGarp/THLanguage_Bedrock) by MineGarp, without files of it | SIL OFL 1.1 |

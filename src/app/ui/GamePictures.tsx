@@ -28,12 +28,12 @@ export function GamePictures({ onPick }: { onPick: (path: string) => void }) {
 }
 
 /** Its content waits until it is looked at, so that not hundreds of pictures load at once. */
-function Seen({ children }: { children: ReactNode }) {
+export function Seen({ children, size = 36 }: { children: ReactNode; size?: number }) {
   const ref = useRef<HTMLSpanElement>(null), [seen, setSeen] = useState(false)
   useEffect(() => {
     const o = new IntersectionObserver((all) => all.some((e) => e.isIntersecting) && (setSeen(true), o.disconnect()), { rootMargin: '80px' })
     o.observe(ref.current!)
     return () => o.disconnect()
   }, [])
-  return <span ref={ref} style={{ display: 'block', width: 36, height: 36 }}>{seen && children}</span>
+  return <span ref={ref} style={{ display: 'block', width: size, height: size }}>{seen && children}</span>
 }
