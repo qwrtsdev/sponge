@@ -2346,4 +2346,7 @@ export const TH: Record<string, string> = {
   'Replacing deletes the one in Sponge, with everything that you changed in it.': 'ถ้าแทนที่ แพ็กใน Sponge และทุกอย่างที่คุณแก้ไว้จะถูกลบ',
   'Replace it': 'แทนที่',
   'Keep both': 'เก็บทั้งสอง',
+  'Licenses of fonts and libraries': 'ไลเซนส์ของฟอนต์และไลบรารี',
+  'The file with the licenses is not here': 'ไม่มีไฟล์ไลเซนส์อยู่ที่นี่',
+  'Credits': 'เครดิต',
 }

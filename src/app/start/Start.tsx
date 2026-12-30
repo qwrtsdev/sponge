@@ -35,12 +35,28 @@ function Face({ p }: { p: Project }) {
   return <span className="face">{src ? <img src={src} width={36} height={36} alt="" onLoad={(e) => e.currentTarget.classList.toggle('pixels', e.currentTarget.naturalWidth <= 72)} onError={() => setSrc(null)} /> : src === null && <Icon name={p.kind === 'browser' ? 'box' : 'folder'} />}</span>
 }
 
+/** The file is written by the build. With the desktop app it also has the libraries of the program. */
+function Licenses({ onClose }: { onClose: () => void }) {
+  const [text, setText] = useState<string | null>()
+  useEffect(() => void fetch(`${SITE}licenses.md`).then((r) => (r.ok ? r.text() : null)).then(setText, () => setText(null)), [])
+  return (
+    <Dialog title={tr('Licenses of fonts and libraries')} className="news" onClose={onClose}>
+      <pre className="scroll small mono" tabIndex={0} aria-busy={text === undefined}>{text === undefined ? tr('Loading') : text ?? tr('The file with the licenses is not here')}</pre>
+      <div className="ends">
+        <a href="https://github.com/qwrtsdev/sponge/blob/main/docs/credits.md" target="_blank" rel="noreferrer">{tr('Credits')}</a>
+        <Button data-first onClick={onClose}>{tr('Close')}</Button>
+      </div>
+    </Dialog>
+  )
+}
+
 export function Start({ settings }: { settings: () => void }) {
   const { attempt, ask } = useVoice(), [projects, setProjects] = useState<Project[] | null>(null), [over, setOver] = useState(false), [kit, setKit] = useState<Kit | null>(null), [busy, setBusy] = useState(false)
   const zip = useRef<HTMLInputElement>(null), folder = useRef<HTMLInputElement>(null), [menu, setMenu] = useState<{ p: Project; at: DOMRect | { x: number; y: number } } | null>(null)
   const refresh = () => void listProjects().then(setProjects, () => setProjects([]))
   useEffect(refresh, [])
   useDiscord('start')
+  const [licenses, setLicenses] = useState(false)
   /** The same pack once more: in the place of the one that is here, or beside it. */
   const again = async (name: string, here: string, file: string): Promise<boolean | null> => {
     const how = await ask({ title: tr('{0} is already here', name.replace(/§./g, '')), text: `${tr('The file has version {0}. The one in Sponge has {1}.', file, here)} ${tr('Replacing deletes the one in Sponge, with everything that you changed in it.')}`, yes: tr('Replace it'), other: tr('Keep both') })
@@ -119,7 +135,8 @@ export function Start({ settings }: { settings: () => void }) {
           <a href="https://github.com/qwrtsdev" target="_blank" rel="noreferrer">{mix('Made by {0}', <b><img src={`${SITE}qwrtsdev.webp`} width="28" height="28" alt="" />qwrtsdev</b>)}</a>
           <a href="https://github.com/qwrtsdev/sponge" target="_blank" rel="noreferrer"><Icon name="github" />{tr('Source code')}</a>
         </div>
-        <p className="legal small muted">{`Sponge ${import.meta.env.SPONGE_VERSION as string}. `}{mix('Free software under the {0}. Packs you make with it are yours. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.', <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noreferrer">AGPL-3.0</a>)}</p>
+        <p className="legal small muted">{`Sponge ${import.meta.env.SPONGE_VERSION as string}. `}{mix('Free software under the {0}. Packs you make with it are yours. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.', <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noreferrer">AGPL-3.0</a>)}{' '}<button type="button" onClick={() => setLicenses(true)}>{tr('Licenses of fonts and libraries')}</button></p>
+        {licenses && <Licenses onClose={() => setLicenses(false)} />}
       </section>
       <section className="packs">
         {projects && projects.length > 0 && (

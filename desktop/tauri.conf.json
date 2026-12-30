@@ -6,7 +6,7 @@
   "build": {
     "frontendDist": "web",
     "devUrl": "http://localhost:5173",
-    "beforeBuildCommand": "npm run desktop:web",
+    "beforeBuildCommand": "npm run desktop:web && node tools/crates.ts",
     "beforeDevCommand": "npm run dev"
   },
   "app": { "windows": [], "security": { "csp": null } },

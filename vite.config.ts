@@ -37,8 +37,8 @@ function finish(): Plugin {
     closeBundle() {
       for (const f of ['LICENSE', 'NOTICE.md']) copyFileSync(f, join(out, f))
       // Vite lists the libraries, fonts are missing there
-      const fonts = 'node_modules/@fontsource-variable'
-      for (const f of readdirSync(fonts)) appendFileSync(join(out, 'licenses.md'), `\n## ${f} (OFL-1.1)\n\n${readFileSync(join(fonts, f, 'LICENSE'), 'utf8')}`)
+      for (const fonts of ['node_modules/@fontsource-variable', 'node_modules/@fontsource']) for (const f of readdirSync(fonts)) appendFileSync(join(out, 'licenses.md'), `\n## ${f} (OFL-1.1)\n\n${readFileSync(join(fonts, f, 'LICENSE'), 'utf8')}`)
+      for (const f of readdirSync('public/licenses')) appendFileSync(join(out, 'licenses.md'), `\n## ${f.replace('.txt', '')}\n\n${readFileSync(join('public/licenses', f), 'utf8')}`)
       const files = readdirSync(out, { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && !['sw.js', '_headers'].includes(f.name)).map((f) => join(f.parentPath, f.name)).filter((f) => ![join(out, 'index.html'), join(out, 'th', 'index.html')].includes(f) && !f.startsWith(join(out, 'landing')) && !/assets.world-/.test(f)).sort(), hash = createHash('sha256')
       for (const f of files) hash.update(f.slice(out.length)).update(readFileSync(f))
       // without the name of the page: some hosts answer "app/index.html" with a redirect, which cannot open a page without a network
