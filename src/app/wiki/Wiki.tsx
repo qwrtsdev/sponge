@@ -12,13 +12,19 @@ export function Wiki({ slug, onClose }: { slug: string; onClose: () => void }) {
     const head = e.currentTarget, b = box.current!, r = b.getBoundingClientRect(), [dx, dy] = [e.clientX - r.x, e.clientY - r.y]
     // also over the page inside, which would keep the pointer for itself
     head.setPointerCapture(e.pointerId)
+    let x = r.x, y = r.y
+    // only moved as a picture, because drawing the page inside again and again takes longer
+    b.style.willChange = 'translate'
     head.onpointermove = (m) => {
       // its bar always stays in reach
-      b.style.left = `${Math.min(innerWidth - 80, Math.max(80 - r.width, m.clientX - dx))}px`
-      b.style.top = `${Math.min(innerHeight - 40, Math.max(0, m.clientY - dy))}px`
-      b.style.right = 'auto'
+      x = Math.min(innerWidth - 80, Math.max(80 - r.width, m.clientX - dx))
+      y = Math.min(innerHeight - 40, Math.max(0, m.clientY - dy))
+      b.style.translate = `${x - r.x}px ${y - r.y}px`
     }
-    head.onpointerup = head.onpointercancel = () => (head.onpointermove = null)
+    head.onpointerup = head.onpointercancel = () => {
+      head.onpointermove = head.onpointerup = head.onpointercancel = null
+      Object.assign(b.style, { left: `${x}px`, top: `${y}px`, right: 'auto', translate: '', willChange: '' })
+    }
   }
   return (
     <aside ref={box} className="wiki" role="dialog" aria-label={tr('Learn')} onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), onClose())}>
