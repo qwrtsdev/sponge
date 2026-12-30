@@ -38,6 +38,15 @@ test('the landing page shows a live menu and leads to the editor', async ({ page
   await expect(page).toHaveURL(/:\d+\/$/)
 })
 
+test('the page begins with two ways: in the browser, or as a program', async ({ page }) => {
+  for (const [at, names] of [['/', ['Online Editor', 'Download']], ['/th/', ['ใช้งานออนไลน์', 'ดาวน์โหลด']]] as const) {
+    await page.goto(at)
+    await expect(page.locator('.hero .go a')).toHaveText([...names])
+  }
+  await page.locator('.hero .go a').last().click()
+  await expect(page.locator('#download')).toBeInViewport()
+})
+
 test('the address works without the last slash, and nothing sticks out on a phone', async ({ page }) => {
   await page.goto('/app')
   await expect(page).toHaveURL(/\/app\/$/)
