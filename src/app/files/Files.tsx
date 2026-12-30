@@ -1,11 +1,10 @@
-import { memo, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
+import { memo, useCallback, useMemo, useRef, useState, type Dispatch, type PointerEvent as Press, type SetStateAction } from 'react'
 import { tr } from '../../core/i18n.ts'
 import { parse, set, stringify, type Json } from '../../core/json.ts'
 import { checkPath, kindOf, manifestOf, type Kind } from '../../core/pack/pack.ts'
 import { createBitmap } from '../../core/pixel/image.ts'
 import { encodePng } from '../../core/pixel/png.ts'
-import { followForm, formName, isFormFile } from '../../core/forms/form.ts'
-import { Floating, Icon, MenuList, Pop, ROW, Tool, useRows, useVoice, type MenuItem } from '../kit.tsx'
+import { Floating, Icon, MenuList, Pop, ROW, Sign, Tool, useRows, useVoice, type MenuItem } from '../kit.tsx'
 import { examples } from '../ui/addMenu.ts'
 import { MenuLibrary } from '../ui/MenuLibrary.tsx'
 import { ALONE } from '../ui/scenes.ts'
@@ -23,26 +22,21 @@ export const fileIcon = (path: string): string => KIND_ICONS[kindOf(path, ws.pac
 
 interface Line { path: string; name: string; depth: number; folder: boolean; where?: string }
 interface Asked { path: string; folder: boolean; x: number; y: number }
+const folderOf = (path: string): string => path.slice(0, Math.max(0, path.lastIndexOf('/')))
 /** One line of the list. It is only drawn again when something about it has changed, also what is in the file. */
-const FileRow = memo(function FileRow({ path, name, where, depth, folder, kind, active, closed, unsaved, onFold, onMenu }: Line & { kind: Kind | null; active: boolean; closed: boolean; unsaved: boolean; content: Uint8Array | undefined; onFold: Dispatch<SetStateAction<ReadonlySet<string>>>; onMenu: (m: Asked) => void }) {
+const FileRow = memo(function FileRow({ path, name, where, depth, folder, kind, active, closed, unsaved, into, wrong, onFold, onMenu, onTake }: Line & { kind: Kind | null; active: boolean; closed: boolean; unsaved: boolean; content: Uint8Array | undefined; into: boolean; wrong: string | undefined; onFold: Dispatch<SetStateAction<ReadonlySet<string>>>; onMenu: (m: Asked) => void; onTake: (e: Press<HTMLElement>, path: string, folder: boolean) => void }) {
   return (
     <div
-      className="node"
+      className={into ? 'node into' : 'node'}
       aria-selected={active}
       style={{ paddingInlineStart: 6 + depth * 12 }}
       title={path}
       // files from the computer that are dropped here go into this folder
-      data-folder={/^textures\//.test(path) ? (folder ? path : path.slice(0, path.lastIndexOf('/'))) : undefined}
-      onPointerDown={(e) => {
-        if (kind !== 'texture' || e.pointerType !== 'mouse' || e.button) return
-        const from = e.currentTarget
-        carry(e, () => {
-          const box = document.createElement('div'), img = box.appendChild(new Image())
-          box.className = 'shot'
-          img.src = from.querySelector('canvas')!.toDataURL()
-          return box
-        }, (at) => theStage.now?.aim(at) ?? false, (at) => document.dispatchEvent(new CustomEvent('sponge:picture', { detail: { texture: path.replace(/\.\w+$/, ''), at } })))
-      }}
+      data-folder={/^textures\//.test(path) ? (folder ? path : folderOf(path)) : undefined}
+      // and those of the pack into this one
+      data-into={folder ? path : folderOf(path)}
+      // a finger scrolls the list
+      onPointerDown={(e) => e.pointerType !== 'mouse' || e.button || (e.target as Element).closest('.tool') || onTake(e, path, folder)}
       onContextMenu={(e) => {
         e.preventDefault()
         onMenu({ path, folder, x: e.clientX, y: e.clientY })
@@ -67,6 +61,7 @@ const FileRow = memo(function FileRow({ path, name, where, depth, folder, kind, 
         {where && <span className="cut muted small">{where}</span>}
         {unsaved && <span className="dot" title={tr('Not saved')} />}
       </button>
+      {wrong && <Sign icon="problems" text={wrong} />}
       <Tool tiny className="more" icon="more-vertical" label={tr('More for {0}', name)} onClick={(e) => {
         const b = e.currentTarget.getBoundingClientRect()
         onMenu({ path, folder, x: b.left, y: b.bottom })
@@ -77,7 +72,7 @@ const FileRow = memo(function FileRow({ path, name, where, depth, folder, kind, 
 
 export function Files() {
   const w = useWorkspace(), pack = w.pack!, { ask, attempt, tell } = useVoice(), name = (manifestOf(pack)?.name || w.project!.name).replace(/§./g, '')
-  const [find, setFind] = useState(''), [closed, setClosed] = useState<ReadonlySet<string>>(new Set()), [menu, setMenu] = useState<Asked | null>(null), [glyphs, setGlyphs] = useState(false), [library, setLibrary] = useState(false), [recolor, setRecolor] = useState<string | null>(null)
+  const [find, setFind] = useState(''), [closed, setClosed] = useState<ReadonlySet<string>>(new Set()), [menu, setMenu] = useState<Asked | null>(null), [glyphs, setGlyphs] = useState(false), [library, setLibrary] = useState(false), [recolor, setRecolor] = useState<string | null>(null), [into, setInto] = useState<string | null>(null)
   const rows = useMemo(() => {
     const words = find.trim().toLowerCase(), out: Line[] = [], seen = new Set<string>()
     for (const path of pack.paths()) {
@@ -100,6 +95,55 @@ export function Files() {
     }
     return out
   }, [pack.version, find, closed, pack])
+
+  const strays = w.misplaced
+  /** What is said about a row. A closed folder says it for what is in it. */
+  const wrong = (r: Line): string | undefined => (!r.folder ? strays.get(r.path) : closed.has(r.path) ? [...strays].find(([p]) => p.startsWith(`${r.path}/`))?.[1] : undefined)
+  const move = (moves: [string, string][], label: string): void => void attempt(() => {
+    const { places, lost } = ws.moveFiles(moves, label), at = ws.pack!.version, why = moves.map(([, to]) => ws.misplaced.get(to)).find(Boolean) ?? (lost && tr('A menu counts through these pictures and no longer finds {0}. Move all of them', lost.split('/').pop()!))
+    if (why) tell(why, true, { label: tr('Undo'), run: () => ws.pack?.version === at && ws.undo() })
+    else if (places) tell(tr(places === 1 ? tr('Changed in {0} place') : tr('Changed in {0} places'), places))
+  })
+  /** A file or folder is dragged: into a folder of this list, and a picture also into the preview. */
+  const take = (e: Press<HTMLElement>, path: string, folder: boolean): void => {
+    const row = e.currentTarget, tree = row.parentElement!, picture = !folder && kindOf(path) === 'texture', name = path.split('/').pop()!
+    let last: PointerEvent | null = null
+    /** The folder under the mouse, null if it cannot go there. */
+    const target = (at: PointerEvent): string | null => {
+      const to = tree.contains(at.target as Node) ? ((at.target as Element).closest<HTMLElement>('[data-into]')?.dataset.into ?? '') : null
+      return to === null || to === folderOf(path) || (folder && `${to}/`.startsWith(`${path}/`)) ? null : to
+    }
+    // near the upper and the lower edge the list scrolls along
+    const roll = (): void => {
+      if (!last) return
+      const b = tree.getBoundingClientRect(), y = last.clientY, over = Math.min(0, y - b.top - 20) + Math.max(0, y - b.bottom + 20)
+      if (over && tree.contains(last.target as Node)) tree.scrollTop += Math.max(-10, Math.min(10, over / 2))
+      requestAnimationFrame(roll)
+    }
+    carry(e, () => {
+      requestAnimationFrame(roll)
+      const thumb = picture && row.querySelector('canvas')
+      if (!thumb) return row.cloneNode(true) as HTMLElement
+      const box = document.createElement('div'), img = box.appendChild(new Image())
+      box.className = 'shot'
+      img.src = thumb.toDataURL()
+      return box
+    }, (at) => {
+      last = at
+      const to = at && target(at)
+      setInto(to)
+      const shown = picture && !!theStage.now?.aim(to === null ? at : null)
+      return to !== null || shown
+    }, (at) => {
+      const to = target(at)
+      if (to === null) return void document.dispatchEvent(new CustomEvent('sponge:picture', { detail: { texture: path.replace(/\.\w+$/, ''), at } }))
+      const base = to && `${to}/`
+      setClosed((c) => new Set([...c].filter((f) => f !== to)))
+      move(folder ? ws.pack!.paths().filter((p) => p.startsWith(`${path}/`)).map((p) => [p, `${base}${name}${p.slice(path.length)}`]) : [[path, base + name]], tr('Move file'))
+    })
+  }
+  const taking = useRef(take), onTake = useCallback((...a: Parameters<typeof take>) => taking.current(...a), [])
+  taking.current = take
 
   // a short list is there as a whole, so that the browser can find in it
   const { box, first, last, onScroll } = useRows(rows.length, ROW), long = rows.length > 400
@@ -133,9 +177,7 @@ export function Files() {
   ]
   const items = (path: string): (MenuItem | null)[] => [
     { label: tr('Open'), icon: 'file', run: () => ws.open(path) },
-    { label: tr('Rename'), icon: 'pencil', run: () => void ask({ title: tr('Rename file'), yes: tr('Rename'), field: { label: tr('New path'), value: path, check: (v) => (v === path ? tr('This is the old name') : badName(v, '')) } }).then(async (to) => {
-      if (to) await attempt(() => (ws.flush(path), pack.rename(path, to), ws.renamed(path, to), followTexture(path, to, tell), isFormFile(path) && isFormFile(to) && pack.editTexts('Rename', followForm(pack, formName(path), formName(to)))))
-    }) },
+    { label: tr('Rename'), icon: 'pencil', run: () => void ask({ title: tr('Rename file'), yes: tr('Rename'), field: { label: tr('New path'), value: path, check: (v) => (v === path ? tr('This is the old name') : badName(v, '')) } }).then((to) => to && move([[path, to]], tr('Rename file'))) },
     { label: tr('Duplicate'), icon: 'copy', run: () => void attempt(async () => {
       const dot = path.lastIndexOf('.')
       let to = '', n = 2
@@ -160,10 +202,10 @@ export function Files() {
       <div style={{ padding: '0 8px 6px' }}>
         <input className="field" type="search" placeholder={tr('Find file')} aria-label={tr('Find file')} value={find} onChange={(e) => setFind(e.target.value)} />
       </div>
-      <div ref={box} className="tree scroll" style={{ padding: '0 4px 8px' }} onScroll={onScroll}>
+      <div ref={box} className={into === '' ? 'tree scroll into' : 'tree scroll'} style={{ padding: '0 4px 8px' }} onScroll={onScroll}>
         {long && <div style={{ height: first * ROW }} />}
         {(long ? rows.slice(first, last) : rows).map((r) => (
-          <FileRow key={r.path + r.folder} {...r} kind={r.folder ? null : kindOf(r.path, pack.has)} active={w.active === r.path} closed={closed.has(r.path)} unsaved={pack.unsaved.has(r.path)} content={r.folder ? undefined : pack.bytes(r.path)} onFold={setClosed} onMenu={setMenu} />
+          <FileRow key={r.path + r.folder} {...r} kind={r.folder ? null : kindOf(r.path, pack.has)} active={w.active === r.path} closed={closed.has(r.path)} unsaved={pack.unsaved.has(r.path)} content={r.folder ? undefined : pack.bytes(r.path)} into={r.folder && r.path === into} wrong={wrong(r)} onFold={setClosed} onMenu={setMenu} onTake={onTake} />
         ))}
         {long && <div style={{ height: (rows.length - last) * ROW }} />}
         {!rows.length && <p className="empty">{tr('Nothing found')}</p>}
@@ -183,19 +225,4 @@ function putUiFile(path: string, content?: object): void {
   pack.editText(path, 'New UI file', `${stringify((content ?? { namespace: name, root: { type: 'panel', size: [200, 140], controls: [{ back: { type: 'image', texture: 'textures/ui/White', color: [0.1, 0.1, 0.13], alpha: 0.85, keep_ratio: false } }, { title: { type: 'label', text: '#title_text', shadow: true, layer: 1, anchor_from: 'top_middle', anchor_to: 'top_middle', offset: [0, 8], bindings: [{ binding_name: '#title_text' }] } }] } }) as Json)}\n`)
   const text = pack.text('ui/_ui_defs.json') ?? '{\n  "ui_defs": []\n}\n', defs = (parse(text).value as { ui_defs?: string[] } | undefined)?.ui_defs ?? []
   if (!defs.includes(path)) pack.editText('ui/_ui_defs.json', 'New UI file', set(text, ['ui_defs'], [...defs, path]))
-}
-
-/** Renaming a picture also changes the places that show it. */
-function followTexture(from: string, to: string, tell: (t: string) => void): void {
-  if (kindOf(from) !== 'texture') return
-  const pack = ws.pack!, a = from.replace(/\.\w+$/, ''), b = to.replace(/\.\w+$/, '')
-  if (pack.has(`${a}.json`) && !pack.has(`${b}.json`)) pack.rename(`${a}.json`, `${b}.json`)
-  let n = 0
-  const edits = new Map<string, string>()
-  for (const p of pack.paths()) {
-    if (!p.endsWith('.json')) continue
-    edits.set(p, pack.text(p)!.replaceAll(`"${a}"`, () => (n++, `"${b}"`)))
-  }
-  pack.editTexts('Rename picture', edits)
-  if (n) tell(tr(n === 1 ? tr('Changed in {0} place') : tr('Changed in {0} places'), n))
 }

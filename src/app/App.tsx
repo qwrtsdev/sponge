@@ -173,7 +173,7 @@ export function App({ settings }: { settings: () => void }) {
     <div className="app">
       <header className="top">
         <Pop menu button={(b) => <button type="button" className="tool" data-tour="menu" aria-label={tr('Menu')} title={tr('Menu')} {...b}><img className="pixels" src={`${SITE}icon.png`} width={24} height={24} alt="" /></button>}>{(close) => <MenuList items={main} close={close} />}</Pop>
-        <Tool data-tour="files" icon="folder" label={tr('Files')} on={side} onClick={() => setSide(!side)} />
+        <Tool data-tour="files" icon="folder" className={!side && w.misplaced.size ? 'marked' : ''} label={tr('Files')} on={side} onClick={() => setSide(!side)} />
         <div className="tabs grow" role="tablist">
           {w.tabs.map((t, i) => (
             <div key={t} className="tab" data-on={t === w.active} title={t} onAuxClick={(e) => e.button === 1 && ws.closeTab(t)}

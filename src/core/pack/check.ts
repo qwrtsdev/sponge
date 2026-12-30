@@ -3,6 +3,7 @@ import { parse, set, type Json, type JsonObject, type Path } from '../json.ts'
 import { dropping, setting, type Finding, type Fix } from '../ui/check.ts'
 import { isObject } from '../ui/library.ts'
 import type { Pack } from './pack.ts'
+import { misplaced } from './places.ts'
 
 /** Languages the game has itself. Others need a name in texts/language_names.json. */
 export const LANGUAGES = new Set('en_US en_GB de_DE es_ES es_MX fr_FR fr_CA it_IT ja_JP ko_KR pt_BR pt_PT ru_RU zh_CN zh_TW nl_NL bg_BG cs_CZ da_DK el_GR fi_FI hu_HU id_ID nb_NO pl_PL sk_SK sv_SE tr_TR uk_UA'.split(' '))
@@ -16,9 +17,10 @@ const PLACES = ['textures/item_texture.json', 'textures/terrain_texture.json', '
 
 /** Checks everything in a pack that is not a menu. */
 export function checkFiles(pack: Pack): Finding[] {
-  const out: Finding[] = [], paths = pack.paths()
+  const out: Finding[] = [], paths = pack.paths(), strays = misplaced(pack)
   const say: Say = (level, file, where, message, hint, fix) => out.push({ level, file, message, ...('from' in where ? { path: [], at: where } : { path: where }), ...(hint ? { hint } : {}), ...(fix ? { fix } : {}) })
 
+  for (const [file, why] of strays) say('warning', file, [], why)
   for (const file of paths) {
     const lower = file.toLowerCase()
     if (/(^|\/)(thumbs\.db|\.ds_store|desktop\.ini)$/.test(lower)) say('warning', file, [], tr('This file does not belong into a pack'), tr('Your system made it. Delete it'))
@@ -27,7 +29,7 @@ export function checkFiles(pack: Pack): Finding[] {
     if (file.includes('$')) say('error', file, [], tr('A path must not contain "$"'))
     else if (/^textures\/.*[ A-Z].*\.(png|tga|jpg)$/.test(file)) say('info', file, [], tr('Capital letters or spaces are in the path'), tr('Use small letters and _, some devices tell them apart'))
     const wanted = PLACES.find((p) => p !== file && p.split('/').pop()!.replace(/s?\.json$/, '') === lower.split('/').pop()!.replace(/s?\.json$/, '') && /^(textures?|sounds?|texts?)\//.test(lower) && lower.split('/').length === 2)
-    if (wanted && !pack.has(wanted)) say('error', file, [], tr('The game does not look for this name'), tr('It has to be {0}', wanted))
+    if (wanted && !pack.has(wanted) && !strays.has(file)) say('error', file, [], tr('The game does not look for this name'), tr('It has to be {0}', wanted))
     if (!lower.endsWith('.json') || /^ui\//.test(lower)) continue
     const text = pack.text(file) ?? ''
     if (text.startsWith('\uFEFF')) say('error', file, [], tr('An invisible mark at the start breaks this file'), undefined, { label: tr('Remove it'), safe: true, make: (p) => new Map([[file, p.text(file)!.replace(/^\uFEFF/, '')]]) })

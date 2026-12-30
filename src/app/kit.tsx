@@ -28,6 +28,29 @@ export function Tool({ icon, label, keys, on, tiny, className = '', ...rest }: B
   )
 }
 
+/** A small sign beside something. What it means stands beside it, while a mouse is on it. It is a button only for fingers and the keyboard, and does not look like one. */
+export function Sign({ icon, text }: { icon: string; text: string }) {
+  const [open, setOpen] = useState(false), sign = useRef<HTMLButtonElement>(null), note = useRef<HTMLDivElement>(null), id = useId()
+  useLayoutEffect(() => {
+    if (!open) return
+    note.current!.showPopover()
+    // to the left it would lie on the name that it is about
+    const at = sign.current!.getBoundingClientRect()
+    place(note.current!, at, innerWidth - at.right >= note.current!.offsetWidth + 8)
+    const away = (e: Event): void => { if (!(e instanceof KeyboardEvent) || e.key === 'Escape') setOpen(false) }
+    for (const k of ['pointerdown', 'scroll', 'keydown']) addEventListener(k, away, true)
+    return () => { for (const k of ['pointerdown', 'scroll', 'keydown']) removeEventListener(k, away, true) }
+  }, [open])
+  return (
+    <>
+      <button ref={sign} type="button" className="tool tiny sign" aria-label={text} aria-describedby={open ? id : undefined} onClick={() => setOpen(true)} onBlur={() => setOpen(false)} onPointerEnter={(e) => e.pointerType === 'mouse' && setOpen(true)} onPointerLeave={(e) => e.pointerType === 'mouse' && setOpen(false)}>
+        <Icon name={icon} size={12} />
+      </button>
+      {open && createPortal(<div ref={note} id={id} className="pop note-of" popover="manual" role="tooltip">{text}</div>, document.body)}
+    </>
+  )
+}
+
 /** The rows of a long list that can be seen. All others are only counted, so thousands of them cost nothing. {@link row} is the height of one. */
 export function useRows(count: number, row: number): { box: RefObject<HTMLDivElement | null>; first: number; last: number; onScroll: (e: UIEvent<HTMLDivElement>) => void } {
   const box = useRef<HTMLDivElement>(null), [scroll, setScroll] = useState(0), [height, setHeight] = useState(400)

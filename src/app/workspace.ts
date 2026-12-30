@@ -6,6 +6,8 @@ import { tr } from '../core/i18n.ts'
 import type { Path } from '../core/json.ts'
 import { createPack } from '../core/pack/create.ts'
 import { forFile, kindOf, manifestOf, Pack, raiseVersion, sameBytes, type Files } from '../core/pack/pack.ts'
+import { followForm, formName, isFormFile } from '../core/forms/form.ts'
+import { misplaced, moving } from '../core/pack/places.ts'
 import { findPacks, subFiles, unzip, zipFiles } from '../core/pack/zip.ts'
 import { bytesOf, createBitmap } from '../core/pixel/image.ts'
 import { crc32, decodePng, encodePng } from '../core/pixel/png.ts'
@@ -442,13 +444,37 @@ class Workspace {
     this.changed()
   }
 
-  renamed(from: string, to: string): void {
-    this.tabs = this.tabs.map((t) => (t === from ? to : t))
-    if (this.active === from) this.active = to
-    this.docs.delete(from)
-    // its layers are kept under the name
-    if (this.kept) void db.move('art', [this.project!.id, from], [this.project!.id, to]).catch(() => {})
+  /** Files that have other names or places now, each with the old one first. */
+  private renamed(moves: Iterable<readonly [string, string]>): void {
+    const all = new Map(moves)
+    this.tabs = this.tabs.map((t) => all.get(t) ?? t)
+    if (this.active) this.active = all.get(this.active) ?? this.active
+    for (const [from, to] of all) {
+      this.docs.delete(from)
+      // its layers are kept under the name
+      if (this.kept) void db.move('art', [this.project!.id, from], [this.project!.id, to]).catch(() => {})
+    }
     this.changed()
+  }
+  /** Gives files other names or places, together with everything that names them. One step for Undo. Says how many places these were, and which picture a menu lost. */
+  moveFiles(wanted: Iterable<readonly [string, string]>, label: string): { places: number; lost: string | null } {
+    const pack = this.pack!, all = [...wanted]
+    for (const [from] of all) this.flush(from)
+    const { moves, edits, places, lost } = moving(pack, all), there = [...moves], back = there.map(([from, to]) => [to, from] as const)
+    pack.together(label, () => {
+      pack.editTexts(label, edits)
+      for (const [from, to] of there) if (isFormFile(from) && isFormFile(to)) pack.editTexts(label, followForm(pack, formName(from), formName(to)))
+      this.renamed(there)
+      pack.note(label, { undo: () => this.renamed(back), redo: () => this.renamed(there) })
+    })
+    return { places, lost }
+  }
+  private strays: { of: string; found: ReadonlyMap<string, string> } = { of: '', found: new Map() }
+  /** Files in a place where nobody looks for them, and why. */
+  get misplaced(): ReadonlyMap<string, string> {
+    const { pack } = this, of = `${this.project?.id} ${pack?.version}`
+    if (pack && this.strays.of !== of) this.strays = { of, found: misplaced(pack) }
+    return this.strays.found
   }
 
   select(ids: string[]): void {
