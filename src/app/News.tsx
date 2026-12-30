@@ -28,7 +28,7 @@ export function News({ version, onClose }: { version: string; onClose: () => voi
       </div>
       <div className="ends">
         <a href={`https://github.com/qwrtsdev/sponge/releases/tag/v${version}`} target="_blank" rel="noreferrer">{tr('Open on GitHub')}</a>
-        <Button onClick={onClose}>{tr('Close')}</Button>
+        <Button data-first onClick={onClose}>{tr('Close')}</Button>
         {step === 'found' && <Button main icon="download" onClick={() => (onClose(), void installUpdate())}>{tr('Update')}</Button>}
       </div>
     </Dialog>

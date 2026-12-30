@@ -403,6 +403,7 @@ dialog.news { width: min(620px, calc(100vw - 32px)); }
 .news .scroll > :first-child { margin-top: 0; }
 .news ul { margin: 0; padding-inline-start: 20px; }
 .news li + li { margin-top: 6px; }
+.news .scroll > p { margin: 0 0 10px; }
 .news .ends > a { margin-inline-end: auto; }
 .note.bad { display: flex; gap: 10px; background: var(--bad-soft); color: var(--bad); }
 .note p { margin: 0; overflow-wrap: anywhere; }
