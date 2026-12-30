@@ -12,7 +12,7 @@ const decoder = new TextDecoder()
 
 /** What is different from the last save, file by file and line by line. Every difference can be taken back alone. */
 export function Compare({ onClose }: { onClose: () => void }) {
-  const w = useWorkspace(), pack = w.pack!, files = useMemo(() => (ws.flushAll(), pack.differing()), [pack, pack.version]), [chosen, setChosen] = useState<string | null>(null)
+  const w = useWorkspace(), pack = w.pack!, files = useMemo(() => (ws.flushAll(), [...pack.unsaved].sort()), [pack, pack.version]), [chosen, setChosen] = useState<string | null>(null)
   const path = chosen && files.includes(chosen) ? chosen : files[0]
   return (
     <Dialog title={tr('Unsaved changes')} className="compare" onClose={onClose}>

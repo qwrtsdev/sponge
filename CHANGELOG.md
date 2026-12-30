@@ -40,6 +40,7 @@ Nothing that you typed or made gets lost:
 - `Delete` takes what is selected and nothing after that. A second press took everything around it
 - `Ctrl Z` works right after a switch
 - After a reload the pack is there again, and not the start page
+- What you undo is not unsaved any more, and the arrows for **Undo** and **Redo** are gray when there is nothing to go back to
 
 Writing and drawing:
 

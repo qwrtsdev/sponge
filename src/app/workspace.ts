@@ -106,7 +106,8 @@ class Workspace {
   /** Counts every change in the pack, menus or not. */
   private packVersion = 0
   private files_: { version: number; findings: Finding[] } | null = null
-  private docs = new Map<string, { doc: PixelDoc; saved: number }>()
+  /** Open drawings. {@link first} is the file as it was, and its pixels: the same picture written anew has other bytes. */
+  private docs = new Map<string, { doc: PixelDoc; saved: number; first: { file: Uint8Array; pixels: Uint8Array } }>()
   private stopWatching: (() => void) | null = null
   private stopListening: (() => void) | null = null
   private draftTimer = 0
@@ -256,6 +257,7 @@ class Workspace {
     await fill?.(pack)
     const store = practice ? practiceStore(name) : browserStore(id, name)
     await store.save(changesOf(new Map(pack.entries())))
+    pack.markSaved(pack.paths())
     await this.start(pack, { id, name, kind: practice ? 'practice' : 'browser', opened: Date.now() }, store, false)
   }
 
@@ -650,7 +652,7 @@ class Workspace {
       doc.restore(kept.layers.map((l) => ({ ...l, bitmap: { width: kept.width, height: kept.height, px: l.px } })), kept.cells)
     } else if (kindOf(path) === 'glyphs') doc.restore(null, { kind: 'glyphs', w: bitmap.width / 16, h: bitmap.height / 16 })
     if (this.docs.has(path)) return this.docs.get(path)!.doc
-    this.docs.set(path, { doc, saved: doc.version })
+    this.docs.set(path, { doc, saved: doc.version, first: { file: pack.bytes(path)!, pixels: new Uint8Array(bytesOf(bitmap).slice()) } })
     doc.subscribe(() => {
       this.textures.delete(path.replace(/\.\w+$/, ''))
       for (const l of this.onPicture) l()
@@ -691,7 +693,8 @@ class Workspace {
     const { doc } = open, flat = doc.flatten()
     this.flushing = path
     try {
-      this.pack.writeBitmap(path, flat)
+      if (sameBytes(bytesOf(flat), open.first.pixels)) this.pack.write(path, open.first.file)
+      else this.pack.writeBitmap(path, flat)
     } finally {
       this.flushing = null
     }
@@ -790,10 +793,11 @@ class Workspace {
     try {
       const before = new Map(paths.map((p) => [p, pack.bytes(p)]))
       await store.save(paths.map((path) => ({ path, bytes: pack.bytes(path) ?? null })))
-      // what changed again meanwhile stays unsaved
-      const done = paths.filter((p) => pack.bytes(p) === before.get(p))
       // at once: what changes while the drafts are deleted would count as saved, and be lost
-      pack.markSaved(done)
+      pack.markSaved(paths, before)
+      // what changed again meanwhile is not saved, and its draft can be gone if it was only changed back
+      const done = paths.filter((p) => !pack.unsaved.has(p) || void this.unkept.add(p))
+      if (done.length < paths.length && this.project === project) this.keepWork()
       await dropDrafts(project.id, done)
       if (done.includes(ICON)) await rememberProject(withIcon(project, pack))
     } finally {

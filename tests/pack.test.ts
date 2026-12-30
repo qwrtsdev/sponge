@@ -199,3 +199,23 @@ describe('one step of several', () => {
     expect([p.text('a.txt'), p.history.steps.length]).toEqual(['0', 0])
   })
 })
+
+it('what was changed back is not unsaved, also when it happens while the pack is saved', () => {
+  const pack = new Pack([['a', bytes('0')], ['b', bytes('0')]]), open = () => [...pack.unsaved].sort()
+  pack.editText('a', 'x', '1')
+  pack.editText('c', 'x', 'new')
+  expect(open()).toEqual(['a', 'c'])
+  pack.undo()
+  expect(open()).toEqual(['a'])
+  pack.undo()
+  expect(open()).toEqual([])
+  pack.redo()
+  // it is written as "1", and changed back before that is done
+  const written = new Map([['a', pack.bytes('a')]])
+  pack.undo()
+  expect(open()).toEqual([])
+  pack.markSaved(['a'], written)
+  expect([open(), new TextDecoder().decode(pack.saved('a')!)]).toEqual([['a'], '1'])
+  pack.redo()
+  expect(open()).toEqual([])
+})

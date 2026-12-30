@@ -50,7 +50,7 @@ export class Pack {
   private done = 0
   /** The last step before the last save. Null: saved before the first one. */
   private savedAt: TextStep | null | undefined = null
-  /** Changed or deleted since the last save. */
+  /** Different from what was saved last, or deleted since then. */
   readonly unsaved = new Set<string>()
   version = 0
   /** The files as they are on the disk. */
@@ -125,14 +125,13 @@ export class Pack {
     return () => this.listeners.delete(listener)
   }
 
-  private changed(paths: Iterable<string>, unsaved = true): void {
+  private changed(paths: Iterable<string>): void {
     const all = new Set(paths)
     for (const p of all) {
       if (this.files.has(p) !== this.ordered.has(p)) this.order = null
       this.texts.delete(p)
       this.bitmaps.delete(p)
-      if (unsaved) this.unsaved.add(p)
-      else this.unsaved.delete(p)
+      this.compare(p)
     }
     this.version++
     for (const l of this.listeners) l(all)
@@ -165,28 +164,27 @@ export class Pack {
   takeOver(path: string, bytes: Uint8Array | null): void {
     if (bytes) this.files.set(checkPath(path), bytes)
     else this.files.delete(path)
-    this.onDisk(path)
-    this.changed([path], false)
+    this.onDisk(path, bytes)
+    this.changed([path])
   }
 
-  private onDisk(path: string): void {
-    const now = this.files.get(path)
-    if (now) this.disk.set(path, now)
+  private onDisk(path: string, bytes: Uint8Array | null | undefined): void {
+    if (bytes) this.disk.set(path, bytes)
     else this.disk.delete(path)
+  }
+  /** What was only changed back is not unsaved any more. */
+  private compare(path: string): void {
+    if (sameBytes(this.files.get(path), this.disk.get(path))) this.unsaved.delete(path)
+    else this.unsaved.add(path)
   }
   /** The last saved bytes of a file, or null if it was not there. */
   saved = (path: string): Uint8Array | null => this.disk.get(path) ?? null
-  /** Files that are really different from the saved ones. Some that count as unsaved were only changed back. */
-  differing(): string[] {
-    return [...this.unsaved].filter((p) => {
-      return !sameBytes(this.files.get(p), this.disk.get(p))
-    }).sort()
-  }
 
-  markSaved(paths: Iterable<string>): void {
+  /** {@link as} is what was written, because a file can change while it is saved. */
+  markSaved(paths: Iterable<string>, as: ReadonlyMap<string, Uint8Array | undefined> = this.files): void {
     for (const p of paths) {
-      this.unsaved.delete(p)
-      this.onDisk(p)
+      this.onDisk(p, as.get(p))
+      this.compare(p)
     }
     this.savedAt = this.steps[this.done - 1] ?? null
     this.version++

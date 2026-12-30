@@ -77,9 +77,9 @@ export async function bridgeProject(address: string): Promise<{ project: Project
 
 export const loadDrafts = async (id: string): Promise<Change[]> => (await db.entriesOf<{ bytes: Uint8Array | null }>('drafts', id)).map(([path, d]) => ({ path, bytes: d.bytes }))
 
-/** Only {@link paths}, which have changed since the last time, or everything that is not saved. */
+/** Only {@link paths}, which have changed since the last time, or everything that is not saved. One that was changed back needs no draft. */
 export function keepDrafts(id: string, pack: Pack, paths: Iterable<string> = pack.unsaved): Promise<unknown> {
-  const entries = [...paths].filter((p) => pack.unsaved.has(p)).map((path): [IDBValidKey, unknown] => [[id, path], { bytes: pack.bytes(path) ?? null }])
+  const entries = [...paths].map((path): [IDBValidKey, unknown] => [[id, path], pack.unsaved.has(path) ? { bytes: pack.bytes(path) ?? null } : undefined])
   return db.putMany('drafts', entries)
 }
 
