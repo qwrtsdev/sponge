@@ -2384,4 +2384,5 @@ export const TH: Record<string, string> = {
   'Download add-on': 'ดาวน์โหลดแอดออน',
   'The server needs your pack too: Export .mcpack, in the menu of the logo.': 'เซิร์ฟเวอร์ต้องมีแพ็กของคุณด้วย: กดส่งออก .mcpack ในเมนูโลโก้',
   'Good to know, no mistakes': 'ควรรู้ ไม่ใช่ข้อผิดพลาด',
+  'Tauri and its libraries': 'Tauri และไลบรารีของมัน',
 }

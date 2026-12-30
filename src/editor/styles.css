@@ -447,6 +447,7 @@ dialog.new-picture { width: min(620px, calc(100vw - 32px)); }
 .face { flex: none; }
 .bar .face { width: 162px; }
 .licenses summary { padding: 5px 0; cursor: pointer; }
+.licenses .inner { padding-inline-start: 18px; }
 .licenses pre { margin: 4px 0 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .legal button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
 .note.bad { display: flex; gap: 10px; background: var(--bad-soft); color: var(--bad); }

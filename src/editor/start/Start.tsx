@@ -50,18 +50,25 @@ const INTRO = [
   ['server', tr('Put it on your server'), tr('Export the pack for your players. Copy the code that opens the menu.')],
 ] as const
 
-/** The file is written by the build. With the desktop app it also has the libraries of the program. */
+/** Names that open one at a time: all texts at once are too much for the program for Linux. */
+function LicenseTexts({ parts }: { parts: string[] }) {
+  const [open, setOpen] = useState(-1)
+  return parts.map((part, i) => {
+    const at = part.indexOf('\n')
+    return <details key={i} open={open === i} onToggle={(e) => (e.currentTarget.open ? setOpen(i) : setOpen((o) => (o === i ? -1 : o)))}><summary>{part.slice(0, at)}</summary>{open === i && <pre className="small mono">{part.slice(at).trim()}</pre>}</details>
+  })
+}
+
+/** The file is written by the build. With the desktop app it also has the libraries of the program, which are many and nobody chose, so they are one line. */
 function Licenses({ onClose }: { onClose: () => void }) {
-  const [text, setText] = useState<string | null>(), [open, setOpen] = useState(-1)
+  const [text, setText] = useState<string | null>(), [all, setAll] = useState(false)
   useEffect(() => void fetch(`${SITE}licenses.md`).then((r) => (r.ok ? r.text() : null)).then(setText, () => setText(null)), [])
+  const parts = text?.split(/^## /m).slice(1) ?? [], isRust = (p: string): boolean => p.startsWith('Rust: '), rust = parts.filter(isRust)
   return (
     <Dialog title={tr('Licenses of fonts and libraries')} className="news" onClose={onClose}>
       <div className="scroll licenses" tabIndex={0} aria-busy={text === undefined}>
-        {text === undefined ? <p className="muted">{tr('Loading')}</p> : text === null ? <p>{tr('The file with the licenses is not here')}</p> : text.split(/^## /m).slice(1).map((part, i) => {
-          const at = part.indexOf('\n')
-          // all of it at once is too much for the program for Linux
-          return <details key={i} open={open === i} onToggle={(e) => (e.currentTarget.open ? setOpen(i) : setOpen((o) => (o === i ? -1 : o)))}><summary>{part.slice(0, at)}</summary>{open === i && <pre className="small mono">{part.slice(at).trim()}</pre>}</details>
-        })}
+        {text === undefined ? <p className="muted">{tr('Loading')}</p> : text === null ? <p>{tr('The file with the licenses is not here')}</p> : <LicenseTexts parts={parts.filter((p) => !isRust(p))} />}
+        {rust.length > 0 && <details onToggle={(e) => e.target === e.currentTarget && setAll(e.currentTarget.open)}><summary>{tr('Tauri and its libraries')}</summary>{all && <div className="inner"><LicenseTexts parts={rust.map((p) => p.slice(6))} /></div>}</details>}
       </div>
       <div className="ends">
         <a href="https://github.com/qwrtsdev/sponge/blob/main/docs/credits.md" target="_blank" rel="noreferrer">{tr('Credits')}</a>
