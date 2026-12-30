@@ -1,0 +1,6 @@
+# without this the empty box is still offered
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and ideas
+    url: https://discord.gg/ggskG8PrMc
+    about: Ask on Discord
