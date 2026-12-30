@@ -2007,7 +2007,7 @@ test('the library keeps the forms of the game apart from the designs, and a form
   await page.getByRole('menuitem', { name: 'Menu or form…' }).click()
   await page.getByLabel('Find menu').fill('two buttons')
   await expect(box.locator('.card')).toHaveCount(3)
-  await expect(box.getByRole('heading', { level: 3 })).toHaveText(['Sponge designs', 'Minecraft forms'])
+  await expect(box.getByRole('heading', { level: 3 })).toHaveText(['Sponge’s Designs', 'Minecraft forms'])
 })
 
 test('a new pack takes its icon and the rest of the manifest, and the settings change them', async ({ page }) => {

@@ -15,7 +15,7 @@ import { addMenuTo, addPlain, addScreenTexts, giveDesign } from './addMenu.ts'
 /** The keyboard of a phone would cover the pictures. */
 const TOUCH = matchMedia('(pointer: coarse)').matches
 type Side = 'designs' | 'forms'
-const SIDES: Record<Side, string> = { designs: tr('Sponge designs'), forms: tr('Minecraft forms') }
+const SIDES: Record<Side, string> = { designs: tr('Sponge’s Designs'), forms: tr('Minecraft forms') }
 interface Entry { id: string; side: Side; group: string; name: string; about: string; words: string; kit: Kit; run: () => Promise<void> | void }
 
 /** What people call them who do not know our names. */

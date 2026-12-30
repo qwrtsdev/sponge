@@ -69,7 +69,7 @@ They are newer. There is a form that can have buttons beside sliders, and a smal
 
 ## In Sponge
 
-- The plus above the files, **Menu or form**, shows everything with a picture. **Sponge designs** need your pack, **Minecraft forms** do not. The line below a name says which form it is and how many places it has.
+- The plus above the files, **Menu or form**, shows everything with a picture. **Sponge’s Designs** need your pack, **Minecraft forms** do not. The line below a name says which form it is and how many places it has.
 - A Minecraft form becomes a menu of your own with **Choose a design** in the panel on the right. Your texts stay.
 - The name of the example above the preview opens its settings. **Design** changes between the designs of your pack and none.
 

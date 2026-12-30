@@ -123,7 +123,7 @@ export function Start({ settings }: { settings: () => void }) {
         {GROUPS.map(([title, about, kits]) => (
           <div key={title}>
             <h2>{title}</h2>
-            <p className="muted small">{about}</p>
+            {about && <p className="muted small">{about}</p>}
             <div className="kits">
               {kits.map((k) => (
                 <button key={k.id} type="button" className="card" onClick={() => setKit(k)}>
@@ -163,7 +163,7 @@ function NewVersion() {
 
 /** What the pack draws and what the game draws, because players need the pack only for the first. */
 const isGames = (k: Kit): boolean => Boolean(k.plain || k.forms)
-const GROUPS = [[tr('Sponge designs'), tr('Your pack draws them. Players need the pack.'), KITS.filter((k) => !isGames(k))], [tr('Minecraft forms'), tr('The game draws them. No pack needed.'), KITS.filter(isGames)]] as const
+const GROUPS = [[tr('Sponge’s Designs'), '', KITS.filter((k) => !isGames(k))], [tr('Minecraft forms'), tr('The game draws them. No pack needed.'), KITS.filter(isGames)]] as const
 
 function NewPack({ kit, onClose }: { kit: Kit; onClose: () => void }) {
   const { attempt } = useVoice(), [name, setName] = useState('My pack'), [about, setAbout] = useState(''), [icon, setIcon] = useState<Uint8Array<ArrayBuffer> | null>(null)
