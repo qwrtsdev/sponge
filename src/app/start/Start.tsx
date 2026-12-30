@@ -168,7 +168,7 @@ function NewVersion() {
       <p><strong>Sponge {version}</strong><span>{step === 'failed' ? tr('The update did not work. Try again, or download it.') : step === 'loading' ? tr('It opens again by itself') : tr('New version available')}</span></p>
       {step === 'loading' ? <UpdateBar /> : <div className="does">
         <Button main icon="download" onClick={() => void installUpdate()}>{step === 'found' ? tr('Update') : tr('Try again')}</Button>
-        {step === 'found' ? <Button icon="circle-question" onClick={() => setReading(true)}>{tr('What’s new')}</Button> : <Button icon="external-link" onClick={() => void window.open(NEWEST, '_blank', 'noopener')}>{tr('Download')}</Button>}
+        {step === 'found' ? <Button icon="question" onClick={() => setReading(true)}>{tr('What’s new')}</Button> : <Button icon="external-link" onClick={() => void window.open(NEWEST, '_blank', 'noopener')}>{tr('Download')}</Button>}
         <Button icon="clock" onClick={updateLater}>{tr('Later')}</Button>
       </div>}
     </div>

@@ -180,7 +180,7 @@ function Updates() {
       <Setting name={tr('Updates')} {...(note ? { note } : {})}>
         {step === 'loading' ? <UpdateBar /> : <div className="row">
           {(step === 'failed' || step === 'unknown') && <a href={NEWEST} target="_blank" rel="noreferrer">{tr('Download')}</a>}
-          {step === 'found' && <Button icon="circle-question" onClick={() => setReading(true)}>{tr('What’s new')}</Button>}
+          {step === 'found' && <Button icon="question" onClick={() => setReading(true)}>{tr('What’s new')}</Button>}
           {there ? <Button main icon="download" onClick={() => void installUpdate()}>{step === 'failed' ? tr('Try again') : tr('Update')}</Button> : <Button disabled={step === 'looking'} onClick={() => void lookForUpdate()}>{tr('Check for updates')}</Button>}
         </div>}
       </Setting>
