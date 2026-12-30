@@ -52,11 +52,17 @@ const INTRO = [
 
 /** The file is written by the build. With the desktop app it also has the libraries of the program. */
 function Licenses({ onClose }: { onClose: () => void }) {
-  const [text, setText] = useState<string | null>()
+  const [text, setText] = useState<string | null>(), [open, setOpen] = useState(-1)
   useEffect(() => void fetch(`${SITE}licenses.md`).then((r) => (r.ok ? r.text() : null)).then(setText, () => setText(null)), [])
   return (
     <Dialog title={tr('Licenses of fonts and libraries')} className="news" onClose={onClose}>
-      <pre className="scroll small mono" tabIndex={0} aria-busy={text === undefined}>{text === undefined ? tr('Loading') : text ?? tr('The file with the licenses is not here')}</pre>
+      <div className="scroll licenses" tabIndex={0} aria-busy={text === undefined}>
+        {text === undefined ? <p className="muted">{tr('Loading')}</p> : text === null ? <p>{tr('The file with the licenses is not here')}</p> : text.split(/^## /m).slice(1).map((part, i) => {
+          const at = part.indexOf('\n')
+          // all of it at once is too much for the program for Linux
+          return <details key={i} open={open === i} onToggle={(e) => (e.currentTarget.open ? setOpen(i) : setOpen((o) => (o === i ? -1 : o)))}><summary>{part.slice(0, at)}</summary>{open === i && <pre className="small mono">{part.slice(at).trim()}</pre>}</details>
+        })}
+      </div>
       <div className="ends">
         <a href="https://github.com/qwrtsdev/sponge/blob/main/docs/credits.md" target="_blank" rel="noreferrer">{tr('Credits')}</a>
         <Button data-first onClick={onClose}>{tr('Close')}</Button>

@@ -24,6 +24,6 @@ for (const c of packages.filter((p) => p.source)) {
   }
   if (!any) texts.set('', [...(texts.get('') ?? []), name])
 }
-const out = [...texts].sort(([a], [b]) => (a ? 1 : 0) - (b ? 1 : 0)).map(([text, names]) => `\n## Rust libraries\n\n${[...new Set(names)].map((n) => `- ${n}`).join('\n')}\n\n${text || 'These come without a text of their own. The name of the license is behind each of them.'}\n`)
+const out = [...texts].sort(([a], [b]) => (a ? 1 : 0) - (b ? 1 : 0)).map(([text, names]) => `\n## Rust: ${names.slice(0, 3).map((n) => n.split(' ')[0]).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''}\n\n${[...new Set(names)].map((n) => `- ${n}`).join('\n')}\n\n${text || 'These come without a text of their own. The name of the license is behind each of them.'}\n`)
 appendFileSync('desktop/web/licenses.md', out.join(''))
 console.log(packages.length, 'Rust libraries,', texts.size, 'texts')

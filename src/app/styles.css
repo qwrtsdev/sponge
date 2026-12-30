@@ -442,7 +442,8 @@ dialog.new-picture { width: min(620px, calc(100vw - 32px)); }
 .choices > div[aria-selected='true'] { font-weight: 600; }
 .face { flex: none; }
 .bar .face { width: 128px; }
-.news pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.licenses summary { padding: 5px 0; cursor: pointer; }
+.licenses pre { margin: 4px 0 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .legal button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
 .note.bad { display: flex; gap: 10px; background: var(--bad-soft); color: var(--bad); }
 .note p { margin: 0; overflow-wrap: anywhere; }

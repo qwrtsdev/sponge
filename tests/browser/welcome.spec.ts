@@ -72,3 +72,18 @@ test('three pictures explain the way to a server until they are understood', asy
   await expect(page.getByRole('button', { name: 'New pack' })).toBeVisible()
   await expect(steps).toHaveCount(0)
 })
+
+test('the licenses of everything inside can be read one by one', async ({ page }) => {
+  await page.route('**/licenses.md', (r) => r.fulfill({ body: '# Licenses\n\n## react - 19 (MIT)\n\nMIT License\n\n## Rust: tauri\n\n- tauri 2\n\nApache' }))
+  await page.goto('/app/')
+  await page.getByRole('dialog').getByRole('button', { name: /Not now|Close/ }).first().click().catch(() => {})
+  await page.getByRole('button', { name: 'Licenses of fonts and libraries' }).click()
+  const box = page.getByRole('dialog', { name: 'Licenses of fonts and libraries' })
+  await expect(box.locator('summary')).toHaveText(['react - 19 (MIT)', 'Rust: tauri'])
+  await box.getByText('react - 19 (MIT)').click()
+  await expect(box.locator('pre')).toHaveText('MIT License')
+  await box.getByText('Rust: tauri').click()
+  await expect(box.locator('pre')).toHaveText(/- tauri 2\s+Apache/)
+  await page.keyboard.press('Escape')
+  await expect(box).toHaveCount(0)
+})
