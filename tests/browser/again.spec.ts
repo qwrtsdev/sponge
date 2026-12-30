@@ -408,3 +408,46 @@ test('the open tab is in sight among many, and a double click on the name rename
   await expect(page.locator('.side h3').first()).toHaveText('Sky lobby')
   await expect(page).toHaveTitle(/Sky lobby/)
 })
+
+test('the same pack opened again takes the place of the old one, or stands beside it', async ({ page }) => {
+  await start(page)
+  const file = await exported(page), packs = () => page.evaluate(() => new Promise<number>((ok) => { const r = indexedDB.open('sponge'); r.onsuccess = () => { const q = r.result.transaction('projects').objectStore('projects').count(); q.onsuccess = () => (r.result.close(), ok(q.result)) } }))
+  const drop = async () => {
+    await page.goto('/app/')
+    await page.locator('input[type=file][accept*=mcpack]').setInputFiles({ name: file.name, mimeType: 'application/zip', buffer: file.bytes })
+  }
+  const box = page.getByRole('dialog', { name: 'Blue lobby is already here' })
+  await drop()
+  await expect(box).toContainText('The file has version 1.0.0. The one in Sponge has 1.0.')
+  await box.getByRole('button', { name: 'Cancel' }).click()
+  expect([await page.evaluate(() => !!window.ws.pack), await packs()]).toEqual([false, 1])
+  await drop()
+  await box.getByRole('button', { name: 'Keep both' }).click()
+  await page.waitForFunction(() => window.ws?.pack)
+  expect(await packs()).toBe(2)
+  await drop()
+  await box.getByRole('button', { name: 'Replace it' }).click()
+  await page.waitForFunction(() => window.ws?.pack)
+  await expect.poll(packs).toBe(2)
+})
+
+test('it says so before a used picture goes, and after a broken file is saved', async ({ page }) => {
+  await start(page)
+  await page.evaluate(() => {
+    const { ws } = window
+    ws.pack.editText('ui/look.json', 'x', '{"namespace":"look",\n"a":{"type":"image","texture":"textures/ui/mine"}}')
+    ws.pack.write('textures/ui/mine.png', ws.pack.bytes('pack_icon.png'))
+    ws.open('textures/ui/mine.png')
+  })
+  await page.locator('.node', { hasText: 'mine.png' }).last().click({ button: 'right' })
+  await page.getByRole('menuitem', { name: /^Delete/ }).click()
+  const box = page.getByRole('dialog', { name: 'Delete mine.png?' })
+  await expect(box).toContainText('It is used in ui/look.json, and would be missing there. Undo brings it back.')
+  await box.getByRole('button', { name: 'Delete anyway' }).click()
+  expect(await page.evaluate(() => window.ws.pack.has('textures/ui/mine.png'))).toBe(false)
+  await page.evaluate(() => window.ws.pack.editText('ui/look.json', 'x', '{"namespace":"look",,\n"a":{"type":"image","texture":"textures/ui/mine"}}'))
+  await page.keyboard.press('Control+s')
+  await expect(page.getByText('Saved, but Minecraft cannot read look.json: One comma too many, line 1')).toBeVisible()
+  await page.getByRole('button', { name: 'Show', exact: true }).click()
+  await expect.poll(() => page.evaluate(() => window.ws.active)).toBe('ui/look.json')
+})

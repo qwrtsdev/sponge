@@ -148,6 +148,18 @@ test('the program asks before it closes with changes that are not in the folder,
   expect(await menu('input[type=search]')).toBe(true)
 })
 
+test('a pack in Sponge closes without a question, and says that the work is kept', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.length || (sessionStorage.setItem('begun', '1'), localStorage.setItem('sponge:general', JSON.stringify({ welcome: false, discordKnown: true, lang: 'en', discord: false }))))
+  await page.addInitScript(program)
+  await page.goto('/app/')
+  await page.getByRole('button', { name: 'New pack' }).click()
+  await page.getByRole('button', { name: 'Create pack', exact: true }).click()
+  await page.waitForFunction(() => window.ws.pack)
+  await page.evaluate(() => { window.ws.pack.editText('texts/en_US.lang', 'x', 'a=Two\n'); document.dispatchEvent(new Event('sponge:leave')) })
+  await expect(page.getByText('Your work is kept for next time')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => window.ends)).toEqual(['here', 'leave'])
+})
+
 test('nothing goes to Discord before the first window has told about it', async ({ page }) => {
   // also for somebody who has turned the welcome off in an older version
   await page.addInitScript(() => sessionStorage.length || (sessionStorage.setItem('begun', '1'), localStorage.setItem('sponge:general', JSON.stringify({ welcome: false, lang: 'en' }))))

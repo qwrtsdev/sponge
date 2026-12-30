@@ -270,6 +270,8 @@ interface Ask {
   /** What the button does, such as "Delete file". */
   yes: string
   bad?: boolean
+  /** Another way, which gives "other". */
+  other?: string
   /** Asks for a text too. */
   field?: { label: string; value: string; check?: (v: string) => string | null }
 }
@@ -322,7 +324,7 @@ export function Voices({ children }: { children: ReactNode }) {
   )
 }
 
-function Question({ title, text, yes, bad, field, onDone }: Ask & { onDone: (v: string | null) => void }) {
+function Question({ title, text, yes, bad, other, field, onDone }: Ask & { onDone: (v: string | null) => void }) {
   const [value, setValue] = useState(field?.value ?? ''), wrong = field?.check?.(value) ?? null
   return (
     <Dialog title={title} onClose={() => onDone(null)}>
@@ -342,6 +344,7 @@ function Question({ title, text, yes, bad, field, onDone }: Ask & { onDone: (v: 
         )}
         <div className="ends">
           <Button onClick={() => onDone(null)}>{tr('Cancel')}</Button>
+          {other && <Button onClick={() => onDone('other')}>{other}</Button>}
           <Button type="submit" main={!bad} bad={!!bad} disabled={!!wrong}>
             {yes}
           </Button>

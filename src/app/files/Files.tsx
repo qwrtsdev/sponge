@@ -2,6 +2,8 @@ import { memo, useCallback, useMemo, useRef, useState, type Dispatch, type Point
 import { tr } from '../../core/i18n.ts'
 import { parse, set, stringify, type Json } from '../../core/json.ts'
 import { checkPath, describePack, kindOf, manifestOf, type Kind } from '../../core/pack/pack.ts'
+import { formName, isFormFile } from '../../core/forms/form.ts'
+import { namedIn } from '../../core/pack/places.ts'
 import { createBitmap } from '../../core/pixel/image.ts'
 import { encodePng } from '../../core/pixel/png.ts'
 import { Floating, Icon, MenuList, Pop, ROW, Sign, Tool, useRows, useVoice, type MenuItem } from '../kit.tsx'
@@ -105,6 +107,12 @@ export function Files() {
     if (why) tell(why, true, { label: tr('Undo'), run: () => ws.pack?.version === at && ws.undo() })
     else if (places) tell(tr(places === 1 ? tr('Changed in {0} place') : tr('Changed in {0} places'), places))
   })
+  /** What is said before a file is deleted: who would miss it. */
+  const loss = (path: string): { text: string; yes: string } => {
+    const bare = path.replace(/\.\w+$/, ''), all = ['texture', 'sound'].includes(kindOf(path)) ? [...new Set([...ws.scenes.filter((s) => s.buttons.some((b) => b.picture === bare)).map((s) => s.name), ...namedIn(pack, path).map((p) => (isFormFile(p) ? formName(p) : p))])] : []
+    const names = all.slice(0, 3).join(', '), back = tr('Undo brings it back.')
+    return all.length ? { text: `${tr('It is used in {0}, and would be missing there.', all.length > 3 ? tr('{0} and {1} more', names, all.length - 3) : names)} ${back}`, yes: tr('Delete anyway') } : { text: back, yes: tr('Delete file') }
+  }
   /** A file or folder is dragged: into a folder of this list, and a picture also into the preview. */
   const take = (e: Press<HTMLElement>, path: string, folder: boolean): void => {
     const row = e.currentTarget, tree = row.parentElement!, picture = !folder && kindOf(path) === 'texture', name = path.split('/').pop()!
@@ -189,7 +197,7 @@ export function Files() {
     }) },
     { label: tr('Copy path'), icon: 'link', run: () => void navigator.clipboard.writeText(kindOf(path) === 'texture' ? path.replace(/\.\w+$/, '') : path).then(() => tell(tr('Path copied'))) },
     null,
-    { label: tr('Delete'), icon: 'trash', bad: true, run: () => void ask({ title: tr('Delete {0}?', path.split('/').pop()), text: tr('Undo brings it back.'), yes: tr('Delete file'), bad: true }).then((y) => y !== null && (ws.closeTab(path), pack.editTexts(tr('Delete file'), [[path, null]]))) },
+    { label: tr('Delete'), icon: 'trash', bad: true, run: () => void ask({ title: tr('Delete {0}?', path.split('/').pop()), ...loss(path), bad: true }).then((y) => y !== null && (ws.closeTab(path), pack.editTexts(tr('Delete file'), [[path, null]]))) },
   ]
 
   return (

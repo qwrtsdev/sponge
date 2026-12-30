@@ -54,6 +54,16 @@ export function misplaced(pack: Pack): Map<string, string> {
   return out
 }
 
+/** The JSON files that name a picture or a sound, also with a name that is put together from a piece and something that counts. */
+export function namedIn(pack: Pack, path: string): string[] {
+  const bare = path.replace(/\.\w+$/, '')
+  return pack.paths().filter((p) => {
+    if (!p.endsWith('.json') || p === path) return false
+    const text = pack.text(p)!
+    return text.includes(`"${bare}"`) || text.includes(`"${path}"`) || [...text.matchAll(/'([^'"\n]*\/[^'"\n]*)'/g)].some(([, piece]) => bare.startsWith(piece!))
+  })
+}
+
 /**
  * What changes when files go somewhere else: they themselves, the borders that belong to a picture, and every place of the pack that
  * names them. {@link places} is how many these are. {@link lost} is a picture that a menu does not find any more: its name is put

@@ -73,7 +73,7 @@ export function checkPack(pack: Pack, library: Library, isVanilla: IsVanilla, va
   const owners = new Map<string, string>(), copied = copiedIn(library)
   for (const file of ui) {
     const text = pack.text(file)!, parsed = parse(text)
-    for (const p of parsed.problems) out.push({ level: 'error', message: p.message, hint: tr('The game ignores this file until it is fixed'), file, path: [], at: { from: p.from, to: p.to } })
+    out.push(...unread(file, text))
     const comma = trailingComma(text)
     if (comma >= 0) out.push({ level: 'error', message: tr('A comma stands before a closing bracket'), hint: tr('The game does not allow this comma'), file, path: [], at: { from: comma, to: comma + 1 }, fix: { label: tr('Remove it'), safe: true, make: (p) => {
       const now = p.text(file)!, at = trailingComma(now)
@@ -116,6 +116,15 @@ function copiedIn(library: Library): Set<string> {
 }
 
 /** Position of a comma that is followed by } or ], or -1. The game's reader does not allow it. */
+/** What keeps the game from reading a file. */
+export const unread = (file: string, text: string): Finding[] => parse(text).problems.map((p) => ({
+  level: 'error', message: p.message, hint: tr('The game ignores this file until it is fixed'), file, path: [], at: { from: p.from, to: p.to },
+  ...(p.extra ? { fix: { label: tr('Remove it'), safe: true, make: (pack: Pack) => {
+    const now = pack.text(file)!, at = parse(now).problems.find((x) => x.extra)?.from
+    return new Map([[file, at === undefined ? now : now.slice(0, at) + now.slice(at + 1)]])
+  } } } : {}),
+}))
+
 function trailingComma(text: string): number {
   const m = /("(?:\\.|[^"\\])*"|\/\/[^\n]*|\/\*[\s\S]*?\*\/)|,(?=(?:\s|\/\/[^\n]*\n|\/\*(?:[^*]|\*(?!\/))*\*\/)*[}\]])/g
   for (let r = m.exec(text); r; r = m.exec(text)) if (!r[1]) return r.index

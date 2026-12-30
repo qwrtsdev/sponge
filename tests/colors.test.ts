@@ -42,7 +42,7 @@ describe('lettering', () => {
     const b = draw({ text: '§ca\nb', shadow: true }).bitmap!
     expect([b.width, b.height]).toEqual([6, 19])
     expect(new Set([...b.px].filter(Boolean).map(toHex))).toEqual(new Set(['#ff5555', '#3f1515']))
-    expect(draw({ text: 'aกb' }).missing).toEqual(['ก'])
+    expect(draw({ text: 'a漢b' }).missing).toEqual(['漢'])
     expect(draw({ text: '' }).bitmap).toBe(null)
   })
 })

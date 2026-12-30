@@ -5,6 +5,7 @@ import { allFormsCode } from '../core/forms/code.ts'
 import { formsOf } from '../core/forms/form.ts'
 import type { JsonObject } from '../core/json.ts'
 import { kindOf, manifestOf } from '../core/pack/pack.ts'
+import type { Finding } from '../core/ui/check.ts'
 import { slide } from './carry.ts'
 import { Compare } from './files/Compare.tsx'
 import { bring, broughtText, fromComputer } from './files/bring.ts'
@@ -55,7 +56,15 @@ export function App({ settings }: { settings: () => void }) {
 
   useDiscord(page !== null || !ws.kept ? 'learn' : kind === 'texture' || kind === 'glyphs' ? 'draw' : kind === 'form' ? 'form' : active && (kind !== 'ui' || mode === 'code') ? 'code' : 'menu', title)
 
-  const save = () => (ws.kept ? attempt(async () => (await ws.save(), tell(tr('Saved')))) : tell(tr('This is only practice, so nothing is saved')))
+  const save = () => (ws.kept ? attempt(async () => {
+    ws.flushAll()
+    const paths = new Set(pack.unsaved)
+    await ws.save()
+    // it is saved all the same, but the game does not read such a file
+    const broken = ws.findings.find((f) => f.level === 'error' && f.at && paths.has(f.file) && /\.json$/i.test(f.file))
+    if (broken) tell(tr('Saved, but Minecraft cannot read {0}: {1}, line {2}', broken.file.split('/').pop()!, broken.message, lineOf(broken)), true, { label: tr('Show'), run: () => showFinding(broken) })
+    else tell(tr('Saved'))
+  }) : tell(tr('This is only practice, so nothing is saved')))
   const exportPack = (raise: boolean) => attempt(async () => {
     const e = await ws.export(raise)
     const where = await download(e.name, e.bytes)
@@ -307,6 +316,12 @@ function Side({ split }: { split: boolean }) {
   )
 }
 
+const lineOf = (f: Finding): number => (ws.pack!.text(f.file) ?? '').slice(0, f.at!.from).split('\n').length
+function showFinding(f: Finding): void {
+  viewing.set({ mode: viewing.get().code })
+  ws.show(f.file, f.path, f.at?.from)
+}
+
 function Problems({ onClose }: { onClose: () => void }) {
   const { checked: findings } = useWorkspace(), order = { error: 0, warning: 1, info: 2 }, { tell } = useVoice(), safe = findings.filter((f) => f.fix?.safe).length
   return (
@@ -319,13 +334,10 @@ function Problems({ onClose }: { onClose: () => void }) {
       <div className="scroll">
         {[...findings].sort((a, b) => order[a.level] - order[b.level]).slice(0, 300).map((f, i) => (
           <div key={i} className="found">
-            <button type="button" className={`finding ${f.level}`} onClick={() => {
-              viewing.set({ mode: viewing.get().code })
-              ws.show(f.file, f.path, f.at?.from)
-            }}>
+            <button type="button" className={`finding ${f.level}`} onClick={() => showFinding(f)}>
               <span>{f.message}</span>
               {f.hint && <span className="muted small">{f.hint}</span>}
-              <span className="muted small mono">{middle(`${f.file}  ${f.path.filter((p) => typeof p === 'string' && p !== 'controls').join(' > ')}`, 90)}</span>
+              <span className="muted small mono">{middle(`${f.at ? tr('{0}, line {1}', f.file, lineOf(f)) : f.file}  ${f.path.filter((p) => typeof p === 'string' && p !== 'controls').join(' > ')}`, 90)}</span>
             </button>
             {f.fix && <Button onClick={() => ws.fix(f)}>{f.fix.label}</Button>}
           </div>

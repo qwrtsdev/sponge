@@ -41,6 +41,11 @@ export function Start({ settings }: { settings: () => void }) {
   const refresh = () => void listProjects().then(setProjects, () => setProjects([]))
   useEffect(refresh, [])
   useDiscord('start')
+  /** The same pack once more: in the place of the one that is here, or beside it. */
+  const again = async (name: string, here: string, file: string): Promise<boolean | null> => {
+    const how = await ask({ title: tr('{0} is already here', name.replace(/§./g, '')), text: `${tr('The file has version {0}. The one in Sponge has {1}.', file, here)} ${tr('Replacing deletes the one in Sponge, with everything that you changed in it.')}`, yes: tr('Replace it'), other: tr('Keep both') })
+    return how === null ? null : how !== 'other'
+  }
   const open = async (work: () => Promise<unknown>) => {
     setBusy(true)
     await attempt(work)
@@ -58,7 +63,7 @@ export function Start({ settings }: { settings: () => void }) {
       void open(async () => {
         const d = await readDropped(items)
         if (!d) throw new Error(tr('Drop a folder, .mcpack or .zip'))
-        await ('zip' in d ? ws.importZip(d.name, d.zip) : ws.import(d.name, d.files))
+        await ('zip' in d ? ws.importZip(d.name, d.zip, again) : ws.import(d.name, d.files, again))
       })
     }
     addEventListener('dragover', drag)
@@ -98,11 +103,11 @@ export function Start({ settings }: { settings: () => void }) {
           <input ref={zip} hidden type="file" accept=".mcpack,.zip,.mcaddon" onChange={(e) => {
             const f = e.target.files?.[0]
             e.target.value = ''
-            if (f) void open(async () => ws.importZip(f.name, new Uint8Array(await f.arrayBuffer())))
+            if (f) void open(async () => ws.importZip(f.name, new Uint8Array(await f.arrayBuffer()), again))
           }} />
           <input ref={folder} hidden type="file" {...{ webkitdirectory: '' }} onChange={(e) => {
             const f = e.target.files
-            if (f?.length) void open(async () => ws.import(f[0]!.webkitRelativePath.split('/')[0] || tr('Pack'), await readChosen(f)))
+            if (f?.length) void open(async () => ws.import(f[0]!.webkitRelativePath.split('/')[0] || tr('Pack'), await readChosen(f), again))
           }} />
         </div>
         {!canOpenFolders() && (

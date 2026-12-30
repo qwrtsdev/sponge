@@ -1,5 +1,5 @@
 import { tr } from './i18n.ts'
-import { parseTree, type Node, type ParseError, printParseErrorCode } from 'jsonc-parser'
+import { createScanner, parseTree, type Node, type ParseError, printParseErrorCode } from 'jsonc-parser'
 
 /**
  * JSON files are edited as text, so that comments, order and line breaks of the author survive. Every function here takes the whole
@@ -11,6 +11,8 @@ export type Path = readonly (string | number)[]
 
 export interface Problem {
   message: string
+  /** A comma that has nothing before it. It only has to go. */
+  extra?: true
   from: number
   to: number
 }
@@ -35,11 +37,30 @@ export function parse(text: string): Parsed {
   const errors: ParseError[] = []
   // The game itself allows comments and commas at the end.
   const root = parseTree(text, errors, { allowTrailingComma: true, disallowComments: false, allowEmptyContent: true })
-  const problems = errors.map((e) => ({ message: MESSAGES[printParseErrorCode(e.error)] ?? tr('This is not valid JSON'), from: e.offset, to: e.offset + Math.max(1, e.length) }))
+  const idle = errors.length ? idleCommas(text) : null
+  const problems = errors.flatMap((e, i): Problem[] => {
+    const from = e.offset, to = from + Math.max(1, e.length)
+    // the parser reports such a comma twice, as a name and as a value that are missing
+    if (idle!.has(from)) return errors[i - 1]?.offset === from ? [] : [{ message: tr('One comma too many'), extra: true, from, to }]
+    return [{ message: MESSAGES[printParseErrorCode(e.error)] ?? tr('This is not valid JSON'), from, to }]
+  })
   const parsed = { text, root, value: root && valueOf(root), problems }
   known.unshift(parsed)
   if (known.length > 6) known.pop()
   return parsed
+}
+
+/** Commas that stand behind another one, or behind an opening bracket. */
+function idleCommas(text: string): Set<number> {
+  const scan = createScanner(text, true), out = new Set<number>()
+  let before = ''
+  while (scan.getPosition() < text.length) {
+    scan.scan()
+    const now = scan.getTokenLength() === 1 ? text[scan.getTokenOffset()]! : ''
+    if (now === ',' && [',', '{', '['].includes(before)) out.add(scan.getTokenOffset())
+    before = now
+  }
+  return out
 }
 
 const MESSAGES: Record<string, string> = {

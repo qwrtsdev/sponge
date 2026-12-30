@@ -1,6 +1,6 @@
 import { tr } from '../i18n.ts'
-import { parse, set, type Json, type JsonObject, type Path } from '../json.ts'
-import { dropping, setting, type Finding, type Fix } from '../ui/check.ts'
+import { set, type Json, type JsonObject, type Path } from '../json.ts'
+import { dropping, setting, unread, type Finding, type Fix } from '../ui/check.ts'
 import { isObject } from '../ui/library.ts'
 import type { Pack } from './pack.ts'
 import { misplaced } from './places.ts'
@@ -33,7 +33,7 @@ export function checkFiles(pack: Pack): Finding[] {
     if (!lower.endsWith('.json') || /^ui\//.test(lower)) continue
     const text = pack.text(file) ?? ''
     if (text.startsWith('\uFEFF')) say('error', file, [], tr('An invisible mark at the start breaks this file'), undefined, { label: tr('Remove it'), safe: true, make: (p) => new Map([[file, p.text(file)!.replace(/^\uFEFF/, '')]]) })
-    for (const p of parse(text.replace(/^\uFEFF/, ' ')).problems) say('error', file, { from: p.from, to: p.to }, p.message)
+    out.push(...unread(file, text.replace(/^\uFEFF/, ' ')))
   }
 
   manifest(pack, say)

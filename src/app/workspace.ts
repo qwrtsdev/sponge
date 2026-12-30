@@ -21,7 +21,7 @@ import { Library } from '../core/ui/library.ts'
 import type { Pictures, Texture } from '../core/ui/paint.ts'
 import { builtinLibrary, packSources } from '../core/ui/screen.ts'
 import { db } from '../storage/db.ts'
-import { bridgeProject, browserStore, changesOf, dropDrafts, keepDrafts, loadDrafts, placeOf, practiceStore, projectOfFolder, ICON, protectStorage, rememberProject, storeOf, withIcon, type Project } from '../storage/projects.ts'
+import { bridgeProject, browserStore, changesOf, dropDrafts, forgetProject, twinOf, keepDrafts, loadDrafts, placeOf, practiceStore, projectOfFolder, ICON, protectStorage, rememberProject, storeOf, withIcon, type Project } from '../storage/projects.ts'
 import { mayWrite } from '../storage/folder.ts'
 import type { Store } from '../storage/store.ts'
 import { gameFilesAllowed, gameSidecar, gameTexture, loadGameUi, loadGameWords } from '../storage/vanilla.ts'
@@ -261,16 +261,22 @@ class Workspace {
     await this.start(pack, { id, name, kind: practice ? 'practice' : 'browser', opened: Date.now() }, store, false)
   }
 
-  /** A pack from a file. It becomes a copy in the browser; the file itself is not touched. */
-  async import(name: string, all: Files): Promise<void> {
+  /**
+   * A pack from a file. It becomes a copy in the browser; the file itself is not touched. {@link again} is asked when that pack is here
+   * already, and says whether the new one takes its place. Null: neither of them.
+   */
+  async import(name: string, all: Files, again?: (name: string, here: string, file: string) => Promise<boolean | null>): Promise<void> {
     const roots = findPacks(all)
     if (!roots.length) throw new Error(tr('No resource pack found: it needs a manifest.json with a module of type "resources"'))
-    const files = new Map(subFiles(all, roots[0]!)), own = takeOwn(files), pack = new Pack(files), id = crypto.randomUUID()
+    const files = new Map(subFiles(all, roots[0]!)), own = takeOwn(files), pack = new Pack(files), id = crypto.randomUUID(), twin = again && (await twinOf(pack)), instead = twin ? await again(twin.project.name, twin.version, manifestOf(pack)!.version) : false
+    if (instead === null) return
     if (own.menus) this.remember(`sponge:scenes:${id}`, own.menus)
     await Promise.all(Object.entries(own.layers).map(([path, k]) => this.keepLayers(id, pack, path, k).catch(() => {}))) // without them it is a picture all the same
     const title = manifestOf(pack)?.name || name.replace(/\.\w+$/, ''), store = browserStore(id, title)
     await store.save(changesOf(files))
     await this.start(pack, { id, name: title, kind: 'browser', opened: Date.now() }, store, false)
+    // only when the new one is there
+    if (instead) await forgetProject(twin!.project.id)
     this.compare(own.made)
   }
 
@@ -282,7 +288,7 @@ class Workspace {
     this.changed()
   }
 
-  importZip = async (name: string, zip: Uint8Array): Promise<void> => this.import(name, await unzip(zip))
+  importZip = async (name: string, zip: Uint8Array, again?: Parameters<Workspace['import']>[2]): Promise<void> => this.import(name, await unzip(zip), again)
 
   async openFolder(folder: FileSystemDirectoryHandle): Promise<void> {
     if (!(await mayWrite(folder))) throw new Error(tr('Sponge may not use this folder. Open it again'))

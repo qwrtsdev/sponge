@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { Pack } from '../src/core/pack/pack.ts'
-import { misplaced, moving } from '../src/core/pack/places.ts'
+import { misplaced, moving, namedIn } from '../src/core/pack/places.ts'
 
 const bytes = (s: string) => new TextEncoder().encode(s)
 const pack = (files: Record<string, string>) => new Pack(Object.entries({ 'manifest.json': '{}', ...files }).map(([p, t]) => [p, bytes(t)]))
@@ -52,4 +52,10 @@ it('moving files takes along what names them, and what belongs to them', () => {
   expect([both.places, both.lost, both.edits.get('ui/m.json')]).toEqual([1, null, `{"x":"('textures/b/s_' + #n)"}`])
   expect(() => moving(p, [['manifest.json', 'ui/manifest.json']])).toThrow('manifest.json')
   expect(() => moving(p, [['crown.png', 'ui/k.json']])).toThrow('exists already')
+})
+
+it('says who would miss a picture', () => {
+  const p = pack({ 'textures/ui/crown.png': '', 'textures/ui/n/1.png': '', 'ui/m.json': menu, 'ui/n.json': `{"namespace":"n","a":{"texture":"('textures/ui/n/' + #n)"}}`, 'ui/o.json': '{"namespace":"o","a":{"texture":"textures/ui/crown2"}}' })
+  expect(namedIn(p, 'textures/ui/crown.png')).toEqual(['ui/m.json'])
+  expect(namedIn(p, 'textures/ui/n/1.png')).toEqual(['ui/n.json'])
 })

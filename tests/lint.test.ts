@@ -35,6 +35,8 @@ describe('fixes in menus', () => {
   const el = (body: object, more: object = {}) => ui({ x: { type: 'panel', ...body }, ...more })
   it.each<[string, Pack, RegExp, RegExp]>([
     ['a comma too many', pack({ 'ui/_ui_defs.json': '{"ui_defs": ["ui/a.json"]}', 'ui/a.json': '{"namespace": "a", "x": {"type": "panel",}}' }), /comma/, /"panel"}}/],
+    ['two commas', pack({ 'ui/_ui_defs.json': '{"ui_defs": ["ui/a.json"]}', 'ui/a.json': '{"namespace": "a", "x": {"type": "panel"}, // http://a,b\n , "y": {"type": "panel"}}' }), /comma too many/, /"panel"}, \/\/ http:\/\/a,b\n {2}"y"/],
+    ['a comma first', pack({ 'ui/_ui_defs.json': '{"ui_defs": ["ui/a.json"]}', 'ui/a.json': '{"namespace": "a", "x": {"type": "panel", "controls": [, {"y": {"type": "panel"}}]}}' }), /comma too many/, /\[ {"y"/],
     ['a file that is not listed', pack({ 'ui/a.json': { namespace: 'a', x: { type: 'panel' } } }), /never loads/, /namespace/],
     ['a type with another name', el({ type: 'text' }), /know the type/, /"type": "label"/],
     ['a property with a typing mistake', el({ sise: [1, 1] }), /know the property/, /"size"/],

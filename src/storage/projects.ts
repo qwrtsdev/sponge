@@ -93,6 +93,18 @@ async function read(p: Project): Promise<{ store: Store; pack: Pack; drafts: Map
   return { store, pack: new Pack(files), drafts }
 }
 
+/** A pack in Sponge with the same number as this one, which is the same pack in another state. */
+export async function twinOf(pack: Pack): Promise<{ project: Project; version: string } | null> {
+  const mine = manifestOf(pack)?.uuid
+  for (const project of mine ? await listProjects() : []) {
+    if (project.kind !== 'browser') continue
+    const key = [project.id, 'manifest.json'], draft = await db.get<{ bytes: Uint8Array | null }>('drafts', key), bytes = draft?.bytes ?? (await db.get<Uint8Array>('files', key))
+    const other = bytes && manifestOf(new Pack([['manifest.json', bytes]]))
+    if (other && other.uuid === mine) return { project, version: other.version }
+  }
+  return null
+}
+
 /** The pack once more, always in Sponge and never in a folder, with its examples and layers. */
 export async function copyProject(p: Project): Promise<void> {
   const { pack } = await read(p), id = crypto.randomUUID(), name = `${manifestOf(pack)?.name || p.name} copy`

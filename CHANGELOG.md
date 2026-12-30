@@ -53,6 +53,10 @@ Writing and drawing:
 - **Menu theme** has blue, pink and gray, and the button of a form with fields has its colors
 - A copy lies a little beside its original, so that it can be seen
 - An arrow in **Flow** goes away with `Del`
+- A pack that is in Sponge already can be replaced by the file that is opened, or both are kept
+- Deleting a picture or sound says which menus use it
+- **One comma too many** has a button that removes it, mistakes in code name their line, and saving a file that Minecraft cannot read says so
+- The desktop app says that your work is kept when it closes
 - The text tool and **Rank tag** write Thai, with every vowel and tone in its place. The letters are Makham 8 by Salahuddin Benno
 - **Rank tag** is where the characters are: beside an open glyph sheet, and no longer in the menu of the logo. The new tag is selected there, so its character can be seen
 - A picture with frames plays in a menu, from **Use in a menu** or dragged from the files. Until now all frames stood below each other

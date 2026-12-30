@@ -50,7 +50,7 @@ const wanted = new URLSearchParams(location.search).get('lesson')
 if (wanted) history.replaceState(null, '', location.pathname + location.hash)
 
 function Root() {
-  const w = useWorkspace(), { attempt, ask } = useVoice(), [open, setOpen] = useState(false), settings = () => setOpen(true)
+  const w = useWorkspace(), { attempt, ask, tell } = useVoice(), [open, setOpen] = useState(false), settings = () => setOpen(true)
   // whoever comes from the bridge wants to work on that pack
   const [welcome, setWelcome] = useState(!address && !back && !wanted && (general.get().welcome || (onDesktop && !general.get().discordKnown))), [tour, setTour] = useState(0), [lesson, setLesson] = useState<{ slug: string; steps: Step[] } | null>(null)
   const before = useRef<Project | null>(null)
@@ -90,7 +90,10 @@ function Root() {
       void answerClose('here')
       const open = ws.kept && ws.store?.kind !== 'browser' && ws.pack && ws.pack.unsaved.size > 0
       if (open && (await ask({ title: tr('Close Sponge?'), text: tr('Unsaved changes stay here for next time.'), yes: tr('Close') })) === null) return void (asked = false)
-      await Promise.race([ws.settled().catch(() => {}), new Promise((r) => setTimeout(r, 1500))])
+      // what is not saved is kept as well, but nobody can know that
+      const word = !open && ws.kept && ws.pack && ws.pack.unsaved.size > 0
+      if (word) tell(tr('Your work is kept for next time'))
+      await Promise.all([Promise.race([ws.settled().catch(() => {}), new Promise((r) => setTimeout(r, 1500))]), new Promise((r) => setTimeout(r, word ? 1100 : 0))])
       await answerClose('leave')
     }
     const listen = (): void => void close()
