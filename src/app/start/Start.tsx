@@ -16,6 +16,7 @@ import { News, UpdateBar } from '../News.tsx'
 import { DISCORD, NEWEST, SITE } from '../site.ts'
 import { installUpdate, lookOnce, updateLater, useUpdates } from '../updates.ts'
 import { ws } from '../workspace.ts'
+import { general } from '../prefs.ts'
 
 const ago = (t: number): string => {
   const days = Math.floor((Date.now() - t) / 86_400_000)
@@ -34,6 +35,13 @@ function Face({ p }: { p: Project }) {
   }, [p.id, p.opened])
   return <span className="face">{src ? <img src={src} width={36} height={36} alt="" onLoad={(e) => e.currentTarget.classList.toggle('pixels', e.currentTarget.naturalWidth <= 72)} onError={() => setSrc(null)} /> : src === null && <Icon name={p.kind === 'browser' ? 'box' : 'folder'} />}</span>
 }
+
+/** The way from an empty pack to players, for the first visit. */
+const INTRO = [
+  ['menu', tr('Make a menu'), tr('Press New pack. Add buttons, texts and pictures.')],
+  ['test', tr('Test it in Minecraft'), tr('Press Test in Minecraft. A compass opens your menu in your own world, without a server.')],
+  ['server', tr('Put it on your server'), tr('Export the pack for your players. Copy the code that opens the menu.')],
+] as const
 
 /** The file is written by the build. With the desktop app it also has the libraries of the program. */
 function Licenses({ onClose }: { onClose: () => void }) {
@@ -56,7 +64,7 @@ export function Start({ settings }: { settings: () => void }) {
   const refresh = () => void listProjects().then(setProjects, () => setProjects([]))
   useEffect(refresh, [])
   useDiscord('start')
-  const [licenses, setLicenses] = useState(false)
+  const [licenses, setLicenses] = useState(false), { intro } = general.use()
   /** The same pack once more: in the place of the one that is here, or beside it. */
   const again = async (name: string, here: string, file: string): Promise<boolean | null> => {
     const how = await ask({ title: tr('{0} is already here', name.replace(/§./g, '')), text: `${tr('The file has version {0}. The one in Sponge has {1}.', file, here)} ${tr('Replacing deletes the one in Sponge, with everything that you changed in it.')}`, yes: tr('Replace it'), other: tr('Keep both') })
@@ -139,6 +147,14 @@ export function Start({ settings }: { settings: () => void }) {
         {licenses && <Licenses onClose={() => setLicenses(false)} />}
       </section>
       <section className="packs">
+        {intro && (
+          <div className="intro">
+            <ol>
+              {INTRO.map(([picture, title, about]) => <li key={picture}><img src={`${SITE}start/${picture}.webp`} width={800} height={448} alt="" /><strong>{title}</strong><span className="muted small">{about}</span></li>)}
+            </ol>
+            <Button onClick={() => general.set({ intro: false })}>{tr('I understand')}</Button>
+          </div>
+        )}
         {projects && projects.length > 0 && (
           <>
             <h2>{tr('Your packs')}</h2>

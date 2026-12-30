@@ -53,6 +53,7 @@ Writing and drawing:
 - **Menu theme** has blue, pink and gray, and the button of a form with fields has its colors
 - A copy lies a little beside its original, so that it can be seen
 - An arrow in **Flow** goes away with `Del`
+- Three pictures on the start page show the way from an empty pack to your server. **I understand** takes them away
 - A pack that is in Sponge already can be replaced by the file that is opened, or both are kept
 - Deleting a picture or sound says which menus use it
 - **One comma too many** has a button that removes it, mistakes in code name their line, and saving a file that Minecraft cannot read says so

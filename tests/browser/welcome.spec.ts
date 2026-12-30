@@ -59,3 +59,16 @@ test('the tour gives the pack back that was open before, with its unsaved work',
   await page.getByRole('button', { name: 'End tour' }).click()
   await expect.poll(() => page.evaluate(() => window.ws.pack?.text('texts/en_US.lang'))).toBe('mine=yes')
 })
+
+test('three pictures explain the way to a server until they are understood', async ({ page }) => {
+  await page.goto('/app/')
+  await page.getByRole('dialog').getByRole('button', { name: /Not now|Close/ }).first().click().catch(() => {})
+  const steps = page.locator('.intro li')
+  await expect(steps).toHaveCount(3)
+  await expect.poll(() => steps.locator('img').evaluateAll((all) => all.every((i) => (i as HTMLImageElement).naturalWidth === 800))).toBe(true)
+  await page.getByRole('button', { name: 'I understand' }).click()
+  await expect(steps).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'New pack' })).toBeVisible()
+  await expect(steps).toHaveCount(0)
+})

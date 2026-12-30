@@ -2355,4 +2355,10 @@ export const TH: Record<string, string> = {
   'Noto Sans by Google, Thai by Monotype and Cadson Demak, as in THLanguage Bedrock by MineGarp': 'Noto Sans โดย Google ตัวไทยโดย Monotype และคัดสรร ดีมาก แบบเดียวกับ THLanguage Bedrock ของ MineGarp',
   '{0} is not a font': '{0} ไม่ใช่ไฟล์ฟอนต์',
   'Font': 'ฟอนต์',
+  'I understand': 'เข้าใจแล้ว',
+  'Make a menu': 'สร้างเมนู',
+  'Press New pack. Add buttons, texts and pictures.': 'กด “สร้างแพ็กใหม่” แล้วเพิ่มปุ่ม ข้อความ และรูป',
+  'Test it in Minecraft': 'ทดสอบใน Minecraft จริง',
+  'Press Test in Minecraft. A compass opens your menu in your own world, without a server.': 'กด “ทดสอบใน Minecraft” เข็มทิศจะเปิดเมนูในโลกของคุณเอง ไม่ต้องมีเซิร์ฟเวอร์',
+  'Export the pack for your players. Copy the code that opens the menu.': 'ส่งออกแพ็กให้ผู้เล่น แล้วคัดลอกโค้ดที่ใช้เปิดเมนู',
 }
