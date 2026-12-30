@@ -191,7 +191,7 @@ test('a whole folder is recolored at once, also what is open, and undo brings it
   // a deleted file comes back too
   await page.locator('.node', { hasText: 'archer.png' }).last().click({ button: 'right' })
   await page.getByRole('menuitem', { name: 'Delete' }).click()
-  await page.getByRole('button', { name: 'Delete file' }).click()
+  await page.getByRole('button', { name: 'Delete anyway' }).click()
   await expect.poll(async () => (await all()).length).toBe(11)
   await page.evaluate(() => window.ws.open('ui/menus.json'))
   await page.keyboard.press('Control+z')

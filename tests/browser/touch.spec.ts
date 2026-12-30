@@ -87,6 +87,9 @@ test('the start page of a phone shows what one came for, and nothing is wider th
     const cards = page.locator('.kits .card'), at = async (l: ReturnType<typeof page.locator>) => (await l.boundingBox())!
     await expect(cards.first()).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    // once the three pictures are understood
+    const known = page.getByRole('button', { name: 'I understand' })
+    if (await known.isVisible()) await known.click()
     // two side by side, and the first ones begin on the first screen
     expect((await at(cards.nth(1))).y).toBe((await at(cards.first())).y)
     expect((await at(cards.first())).y).toBeLessThan(height - 60)

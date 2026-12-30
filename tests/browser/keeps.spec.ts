@@ -76,7 +76,7 @@ test('a button takes its words, picture and action to another page, and Delete t
 
 test('Ctrl Z works right after a switch', async ({ page }) => {
   await draw(page, 'b', [0.1, 0.1], [0.5, 0.3])
-  const state = () => page.evaluate(() => JSON.stringify(window.ws.scenes) + window.ws.pack.text('ui/menus.json')), was = await state(), box = page.locator('.right input[type=checkbox]').first()
+  const state = () => page.evaluate(() => JSON.stringify(window.ws.scenes) + window.ws.pack.text('ui/menus.json')), was = await state(), box = page.locator('.right').getByLabel('Conditional visibility')
   await box.click()
   await expect.poll(state).not.toBe(was)
   await page.keyboard.press('Control+z')
