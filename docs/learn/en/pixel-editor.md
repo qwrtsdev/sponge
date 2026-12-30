@@ -11,7 +11,7 @@ Open a picture with a click in the files, or with a double click in a menu. A ne
 | Pick a color | Hold `Alt` | Works while another tool is on |
 | Hand | `H` | Moves the view, changes nothing |
 
-Lines, boxes, circles, a shade tool, a spray can and a text tool with the letters of the game stand below them. The right mouse button draws with the second color.
+Lines, boxes, circles, a shade tool, a spray can and a text tool with the letters of the game stand below them. The text tool also writes in Noto Sans or in a font file of yours. The right mouse button draws with the second color.
 
 ## Colors
 

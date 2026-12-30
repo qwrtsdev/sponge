@@ -2349,4 +2349,10 @@ export const TH: Record<string, string> = {
   'Licenses of fonts and libraries': 'ไลเซนส์ของฟอนต์และไลบรารี',
   'The file with the licenses is not here': 'ไม่มีไฟล์ไลเซนส์อยู่ที่นี่',
   'Credits': 'เครดิต',
+  'Minecraft, Makham': 'Minecraft, มะขาม',
+  'Font file…': 'ไฟล์ฟอนต์…',
+  'Letters by Idrees Hassan, Thai (Makham) by Salahuddin Benno': 'ตัวอักษรโดย Idrees Hassan ตัวไทย (มะขาม) โดย Salahuddin Benno',
+  'Noto Sans by Google, Thai by Monotype and Cadson Demak, as in THLanguage Bedrock by MineGarp': 'Noto Sans โดย Google ตัวไทยโดย Monotype และคัดสรร ดีมาก แบบเดียวกับ THLanguage Bedrock ของ MineGarp',
+  '{0} is not a font': '{0} ไม่ใช่ไฟล์ฟอนต์',
+  'Font': 'ฟอนต์',
 }

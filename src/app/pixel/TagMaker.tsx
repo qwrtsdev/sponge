@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { tr } from '../../core/i18n.ts'
 import { sheetPath } from '../../core/pixel/glyphs.ts'
 import { bytesOf } from '../../core/pixel/image.ts'
-import { textBitmap } from '../../core/pixel/letters.ts'
+import type { Lettering } from '../../core/pixel/letters.ts'
 import { addTag, tagBitmap, type Plate, type Tag } from '../../core/pixel/tags.ts'
 import { Button, Dialog, Text, useVoice } from '../kit.tsx'
 import { ws } from '../workspace.ts'
+import { makers, writeText, type Face } from './faces.ts'
+import { FacePick } from './FacePick.tsx'
 
 const PRESETS: readonly (readonly [string, Partial<Tag>])[] = [
   ['OWNER', { fill: '#c8102e', end: null, ink: '#ffffff' }], ['ADMIN', { fill: '#e8590c', end: null, ink: '#ffffff' }], ['MOD', { fill: '#2f9e44', end: null, ink: '#ffffff' }],
@@ -17,13 +19,13 @@ const PRESETS: readonly (readonly [string, Partial<Tag>])[] = [
  * fit there. With {@link onDone} the character goes there, otherwise it is copied and its sheet shows it.
  */
 export function TagMaker({ onClose, onDone, into }: { onClose: () => void; onDone?: (char: string) => void; into?: (tag: Plate) => string | null }) {
-  const [tag, setTag] = useState<Tag>({ text: 'VIP', fill: '#f2b01e', end: null, ink: '#3a2500', capitals: true }), { attempt, tell } = useVoice(), canvas = useRef<HTMLCanvasElement>(null), picture = tagBitmap(tag), { missing } = textBitmap({ text: tag.capitals ? tag.text.toUpperCase() : tag.text, color: 0xffffffff, bold: false, shadow: false, scale: 1 }), change = (more: Partial<Tag>) => setTag({ ...tag, ...more })
+  const [tag, setTag] = useState<Tag>({ text: 'VIP', fill: '#f2b01e', end: null, ink: '#3a2500', capitals: true }), { attempt, tell } = useVoice(), canvas = useRef<HTMLCanvasElement>(null), [face, setFace] = useState<{ face: Face }>({ face: 'pixel' }), write = (o: Lettering) => writeText(face.face, o), picture = tagBitmap(tag, write), { missing } = write({ text: tag.capitals ? tag.text.toUpperCase() : tag.text, color: 0xffffffff, bold: false, shadow: false, scale: 1 }), change = (more: Partial<Tag>) => setTag({ ...tag, ...more })
   useEffect(() => {
     const c = canvas.current!
     c.width = picture?.width ?? 1
     c.height = picture?.height ?? 1
     if (picture) c.getContext('2d')!.putImageData(new ImageData(bytesOf(picture), picture.width, picture.height), 0, 0)
-  }, [tag])
+  }, [tag, face])
   const save = () => void attempt(async () => {
     const here = into?.(picture!) ?? null
     // a drawing that is open is not in the pack yet
@@ -45,6 +47,7 @@ export function TagMaker({ onClose, onDone, into }: { onClose: () => void; onDon
         <div className="tag-shown"><canvas ref={canvas} className="pixels" style={{ width: (picture?.width ?? 0) * 4 }} role="img" aria-label={tr('Preview')} />{picture && <span className="muted">Alex</span>}</div>
         <div className="tag-presets">{PRESETS.map(([text, look]) => <Button key={text} onClick={() => setTag({ ...tag, ...look, text })}><i aria-hidden style={{ background: `linear-gradient(90deg, ${look.fill}, ${look.end ?? look.fill})` }} />{text}</Button>)}</div>
         <div className="label"><span>{tr('Text')}</span><Text live label={tr('Text')} value={tag.text} onChange={(text) => change({ text })} /></div>
+        <div className="label"><span>{tr('Font')}</span><FacePick value={face.face} onChange={(f) => setFace({ face: f })} /><span className="small muted">{makers(face.face)}</span></div>
         {!picture && <p className="small bad" role="status">{tag.text.trim() ? tr('Too wide. About ten letters fit.') : tr('Write a word first')}</p>}
         {picture && missing.length > 0 && <p className="small bad" role="status">{tr('The pixel font has no {0}', missing.join(' '))}</p>}
         <div className="inks">

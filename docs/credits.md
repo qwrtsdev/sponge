@@ -10,7 +10,7 @@ Sponge is made by [qwrtsdev](https://github.com/qwrtsdev), and its source code i
 | Makham 8, the Thai pixel letters | [Salahuddin Benno, Easy Font](https://github.com/Saladin2020/easyfont) | SIL OFL 1.1, [text](../public/licenses/makham-OFL.txt). Turned into `src/core/ui/data/thaiLetters.ts` by `tools/thai-letters.ts` |
 | Atkinson Hyperlegible Next and Mono | Braille Institute | SIL OFL 1.1 |
 | Noto Sans | Google | SIL OFL 1.1 |
-| Noto Sans Thai and Noto Sans Thai Looped | Google, Monotype and Cadson Demak | SIL OFL 1.1 |
+| Noto Sans Thai and Noto Sans Thai Looped | Google, Monotype and Cadson Demak. As pixel letters after the idea of [THLanguage Bedrock](https://github.com/MineGarp/THLanguage_Bedrock) by MineGarp, without files of it | SIL OFL 1.1 |
 | React | Meta | MIT |
 | PowerNukkitX logo, shown on the landing page to name the server | PowerNukkitX team | From their repository, LGPL-3.0 |
 | Logos of PowerNukkitX, PocketMine-MP, Nukkit, Nukkit-MOT, Endstone, LeviLamina, Dragonfly and Geyser, shown in the wiki to name each server software | The teams of these projects, from their pages on GitHub | The marks belong to their owners, who have nothing to do with this project |

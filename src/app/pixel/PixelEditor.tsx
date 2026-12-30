@@ -1,3 +1,4 @@
+import { FacePick } from './FacePick.tsx'
 import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { tr } from '../../core/i18n.ts'
 import { keyOf, zoomBy } from '../../core/keys.ts'
@@ -219,6 +220,7 @@ function Editor({ doc, path }: { doc: PixelDoc; path: string }) {
           {o.tool === 'text' && (
             <>
               <input className="field" style={{ width: 170 }} aria-label={tr('Text to write')} placeholder={tr('Text to write')} title={tr('\\n begins a new line, §c colors what follows')} value={o.text} spellCheck={false} onChange={(e) => option({ text: e.target.value })} />
+              <FacePick value={o.face} onChange={(face) => option({ face })} />
               <Tool icon="bold" label={tr('Bold')} on={o.bold} onClick={() => option({ bold: !o.bold })} />
               <Tool icon="layers" label={tr('With a shadow')} on={o.shadow} onClick={() => option({ shadow: !o.shadow })} />
               <div style={{ width: 66, flex: 'none' }}><Choice label={tr('Size of the letters')} value={String(o.letters)} options={['1', '2', '3', '4'].map((n) => [n, `${n}x`] as const)} onChange={(n) => option({ letters: Number(n) })} /></div>

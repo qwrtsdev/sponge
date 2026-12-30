@@ -5,6 +5,7 @@ import type { PixelDoc } from '../../core/pixel/doc.ts'
 import { brush, dithered, ellipse, lasso, line, pixelPerfect, rectangle, similar, type Point } from '../../core/pixel/shapes.ts'
 import { usedFields } from '../../core/pixel/glyphs.ts'
 import { textBitmap } from '../../core/pixel/letters.ts'
+import { faceOf, writeText, type Face } from './faces.ts'
 import { FONT_HEIGHT, letterTop } from '../../core/ui/font.ts'
 import { onPinch } from '../pinch.ts'
 
@@ -46,6 +47,7 @@ export interface PixelOptions {
   bold: boolean
   shadow: boolean
   letters: number
+  face?: Face
 }
 
 const NAMES: Record<ToolName, string> = { hand: tr('Hand tool'), pencil: tr('Pencil'), eraser: tr('Eraser'), fill: tr('Fill'), line: tr('Line'), rect: tr('Rectangle'), ellipse: tr('Ellipse'), pick: 'Pick', select: tr('Select'), lasso: tr('Select'), wand: tr('Select'), move: tr('Move'), shade: 'Shade', text: tr('Text') }
@@ -80,9 +82,9 @@ export function lettering(text: string): OffscreenCanvas {
     const { bitmap: b, missing } = textBitmap({ text, color: 0xffffffff, bold: false, shadow: false, scale: 1 })
     s = new OffscreenCanvas(b?.width || 1, b?.height || 1)
     let pen = s.getContext('2d')!
-    if (missing.length || !b) {
-      // letters of other alphabets come from the computer, as in the preview of a menu
-      const font = '600 8px "Noto Sans Thai Variable", sans-serif'
+    // letters of other alphabets come from the computer, as in the preview of a menu: the game does not have the ones of the text tool
+    if (missing.length || !b || /[\u0e00-\u0e7f]/.test(text)) {
+      const font = '600 8px "Form Thai", sans-serif'
       pen.font = font
       s = new OffscreenCanvas(Math.ceil(pen.measureText(text).width) || 1, 12)
       pen = s.getContext('2d')!
@@ -532,7 +534,7 @@ export class PixelStage {
   private sampleFrom = (): Bitmap => this.doc.layer.bitmap
   private ink = (button: number): number => (button === 2 ? this.options.second : this.options.color)
 
-  private lettering = (button: number) => textBitmap({ text: this.options.text.replaceAll('\\n', '\n'), color: this.ink(button), bold: this.options.bold, shadow: this.options.shadow, scale: this.options.letters })
+  private lettering = (button: number) => writeText(faceOf(this.options.face), { text: this.options.text.replaceAll('\\n', '\n'), color: this.ink(button), bold: this.options.bold, shadow: this.options.shadow, scale: this.options.letters })
   /** The pointer is at the middle of the left edge, so that the text does not hide behind it. */
   private textAt = (p: Point, b: Bitmap): Point => ({ x: p.x, y: p.y - Math.floor(b.height / 2) })
 

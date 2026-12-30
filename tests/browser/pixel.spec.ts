@@ -127,9 +127,33 @@ test('text is written with the letters of the game, and used colors come back', 
   await expect(lately.getByRole('button').nth(1)).toHaveAccessibleName('#ff8800')
   // what the font does not have is said
   await key(page, 't')
-  await page.getByLabel('Text to write').fill('aก')
+  await page.getByLabel('Text to write').fill('a漢')
   await click(4, 16)
-  await expect(page.getByText('The pixel font has no ก')).toBeVisible()
+  await expect(page.getByText('The pixel font has no 漢')).toBeVisible()
+})
+
+test('the text tool writes in Noto Sans and in a font file, and says who made the letters', async ({ page }) => {
+  const box = page.locator('.bar .face'), at = async (y: number) => { const b = (await page.locator('.stage').boundingBox())!; await page.mouse.click(b.x + b.width / 2 - 60, b.y + b.height * y) }
+  await key(page, 't')
+  await page.getByLabel('Text to write').fill('Hที่')
+  const before = await sum(page)
+  await expect(box).toHaveAttribute('title', /Makham/)
+  await box.getByLabel('Font', { exact: true }).selectOption({ label: 'Noto Sans' })
+  await expect(box).toHaveAttribute('title', /Cadson Demak, as in THLanguage Bedrock by MineGarp/)
+  await at(0.4)
+  const noto = await sum(page)
+  expect(noto).not.toBe(before)
+  await box.locator('input').setInputFiles({ name: 'broken.ttf', mimeType: 'font/ttf', buffer: Buffer.from('no') })
+  await expect(page.getByText('broken.ttf is not a font')).toBeVisible()
+  await box.locator('input').setInputFiles('src/app/fonts/game.otf')
+  await expect(box.locator('select')).toHaveValue('own')
+  await at(0.7)
+  expect(await sum(page)).not.toBe(noto)
+  // the file is gone after a new start, so the letters of the game are back
+  await page.reload()
+  await page.waitForFunction(() => window.ws?.pack)
+  await key(page, 't')
+  await expect(box.locator('select')).toHaveValue('pixel')
 })
 
 test('a whole folder is recolored at once, also what is open, and undo brings it back', async ({ page }) => {
