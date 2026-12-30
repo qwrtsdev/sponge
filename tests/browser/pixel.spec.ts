@@ -75,7 +75,7 @@ test('frames become an animation for menus', async ({ page }) => {
 })
 
 test('borders write and remove the file beside the picture', async ({ page }) => {
-  const box = page.locator('label', { hasText: 'Nine-slice borders' }).locator('input'), there = () => page.evaluate(() => window.ws.pack.has('textures/ui/icons/crown.json') as boolean)
+  const box = page.getByLabel('Nine-slice borders'), there = () => page.evaluate(() => window.ws.pack.has('textures/ui/icons/crown.json') as boolean)
   await box.check()
   await expect.poll(there).toBe(true)
   await box.uncheck()

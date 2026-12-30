@@ -7,7 +7,7 @@ import type { Between, Input } from '../../core/templates/servers.ts'
 import { Button, Choice, Dialog, Icon, MenuList, Picker, Pop, Text, Tool, useVoice } from '../kit.tsx'
 import { BOSS_COLORS, newScene, titleMarks, type Scene } from './scenes.ts'
 import { ws } from '../workspace.ts'
-import { RichText } from './RichText.tsx'
+import { RichText, ShowCodes } from './RichText.tsx'
 import { TexturePicker } from './TexturePicker.tsx'
 import { copyExample, deleteExample, renameExample, SHARED } from './addMenu.ts'
 import { CardFields } from './CardFields.tsx'
@@ -140,6 +140,7 @@ export function ScenePanel({ scene }: { scene: Scene }) {
           </div>
         </div>
       )}
+      <ShowCodes />
       <details>
         <summary className="small muted" style={{ cursor: 'pointer' }}>{tr('Further values')}</summary>
         <Text label={tr('Further values')} area mono placeholder={'#my_value = 5'} value={Object.entries(scene.extra).map(([k, v]) => `${k} = ${v}`).join('\n')} onChange={(t) => put({ extra: Object.fromEntries(t.split('\n').filter((l) => l.includes('=')).map((l) => [l.slice(0, l.indexOf('=')).trim(), l.slice(l.indexOf('=') + 1).trim()])) })} />

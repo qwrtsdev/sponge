@@ -29,7 +29,7 @@ function pref<T extends object>(key: string, start: T, always: Partial<T> = {}) 
 }
 
 export type Theme = 'auto' | 'light' | 'dark'
-export const general = pref('sponge:general', { theme: 'auto' as Theme, language: 'java' as Engine, style: 'sponge' as SkinId, lang: 'auto' as 'auto' | Language, welcome: true, /** The three pictures on the start page. */ intro: true, toured: false, autosave: false, /** Whether the program looks for a newer version when it opens. */ updates: true, discord: true, /** Whether somebody was told about it. Before that nothing is sent. */ discordKnown: false, discordPack: false })
+export const general = pref('sponge:general', { theme: 'auto' as Theme, language: 'java' as Engine, style: 'sponge' as SkinId, lang: 'auto' as 'auto' | Language, welcome: true, /** The three pictures on the start page. */ intro: true, toured: false, autosave: false, /** Texts of players show "§l" instead of bold letters. */ codes: false, /** Whether the program looks for a newer version when it opens. */ updates: true, discord: true, /** Whether somebody was told about it. Before that nothing is sent. */ discordKnown: false, discordPack: false })
 /** The preview, code beside it, code below it, or only the code. */
 export type Mode = 'design' | 'split' | 'below' | 'code'
 export const viewing = pref('sponge:view', { device: 'pc', mode: 'design' as Mode, code: 'split' as 'split' | 'below', dock: true, side: innerWidth > 900, outlines: false, safe: false, backdrop: 'world' as View['backdrop'], fits: true, table: true, byLayer: false, used: [] as string[] })

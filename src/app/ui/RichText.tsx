@@ -4,27 +4,71 @@ import { keyOf } from '../../core/keys.ts'
 import { kindOf } from '../../core/pack/pack.ts'
 import { bytesOf, contentRect, cut, type Bitmap } from '../../core/pixel/image.ts'
 import { GAME_GLYPHS, gameSheet } from '../../core/ui/data/gameGlyphs.ts'
-import { PLAIN, readCodes, restyle, retype, writeCodes, type Look } from '../../core/ui/codes.ts'
+import { PLAIN, readCodes, restyle, retype, writeCodes, type Look, type Styled } from '../../core/ui/codes.ts'
 import { Library } from '../../core/ui/library.ts'
 import { drawList, Painter } from '../../core/ui/paint.ts'
 import { builtinLibrary, openScreen } from '../../core/ui/screen.ts'
 import { CODES } from '../../core/ui/text.ts'
 import { Button, Dialog, Text, Tool } from '../kit.tsx'
+import { general } from '../prefs.ts'
 import { TagMaker } from '../pixel/TagMaker.tsx'
 import { useWorkspace, ws } from '../workspace.ts'
 
 /** A text field for something players read. The preview follows every letter. The sign beside it opens an editor with colors, formats and icons. */
 export function RichText({ value, onChange, label, area, placeholder }: { value: string; onChange: (v: string, more?: boolean) => void; label: string; area?: boolean; placeholder?: string }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(false), { codes } = general.use()
   // a field of one line shows line breaks as \n
-  const shown = area ? value : value.replaceAll('\n', '\\n')
+  const shown = area ? value : value.replaceAll('\n', '\\n'), given = (t: string, more?: boolean) => onChange(area ? t : t.replaceAll('\\n', '\n'), more)
+  // somebody wrote codes that would come out as other ones, such as "§c§a". They stay as they are, and in sight. Not decided anew while somebody types
+  const field = useRef<HTMLDivElement>(null), raw = useRef(false)
+  if (!field.current?.contains(document.activeElement)) raw.current = writeCodes(readCodes(shown)) !== shown
   return (
     <div className="row" style={{ gap: 4, alignItems: 'start' }}>
-      <div className="grow"><Text live label={label} value={shown} {...(area ? { area } : {})} {...(placeholder ? { placeholder } : {})} onChange={(t, more) => onChange(area ? t : t.replaceAll('\\n', '\n'), more)} /></div>
+      <div ref={field} className="grow">{codes || raw.current ? <Text live label={label} value={shown} {...(area ? { area } : {})} {...(placeholder ? { placeholder } : {})} onChange={given} /> : <Colored label={label} value={shown} area={!!area} placeholder={placeholder} onChange={given} />}</div>
       <Tool tiny icon="colors-swatch" label={tr('Colors and icons: {0}', label)} style={{ marginTop: 5 }} onClick={() => setOpen(true)} />
       {open && <Editor value={value} label={label} onClose={() => setOpen(false)} onDone={(v) => (setOpen(false), v !== value && onChange(v))} />}
     </div>
   )
+}
+
+const lookOf = (l: Look): CSSProperties => ({ color: l.color ? CODES[l.color] : undefined, fontWeight: l.bold ? 700 : undefined, fontStyle: l.italic ? 'italic' : undefined })
+
+/** The letters look as in the game while they are typed. The real field lies above them and shows only its caret. Codes can still be typed by hand. */
+function Colored({ value, onChange, label, area, placeholder }: { value: string; onChange: (v: string, more?: boolean) => void; label: string; area: boolean; placeholder: string | undefined }) {
+  const [draft, setDraft] = useState<Styled | null>(null), [next, setNext] = useState<Look | null>(null), back = useRef<HTMLDivElement>(null), began = useRef(false)
+  const now = useMemo(() => draft ?? readCodes(value), [draft, value])
+  const type = (box: HTMLTextAreaElement) => {
+    const text = area ? box.value : box.value.replaceAll('\n', '\\n'), caret = box.selectionStart + text.length - box.value.length
+    let at = 0
+    while (at < now.text.length && now.text[at] === text[at]) at++
+    let to = retype(now, text, next ?? now.looks[at - 1] ?? now.looks[0] ?? PLAIN), look: Look | null = null
+    const typed = text.slice(0, caret).match(/§[0-9a-z]/gi)?.length ?? 0
+    if (/§[0-9a-z]/i.test(text)) {
+      // a code at the caret counts for what comes next
+      if (/§[0-9a-z]$/i.test(text.slice(0, caret))) look = readCodes(`${writeCodes({ text: text.slice(0, caret), looks: to.looks.slice(0, caret) })}x`).looks.at(-1)!
+      to = readCodes(writeCodes(to))
+    }
+    setNext(look)
+    setDraft(to)
+    onChange(writeCodes(to), began.current)
+    began.current = true
+    requestAnimationFrame(() => box.setSelectionRange(caret - 2 * typed, caret - 2 * typed))
+  }
+  return (
+    <div className="colored small" data-dark={now.looks.some((l) => l.color) || undefined} data-area={area || undefined}>
+      <div ref={back} aria-hidden>{pieces(now.text, now.looks).map((p, i) => <span key={i} style={lookOf(p.look)}>{p.text}</span>)}{'\u200b'}</div>
+      <textarea aria-label={label} rows={1} spellCheck={false} placeholder={placeholder} value={now.text} onChange={(e) => type(e.currentTarget)}
+        onScroll={(e) => (back.current!.scrollTop = e.currentTarget.scrollTop)}
+        onBlur={() => (setDraft(null), setNext(null), (began.current = false))}
+        onKeyDown={(e) => { if (e.key === 'Escape' || (e.key === 'Enter' && (!area || e.ctrlKey || e.metaKey))) e.preventDefault(), e.currentTarget.blur() }} />
+    </div>
+  )
+}
+
+/** Whether the fields show codes. Stands once where such fields are. */
+export function ShowCodes() {
+  const { codes } = general.use()
+  return <label className="row small"><input type="checkbox" className="check" checked={codes} onChange={(e) => general.set({ codes: e.target.checked })} />{tr('Show codes such as §l and §7')}</label>
 }
 
 const ORDER = [...'0123456789abcdefghijmnpqstuvw'].filter((c) => CODES[c])
@@ -75,7 +119,7 @@ function Editor({ value, label, onClose, onDone }: { value: string; label: strin
         </div>
         <div className="colored">
           <div ref={back} aria-hidden>
-            {pieces(now.text, now.looks).map((p, i) => <span key={i} style={{ color: p.look.color ? CODES[p.look.color] : undefined, fontWeight: p.look.bold ? 700 : undefined, fontStyle: p.look.italic ? 'italic' : undefined }}>{p.text}</span>)}{'\n'}
+            {pieces(now.text, now.looks).map((p, i) => <span key={i} style={lookOf(p.look)}>{p.text}</span>)}{'\n'}
           </div>
           <textarea
             ref={field}

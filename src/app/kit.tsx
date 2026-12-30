@@ -29,7 +29,7 @@ export function Tool({ icon, label, keys, on, tiny, className = '', ...rest }: B
 }
 
 /** A small sign beside something. What it means stands beside it, while a mouse is on it. It is a button only for fingers and the keyboard, and does not look like one. */
-export function Sign({ icon, text }: { icon: string; text: string }) {
+export function Sign({ icon = 'question', text }: { icon?: string; text: string }) {
   const [open, setOpen] = useState(false), sign = useRef<HTMLButtonElement>(null), note = useRef<HTMLDivElement>(null), id = useId()
   useLayoutEffect(() => {
     if (!open) return
@@ -43,7 +43,7 @@ export function Sign({ icon, text }: { icon: string; text: string }) {
   }, [open])
   return (
     <>
-      <button ref={sign} type="button" className="tool tiny sign" aria-label={text} aria-describedby={open ? id : undefined} onClick={() => setOpen(true)} onBlur={() => setOpen(false)} onPointerEnter={(e) => e.pointerType === 'mouse' && setOpen(true)} onPointerLeave={(e) => e.pointerType === 'mouse' && setOpen(false)}>
+      <button ref={sign} type="button" className={`tool tiny sign ${icon === 'question' ? 'why' : ''}`} aria-label={text} aria-describedby={open ? id : undefined} onClick={() => setOpen(true)} onBlur={() => setOpen(false)} onPointerEnter={(e) => e.pointerType === 'mouse' && setOpen(true)} onPointerLeave={(e) => e.pointerType === 'mouse' && setOpen(false)}>
         <Icon name={icon} size={12} />
       </button>
       {open && createPortal(<div ref={note} id={id} className="pop note-of" popover="manual" role="tooltip">{text}</div>, document.body)}

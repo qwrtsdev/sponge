@@ -20,7 +20,7 @@ import { theStage } from '../wiki/lessons.ts'
 import { tagTop, type Plate } from '../../core/pixel/tags.ts'
 import { NewGlyphs } from './Glyphs.tsx'
 import { TagMaker } from './TagMaker.tsx'
-import { Button, Choice, Dialog, Edge, Icon, MenuList, Pop, Text, Tool, useVoice, type MenuItem } from '../kit.tsx'
+import { Button, Choice, Dialog, Edge, Icon, MenuList, Pop, Sign, Text, Tool, useVoice, type MenuItem } from '../kit.tsx'
 import { drawing, viewing } from '../prefs.ts'
 import { useWorkspace, ws } from '../workspace.ts'
 import { chooseFiles, PICTURES } from '../files/choose.ts'
@@ -442,10 +442,12 @@ function Borders({ doc, slices, set }: { doc: PixelDoc; slices: readonly [number
   const n = Math.max(1, Math.round(Math.min(doc.width, doc.height) / 4))
   return (
     <div className="section">
-      <label className="title">
-        <span className="grow">{tr('Nine-slice borders')}</span>
-        <input type="checkbox" className="check" checked={!!slices} onChange={(e) => set(e.target.checked ? [n, n, n, n] : null)} />
-      </label>
+      <div className="title">
+        <label htmlFor="nine">{tr('Nine-slice borders')}</label>
+        <Sign text={tr('The corners keep their size, only the middle stretches. So one small picture fits windows of every size.')} />
+        <span className="grow" />
+        <input id="nine" type="checkbox" className="check" checked={!!slices} onChange={(e) => set(e.target.checked ? [n, n, n, n] : null)} />
+      </div>
       {slices ? (
         <div className="stack" style={{ gap: 8 }}>
           <canvas ref={ref} width={248} height={110} className="checker pixels" style={{ width: '100%', borderRadius: 3 }} aria-label={tr('Stretched')} />

@@ -17,7 +17,7 @@ import type { Stage } from './stage.ts'
 import { theStage } from '../wiki/lessons.ts'
 import { Animations } from './Animations.tsx'
 import { SoundField } from '../files/Sounds.tsx'
-import { RichText } from './RichText.tsx'
+import { RichText, ShowCodes } from './RichText.tsx'
 import { freeButton } from '../../core/ui/free.ts'
 import { groupsOf, isWindow } from '../../core/ui/group.ts'
 import { autoOf, isAuto, setAuto, type Auto } from '../../core/ui/auto.ts'
@@ -327,6 +327,7 @@ function Sentences({ el, stage }: { el: El; stage: Stage }) {
         <div key={f.id} className="label">
           <span>{f.label}</span>
           {f.kind === 'text' ? <RichText area label={tr('Example: {0}', f.label)} value={f.value} onChange={(v, more) => put(f, v, more)} /> : <TexturePicker value={f.value} onChange={(v) => (f.button === undefined ? put(f, v) : pictureOn(f.button, v))} />}
+          {f === found.find((x) => x.kind === 'text') && <ShowCodes />}
           {f.kind === 'text' && <Values texts={[f.value]} own={f.button === undefined ? [] : fieldsOf(scenes[scene]!.buttons[f.button]!, scenes[scene]!)} {...(found.length < 4 ? { onAdd: (sign: string) => put(f, `${f.value} ${sign}`) } : {})} />}
         </div>
   )

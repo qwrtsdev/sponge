@@ -2374,4 +2374,9 @@ export const TH: Record<string, string> = {
   'Every {0} in the game gets your picture.': '{0} ทุกชิ้นในเกมจะใช้รูปของคุณ',
   'Open picture': 'เปิดรูป',
   'Icons in this list: {0}': 'ไอคอนในรายการนี้: {0}',
+  'Show codes such as §l and §7': 'แสดงโค้ด เช่น §l และ §7',
+  'A number or name that your server fills in, such as how many people play. Here you type an example.': 'ตัวเลขหรือชื่อที่เซิร์ฟเวอร์ใส่ให้ เช่น จำนวนคนเล่น ตรงนี้พิมพ์แค่ตัวอย่าง',
+  'Only some players see this button, such as members of your team. Your server decides.': 'มีแค่ผู้เล่นบางคนที่เห็นปุ่มนี้ เช่น คนในทีม เซิร์ฟเวอร์เป็นคนเลือก',
+  'One button becomes many: one for every friend, map or item in a list of your server.': 'ปุ่มเดียวกลายเป็นหลายปุ่ม: เพื่อน แมพ หรือไอเทมในรายการของเซิร์ฟเวอร์ได้คนละปุ่ม',
+  'The corners keep their size, only the middle stretches. So one small picture fits windows of every size.': 'มุมคงขนาดเดิม ยืดแค่ตรงกลาง รูปเล็กรูปเดียวจึงใช้กับหน้าต่างได้ทุกขนาด',
 }

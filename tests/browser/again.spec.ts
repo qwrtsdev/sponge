@@ -482,3 +482,30 @@ test('a new picture asks what it is for, and gets the folder and the name of the
   await box.getByRole('button', { name: /^Chat icon/ }).click()
   await expect(page.getByRole('dialog', { name: 'New glyph sheet' })).toBeVisible()
 })
+
+test('texts show their colors instead of codes, and codes can still be typed', async ({ page }) => {
+  await page.addInitScript(() => { const g = JSON.parse(localStorage.getItem('sponge:general') ?? '{}'); if (!sessionStorage.length) sessionStorage.setItem('begun', '1'), localStorage.setItem('sponge:general', JSON.stringify({ ...g, codes: false })) })
+  await menus(page)
+  await page.evaluate(() => { const { ws } = window; ws.changeScene((s: Any) => ({ ...s, buttons: s.buttons.map((b: Any, i: number) => (i ? b : { ...b, text: '§lBed Wars\n§r§e24 playing' })) })) })
+  await page.mouse.click(...(await at(page, 'press')))
+  const box = page.locator('.sent').getByLabel(/Button/).and(page.locator('textarea')).first(), raw = () => page.evaluate(() => window.ws.currentScene.buttons[0].text)
+  await expect(box).toHaveValue('Bed Wars\n24 playing')
+  const parts = box.locator('xpath=preceding-sibling::div').locator('span')
+  await expect(parts.first()).toHaveCSS('font-weight', '700')
+  await expect(parts.last()).toHaveCSS('color', 'rgb(255, 255, 85)')
+  // what is typed looks like the letters before it
+  await box.click()
+  await page.keyboard.press('Control+End')
+  await page.keyboard.type('!')
+  expect(await raw()).toBe('§lBed Wars\n§r§e24 playing!')
+  // a code by hand, in the middle of typing
+  await page.keyboard.type(' §cnow')
+  await expect(box).toHaveValue('Bed Wars\n24 playing! now')
+  expect(await raw()).toBe('§lBed Wars\n§r§e24 playing! §cnow')
+  // a word that nobody knows is explained beside it
+  await page.locator('.sent').getByRole('button', { name: /^A number or name that your server fills in/ }).hover()
+  await expect(page.getByRole('tooltip')).toContainText('Here you type an example.')
+  await page.mouse.move(5, 5)
+  await page.locator('.sent').getByLabel('Show codes such as §l and §7').check()
+  await expect(page.locator('.sent').locator('textarea').first()).toHaveValue('§lBed Wars\n§r§e24 playing! §cnow')
+})
