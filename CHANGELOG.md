@@ -58,6 +58,7 @@ Writing and drawing:
 - A small question mark explains words such as **Live value** and **Repeat per item**
 - With a finger: hold a file or a tab for a moment, then drag it. Hold and let go to open the menu of a file
 - In the desktop app for Linux, lists look like the rest of Sponge
+- The wiki is at `/wiki/`. Links to `/learn/` lead there
 - Three pictures on the start page show the way from an empty pack to your server. **I understand** takes them away
 - A pack that is in Sponge already can be replaced by the file that is opened, or both are kept
 - Deleting a picture or sound says which menus use it

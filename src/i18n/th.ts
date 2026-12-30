@@ -2383,6 +2383,5 @@ export const TH: Record<string, string> = {
   'No plugin yet? Download one with this code, unpack it into the folder “plugins”, restart the server and type /menu in the game.': 'ยังไม่มีปลั๊กอินใช่ไหม ดาวน์โหลดปลั๊กอินที่มีโค้ดนี้ แตกไฟล์ลงโฟลเดอร์ “plugins” รีสตาร์ตเซิร์ฟเวอร์ แล้วพิมพ์ /menu ในเกม',
   'Download add-on': 'ดาวน์โหลดแอดออน',
   'The server needs your pack too: Export .mcpack, in the menu of the logo.': 'เซิร์ฟเวอร์ต้องมีแพ็กของคุณด้วย: กดส่งออก .mcpack ในเมนูโลโก้',
-  'No mistakes, {0} note': 'ไม่พบข้อผิดพลาด มีข้อสังเกต {0} ข้อ',
-  'No mistakes, {0} notes': 'ไม่พบข้อผิดพลาด มีข้อสังเกต {0} ข้อ',
+  'Good to know, no mistakes': 'ควรรู้ ไม่ใช่ข้อผิดพลาด',
 }

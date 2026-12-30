@@ -52,7 +52,7 @@ export function App({ settings }: { settings: () => void }) {
   const { side, mode } = viewing.use(), setSide = (on: boolean) => viewing.set({ side: on }), [problems, setProblems] = useState(false), [commands, setCommands] = useState(false), [deploying, setDeploying] = useState(false), [comparing, setComparing] = useState(false), [asking, setAsking] = useState(false), [theming, setTheming] = useState(false), [tagging, setTagging] = useState(false), [searching, setSearching] = useState(false), [page, setPage] = useState<string | null>(null)
   const [trying, setTrying] = useState(false), [dropping, setDropping] = useState(false)
   const active = w.active && pack.has(w.active) ? w.active : null, kind = active ? kindOf(active, pack.has) : null, title = manifestOf(pack)?.name || w.project!.name
-  const errors = w.checked.filter((f) => f.level === 'error').length, warnings = w.checked.filter((f) => f.level === 'warning').length, notes = w.checked.length - errors - warnings, unsaved = pack.unsaved.size, forms = formsOf(pack)
+  const errors = w.checked.filter((f) => f.level === 'error').length, warnings = w.checked.filter((f) => f.level === 'warning').length, unsaved = pack.unsaved.size, forms = formsOf(pack)
 
   useDiscord(page !== null || !ws.kept ? 'learn' : kind === 'texture' || kind === 'glyphs' ? 'draw' : kind === 'form' ? 'form' : active && (kind !== 'ui' || mode === 'code') ? 'code' : 'menu', title)
 
@@ -238,7 +238,7 @@ export function App({ settings }: { settings: () => void }) {
       <footer className="bottom">
         <button type="button" className={errors ? 'bad' : ''} aria-expanded={problems} onClick={() => (setSearching(false), setProblems(!problems))}>
           <Icon name="problems" size={12} />
-          {errors || warnings ? tr(errors === 1 ? (warnings === 1 ? tr('{0} mistake, {1} warning') : tr('{0} mistake, {1} warnings')) : warnings === 1 ? tr('{0} mistakes, {1} warning') : tr('{0} mistakes, {1} warnings'), errors, warnings) : notes ? tr(notes === 1 ? tr('No mistakes, {0} note') : tr('No mistakes, {0} notes'), notes) : tr('No mistakes found')}
+          {errors || warnings ? tr(errors === 1 ? (warnings === 1 ? tr('{0} mistake, {1} warning') : tr('{0} mistake, {1} warnings')) : warnings === 1 ? tr('{0} mistakes, {1} warning') : tr('{0} mistakes, {1} warnings'), errors, warnings) : tr('No mistakes found')}
         </button>
         {w.game.state === 'loading' && <span className="num">{tr('Loading the game’s files, {0}%', Math.round((w.game.done / w.game.all) * 100))}</span>}
         {w.game.state === 'failed' && <button type="button" className="bad" onClick={() => void ws.loadGame()}>{tr('The game’s files did not load. Try again')}</button>}
@@ -330,8 +330,9 @@ function Problems({ onClose }: { onClose: () => void }) {
         <Tool tiny icon="close" label={tr('Close')} onClick={onClose} />
       </div>
       <div className="scroll">
-        {[...findings].sort((a, b) => order[a.level] - order[b.level]).slice(0, 300).map((f, i) => (
+        {[...findings].sort((a, b) => order[a.level] - order[b.level]).slice(0, 300).map((f, i, all) => (
           <div key={i} className="found">
+            {f.level === 'info' && all[i - 1]?.level !== 'info' && <p className="muted small notes">{tr('Good to know, no mistakes')}</p>}
             <button type="button" className={`finding ${f.level}`} onClick={() => showFinding(f)}>
               <span>{f.message}</span>
               {f.hint && <span className="muted small">{f.hint}</span>}
