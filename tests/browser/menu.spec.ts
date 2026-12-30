@@ -143,6 +143,7 @@ test('an exported pack opens again with the same files', async ({ page }) => {
   await page.getByRole('button', { name: 'Menu', exact: true }).first().click()
   await page.getByRole('menuitem', { name: 'All packs' }).click()
   await page.setInputFiles('input[accept*=mcpack]', { name: 'x.mcpack', mimeType: 'application/zip', buffer: (await import('node:fs')).readFileSync(path) })
+  await page.getByRole('dialog', { name: /already here/ }).getByRole('button', { name: 'Keep both' }).click()
   await expect(page.locator('.tabs')).toContainText('menus.json')
   expect(await files()).toBe(before)
 })

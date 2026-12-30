@@ -5,7 +5,7 @@ import { setFact, setVersion, type Pack } from '../../core/pack/pack.ts'
 import type { SkinId } from '../../core/templates/skins.ts'
 import { onDesktop } from '../../storage/desktop.ts'
 import { canOpenFolders, pickFolder, readChosen, readDropped } from '../../storage/folder.ts'
-import { copyProject, forgetProject, iconOf, listProjects, renameProject, type Project } from '../../storage/projects.ts'
+import { copyProject, forgetProject, iconOf, listProjects, renameProject, versionOf, type Project } from '../../storage/projects.ts'
 import { Button, Dialog, Floating, Icon, MenuList, Tool, useVoice, mix, type MenuItem } from '../kit.tsx'
 import { dressed, EMPTY, fillKit, KITS, type Kit, linked } from './kits.ts'
 import { KitPicture } from './KitPicture.tsx'
@@ -34,6 +34,13 @@ function Face({ p }: { p: Project }) {
     return () => { gone = true; URL.revokeObjectURL(url) }
   }, [p.id, p.opened])
   return <span className="face">{src ? <img src={src} width={36} height={36} alt="" onLoad={(e) => e.currentTarget.classList.toggle('pixels', e.currentTarget.naturalWidth <= 72)} onError={() => setSrc(null)} /> : src === null && <Icon name={p.kind === 'browser' ? 'box' : 'folder'} />}</span>
+}
+
+/** Tells two packs with one name apart. */
+function Version({ p }: { p: Project }) {
+  const [version, setVersion] = useState('')
+  useEffect(() => void versionOf(p).then(setVersion, () => {}), [p.id, p.opened])
+  return version && `${version}, `
 }
 
 /** The way from an empty pack to players, for the first visit. */
@@ -163,7 +170,7 @@ export function Start({ settings }: { settings: () => void }) {
                 <div key={p.id} onContextMenu={(e) => { e.preventDefault(); setMenu({ p, at: { x: e.clientX, y: e.clientY } }) }}>
                   <button type="button" className="item grow" onClick={() => void open(() => ws.reopen(p))}>
                     <Face p={p} />
-                    <span className="grow"><strong style={{ fontWeight: 600 }}>{p.name.replace(/§./g, '')}</strong> <span className="muted small">{PLACE[p.kind as keyof typeof PLACE]}, {ago(p.opened)}</span></span>
+                    <span className="grow"><strong style={{ fontWeight: 600 }}>{p.name.replace(/§./g, '')}</strong> <span className="muted small"><Version p={p} />{PLACE[p.kind as keyof typeof PLACE]}, {ago(p.opened)}</span></span>
                   </button>
                   <Tool tiny icon="more-vertical" label={tr('More for {0}', p.name)} aria-haspopup="menu" onClick={(e) => setMenu({ p, at: e.currentTarget.getBoundingClientRect() })} />
                 </div>

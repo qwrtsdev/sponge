@@ -30,6 +30,9 @@ const exported = async (p: Page): Promise<{ name: string; bytes: Buffer }> => {
 const openFile = async (p: Page, f: { name: string; bytes: Buffer }) => {
   await p.goto('/app/')
   await p.locator('input[type=file][accept*=mcpack]').setInputFiles({ name: f.name, mimeType: 'application/zip', buffer: f.bytes })
+  // the pack that it came from may still be here
+  await p.getByRole('dialog', { name: /already here/ }).getByRole('button', { name: 'Keep both' }).or(p.locator('header.top')).first().waitFor()
+  if (!(await p.evaluate(() => window.ws?.pack))) await p.getByRole('button', { name: 'Keep both' }).click()
   await p.waitForFunction(() => window.ws?.pack)
 }
 
@@ -429,6 +432,9 @@ test('the same pack opened again takes the place of the old one, or stands besid
   await box.getByRole('button', { name: 'Replace it' }).click()
   await page.waitForFunction(() => window.ws?.pack)
   await expect.poll(packs).toBe(2)
+  await page.goto('/app/')
+  await page.evaluate(() => window.ws.close?.())
+  await expect(page.locator('.recent .item').first()).toContainText(/1\.0\.\d, in this browser/)
 })
 
 test('it says so before a used picture goes, and after a broken file is saved', async ({ page }) => {

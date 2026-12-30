@@ -16,6 +16,8 @@ export interface Project {
   folder?: FileSystemDirectoryHandle
   /** The picture of a pack that is not kept here, from the last time. Its folder cannot be read without asking. */
   icon?: Uint8Array | undefined
+  /** The version of such a pack, from the last time. */
+  version?: string | undefined
 }
 
 /** Files that only live in this browser. */
@@ -37,12 +39,19 @@ export async function listProjects(): Promise<Project[]> {
 
 export const ICON = 'pack_icon.png'
 /** What is kept in Sponge has its picture there too. */
-export const withIcon = (p: Project, pack: Pack): Project => (p.kind === 'browser' ? p : Object.assign(p, { icon: pack.bytes(ICON) }))
+export const withIcon = (p: Project, pack: Pack): Project => (p.kind === 'browser' ? p : Object.assign(p, { icon: pack.bytes(ICON), version: manifestOf(pack)?.version }))
 /** The picture of a pack that is not open, with what is not saved in it yet. */
 export async function iconOf(p: Project): Promise<Uint8Array | null> {
   const draft = await db.get<{ bytes: Uint8Array | null }>('drafts', [p.id, ICON])
   return draft ? draft.bytes : ((p.kind === 'browser' ? await db.get<Uint8Array>('files', [p.id, ICON]) : p.icon) ?? null)
 }
+
+/** The manifest of a pack that is kept here and not open. */
+async function numbersOf(p: Project): Promise<ReturnType<typeof manifestOf>> {
+  const key = [p.id, 'manifest.json'], draft = await db.get<{ bytes: Uint8Array | null }>('drafts', key), bytes = draft?.bytes ?? (await db.get<Uint8Array>('files', key))
+  return bytes ? manifestOf(new Pack([['manifest.json', bytes]])) : null
+}
+export const versionOf = async (p: Project): Promise<string> => (p.kind === 'browser' ? (await numbersOf(p))?.version : p.version) ?? ''
 
 export const rememberProject = (p: Project): Promise<unknown> => db.put('projects', p.id, p.folder ? { ...p, folder: toKeep(p.folder) } : p)
 
@@ -98,8 +107,7 @@ export async function twinOf(pack: Pack): Promise<{ project: Project; version: s
   const mine = manifestOf(pack)?.uuid
   for (const project of mine ? await listProjects() : []) {
     if (project.kind !== 'browser') continue
-    const key = [project.id, 'manifest.json'], draft = await db.get<{ bytes: Uint8Array | null }>('drafts', key), bytes = draft?.bytes ?? (await db.get<Uint8Array>('files', key))
-    const other = bytes && manifestOf(new Pack([['manifest.json', bytes]]))
+    const other = await numbersOf(project)
     if (other && other.uuid === mine) return { project, version: other.version }
   }
   return null
