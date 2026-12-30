@@ -201,7 +201,8 @@ export function renameEl(pack: Pack, el: El, name: string, base: string | null):
   if (isAuto(el.parent) && SPACE.test(name)) throw new Error(tr('The auto layout uses this name for its gaps'))
   if (namesIn(own, t.path.slice(0, -2)).has(name)) throw new Error(tr('There is already an element "{0}" here', name))
   const ns = String((pack.json(t.file) as JsonObject).namespace ?? '')
-  const readers = top ? new Set<string>() : readersOf(el)
+  // a definition that the game puts in itself, such as by a factory, is an element with this very name
+  const named = !top || !el.where, readers = named ? readersOf(el) : new Set<string>()
   for (const file of pack.paths().filter((f) => (top ? /^ui\/.*\.json$/.test(f) : f === t.file || [...readers].some((r) => r.startsWith(`${f}/`))))) {
     const values: [Path, string][] = [], keys: [Path, string][] = [], sources: Path[] = []
     // everywhere in the file, and only in the definition that the element is a part of
@@ -213,7 +214,7 @@ export function renameEl(pack: Pack, el: El, name: string, base: string | null):
       if (typeof v === 'string') {
         const to = v.startsWith('@') ? called(v.slice(1)) : v.includes('.') ? called(v) : null
         if (to) values.push([at, v.startsWith('@') ? `@${to}` : to])
-        else if (!top && at.at(-1) === 'source_control_name' && v === was) sources.push(at)
+        else if (named && at.at(-1) === 'source_control_name' && v === was) sources.push(at)
         return
       }
       if (!isObject(v)) return

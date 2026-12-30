@@ -2,9 +2,11 @@ import { parse, type Json } from '../../core/json.ts'
 import type { Files, Pack } from '../../core/pack/pack.ts'
 import type { Cells, Layer } from '../../core/pixel/doc.ts'
 import { layoutOf, markOf } from '../../core/templates/menus.ts'
-import { isObject } from '../../core/ui/library.ts'
+import type { El } from '../../core/ui/build.ts'
+import { isObject, Library } from '../../core/ui/library.ts'
+import { builtinLibrary, openScreen, packSources } from '../../core/ui/screen.ts'
 import { BLANK, HUD, linked, sceneFor } from '../start/kits.ts'
-import { DEFAULT_SCENES, freeSceneName, newScene, titleMarks, type Scene } from './scenes.ts'
+import { DEFAULT_SCENES, freeSceneName, newScene, sampleOf, titleMarks, type Scene } from './scenes.ts'
 
 /**
  * The words of the menus and what their buttons open are sent by the server, and a PNG has no layers. So an exported pack carries
@@ -40,7 +42,7 @@ export function takeOwn(files: Files): Own {
 }
 
 /** What a pack says about its menus itself: one for every title that it has a design for, with words of ours. */
-export function menusOf(pack: Pack): Scene[] {
+export function menusOf(pack: Pack, library = new Library(packSources(pack), builtinLibrary())): Scene[] {
   // the beginning of others only says that the window of the game is to go
   const marks = titleMarks(pack).filter((m, _, all) => !all.some((o) => o !== m && o.startsWith(m))).slice(0, 24)
   if (!marks.length) {
@@ -48,14 +50,22 @@ export function menusOf(pack: Pack): Scene[] {
     if (!pack.has('ui/server_form.json') && pack.has('ui/hud_screen.json')) all.unshift(...all.splice(1, 1))
     return all
   }
+  let gray: string | undefined
   const out: Scene[] = [], style = /"mc_/.test(pack.text('ui/menus.json') ?? '') ? 'minecraft' : 'sponge'
   for (const mark of marks) {
     const id = layoutOf(mark), plain = mark.replace(/§./g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
     const s = id && id !== 'free' ? sceneFor(id, style) : id ? { ...structuredClone(BLANK), buttons: Array.from({ length: buttonsOf(pack, mark) }, (_, i) => ({ text: `Button ${i + 1}`, picture: '' })) } : { ...structuredClone(DEFAULT_SCENES[0]!), name: plain || 'Menu' }
-    out.push({ ...s, name: freeSceneName(out, s.name), title: mark + s.title.replace(id ? markOf(id) : '', '') })
+    const scene = { ...s, name: freeSceneName(out, s.name), title: mark + s.title.replace(id ? markOf(id) : '', '') }
+    if (id || own(scene, library) !== (gray ??= own(DEFAULT_SCENES[0]!, library))) out.push(scene)
   }
   if (pack.has('ui/hud_screen.json')) out.push(structuredClone(HUD))
   return linked(out)
+}
+/** What of a pack is seen, whatever its texts say: other codes in a title only choose a color, and the form of the game stays. */
+function own(scene: Scene, library: Library): string {
+  const { sample, root } = sampleOf(scene, {}), { all } = openScreen(library, root, { width: 480, height: 270, sample })
+  const seen = (e: El): boolean => { for (let at: El | null = e; at; at = at.parent) if (!at.visible || at.offState) return false; return true }
+  return all.filter((e) => seen(e) && e.chain.at(-1)?.origin === 'pack').map((e) => e.id).join()
 }
 /** How many buttons are drawn into a free menu. */
 function buttonsOf(pack: Pack, mark: string): number {
