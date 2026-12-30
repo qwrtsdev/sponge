@@ -16,7 +16,7 @@ import { download } from '../App.tsx'
 import { copied, copyPixels } from '../copied.ts'
 import { FLIPBOOKS, flipbook } from './flipbook.ts'
 import { theStage } from '../wiki/lessons.ts'
-import { tagTop } from '../../core/pixel/tags.ts'
+import { tagTop, type Plate } from '../../core/pixel/tags.ts'
 import { NewGlyphs } from './Glyphs.tsx'
 import { TagMaker } from './TagMaker.tsx'
 import { Button, Choice, Dialog, Edge, Icon, MenuList, Pop, Text, Tool, useVoice, type MenuItem } from '../kit.tsx'
@@ -554,7 +554,7 @@ function InGame({ doc, cell, path, onCell }: { doc: PixelDoc; cell: number; path
     if (pictures.length > free.length) tell(tr('The sheet is full. {0} did not fit', pictures.length - free.length))
   })
   /** Into the selected field if nothing is in it, otherwise into the next free one. */
-  const plate = (tag: Bitmap): string | null => {
+  const plate = (tag: Plate): string | null => {
     const n = used[cell] ? used.indexOf(false) : cell, top = tagTop(tag, size)
     if (n < 0 || top === null) return null
     const at = doc.cellRect(n)

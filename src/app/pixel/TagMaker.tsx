@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { tr } from '../../core/i18n.ts'
 import { sheetPath } from '../../core/pixel/glyphs.ts'
-import { bytesOf, type Bitmap } from '../../core/pixel/image.ts'
+import { bytesOf } from '../../core/pixel/image.ts'
 import { textBitmap } from '../../core/pixel/letters.ts'
-import { addTag, tagBitmap, type Tag } from '../../core/pixel/tags.ts'
+import { addTag, tagBitmap, type Plate, type Tag } from '../../core/pixel/tags.ts'
 import { Button, Dialog, Text, useVoice } from '../kit.tsx'
 import { ws } from '../workspace.ts'
 
@@ -16,7 +16,7 @@ const PRESETS: readonly (readonly [string, Partial<Tag>])[] = [
  * Writes a rank on a plate and saves it as one character. {@link into} puts it into the sheet that is open, and gives null if it does not
  * fit there. With {@link onDone} the character goes there, otherwise it is copied and its sheet shows it.
  */
-export function TagMaker({ onClose, onDone, into }: { onClose: () => void; onDone?: (char: string) => void; into?: (tag: Bitmap) => string | null }) {
+export function TagMaker({ onClose, onDone, into }: { onClose: () => void; onDone?: (char: string) => void; into?: (tag: Plate) => string | null }) {
   const [tag, setTag] = useState<Tag>({ text: 'VIP', fill: '#f2b01e', end: null, ink: '#3a2500', capitals: true }), { attempt, tell } = useVoice(), canvas = useRef<HTMLCanvasElement>(null), picture = tagBitmap(tag), { missing } = textBitmap({ text: tag.capitals ? tag.text.toUpperCase() : tag.text, color: 0xffffffff, bold: false, shadow: false, scale: 1 }), change = (more: Partial<Tag>) => setTag({ ...tag, ...more })
   useEffect(() => {
     const c = canvas.current!

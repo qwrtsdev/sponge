@@ -53,6 +53,7 @@ Writing and drawing:
 - **Menu theme** has blue, pink and gray, and the button of a form with fields has its colors
 - A copy lies a little beside its original, so that it can be seen
 - An arrow in **Flow** goes away with `Del`
+- The text tool and **Rank tag** write Thai, with every vowel and tone in its place. The letters are Makham 8 by Salahuddin Benno
 - **Rank tag** is where the characters are: beside an open glyph sheet, and no longer in the menu of the logo. The new tag is selected there, so its character can be seen
 - A picture with frames plays in a menu, from **Use in a menu** or dragged from the files. Until now all frames stood below each other
 - What is copied in the pixel editor is pasted into a menu, and the other way round
