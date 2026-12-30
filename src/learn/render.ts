@@ -57,9 +57,10 @@ function support(language: 'en' | 'th', which: string[]): string {
 }
 
 const keyed = (s: string): boolean => /^(Ctrl|Shift|Alt|Cmd|Del|Esc|Enter|Space|F\d{1,2}|[A-Z])( (Shift|Alt|Space|[A-Z]|F\d{1,2}))*$/.test(s)
-const COPY = ['Copy', 'คัดลอก'] as const
+const COPY = ['Copy', 'คัดลอก'] as const, SIGNS = ['copy', 'check'].map((n) => readFileSync(`node_modules/pixelarticons/svg/${n}.svg`, 'utf8').trim()).join('')
+const copier = (at: 0 | 1): string => `<button type="button" class="copy" aria-label="${COPY[at]}" title="${COPY[at]}">${SIGNS}</button>`
 /** A box with code: what it is above it, and a button that copies it. Its parts explain themselves. */
-const box = (text: string, language: string, title: string, at: 0 | 1): string => `<figure class="code"><figcaption><span>${escaped(title)}</span><button type="button" class="copy">${COPY[at]}</button></figcaption><pre><code>${colored(text, language, explained(text, language === 'json', at, (t) => (at ? (TH[t] ?? t) : t)))}</code></pre></figure>`
+const box = (text: string, language: string, title: string, at: 0 | 1): string => `<figure class="code"><figcaption><span>${escaped(title)}</span>${copier(at)}</figcaption><pre><code>${colored(text, language, explained(text, language === 'json', at, (t) => (at ? (TH[t] ?? t) : t)))}</code></pre></figure>`
 const ENDINGS: Record<string, string> = { js: 'js', java: 'java', php: 'php', py: 'python', go: 'go', json: 'json', yml: 'yaml', toml: 'properties', md: 'text', mcfunction: 'text' }
 const FILES: Record<string, string> = { js: 'JavaScript', java: 'Java', php: 'PHP', python: 'Python', go: 'Go', json: 'JSON', yaml: 'YAML', sh: 'Terminal', mcfunction: 'mcfunction' }
 
@@ -70,8 +71,8 @@ function samples(what: string, engine: string | undefined, at: 0 | 1): string {
   const walk = WALKS[known] ?? [], stepsOf = (line: string): string => walk.flatMap((w, i) => (w.find.test(line) && !/^\s*(import|use|from|\/\/ (?!Round)|#)/.test(line) ? [i + 1] : [])).join(' ')
   const show = (e: Engine): string => { const text = sampleCode(known, e); return `<code>${colored(text, LANGUAGE_OF[e], explained(text, false, at, (t) => t), stepsOf)}</code>` }
   const steps = walk.length ? `<ol class="walk">${walk.map((w, i) => `<li data-s="${i + 1}" tabindex="0">${w.says[at].replace(/`([^`]*)`/g, '<code>$1</code>')}</li>`).join('')}</ol>` : ''
-  if (engine) return `<div class="walked"><figure class="code"><figcaption><span>${FILES[LANGUAGE_OF[engine as Engine]]}</span><button type="button" class="copy">${COPY[at]}</button></figcaption><pre>${show(engine as Engine)}</pre></figure>${steps}</div>`
-  return `<div class="walked"><figure class="code many"><figcaption><label class="engine">${ENGINES.map(([e], i) => `<span data-engine="${e}"${i === 1 ? '' : ' hidden'}>${logo(LOGO_OF[e])}</span>`).join('')}<select aria-label="${at ? 'ซอฟต์แวร์เซิร์ฟเวอร์' : 'Server software'}">${ENGINES.map(([e, name], i) => `<option value="${e}"${i === 1 ? ' selected' : ''}>${name.replace(/ \(.*/, '')}</option>`).join('')}</select></label><button type="button" class="copy">${COPY[at]}</button></figcaption>${ENGINES.map(([e], i) => `<pre data-engine="${e}"${i === 1 ? '' : ' hidden'}>${show(e)}</pre>`).join('')}</figure>${steps}</div>`
+  if (engine) return `<div class="walked"><figure class="code"><figcaption><span>${FILES[LANGUAGE_OF[engine as Engine]]}</span>${copier(at)}</figcaption><pre>${show(engine as Engine)}</pre></figure>${steps}</div>`
+  return `<div class="walked"><figure class="code many"><figcaption><label class="engine">${ENGINES.map(([e], i) => `<span data-engine="${e}"${i === 1 ? '' : ' hidden'}>${logo(LOGO_OF[e])}</span>`).join('')}<select aria-label="${at ? 'ซอฟต์แวร์เซิร์ฟเวอร์' : 'Server software'}">${ENGINES.map(([e, name], i) => `<option value="${e}"${i === 1 ? ' selected' : ''}>${name.replace(/ \(.*/, '')}</option>`).join('')}</select></label>${copier(at)}</figcaption>${ENGINES.map(([e], i) => `<pre data-engine="${e}"${i === 1 ? '' : ' hidden'}>${show(e)}</pre>`).join('')}</figure>${steps}</div>`
 }
 
 /** Folders and files as a tree. In the text: two spaces for each level, "/" at the end of a folder, and behind two spaces what it is for. */

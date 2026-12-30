@@ -167,8 +167,7 @@ choose(kept<{ language?: string }>('sponge:general', {}).language ?? 'js')
 document.addEventListener('click', (e) => {
   const b = (e.target as Element).closest<HTMLElement>('.copy')
   if (!b || b.dataset.done === '') return
-  const said = b.textContent
-  void navigator.clipboard.writeText($$('pre', b.closest('figure')!).find((p) => !p.hidden)!.textContent!).then(() => { b.dataset.done = ''; b.textContent = thai ? 'คัดลอกแล้ว' : 'Copied'; setTimeout(() => (b.textContent = said, delete b.dataset.done), 1400) })
+  void navigator.clipboard.writeText($$('pre', b.closest('figure')!).find((p) => !p.hidden)!.textContent!).then(() => { b.dataset.done = ''; b.ariaLabel = thai ? 'คัดลอกแล้ว' : 'Copied'; setTimeout(() => (b.ariaLabel = b.title, delete b.dataset.done), 1400) })
 })
 document.addEventListener('change', (e) => {
   const s = (e.target as Element).closest<HTMLSelectElement>('.engine select')

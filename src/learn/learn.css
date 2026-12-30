@@ -10,7 +10,7 @@ header { position: sticky; z-index: 3; top: 0; display: flex; align-items: cente
 .tools { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; }
 .square { display: grid; place-items: center; width: 48px; min-height: 44px; border-radius: 2px; }
 header .btn { min-height: 40px; padding-inline: 16px; font-size: 15px; font-weight: 600; color: inherit; text-decoration: none; }
-.topics { display: none; }
+.topics { display: none; padding: 0; border: 0; background: none; color: inherit; }
 
 /* drawn for this wiki, see icons.ts. Always 16, 32 or 48 pixels, so that they stay sharp */
 .ic { --s: 16px; flex: none; display: block; width: var(--s); height: var(--s); background: url('/learn/icons.png') calc(var(--i) * var(--s) * -1) 0 / auto 100% no-repeat; image-rendering: pixelated; }
@@ -97,7 +97,10 @@ kbd { display: inline-block; min-width: 1.7em; padding: 0 6px 1px; border-radius
 .code figcaption { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 0 6px 0 16px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13.5px; }
 .code pre { margin: 0; padding: 14px 16px 16px; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; tab-size: 4; /* a tab is as wide as in the block it stands in, and lines with a note are blocks of their own */ font: 14px/1.6 var(--mono); }
 .code pre code { padding: 0; background: none; font-size: 14px; line-height: 1.6; overflow-wrap: normal; }
-.copy { flex: none; min-width: 86px; min-height: 32px; padding: 0 11px 2px; border: 0; border-radius: var(--corner); background: none; color: var(--ink); font-weight: 500; transition: scale var(--fast) var(--ease-out); }
+.copy { flex: none; display: grid; place-items: center; width: 40px; min-height: 32px; padding: 0; border: 0; border-radius: var(--corner); background: none; color: var(--ink); transition: scale var(--fast) var(--ease-out); }
+.copy svg { grid-area: 1 / 1; transition: opacity 160ms, scale 160ms var(--ease-out), filter 160ms; }
+.copy svg + svg, .copy[data-done] svg { opacity: 0; scale: 0.8; filter: blur(3px); }
+.copy[data-done] svg + svg { opacity: 1; scale: 1; filter: none; }
 .copy[data-done] { color: var(--good); animation: done 300ms var(--ease-out); }
 @keyframes done { 40% { scale: 1.08; } }
 /* the server: its logo lies over the field, so that all of it can be pressed */
@@ -244,7 +247,7 @@ sup { margin-inline-start: 2px; font-size: 12px; line-height: 0; color: var(--mu
 .steps .after { grid-column: 2; text-align: end; }
 
 @media (hover: hover) and (pointer: fine) {
-  :is(#topics a:not([data-on]), summary, .toc a:not([data-on]), .copy):hover { background: var(--hover); }
+  :is(#topics a:not([data-on]), summary, .toc a:not([data-on]), .copy, .topics):hover { background: var(--hover); }
   .toc a:hover { color: var(--ink); }
   .engine select:hover { background: color-mix(in oklch, var(--raised), var(--ink) 6%); }
   .here:hover::after { opacity: 1; }
@@ -259,9 +262,9 @@ sup { margin-inline-start: 2px; font-size: 12px; line-height: 0; color: var(--mu
 }
 @media (max-width: 900px) {
   .sheet { grid-template-columns: minmax(0, 1fr); }
-  .topics { display: inline-flex; }
+  .topics { display: grid; }
   #topics { display: none; position: fixed; inset: calc(var(--bar) + 6px) 10px auto; width: auto; height: auto; max-height: calc(100dvh - var(--bar) - 20px); padding: 14px 12px 20px; border: 0; border-radius: 6px; background: var(--raised); box-shadow: 0 0 0 1px var(--line), var(--shadow); }
-  #topics { opacity: 0; scale: 0.96; transform-origin: 150px 0; transition: opacity var(--fast), scale var(--fast) var(--ease-out), overlay var(--fast) allow-discrete, display var(--fast) allow-discrete; }
+  #topics { opacity: 0; scale: 0.96; transform-origin: calc(100% - 24px) 0; transition: opacity var(--fast), scale var(--fast) var(--ease-out), overlay var(--fast) allow-discrete, display var(--fast) allow-discrete; }
   #topics:popover-open { display: block; opacity: 1; scale: 1; transition-duration: var(--normal); }
   @starting-style { #topics:popover-open { opacity: 0; scale: 0.96; } }
   .finder kbd { display: none; }
@@ -276,7 +279,6 @@ sup { margin-inline-start: 2px; font-size: 12px; line-height: 0; color: var(--mu
   header { gap: 8px; }
   .home { gap: 8px; }
   .square { width: 40px; }
-  header .topics { padding-inline: 12px; }
   header .tools .btn { display: none; }
   .steps { grid-template-columns: 1fr; }
   .steps .after { grid-column: 1; }
@@ -284,6 +286,7 @@ sup { margin-inline-start: 2px; font-size: 12px; line-height: 0; color: var(--mu
 /* fingers need more room than a pointer */
 @media (pointer: coarse) {
   .copy, .engine select { min-height: 44px; }
+  .copy { width: 44px; }
   .many figcaption { min-height: 54px; }
   .index a { padding-block: 10px 11px; }
   .routes li { padding-bottom: 6px; }
@@ -306,7 +309,8 @@ sup { margin-inline-start: 2px; font-size: 12px; line-height: 0; color: var(--mu
 [data-framed] { --side: 16px; --bar: 50px; }
 [data-framed] :is(.home, .tools) { display: none; }
 [data-framed] header { background: var(--page); }
-[data-framed] header .topics { min-height: 34px; }
+[data-framed] header .topics { min-height: 34px; margin-inline-start: -8px; }
+[data-framed] #topics { transform-origin: 24px 0; }
 [data-framed] body { font-size: 15.5px; }
 [data-framed] article { padding: 18px var(--side) 40px; }
 [data-framed] .text h1 { font-size: 1.75rem; }
