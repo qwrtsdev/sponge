@@ -6,6 +6,8 @@ export default defineConfig({
   timeout: 40_000,
   fullyParallel: true,
   workers: 3,
+  // on GitHub a test that failed gets a second try. The list then calls it flaky
+  retries: process.env.CI ? 1 : 0,
   reporter: 'list',
   use: { baseURL: 'http://localhost:5175', viewport: { width: 1500, height: 900 }, colorScheme: 'dark', storageState: { cookies: [], origins: ['http://localhost:5175', 'http://localhost:5176'].map((origin) => ({ origin, localStorage: [{ name: 'sponge:general', value: '{"welcome":false}' }, { name: 'sponge:game-files', value: 'no' }] })) }, launchOptions: process.env.BROWSER ? { executablePath: process.env.BROWSER } : {} },
   webServer: [

@@ -71,3 +71,5 @@ More of these: `{{code menu}}` is an example for all servers behind tabs, `{{cod
     npm test               core and bridge
     node tools/game-test.ts   an addon that shows every menu and piece in the real game
     npm run test:browser   real browser. BROWSER=/path/to/brave uses an installed one
+
+GitHub runs the types and `npm test` on every push, and all of them but the addon on every pull request, see `.github/workflows/test.yml`. The ones in a browser take about half an hour.
