@@ -356,6 +356,7 @@ class Workspace {
     this.stopWatching?.()
     this.stopListening?.()
     this.newer = null
+    this.cells.clear()
     this.docs.clear()
     this.textures.clear()
     this.looks.clear()
@@ -665,6 +666,14 @@ class Workspace {
   }
   private artTimer = 0
   private flushing: string | null = null
+  /** The field of a glyph sheet that is selected when it opens. */
+  readonly cells = new Map<string, number>()
+  showCell(path: string, cell: number): void {
+    this.cells.set(path, cell)
+    // also if it is open already
+    this.redrawn.set(path, (this.redrawn.get(path) ?? 0) + 1)
+    this.open(path)
+  }
   /** Goes up when an open picture was replaced, so that the editor opens it again. */
   readonly redrawn = new Map<string, number>()
 

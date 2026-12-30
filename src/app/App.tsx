@@ -158,7 +158,6 @@ export function App({ settings }: { settings: () => void }) {
     { label: tr('Unsaved changes'), icon: 'file-text', off: !unsaved, run: () => setComparing(true) },
     ...(forms.length ? [{ label: tr('Export forms as code'), icon: 'server', run: () => { const f = allFormsCode(forms, general.get().language, String(((pack.json('manifest.json') as JsonObject | undefined)?.header as JsonObject | undefined)?.uuid ?? '')); void attempt(async () => { const where = await download(f.name, new TextEncoder().encode(f.text)); if (where) tell(where) }) } }] : []),
     { label: tr('Menu theme'), icon: 'colors-swatch', run: () => setTheming(true) },
-    { label: tr('Rank tag'), icon: 'badge', run: () => setTagging(true) },
     { label: tr('Connect with AI'), icon: 'message-text', run: () => setAsking(true) },
     { label: tr('Test in Minecraft'), icon: 'gamepad', run: () => setTrying(true) },
     { label: tr('Export .mcpack'), icon: 'download', run: () => void exportPack(false) },
@@ -236,7 +235,7 @@ export function App({ settings }: { settings: () => void }) {
 
       {problems && <Problems onClose={() => setProblems(false)} />}
       {page !== null && <Wiki slug={page} onClose={() => setPage(null)} />}
-      {commands && <Commands items={[...main, ...learnItems(setPage).flatMap((g) => g?.items ?? []).map((i) => i && { ...i, icon: 'book-open' })]} close={() => setCommands(false)} />}
+      {commands && <Commands items={[...main, { label: tr('Rank tag'), run: () => setTagging(true) }, ...learnItems(setPage).flatMap((g) => g?.items ?? []).map((i) => i && { ...i, icon: 'book-open' })]} close={() => setCommands(false)} />}
       {searching && <Search onClose={() => setSearching(false)} />}
       {comparing && <Compare onClose={() => setComparing(false)} />}
       {theming && <Suspense fallback={null}><ThemeDialog onClose={() => setTheming(false)} /></Suspense>}

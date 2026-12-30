@@ -16,7 +16,9 @@ import { download } from '../App.tsx'
 import { copied, copyPixels } from '../copied.ts'
 import { FLIPBOOKS, flipbook } from './flipbook.ts'
 import { theStage } from '../wiki/lessons.ts'
+import { tagTop } from '../../core/pixel/tags.ts'
 import { NewGlyphs } from './Glyphs.tsx'
+import { TagMaker } from './TagMaker.tsx'
 import { Button, Choice, Dialog, Edge, Icon, MenuList, Pop, Text, Tool, useVoice, type MenuItem } from '../kit.tsx'
 import { drawing, viewing } from '../prefs.ts'
 import { useWorkspace, ws } from '../workspace.ts'
@@ -52,6 +54,7 @@ function Editor({ doc, path }: { doc: PixelDoc; path: string }) {
   useEffect(() => {
     const s = new PixelStage(host.current!, doc, o, ws.looks.get(path))
     s.onLook = (look) => ws.setLook(path, look)
+    s.cell = ws.cells.get(path) ?? 0
     stage.current = s
     s.onColor = (c, second) => option(second ? { second: c } : { color: c })
     s.onChange = redraw
@@ -267,7 +270,7 @@ function Editor({ doc, path }: { doc: PixelDoc; path: string }) {
       <div className="right scroll">
         <Colors o={o} option={option} doc={doc} />
         <Layers doc={doc} />
-        {doc.cells?.kind === 'glyphs' ? s && <InGame doc={doc} cell={s.cell} path={path} /> : <Borders doc={doc} slices={slices} set={setSlices} />}
+        {doc.cells?.kind === 'glyphs' ? s && <InGame doc={doc} cell={s.cell} path={path} onCell={(cell) => { s.cell = cell; s.ask(); redraw() }} /> : <Borders doc={doc} slices={slices} set={setSlices} />}
         {!frames && doc.cells?.kind !== 'glyphs' && (
           <div className="section">
             <div className="title">{tr('Animation')}</div>
@@ -536,8 +539,8 @@ function Line({ doc, parts, name }: { doc: PixelDoc; parts: (string | number)[];
 }
 
 /** The glyph between letters, how full the sheet is, more pictures, and texts in the sheet's own letters. */
-function InGame({ doc, cell, path }: { doc: PixelDoc; cell: number; path: string }) {
-  const { tell, attempt } = useVoice(), [text, setText] = useState('Hi * gg'), [own, setOwn] = useState('Play'), [more, setMore] = useState(false), [version, again] = useReducer((n: number) => n + 1, 0)
+function InGame({ doc, cell, path, onCell }: { doc: PixelDoc; cell: number; path: string; onCell: (cell: number) => void }) {
+  const { tell, attempt } = useVoice(), [text, setText] = useState('Hi * gg'), [own, setOwn] = useState('Play'), [more, setMore] = useState(false), [tagging, setTagging] = useState(false), [version, again] = useReducer((n: number) => n + 1, 0)
   useEffect(() => doc.subscribe(again), [doc])
   const used = useMemo(() => usedFields(doc.flatten()), [doc, version]), page = pageOf(path), size = doc.cells!.h, copy = (t: string) => void navigator.clipboard.writeText(t).then(() => tell(tr('Copied')))
   /** Puts pictures into the next free fields, made smaller if they are too big. */
@@ -550,6 +553,15 @@ function InGame({ doc, cell, path }: { doc: PixelDoc; cell: number; path: string
     }))
     if (pictures.length > free.length) tell(tr('The sheet is full. {0} did not fit', pictures.length - free.length))
   })
+  /** Into the selected field if nothing is in it, otherwise into the next free one. */
+  const plate = (tag: Bitmap): string | null => {
+    const n = used[cell] ? used.indexOf(false) : cell, top = tagTop(tag, size)
+    if (n < 0 || top === null) return null
+    const at = doc.cellRect(n)
+    doc.edit('Add tag', at, (b) => paste(b, tag, at.x, at.y + top))
+    onCell(n)
+    return String.fromCharCode((page << 8) | n)
+  }
   return (
     <>
       <div className="section">
@@ -569,10 +581,12 @@ function InGame({ doc, cell, path }: { doc: PixelDoc; cell: number; path: string
         <div className="title"><span className="grow">{tr('Sheet')} {page.toString(16).toUpperCase()}</span><span className="muted small num">{tr('{0} of 256 used', used.filter(Boolean).length)}</span></div>
         <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
           <Button icon="image-new" onClick={add}>{tr('Add pictures…')}</Button>
+          <Button icon="badge" onClick={() => setTagging(true)}>{tr('Rank tag')}</Button>
           <Button icon="plus" onClick={() => setMore(true)}>{tr('More characters')}</Button>
         </div>
       </div>
       {more && <NewGlyphs onClose={() => setMore(false)} />}
+      {tagging && <TagMaker into={plate} onClose={() => setTagging(false)} />}
     </>
   )
 }

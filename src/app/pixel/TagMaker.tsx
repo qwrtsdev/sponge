@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { tr } from '../../core/i18n.ts'
-import { bytesOf } from '../../core/pixel/image.ts'
+import { sheetPath } from '../../core/pixel/glyphs.ts'
+import { bytesOf, type Bitmap } from '../../core/pixel/image.ts'
 import { textBitmap } from '../../core/pixel/letters.ts'
 import { addTag, tagBitmap, type Tag } from '../../core/pixel/tags.ts'
 import { Button, Dialog, Text, useVoice } from '../kit.tsx'
@@ -11,8 +12,11 @@ const PRESETS: readonly (readonly [string, Partial<Tag>])[] = [
   ['VIP', { fill: '#f2b01e', end: null, ink: '#3a2500' }], ['LEGEND', { fill: '#7a3fc0', end: '#c2409b', ink: '#ffffff' }], ['MEMBER', { fill: '#5b6470', end: null, ink: '#ffffff' }],
 ]
 
-/** Writes a rank on a plate and saves it as one character. With {@link onDone} the character goes there, otherwise it is copied. */
-export function TagMaker({ onClose, onDone }: { onClose: () => void; onDone?: (char: string) => void }) {
+/**
+ * Writes a rank on a plate and saves it as one character. {@link into} puts it into the sheet that is open, and gives null if it does not
+ * fit there. With {@link onDone} the character goes there, otherwise it is copied and its sheet shows it.
+ */
+export function TagMaker({ onClose, onDone, into }: { onClose: () => void; onDone?: (char: string) => void; into?: (tag: Bitmap) => string | null }) {
   const [tag, setTag] = useState<Tag>({ text: 'VIP', fill: '#f2b01e', end: null, ink: '#3a2500', capitals: true }), { attempt, tell } = useVoice(), canvas = useRef<HTMLCanvasElement>(null), picture = tagBitmap(tag), { missing } = textBitmap({ text: tag.capitals ? tag.text.toUpperCase() : tag.text, color: 0xffffffff, bold: false, shadow: false, scale: 1 }), change = (more: Partial<Tag>) => setTag({ ...tag, ...more })
   useEffect(() => {
     const c = canvas.current!
@@ -21,12 +25,18 @@ export function TagMaker({ onClose, onDone }: { onClose: () => void; onDone?: (c
     if (picture) c.getContext('2d')!.putImageData(new ImageData(bytesOf(picture), picture.width, picture.height), 0, 0)
   }, [tag])
   const save = () => void attempt(async () => {
-    const char = addTag(ws.pack!, picture!)
+    const here = into?.(picture!) ?? null
+    // a drawing that is open is not in the pack yet
+    if (!here) ws.flushAll()
+    const char = here ?? addTag(ws.pack!, picture!)
     if (!char) throw new Error(tr('All glyph sheets are in use'))
     onClose()
     if (onDone) return onDone(char)
+    const code = char.charCodeAt(0), sheet = sheetPath(code >> 8)
+    if (!here) ws.showCell(sheet, code & 255)
     await navigator.clipboard.writeText(char)
-    tell(tr('Tag copied. Paste it into a chat format or a name'))
+    const name = `\\u${code.toString(16).toUpperCase()}`
+    tell(into && !here ? tr('Too wide for this sheet, so it is in {0}. Copied, in code it is {1}', sheet.split('/').pop()!, name) : tr('Copied. In code it is {0}', name))
   })
   return (
     <div style={{ display: 'contents' }} onKeyDown={(e) => e.stopPropagation()}>

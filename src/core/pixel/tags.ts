@@ -38,6 +38,13 @@ export function tagBitmap({ text, fill, end, ink, capitals }: Tag): Bitmap | nul
   return out
 }
 
+/** Where a tag begins in fields of this size, or null if it does not fit into one. */
+export function tagTop(tag: Bitmap, field: number): number | null {
+  // the plate begins one row above its letters, so these stand on the line of the text beside them
+  const top = letterTop(field) - 1
+  return tag.width <= field && top >= 0 && top + tag.height <= field ? top : null
+}
+
 /** Puts it into the first free field that is wide enough, or into a new sheet. Returns its character, or null if there is no sheet left. */
 export function addTag(pack: Pack, tag: Bitmap): string | null {
   for (const page of PAGES.filter((p) => p >= 0xe2)) {
@@ -46,8 +53,7 @@ export function addTag(pack: Pack, tag: Bitmap): string | null {
     const at = there ? usedFields(there).indexOf(false) : 0
     if (at < 0) continue
     const sheet = there ? cut(there, { x: 0, y: 0, w: there.width, h: there.height }) : createBitmap(WIDEST * 16, WIDEST * 16)
-    // the plate begins one row above its letters, so these stand on the line of the text beside them
-    paste(sheet, tag, (at % 16) * WIDEST, Math.floor(at / 16) * WIDEST + letterTop(WIDEST) - 1)
+    paste(sheet, tag, (at % 16) * WIDEST, Math.floor(at / 16) * WIDEST + tagTop(tag, WIDEST)!)
     pack.editTexts('Add tag', [[path, encodePng(sheet)]])
     return String.fromCharCode((page << 8) | at)
   }

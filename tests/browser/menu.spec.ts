@@ -1949,13 +1949,43 @@ test('the pause menu asks for a Discord, and its button opens a window', async (
 
 test('a rank tag becomes one character of the pack', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  // it is where the characters are, and not in the menu of the logo
   await page.locator('[data-tour="menu"]').click()
-  await page.getByText('Rank tag', { exact: true }).click()
-  await page.getByRole('button', { name: 'LEGEND' }).click()
-  await page.getByRole('dialog').getByRole('textbox', { name: 'Text' }).fill('Demigod')
-  await page.getByRole('button', { name: 'Save and copy' }).click()
-  await expect.poll(() => page.evaluate(() => window.ws.pack.has('font/glyph_E2.png'))).toBe(true)
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('\ue200')
+  await expect(page.getByRole('menuitem', { name: 'Unsaved changes' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Rank tag' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  const make = async (name: string, text?: string) => {
+    await page.locator('.right').getByRole('button', { name: 'Rank tag' }).click()
+    await page.getByRole('dialog').getByRole('button', { name, exact: true }).click()
+    if (text) await page.getByRole('dialog').getByRole('textbox', { name: 'Text' }).fill(text)
+    await page.getByRole('button', { name: 'Save and copy' }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  }, copied = () => page.evaluate(() => navigator.clipboard.readText()), shown = page.getByRole('button', { name: /^Character/ })
+  // a sheet with small fields: a tag that is too wide goes into one of its own, which opens
+  await page.getByRole('button', { name: 'New file' }).click()
+  await page.getByRole('menuitem', { name: 'Glyph sheet' }).click()
+  await page.getByRole('button', { name: 'Create', exact: true }).click()
+  await expect(shown).toHaveText('Character \\uE200')
+  await make('LEGEND', 'Demigod')
+  await expect(page.getByRole('status')).toContainText('glyph_E3.png')
+  await expect.poll(copied).toBe('\ue300')
+  await expect(page.locator('.tab[data-on=true]')).toContainText('glyph_E3.png')
+  // the next one goes beside it, is selected, and is one step for Undo
+  await expect(shown).toHaveText('Character \\uE300')
+  await make('VIP')
+  await expect(shown).toHaveText('Character \\uE301')
+  await expect.poll(copied).toBe('\ue301')
+  await expect(page.getByText('2 of 256 used')).toBeVisible()
+  await page.keyboard.press('Control+z')
+  await expect(page.getByText('1 of 256 used')).toBeVisible()
+  // a sheet for tags from the start
+  await page.getByRole('button', { name: 'New file' }).click()
+  await page.getByRole('menuitem', { name: 'Glyph sheet' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Rank tags' }).click()
+  await page.getByRole('button', { name: 'Create', exact: true }).click()
+  await make('MOD')
+  await expect.poll(copied).toBe('\ue400')
+  await expect(page.locator('.tab[data-on=true]')).toContainText('glyph_E4.png')
 })
 
 test('a frame of your own is drawn from settings and stands in the menu at once', async ({ page }) => {

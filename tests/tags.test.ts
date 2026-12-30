@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { createPack } from '../src/core/pack/create.ts'
 import { alpha, toHex } from '../src/core/pixel/image.ts'
-import { addTag, tagBitmap, WIDEST, type Tag } from '../src/core/pixel/tags.ts'
+import { addTag, tagBitmap, tagTop, WIDEST, type Tag } from '../src/core/pixel/tags.ts'
 import { letterTop } from '../src/core/ui/font.ts'
 
 const RED: Tag = { text: 'Owner', fill: '#c8102e', end: null, ink: '#ffffff', capitals: true }
@@ -26,4 +26,10 @@ test('tags fill one sheet, and leave the sheets of others alone', () => {
   expect([letterTop(64), rows[0], rows.at(-1)]).toEqual([28, 27, 35])
   p.undo()
   expect(addTag(p, tagBitmap(RED)!)).toBe('\ue302')
+})
+
+test('fits into fields that are wide and high enough', () => {
+  const small = tagBitmap({ ...RED, text: 'A' })!
+  expect([tagTop(small, 8), tagTop(small, 16), tagTop(tagBitmap({ ...RED, text: 'OWNER' })!, 16)]).toEqual([null, 3, null])
+  expect(tagTop(small, WIDEST)).toBe(27)
 })

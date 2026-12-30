@@ -43,9 +43,10 @@ The numbers of the map are three digits across and three down, from 000 to 100. 
 
 ## Rank tags
 
-1. **Rank tag** in the menu of the logo. Type a word and choose the colors.
-2. **Save and copy**. The whole tag is now one character on your clipboard.
-3. Paste it into the chat format of your rank plugin, into a name or into the scoreboard.
+1. The plus above the files, **Glyph sheet**. Begin with **Rank tags**.
+2. **Rank tag** beside the sheet. Type a word and choose the colors.
+3. **Save and copy**. The whole tag is now one character on your clipboard.
+4. Paste it into the chat format of your rank plugin, into a name or into the scoreboard.
 
 ## The pause menu
 

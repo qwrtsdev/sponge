@@ -68,7 +68,7 @@ Bedrock servers can only send plain forms. A pack can draw a form differently wh
 
 - **Cards** have several values in one button: name, second line, price, count, tag, a note at the pointer, a rarity and a state. Click one, and the panel has a field for each. The code for the server has a function that packs them.
 - **Menu theme**, in the menu of the logo, colors all menus of the Sponge starter and puts your logo into them. **Draw a frame** in the Add library makes single boxes and buttons.
-- **Rank tag**, in the menu of the logo, makes a word on a colored plate into one character for chat, names and the scoreboard.
+- **Rank tag**, in an open glyph sheet, makes a word on a colored plate into one character for chat, names and the scoreboard.
 - **Pause menu** in the Add library changes the menu that comes with Esc, with a button for your Discord.
 
 Layouts with a fixed number of places need that many buttons. Fill up with empty ones, which stay invisible. **Code for the server** writes this for PowerNukkitX, the Script API, PocketMine, Nukkit, Endstone, LeviLamina, Dragonfly or Geyser (Bedrock players on Java servers), with the title and buttons of the preview. Players without the pack see an ordinary form that still works.

@@ -11,7 +11,7 @@ In a text editor the character is an empty box or nothing at all. That is right:
 
 ## A rank or a word on a plate
 
-Do not draw it by hand: **Rank tag**, in the menu of the logo, writes a word on a colored plate and saves it as one character. See [Build like a big server](#big-servers).
+Do not draw it by hand: **Rank tag**, beside the open sheet, writes a word on a colored plate and saves it as one character. See [Build like a big server](#big-servers).
 
 ## Numbers
 
