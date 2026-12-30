@@ -22,6 +22,8 @@ In a world of your own none of this is needed: turn both packs on in its setting
 
 ## A behavior pack with a script
 
+Sponge makes one for you: **Code for the server** above the preview, then **Script API** and **Download add-on**. For a world of your own, open the file. For a server, unpack it into its own folder in `behavior_packs` and add the uuid from its `manifest.json` to `world_behavior_packs.json`. Then type `/menu` in the game. By hand, it looks like this:
+
 ```tree
 bedrock_server/  the server
   server.properties  its settings

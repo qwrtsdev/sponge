@@ -2379,4 +2379,7 @@ export const TH: Record<string, string> = {
   'Only some players see this button, such as members of your team. Your server decides.': 'มีแค่ผู้เล่นบางคนที่เห็นปุ่มนี้ เช่น คนในทีม เซิร์ฟเวอร์เป็นคนเลือก',
   'One button becomes many: one for every friend, map or item in a list of your server.': 'ปุ่มเดียวกลายเป็นหลายปุ่ม: เพื่อน แมพ หรือไอเทมในรายการของเซิร์ฟเวอร์ได้คนละปุ่ม',
   'The corners keep their size, only the middle stretches. So one small picture fits windows of every size.': 'มุมคงขนาดเดิม ยืดแค่ตรงกลาง รูปเล็กรูปเดียวจึงใช้กับหน้าต่างได้ทุกขนาด',
+  'No script yet? Download an add-on with this code. Open it for a world of yours, or unpack it into “behavior_packs” of a server. Then type /menu in the game.': 'ยังไม่มีสคริปต์ใช่ไหม ดาวน์โหลดแอดออนที่มีโค้ดนี้ แล้วเปิดใช้ในโลกของคุณ หรือแตกไฟล์ลง “behavior_packs” ของเซิร์ฟเวอร์ แล้วพิมพ์ /menu ในเกม',
+  'No plugin yet? Download one with this code, unpack it into the folder “plugins”, restart the server and type /menu in the game.': 'ยังไม่มีปลั๊กอินใช่ไหม ดาวน์โหลดปลั๊กอินที่มีโค้ดนี้ แตกไฟล์ลงโฟลเดอร์ “plugins” รีสตาร์ตเซิร์ฟเวอร์ แล้วพิมพ์ /menu ในเกม',
+  'Download add-on': 'ดาวน์โหลดแอดออน',
 }

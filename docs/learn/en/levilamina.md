@@ -15,6 +15,8 @@ It is Mojang's server underneath, so a pack is added [as there](#bds/add-your-re
 
 ## A plugin that opens a menu
 
+Sponge makes one for you: **Code for the server** above the preview, then **LeviLamina** and **Download plugin**. Unpack the `.zip` into `plugins`, start the server again, and type `/menu` in the game. By hand, it looks like this:
+
 Make a folder in `plugins`, such as `plugins/MyMenus`, with two files:
 
 {{file levilamina/manifest.json}}

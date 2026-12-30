@@ -15,6 +15,8 @@ It is Mojang's server underneath, so a pack is added [as there](#bds/add-your-re
 
 ## A plugin that opens a menu
 
+Sponge makes one for you: **Code for the server** above the preview, then **Endstone** and **Download plugin**. Put the `.whl` file into `plugins`, start the server again, and type `/menu` in the game. For a plugin of your own, these are the files:
+
 ```tree
 endstone-my-menus/  your project
   pyproject.toml  name, version, where the plugin is

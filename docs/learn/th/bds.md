@@ -22,6 +22,8 @@ Bedrock Dedicated Server (BDS) คือเซิร์ฟเวอร์ขอ�
 
 ## behavior pack ที่มีสคริปต์
 
+Sponge ทำให้ได้เลย: กด **โค้ดสำหรับเซิร์ฟเวอร์** เหนือพรีวิว เลือก **Script API** แล้วกด **ดาวน์โหลดแอดออน** ถ้าใช้ในโลกของคุณเอง แค่เปิดไฟล์ ถ้าเป็นเซิร์ฟเวอร์ แตกไฟล์ลงโฟลเดอร์ของมันเองใน `behavior_packs` แล้วเพิ่ม uuid จาก `manifest.json` ลงใน `world_behavior_packs.json` จากนั้นพิมพ์ `/menu` ในเกม ถ้าทำเอง หน้าตาจะเป็นแบบนี้:
+
 ```tree
 bedrock_server/  เซิร์ฟเวอร์
   server.properties  การตั้งค่า

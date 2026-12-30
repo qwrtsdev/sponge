@@ -509,3 +509,16 @@ test('texts show their colors instead of codes, and codes can still be typed', a
   await page.locator('.sent').getByLabel('Show codes such as §l and §7').check()
   await expect(page.locator('.sent').locator('textarea').first()).toHaveValue('§lBed Wars\n§r§e24 playing! §cnow')
 })
+
+test('the code for the server comes as a ready file for four kinds of servers', async ({ page }) => {
+  await menus(page)
+  await page.getByRole('button', { name: 'Code for the server' }).click()
+  const box = page.getByRole('dialog', { name: 'Code for the server' })
+  for (const [server, button, file] of [['PocketMine', 'Download plugin', /^\w+Menus\.phar$/], ['Endstone', 'Download plugin', /^endstone_\w+menus-1\.0\.0-py3-none-any\.whl$/], ['LeviLamina', 'Download plugin', /^\w+Menus\.zip$/], ['Script API', 'Download add-on', /^\w+Menus\.mcpack$/]] as const) {
+    await box.getByLabel('Server software').selectOption({ label: server })
+    const [got] = await Promise.all([page.waitForEvent('download'), box.getByRole('button', { name: button }).click()])
+    expect(got.suggestedFilename()).toMatch(file)
+  }
+  await box.getByLabel('Server software').selectOption({ label: 'Dragonfly' })
+  await expect(box.getByRole('button', { name: /^Download/ })).toHaveCount(0)
+})
