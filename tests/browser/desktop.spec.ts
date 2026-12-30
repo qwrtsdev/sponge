@@ -104,6 +104,7 @@ test('Discord hears what is being done, the name of the pack only after a yes, a
   const last = () => page.evaluate(() => { const d = window.told.at(-1); return d && [d.sign, d.details, d.pack] }), choose = async (name: string) => { await page.keyboard.press('Control+,'); await page.getByRole('dialog').getByRole('button', { name: 'Discord' }).click(); await page.getByLabel(name).click(); await page.getByRole('button', { name: 'Done' }).click() }
   await expect.poll(last, { timeout: 9_000 }).toEqual(['start', 'Choosing a pack', ''])
   await page.getByRole('button', { name: 'Open pack folder' }).click()
+  await page.waitForFunction(() => window.ws.pack)
   await page.evaluate(() => { window.ws.open('texts/en_US.lang') })
   await expect.poll(last, { timeout: 9_000 }).toEqual(['code', 'Writing some code', ''])
   await choose('Show the name of the pack')
