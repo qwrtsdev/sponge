@@ -26,7 +26,7 @@ import { mayWrite } from '../storage/folder.ts'
 import type { Store } from '../storage/store.ts'
 import { gameFilesAllowed, gameSidecar, gameTexture, loadGameUi, loadGameWords } from '../storage/vanilla.ts'
 import { LOADING, PAUSE, PLAIN, TOAST } from './start/kits.ts'
-import { loadScenes, menusOf, OWN_FILE, ownFile, takeOwn, type KeptLayers } from './ui/found.ts'
+import { isNewer, loadScenes, menusOf, OWN_FILE, ownFile, readOwn, takeOwn, type KeptLayers } from './ui/found.ts'
 import { sceneOfFile, type Scene } from './ui/scenes.ts'
 import { standIn } from '../core/ui/data/pictures.ts'
 import { placeholder, textureOf } from './textures.ts'
@@ -54,6 +54,8 @@ export interface Reference {
   /** Shows how both differ: black where they are the same. */
   compare: boolean
 }
+/** The version of this Sponge. */
+const MINE = import.meta.env.SPONGE_VERSION as string
 // no file can have this name
 const REFERENCE = 'reference:'
 
@@ -267,6 +269,15 @@ class Workspace {
     const title = manifestOf(pack)?.name || name.replace(/\.\w+$/, ''), store = browserStore(id, title)
     await store.save(changesOf(files))
     await this.start(pack, { id, name: title, kind: 'browser', opened: Date.now() }, store, false)
+    this.compare(own.made)
+  }
+
+  /** The version that made the pack, if this one is too old to know all that may be in it. */
+  newer: string | null = null
+  compare(made: string | undefined): void {
+    if (!made || !isNewer(made, MINE)) return
+    this.newer = made
+    this.changed()
   }
 
   importZip = async (name: string, zip: Uint8Array): Promise<void> => this.import(name, await unzip(zip))
@@ -300,6 +311,7 @@ class Workspace {
       throw new Error(roots.length ? tr('The pack is one folder deeper: open "{0}"', roots[0]!.replace(/\/$/, '')) : files.size ? tr('Not a resource pack: manifest.json is missing') : tr('The folder is empty. Create a pack first'))
     }
     await this.start(new Pack(files), project, store, false)
+    this.compare(readOwn(this.pack!.text(OWN_FILE)).made)
   }
 
   private keepWork = (): void => {
@@ -343,6 +355,7 @@ class Workspace {
     sessionStorage.removeItem('sponge:open')
     this.stopWatching?.()
     this.stopListening?.()
+    this.newer = null
     this.docs.clear()
     this.textures.clear()
     this.looks.clear()
@@ -804,7 +817,7 @@ class Workspace {
     const pack = this.pack!, raised = raise && raiseVersion(pack), m = manifestOf(pack)
     // only if the pack alone would not tell the same
     const menus = JSON.stringify(menusOf(pack)) === JSON.stringify(this.scenes) ? null : this.scenes, layers = await this.layersOf(pack), own = menus || Object.keys(layers).length > 0
-    return { name: `${forFile(m?.name || this.project!.name)}${m?.version && /^\d/.test(m.version) ? `-${m.version}` : ''}.mcpack`, bytes: await zipFiles([...pack.entries(), ...(own ? [[OWN_FILE, ownFile({ menus, layers })] as [string, Uint8Array]] : [])]), raised }
+    return { name: `${forFile(m?.name || this.project!.name)}${m?.version && /^\d/.test(m.version) ? `-${m.version}` : ''}.mcpack`, bytes: await zipFiles([...pack.entries(), ...(own ? [[OWN_FILE, ownFile({ menus, layers, made: MINE })] as [string, Uint8Array]] : [])]), raised }
   }
 }
 

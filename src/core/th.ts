@@ -2331,4 +2331,6 @@ export const TH: Record<string, string> = {
   'Loading': 'กำลังโหลด',
   'Loading, {0}%': 'กำลังโหลด {0}%',
   'It opens again by itself': 'โปรแกรมจะเปิดใหม่เอง',
+  'Made with a newer Sponge': 'สร้างด้วย Sponge ที่ใหม่กว่า',
+  'This pack is from Sponge {0}, and you have {1}. Some of its menus or words may be missing here. Update Sponge before you change it.': 'แพ็กนี้มาจาก Sponge {0} แต่คุณใช้ {1} เมนูหรือข้อความบางส่วนอาจไม่แสดงที่นี่ อัปเดต Sponge ก่อนแก้ไข',
 }

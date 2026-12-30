@@ -18,7 +18,7 @@ import { addMenuTo } from './ui/addMenu.ts'
 import { MenuLibrary } from './ui/MenuLibrary.tsx'
 import { Search } from './files/Search.tsx'
 import { useDiscord } from './discord.ts'
-import { DISCORD, SITE } from './site.ts'
+import { DISCORD, NEWEST, SITE } from './site.ts'
 import { onDesktop, saveOnDesktop } from '../storage/desktop.ts'
 import { SoundFile } from './files/Sounds.tsx'
 import { UiEditor } from './ui/UiEditor.tsx'
@@ -256,6 +256,12 @@ export function App({ settings }: { settings: () => void }) {
           <p>{w.lost}</p>
           <p>{tr('Export the pack now, or the changes are gone when you close Sponge. Deleting old packs on the start page makes room.')}</p>
           <div className="ends"><Button onClick={() => setKnows(true)}>{tr('Close')}</Button><Button main onClick={() => (setKnows(true), void exportPack(false))}>{tr('Export .mcpack')}</Button></div>
+        </Dialog>
+      )}
+      {w.newer && (
+        <Dialog title={tr('Made with a newer Sponge')} onClose={() => { ws.newer = null; ws.changed() }}>
+          <p>{tr('This pack is from Sponge {0}, and you have {1}. Some of its menus or words may be missing here. Update Sponge before you change it.', w.newer, import.meta.env.SPONGE_VERSION as string)}</p>
+          <div className="ends">{onDesktop && <a href={NEWEST} target="_blank" rel="noreferrer">{tr('Download')}</a>}<Button main onClick={() => { ws.newer = null; ws.changed() }}>{tr('Continue here')}</Button></div>
         </Dialog>
       )}
       {w.conflicts.length > 0 && (

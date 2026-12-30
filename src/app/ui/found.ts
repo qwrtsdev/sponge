@@ -15,8 +15,8 @@ import { DEFAULT_SCENES, freeSceneName, newScene, sampleOf, titleMarks, type Sce
 export const OWN_FILE = 'sponge.json'
 /** The layers of one picture. {@link of} is the checksum of the file that they belong to: somebody else may have changed it. */
 export interface KeptLayers { of: number; cells?: Cells; layers: (Pick<Layer, 'name' | 'visible' | 'locked' | 'opacity'> & { png: string })[] }
-export interface Own { menus: Scene[] | null; layers: Record<string, KeptLayers> }
-export const ownFile = ({ menus, layers }: Own): Uint8Array => new TextEncoder().encode(`${JSON.stringify({ about: 'Words and arrows of the menus and layers of the pictures, for Sponge. Minecraft does not read this file.', ...(menus ? { menus } : {}), ...(Object.keys(layers).length ? { layers } : {}) }, null, 1)}\n`)
+export interface Own { menus: Scene[] | null; layers: Record<string, KeptLayers>; /** The version of Sponge that wrote it. */ made?: string }
+export const ownFile = ({ menus, layers, made }: Own): Uint8Array => new TextEncoder().encode(`${JSON.stringify({ ...(made ? { sponge: made } : {}), about: 'Words and arrows of the menus and layers of the pictures, for Sponge. Minecraft does not read this file.', ...(menus ? { menus } : {}), ...(Object.keys(layers).length ? { layers } : {}) }, null, 1)}\n`)
 
 /** What may be in it, because packs come from anywhere. "?" may be missing, "*" is any name, and a list has one shape for all. */
 const WORDS = { '*': '' }, SHAPE = {
@@ -32,7 +32,12 @@ const KINDS = 'form confirm input chest hud toast npc loading pause element'.spl
 
 export function readOwn(text: string | undefined): Own {
   const v = parse(text ?? '').value, all = isObject(v) && Array.isArray(v.menus) ? (v.menus as unknown as Scene[]).filter((s) => fits(s, SHAPE) && KINDS.includes(s.kind) && (!s.spot || s.spot.length === 2)) : []
-  return { menus: all.length ? all.map(newScene) : null, layers: isObject(v) && fits(v.layers, LAYERS) ? (v.layers as unknown as Own['layers']) : {} }
+  return { menus: all.length ? all.map(newScene) : null, layers: isObject(v) && fits(v.layers, LAYERS) ? (v.layers as unknown as Own['layers']) : {}, ...(isObject(v) && typeof v.sponge === 'string' ? { made: v.sponge } : {}) }
+}
+/** Whether a version has things that the other one does not know. The last number only counts repairs. */
+export function isNewer(version: string, than: string): boolean {
+  const [a, b] = [version, than].map((v) => /^(\d+)\.(\d+)\./.exec(v)?.slice(1).map(Number))
+  return !!a && !!b && (a[0]! - b[0]! || a[1]! - b[1]!) > 0
 }
 /** Out of the files: in Sponge all of it is kept beside the pack, and a second place would be out of date soon. */
 export function takeOwn(files: Files): Own {

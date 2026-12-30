@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { menusOf } from '../src/app/ui/found.ts'
+import { isNewer, menusOf, ownFile, readOwn } from '../src/app/ui/found.ts'
 import { createPack } from '../src/core/pack/create.ts'
 import { renameEl } from '../src/core/ui/edit.ts'
 import { Library } from '../src/core/ui/library.ts'
@@ -33,4 +33,10 @@ describe('A pack that somebody wrote by hand', () => {
     expect(pack.text('ui/server_form.json')).toContain('@own.menus')
     expect(shown()).toEqual(['shop'])
   })
+})
+
+it('an export says which Sponge made it, and only a version with new things counts as newer', () => {
+  expect(readOwn(new TextDecoder().decode(ownFile({ menus: null, layers: {}, made: '1.13.0' }))).made).toBe('1.13.0')
+  expect(readOwn('{"sponge":5}').made).toBeUndefined()
+  expect([isNewer('1.13.0', '1.12.4'), isNewer('2.0.0', '1.12.0'), isNewer('1.12.9', '1.12.0'), isNewer('1.9.0', '1.12.0'), isNewer('x', '1.12.0')]).toEqual([true, true, false, false, false])
 })

@@ -25,6 +25,7 @@ Pages:
 Nothing that you typed or made gets lost:
 
 - An exported `.mcpack` brings everything back when it is opened again: the words, all menus, the arrows between them and the layers of drawings. Until now only the design was in it. They are in `sponge.json`, which Minecraft does not read. A copy of a pack keeps its layers too
+- A pack that was made with a newer Sponge says so when it is opened, because an older one cannot know all that is in it
 - A pack from somebody else shows all of its menus in **Flow**, and not only the first one. Codes in a title that only choose a color are no menus
 - Keys change nothing under **Flow**, and letters in **Try it** are no tools. Until now `Del` could take a button away that nobody saw
 - In the pixel editor, what is pasted moves as a whole, `Ctrl Z` after a move brings the frame back, and a copy of a picture has its layers

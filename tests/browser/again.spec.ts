@@ -374,3 +374,21 @@ test('the list of packs shows the icon of each, also one that is not saved yet',
   await home()
   await expect(face.locator('svg')).toBeVisible()
 })
+
+test('a pack from a newer Sponge says so, and one of the same version does not', async ({ page }) => {
+  await start(page)
+  const bring = (made: string) => page.evaluate(async (made) => {
+    const files = new Map(window.ws.pack.entries())
+    files.set('sponge.json', new TextEncoder().encode(JSON.stringify({ sponge: made, menus: [{ name: 'Later', kind: 'form', title: 'x' }, { name: 'New', kind: 'hologram', title: 'y' }] })))
+    await window.ws.import('x.mcpack', files)
+  }, made)
+  const note = page.getByRole('dialog', { name: 'Made with a newer Sponge' })
+  await bring('99.0.0')
+  await expect(note).toContainText('from Sponge 99.0.0')
+  await note.getByRole('button', { name: 'Continue here' }).click()
+  await expect(note).toBeHidden()
+  expect(await page.evaluate(() => window.ws.scenes.map((s: Any) => s.name))).toEqual(['Later'])
+  await bring('1.12.0')
+  await page.waitForTimeout(400)
+  await expect(note).toHaveCount(0)
+})
