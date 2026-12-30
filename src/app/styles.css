@@ -619,10 +619,10 @@ input.swatch-in-text { width: 14px; min-width: 0; height: 14px; min-height: 0; m
 [data-program] :is(.app, .start, dialog, .pop) { -webkit-user-select: none; user-select: none; }
 [data-program] :is(input, textarea, .cm-editor, pre, code, .mono, .findings, [role='status']) { -webkit-user-select: text; user-select: text; }
 [data-program] :is(a, img) { -webkit-user-drag: none; }
-.stage, .tile, .tools, .bar, .top, .tabs, .grip, .menu { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.stage, .tile, .tools, .bar, .top, .tabs, .grip, .menu, .node { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 button, a, label, select, summary { touch-action: manipulation; }
 /* Safari zooms into a field with smaller letters, and stays there */
-@media (pointer: coarse) { input:not([type=range]):not([type=checkbox]):not([type=color]), select, textarea, .field, .cm-editor { font-size: 16px; } }
+@media (pointer: coarse) { input:not([type=range]):not([type=checkbox]):not([type=color]), select, textarea, .field, .cm-editor, .colored.small > * { font-size: 16px; } }
 /* room for buttons of a finger's size, on an iPad that lies flat */
 @media (pointer: coarse) and (min-width: 901px) {
   .work { grid-template-columns: minmax(0, 1fr) min(var(--dock, 340px), 42vw); }
