@@ -519,8 +519,9 @@ function create(s: Stage, kind: string, parent: El, box: { x: number; y: number;
     const face = (color: number[]) => ({ type: 'panel', controls: [{ back: { type: 'image', texture: 'textures/ui/White', color, keep_ratio: false } }, { text: { type: 'label', text: 'Button', layer: 1 } }] })
     Object.assign(body, { $pressed_button_name: 'button.form_button_click', controls: [{ default: face([0.25, 0.25, 0.3]) }, { hover: face([0.4, 0.4, 0.48]) }, { pressed: face([0.18, 0.18, 0.22]) }] })
   }
-  const r = addChild(ws.pack!, ws.library, parent, key, body)
+  const r = addChild(ws.pack!, ws.library, parent, key, body), places = s.copies(parent)
   ws.apply(tr('Add {0}', within(NEW[kind]!.label)), r.edits)
+  if (places > 1) s.onPlay(tr('This part is shared. It shows in {0} places', places))
   ws.select([`${parent.id}/${key.split('@')[0]}`])
 }
 
@@ -614,7 +615,7 @@ function actions(get: () => Stage | null, attempt: Attempt, say: ReturnType<type
       const s = get(), sel = s?.chosen.at(-1) ?? s?.middle(), clipboard = copied.element
       if (!clipboard || !s || !sel) return
       const el = roomIn(sel), { sent } = clipboard
-      const into = s.inFree(listTarget(ws.pack!, el) && !['label', 'image'].includes(el.type) ? el : el.parent)!, name = freeName(new Set(into.children.map((c) => c.name)), clipboard.name), base = clipboard.key.split('@')[1]
+      const into = s.inFree(listTarget(ws.pack!, el) && !['label', 'image'].includes(el.type) ? el : el.parent)!, name = freeName(new Set(into.children.map((c) => c.name)), clipboard.name), base = clipboard.key.split('@')[1], places = s.copies(into)
       const r = addChild(ws.pack!, ws.library, into, name + (base ? `@${base}` : ''), (sent.length ? unnumbered(clipboard.body) : clipboard.body) as JsonObject)
       ws.pack!.together(tr('Paste'), () => {
         ws.apply('Paste', r.edits)
@@ -624,6 +625,7 @@ function actions(get: () => Stage | null, attempt: Attempt, say: ReturnType<type
       })
       ws.select([`${into.id}/${name}`])
       aside(`${into.id}/${name}`, tr('Paste'))
+      if (places > 1) say(tr('This part is shared. It shows in {0} places', places))
     }),
     /** Into the selected element, or where it was dropped, or into what is in the middle of the preview. */
     component: (c: Component, at?: PointerEvent) => void attempt(() => {
@@ -731,7 +733,7 @@ function actions(get: () => Stage | null, attempt: Attempt, say: ReturnType<type
       const r = wrapThem(ws.pack!, ws.library, s.chosen, s.boxOf, around)
       around === 'group' || around === 'panel' ? inPlace(s, () => ws.apply(tr('Wrap'), r.edits)) : ws.apply(tr('Wrap'), r.edits)
       ws.select([r.id])
-      if (around === 'scroll') say(tr('Make it lower now. What does not fit is scrolled'))
+      if (around === 'scroll') say(tr('Reduce its height now. What does not fit is scrolled'))
     }),
     unwrap: () => run((el, s) => {
       const r = unwrap(ws.pack!, el, s.boxOf)
@@ -747,6 +749,7 @@ function actions(get: () => Stage | null, attempt: Attempt, say: ReturnType<type
       const base = String(t.path.at(-1)).split('@')[1], text = ws.pack!.text(t.file)!
       const next = renameAndSet(text, t.path, `${el.name}@${ns}.${name}`, stay, name + (base ? `@${base}` : ''), body)
       ws.apply('Make reusable', new Map([[t.file, next]]))
+      say(tr('Others can be based on “{0}” now', `${ns}.${name}`))
     }),
   }
 }

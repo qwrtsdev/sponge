@@ -1519,9 +1519,9 @@ export const TH: Record<string, string> = {
   'Save here and export.': 'บันทึกไว้ที่นี่แล้วส่งออก',
   'Scoreboard with a logo': 'สกอร์บอร์ดพร้อมโลโก้',
   'Your picture above the title, instead of the plain one': 'รูปของคุณอยู่เหนือชื่อ ใช้แทนแบบธรรมดา',
-  'Only for elements of your pack that stand beside each other': 'ใช้ได้กับองค์ประกอบในแพ็กของคุณที่อยู่ข้างกันเท่านั้น',
+  'Only for elements of your pack that have the same parent': 'ใช้ได้กับองค์ประกอบในแพ็กของคุณที่มีตัวครอบเดียวกันเท่านั้น',
   'There is nothing in it that could be taken out': 'ไม่มีอะไรข้างในให้นำออก',
-  'Make it lower now. What does not fit is scrolled': 'ลดความสูงลงได้เลย ส่วนที่ล้นจะเลื่อนดูได้',
+  'Reduce its height now. What does not fit is scrolled': 'ลดความสูงลงได้เลย ส่วนที่ล้นจะเลื่อนดูได้',
   'Frames': 'กรอบ',
   'Bars': 'แถบ',
   'Items': 'ไอเทม',
@@ -2315,4 +2315,5 @@ export const TH: Record<string, string> = {
   'New color': 'สีใหม่',
   'Ready. Add a menu, then drag the picture into it': 'พร้อมแล้ว เพิ่มเมนู แล้วลากรูปนี้ใส่ในเมนู',
   'The animation is in the menu. It moves in Try it': 'แอนิเมชันอยู่ในเมนูแล้ว กดลองใช้เพื่อดูการเคลื่อนไหว',
+  'Others can be based on “{0}” now': 'ชิ้นอื่นอ้างอิง “{0}” ได้แล้ว',
 }

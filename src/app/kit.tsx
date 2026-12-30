@@ -140,11 +140,14 @@ export interface MenuItem {
 }
 
 export function MenuList({ items, close }: { items: (MenuItem | null)[]; close: () => void }) {
-  const [open, setOpen] = useState(-1), group = useRef<HTMLButtonElement>(null), later = useRef(0), aimed = useRef(0)
+  const [open, setOpen] = useState(-1), group = useRef<HTMLButtonElement>(null), later = useRef(0), aimed = useRef(0), was = useRef({ x: 0, y: 0 })
   /** The way to an open submenu often crosses other entries. They wait for a moment, as long as the mouse goes sideways. */
-  const over = (e: { clientX: number; movementX: number; movementY: number; currentTarget: HTMLElement }, i: number, moves = false): void => {
+  const over = (e: { clientX: number; clientY: number; currentTarget: HTMLElement }, i: number, moves = false): void => {
+    // not "movementX", which is 0 when something is entered
+    const dx = e.clientX - was.current.x, dy = e.clientY - was.current.y
+    was.current = { x: e.clientX, y: e.clientY }
     const el = e.currentTarget, sub = open >= 0 && open !== i ? document.querySelectorAll('.pop[role=menu]') : null, to = sub?.[sub.length - 1]?.getBoundingClientRect()
-    const aims = to && Math.abs(e.movementX) * 3 > Math.abs(e.movementY) && Math.sign(e.movementX) === Math.sign(to.x + to.width / 2 - e.clientX)
+    const aims = to && Math.abs(dx) * 3 > Math.abs(dy) && Math.sign(dx) === Math.sign(to.x + to.width / 2 - e.clientX)
     if (aims) aimed.current = performance.now()
     if (moves) return
     clearTimeout(later.current)
@@ -171,7 +174,7 @@ export function MenuList({ items, close }: { items: (MenuItem | null)[]; close: 
             {...(m.items && { 'aria-haspopup': 'menu' as const, 'aria-expanded': open === i, onKeyDown: (e: { key: string }) => e.key === 'ArrowRight' && setOpen(i) })}
             ref={open === i ? group : undefined}
             onPointerEnter={(e) => e.pointerType === 'mouse' && over(e, m.items ? i : -1)}
-            onPointerMove={(e) => e.pointerType === 'mouse' && open >= 0 && over(e, i, true)}
+            onPointerMove={(e) => e.pointerType === 'mouse' && over(e, i, true)}
             onClick={() => {
               if (m.items) return setOpen(i)
               close()

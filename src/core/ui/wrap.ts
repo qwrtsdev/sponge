@@ -26,7 +26,7 @@ function differs(parent: El, child: El, outer: Box, boxOf: BoxOf): boolean {
 /** Puts something around elements that stand beside each other. They stay where they are seen. */
 export function wrapThem(pack: Pack, library: Library, els: readonly El[], boxOf: BoxOf, around: Around): { edits: Edits; id: string } {
   const found = neighbors(pack, els, boxOf)
-  if (!found) throw new Error(tr('Only for elements of your pack that stand beside each other'))
+  if (!found) throw new Error(tr('Only for elements of your pack that have the same parent'))
   const { parent, outer, all, file, list, array } = found, name = asState(all) ?? freeName(new Set(parent.children.map((c) => c.name)), around), stacked = parent.type === 'stack_panel'
   const x = Math.min(...all.map(({ box }) => box.x)), y = Math.min(...all.map(({ box }) => box.y)), w = Math.round(Math.max(...all.map(({ box }) => box.x + box.w)) - x), h = Math.round(Math.max(...all.map(({ box }) => box.y + box.h)) - y)
   const one = all.length === 1 ? all[0]! : null, place: JsonObject = {}

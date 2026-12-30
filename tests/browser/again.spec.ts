@@ -199,6 +199,24 @@ test('a picture is dragged from the list of files into the menu, and moves at th
   await expect.poll(async () => (await images())[0]![0]! - was![0]!).toBeGreaterThan(5)
 })
 
+test('a submenu stays while the mouse goes to it on a slant, and a shared part says so', async ({ page }) => {
+  await start(page)
+  await page.getByRole('button', { name: 'Blank menu' }).click()
+  await flow(page)
+  await addMenu(page, /^Free menu/)
+  await page.getByRole('button', { name: 'Back to editing' }).click()
+  await page.waitForFunction(() => window.stage?.screen?.all.some((e: Any) => e.name === 'play' && window.stage.reallyShown(e)))
+  await page.mouse.click(...(await at(page, 'play')), { button: 'right' })
+  const middle = async (name: string): Promise<[number, number]> => { const b = (await page.getByRole('menuitem', { name, exact: true }).boundingBox())!; return [b.x + b.width / 2, b.y + b.height / 2] }
+  await page.mouse.move(...(await middle('Wrap in')))
+  await expect(page.getByRole('menuitem', { name: 'Unwrap', exact: true })).toBeVisible()
+  // slowly, over the entry below
+  await page.mouse.move(...(await middle('Unwrap')), { steps: 60 })
+  await expect(page.getByRole('menuitem', { name: 'Unwrap', exact: true })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Make reusable' })).toBeHidden()
+  await page.keyboard.press('Escape')
+})
+
 test('a copy does not hide its original, and a new name is in the list of packs', async ({ page }) => {
   await start(page)
   await page.getByRole('button', { name: 'Blank menu' }).click()
