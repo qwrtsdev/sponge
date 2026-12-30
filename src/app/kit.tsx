@@ -272,7 +272,7 @@ interface Ask {
   /** What the button does, such as "Delete file". */
   yes: string
   bad?: boolean
-  /** Another way, which gives "other". */
+  /** Another way, which gives "other". It takes something away, so it is red. */
   other?: string
   /** Asks for a text too. */
   field?: { label: string; value: string; check?: (v: string) => string | null }
@@ -346,7 +346,7 @@ function Question({ title, text, yes, bad, other, field, onDone }: Ask & { onDon
         )}
         <div className="ends">
           <Button onClick={() => onDone(null)}>{tr('Cancel')}</Button>
-          {other && <Button onClick={() => onDone('other')}>{other}</Button>}
+          {other && <Button bad onClick={() => onDone('other')}>{other}</Button>}
           <Button type="submit" main={!bad} bad={!!bad} disabled={!!wrong}>
             {yes}
           </Button>

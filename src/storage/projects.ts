@@ -102,6 +102,12 @@ async function read(p: Project): Promise<{ store: Store; pack: Pack; drafts: Map
   return { store, pack: new Pack(files), drafts }
 }
 
+/** A name that no other pack in the list has: "Lobby (2)". */
+export async function freeName(name: string): Promise<string> {
+  const taken = new Set((await listProjects()).map((p) => p.name))
+  for (let n = 2; ; n++) if (!taken.has(`${name} (${n})`)) return taken.has(name) ? `${name} (${n})` : name
+}
+
 /** A pack in Sponge with the same number as this one, which is the same pack in another state. */
 export async function twinOf(pack: Pack): Promise<{ project: Project; version: string } | null> {
   const mine = manifestOf(pack)?.uuid

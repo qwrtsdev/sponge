@@ -676,7 +676,8 @@ export class Stage {
       if (!ws.selected.includes(el.id)) ws.select([el.id])
       this.onMenu(el, e.clientX, e.clientY)
     }, 500)
-    setTimeout(() => { for (const n of ['pointermove', 'pointerup', 'pointercancel', 'pointerdown'] as const) addEventListener(n, stop, true) })
+    // at once, or a quick tap on a slow phone is over before anybody listens. This press itself is past the window already
+    for (const n of ['pointermove', 'pointerup', 'pointercancel', 'pointerdown'] as const) addEventListener(n, stop, true)
   }
 
   private down(e: PointerEvent): void {

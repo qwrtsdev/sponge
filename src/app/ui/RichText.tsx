@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type CSSProperties } from 'react'
 import { tr } from '../../core/i18n.ts'
 import { keyOf } from '../../core/keys.ts'
 import { kindOf } from '../../core/pack/pack.ts'
 import { bytesOf, contentRect, cut, type Bitmap } from '../../core/pixel/image.ts'
 import { GAME_GLYPHS, gameSheet } from '../../core/ui/data/gameGlyphs.ts'
-import { PLAIN, readCodes, restyle, retype, writeCodes, type Look, type Styled } from '../../core/ui/codes.ts'
+import { PLAIN, readCodes, restyle, typeInto, writeCodes, type Look } from '../../core/ui/codes.ts'
 import { Library } from '../../core/ui/library.ts'
 import { drawList, Painter } from '../../core/ui/paint.ts'
 import { builtinLibrary, openScreen } from '../../core/ui/screen.ts'
@@ -15,16 +15,19 @@ import { TagMaker } from '../pixel/TagMaker.tsx'
 import { useWorkspace, ws } from '../workspace.ts'
 
 /** A text field for something players read. The preview follows every letter. The sign beside it opens an editor with colors, formats and icons. */
-export function RichText({ value, onChange, label, area, placeholder }: { value: string; onChange: (v: string, more?: boolean) => void; label: string; area?: boolean; placeholder?: string }) {
+export function RichText({ value, onChange, label, area, placeholder, stays }: { value: string; onChange: (v: string, more?: boolean) => void; label: string; area?: boolean; placeholder?: string; /** Without a text it would be gone from the menu, and this field with it, so it gets a space. */ stays?: boolean }) {
   const [open, setOpen] = useState(false), { codes } = general.use()
   // a field of one line shows line breaks as \n
-  const shown = area ? value : value.replaceAll('\n', '\\n'), given = (t: string, more?: boolean) => onChange(area ? t : t.replaceAll('\\n', '\n'), more)
+  const shown = area ? value : value.replaceAll('\n', '\\n'), empty = useRef(false), given = (t: string, more?: boolean) => {
+    empty.current = !!stays && !t
+    if (!empty.current) onChange(area ? t : t.replaceAll('\\n', '\n'), more)
+  }
   // somebody wrote codes that would come out as other ones, such as "§c§a". They stay as they are, and in sight. Not decided anew while somebody types
   const field = useRef<HTMLDivElement>(null), raw = useRef(false)
   if (!field.current?.contains(document.activeElement)) raw.current = writeCodes(readCodes(shown)) !== shown
   return (
     <div className="row" style={{ gap: 4, alignItems: 'start' }}>
-      <div ref={field} className="grow">{codes || raw.current ? <Text live label={label} value={shown} {...(area ? { area } : {})} {...(placeholder ? { placeholder } : {})} onChange={given} /> : <Colored label={label} value={shown} area={!!area} placeholder={placeholder} onChange={given} />}</div>
+      <div ref={field} className="grow" onBlur={() => { if (empty.current) (empty.current = false), onChange(' ', true) }}>{codes || raw.current ? <Text live label={label} value={shown} {...(area ? { area } : {})} {...(placeholder ? { placeholder } : {})} onChange={given} /> : <Colored label={label} value={shown} area={!!area} placeholder={placeholder} onChange={given} />}</div>
       <Tool tiny icon="colors-swatch" label={tr('Colors and icons: {0}', label)} style={{ marginTop: 5 }} onClick={() => setOpen(true)} />
       {open && <Editor value={value} label={label} onClose={() => setOpen(false)} onDone={(v) => (setOpen(false), v !== value && onChange(v))} />}
     </div>
@@ -33,34 +36,73 @@ export function RichText({ value, onChange, label, area, placeholder }: { value:
 
 const lookOf = (l: Look): CSSProperties => ({ color: l.color ? CODES[l.color] : undefined, fontWeight: l.bold ? 700 : undefined, fontStyle: l.italic ? 'italic' : undefined })
 
+/** What a copied text carries beside its letters, for another field of Sponge. */
+const WITH_CODES = 'application/x-sponge-text'
+
 /** The letters look as in the game while they are typed. The real field lies above them and shows only its caret. Codes can still be typed by hand. */
 function Colored({ value, onChange, label, area, placeholder }: { value: string; onChange: (v: string, more?: boolean) => void; label: string; area: boolean; placeholder: string | undefined }) {
-  const [draft, setDraft] = useState<Styled | null>(null), [next, setNext] = useState<Look | null>(null), back = useRef<HTMLDivElement>(null), began = useRef(false)
-  const now = useMemo(() => draft ?? readCodes(value), [draft, value])
-  const type = (box: HTMLTextAreaElement) => {
-    const text = area ? box.value : box.value.replaceAll('\n', '\\n'), caret = box.selectionStart + text.length - box.value.length
-    let at = 0
-    while (at < now.text.length && now.text[at] === text[at]) at++
-    let to = retype(now, text, next ?? now.looks[at - 1] ?? now.looks[0] ?? PLAIN), look: Look | null = null
-    const typed = text.slice(0, caret).match(/§[0-9a-z]/gi)?.length ?? 0
-    if (/§[0-9a-z]/i.test(text)) {
-      // a code at the caret counts for what comes next
-      if (/§[0-9a-z]$/i.test(text.slice(0, caret))) look = readCodes(`${writeCodes({ text: text.slice(0, caret), looks: to.looks.slice(0, caret) })}x`).looks.at(-1)!
-      to = readCodes(writeCodes(to))
-    }
-    setNext(look)
+  type Typed = ReturnType<typeof typeInto>
+  const [draft, setDraft] = useState<Typed | null>(null), box = useRef<HTMLTextAreaElement>(null), back = useRef<HTMLDivElement>(null), began = useRef(false)
+  // the browser forgets its own steps when the field is written by a program
+  const past = useRef<Typed[]>([]), future = useRef<Typed[]>([]), last = useRef(0)
+  const now = useMemo(() => draft ?? { ...readCodes(value), caret: 0, next: null }, [draft, value])
+  const show = (to: Typed) => {
     setDraft(to)
-    onChange(writeCodes(to), began.current)
-    began.current = true
-    requestAnimationFrame(() => box.setSelectionRange(caret - 2 * typed, caret - 2 * typed))
+    // a "§" without its letter would take the one behind it
+    if (!to.text.includes('§')) onChange(writeCodes(to), began.current), (began.current = true)
+    requestAnimationFrame(() => box.current?.setSelectionRange(to.caret, to.caret))
+  }
+  const type = (typed: string, at: number) => {
+    const text = area ? typed : typed.replaceAll('\n', '\\n')
+    if (Date.now() - last.current > 700 || !past.current.length) past.current.push(now)
+    last.current = Date.now()
+    future.current = []
+    show(typeInto(now, text, at + text.length - typed.length, now.next))
+  }
+  const step = (from: Typed[], to: Typed[], more: () => void) => {
+    const s = from.pop()
+    last.current = 0
+    if (s) return to.push(now), show(s)
+    setDraft(null)
+    began.current = false
+    more()
+  }
+  const picked = () => { const { selectionStart: a, selectionEnd: b } = box.current!; return { a, b, raw: writeCodes({ text: now.text.slice(a, b), looks: now.looks.slice(a, b) }) } }
+  const copy = (e: ClipboardEvent) => {
+    const { a, b, raw } = picked()
+    if (a === b) return
+    e.preventDefault()
+    e.clipboardData.setData('text/plain', now.text.slice(a, b))
+    e.clipboardData.setData(WITH_CODES, raw)
+    if (e.type === 'cut') type(now.text.slice(0, a) + now.text.slice(b), a)
   }
   return (
     <div className="colored small" data-dark={now.looks.some((l) => l.color) || undefined} data-area={area || undefined}>
       <div ref={back} aria-hidden>{pieces(now.text, now.looks).map((p, i) => <span key={i} style={lookOf(p.look)}>{p.text}</span>)}{'\u200b'}</div>
-      <textarea aria-label={label} rows={1} spellCheck={false} placeholder={placeholder} value={now.text} onChange={(e) => type(e.currentTarget)}
+      <textarea ref={box} aria-label={label} rows={1} spellCheck={false} placeholder={placeholder} value={now.text} onChange={(e) => type(e.target.value, e.target.selectionStart)}
         onScroll={(e) => (back.current!.scrollTop = e.currentTarget.scrollTop)}
-        onBlur={() => (setDraft(null), setNext(null), (began.current = false))}
-        onKeyDown={(e) => { if (e.key === 'Escape' || (e.key === 'Enter' && (!area || e.ctrlKey || e.metaKey))) e.preventDefault(), e.currentTarget.blur() }} />
+        onCopy={copy} onCut={copy}
+        onPaste={(e) => {
+          const raw = e.clipboardData.getData(WITH_CODES), { a, b } = picked()
+          if (raw) e.preventDefault(), type(now.text.slice(0, a) + raw + now.text.slice(b), a + raw.length)
+        }}
+        onBlur={() => {
+          if (draft?.text.includes('§')) onChange(writeCodes({ text: draft.text.replaceAll('§', ''), looks: draft.looks.filter((_, i) => draft.text[i] !== '§') }), began.current)
+          setDraft(null)
+          began.current = false
+          past.current = []
+          future.current = []
+        }}
+        onKeyDown={(e) => {
+          const key = keyOf(e).toLowerCase(), ctrl = e.ctrlKey || e.metaKey
+          if (ctrl && (key === 'z' || key === 'y')) {
+            e.stopPropagation()
+            if (key === 'y' || e.shiftKey) step(future.current, past.current, () => ws.redo())
+            else step(past.current, future.current, () => ws.undo())
+          } else if (key === 'escape' || (key === 'enter' && (!area || ctrl))) e.currentTarget.blur()
+          else return
+          e.preventDefault()
+        }} />
     </div>
   )
 }
@@ -83,16 +125,11 @@ function Editor({ value, label, onClose, onDone }: { value: string; label: strin
     else setNext({ ...as, ...change })
     field.current!.focus()
   }
-  const put = (text: string, caret: number, how = as) => {
+  const put = (text: string, at: number) => {
     // codes can still be typed by hand
-    const typed = /§([0-9a-z])/i.exec(text)
-    if (typed) {
-      const { looks } = readCodes(`${writeCodes({ text: 'x', looks: [how] }).slice(0, -1)}§${typed[1]}x`)
-      setNext(looks[0]!)
-      text = text.replace(/§[0-9a-z]/i, '')
-      caret -= 2
-    }
-    setNow(retype(now, text, how))
+    const { caret, next: look, ...to } = typeInto(now, text, at, as)
+    setNow(to)
+    setNext(look)
     setMark({ from: caret, to: caret })
     requestAnimationFrame(() => field.current?.setSelectionRange(caret, caret))
   }

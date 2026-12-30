@@ -1,8 +1,8 @@
 import { tr } from '../../core/i18n.ts'
-import { kindOf } from '../../core/pack/pack.ts'
+import { kindOf, Pack } from '../../core/pack/pack.ts'
 import { addMenu, copyMenu, dropMenu, isFreeLayout, layoutOf, markOf, PLACES, type LayoutId } from '../../core/templates/menus.ts'
 import { addHud } from '../../core/templates/parts.ts'
-import { BLANK, fileForForms, fillPictures, HUD, linked, PLAIN, sceneFor, TOAST, type PlainId } from '../start/kits.ts'
+import { BLANK, fileForForms, fillPictures, HUD, linked, picturesOf, PLAIN, sceneFor, TOAST, type PlainId } from '../start/kits.ts'
 import { general } from '../prefs.ts'
 import { freeSceneName, type Scene } from './scenes.ts'
 import { ws } from '../workspace.ts'
@@ -18,12 +18,16 @@ function add(there: Scene[], scene: Scene): void {
 /** One more menu for the pack that is open, with its example. {@link blank}: a free one without any button. */
 export async function addMenuTo(id: LayoutId, blank?: true): Promise<void> {
   const pack = ws.pack!, style = general.get().style, scene = blank ? BLANK : sceneFor(id, style), there = examples()
+  // its pictures are part of the same step, so they are fetched before it
+  const sketch = new Pack(pack.entries())
+  addMenu(sketch, id, style, blank)
+  const pictures = await picturesOf(sketch, scene.buttons.map((b) => b.picture))
   pack.together(tr('Add menu'), () => {
     // a second free menu has a title of its own
     const mark = addMenu(pack, id, style, blank)
+    if (pictures.length) pack.editTexts(tr('Add menu'), pictures)
     add(there, { ...scene, title: isFreeLayout(id) ? scene.title.replace(/^ui:free:/, mark) : scene.title })
   })
-  await fillPictures(pack, scene.buttons.map((b) => b.picture))
 }
 
 export const SHARED = tr('Both menus share one design. Only words, pictures and actions are their own')

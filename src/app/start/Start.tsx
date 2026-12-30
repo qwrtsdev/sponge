@@ -80,8 +80,8 @@ export function Start({ settings }: { settings: () => void }) {
   const [licenses, setLicenses] = useState(false), { intro } = general.use()
   /** The same pack once more: in the place of the one that is here, or beside it. */
   const again = async (name: string, here: string, file: string): Promise<boolean | null> => {
-    const how = await ask({ title: tr('{0} is already here', name.replace(/§./g, '')), text: `${tr('The file has version {0}. The one in Sponge has {1}.', file, here)} ${tr('Replacing deletes the one in Sponge, with everything that you changed in it.')}`, yes: tr('Replace it'), other: tr('Keep both') })
-    return how === null ? null : how !== 'other'
+    const how = await ask({ title: tr('{0} is already here', name.replace(/§./g, '')), text: `${tr('The file has version {0}. The one in Sponge has {1}.', file, here)} ${tr('Replacing deletes the one in Sponge, with everything that you changed in it.')}`, yes: tr('Keep both'), other: tr('Replace it') })
+    return how === null ? null : how === 'other'
   }
   const open = async (work: () => Promise<unknown>) => {
     setBusy(true)

@@ -21,7 +21,7 @@ import { Library } from '../core/ui/library.ts'
 import type { Pictures, Texture } from '../core/ui/paint.ts'
 import { builtinLibrary, packSources } from '../core/ui/screen.ts'
 import { db } from '../storage/db.ts'
-import { bridgeProject, browserStore, changesOf, dropDrafts, forgetProject, twinOf, keepDrafts, loadDrafts, placeOf, practiceStore, projectOfFolder, ICON, protectStorage, rememberProject, storeOf, withIcon, type Project } from '../storage/projects.ts'
+import { bridgeProject, browserStore, changesOf, dropDrafts, forgetProject, freeName, twinOf, keepDrafts, loadDrafts, placeOf, practiceStore, projectOfFolder, ICON, protectStorage, rememberProject, storeOf, withIcon, type Project } from '../storage/projects.ts'
 import { mayWrite } from '../storage/folder.ts'
 import type { Store } from '../storage/store.ts'
 import { gameFilesAllowed, gameSidecar, gameTexture, loadGameUi, loadGameWords } from '../storage/vanilla.ts'
@@ -272,7 +272,8 @@ class Workspace {
     if (instead === null) return
     if (own.menus) this.remember(`sponge:scenes:${id}`, own.menus)
     await Promise.all(Object.entries(own.layers).map(([path, k]) => this.keepLayers(id, pack, path, k).catch(() => {}))) // without them it is a picture all the same
-    const title = manifestOf(pack)?.name || name.replace(/\.\w+$/, ''), store = browserStore(id, title)
+    // the one beside it can be told from the other
+    const plain = manifestOf(pack)?.name || name.replace(/\.\w+$/, ''), title = twin && !instead ? await freeName(plain) : plain, store = browserStore(id, title)
     await store.save(changesOf(files))
     await this.start(pack, { id, name: title, kind: 'browser', opened: Date.now() }, store, false)
     // only when the new one is there
@@ -280,6 +281,8 @@ class Workspace {
     this.compare(own.made)
   }
 
+  /** The next glyph sheet that opens is for rank tags, and begins with one. */
+  tagNext = false
   /** The version that made the pack, if this one is too old to know all that may be in it. */
   newer: string | null = null
   compare(made: string | undefined): void {
@@ -484,13 +487,18 @@ class Workspace {
     const pack = this.pack!, all = [...wanted]
     for (const [from] of all) this.flush(from)
     const { moves, edits, places, lost } = moving(pack, all), there = [...moves], back = there.map(([from, to]) => [to, from] as const)
+    // the examples name pictures too
+    const names = new Map(there.map((m) => m.map((p) => p.replace(/\.\w+$/, '')) as [string, string]))
+    let more = 0
+    const scenes = JSON.parse(JSON.stringify(this.scenes), (_, v: unknown) => (typeof v === 'string' && names.has(v) ? (more++, names.get(v)) : v)) as Scene[]
     pack.together(label, () => {
       pack.editTexts(label, edits)
       for (const [from, to] of there) if (isFormFile(from) && isFormFile(to)) pack.editTexts(label, followForm(pack, formName(from), formName(to)))
+      if (more) this.changeScenes(scenes, { label })
       this.renamed(there)
       pack.note(label, { undo: () => this.renamed(back), redo: () => this.renamed(there) })
     })
-    return { places, lost }
+    return { places: places + more, lost }
   }
   private strays: { of: string; found: ReadonlyMap<string, string> } = { of: '', found: new Map() }
   /** Files in a place where nobody looks for them, and why. */
@@ -777,6 +785,8 @@ class Workspace {
   }
   private back(s: { paths: string[]; mark: unknown }): void {
     const mark = s.mark as { selected?: string[] } | null
+    // a file that this step has taken away again
+    for (const t of this.tabs.filter((t) => s.paths.includes(t) && !this.pack!.has(t))) this.closeTab(t)
     // shows what changed, unless it is in sight already. Menus show changes of any file
     const other = this.active && (s.paths.includes(this.active) || kindOf(this.active) === 'ui') ? undefined : s.paths.find(this.pack!.has)
     if (other) this.open(other)

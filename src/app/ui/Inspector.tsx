@@ -326,7 +326,7 @@ function Sentences({ el, stage }: { el: El; stage: Stage }) {
   const field = (f: Sent): ReactNode => (
         <div key={f.id} className="label">
           <span>{f.label}</span>
-          {f.kind === 'text' ? <RichText area label={tr('Example: {0}', f.label)} value={f.value} onChange={(v, more) => put(f, v, more)} /> : <TexturePicker value={f.value} onChange={(v) => (f.button === undefined ? put(f, v) : pictureOn(f.button, v))} />}
+          {f.kind === 'text' ? <RichText area stays={f.button !== undefined} label={tr('Example: {0}', f.label)} value={f.value} onChange={(v, more) => put(f, v, more)} /> : <TexturePicker value={f.value} onChange={(v) => (f.button === undefined ? put(f, v) : pictureOn(f.button, v))} />}
           {f === found.find((x) => x.kind === 'text') && <ShowCodes />}
           {f.kind === 'text' && <Values texts={[f.value]} own={f.button === undefined ? [] : fieldsOf(scenes[scene]!.buttons[f.button]!, scenes[scene]!)} {...(found.length < 4 ? { onAdd: (sign: string) => put(f, `${f.value} ${sign}`) } : {})} />}
         </div>

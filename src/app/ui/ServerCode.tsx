@@ -38,6 +38,7 @@ export function ServerCode({ scene, onClose }: { scene: Scene; onClose: () => vo
       <Choice label={tr('Server software')} value={language} options={ENGINES} onChange={(l) => general.set({ language: l })} />
       <pre className="log scroll">{code}</pre>
       {plug && <p className="muted small">{language === 'js' ? tr('No script yet? Download an add-on with this code. Open it for a world of yours, or unpack it into “behavior_packs” of a server. Then type /menu in the game.') : language === 'lse' ? tr('No plugin yet? Download one with this code, unpack it into the folder “plugins”, restart the server and type /menu in the game.') : tr('No plugin yet? Download one with this code, put it into the folder “plugins”, restart the server and type /menu in the game.')}</p>}
+      {plug && <p className="muted small">{tr('The server needs your pack too: Export .mcpack, in the menu of the logo.')}</p>}
       <div className="ends"><Button onClick={onClose}>{tr('Close')}</Button>{plug && <Button icon="download" onClick={() => void attempt(async () => {
         const m = manifestOf(ws.pack!), p = await pluginOf(language, m?.name || ws.project!.name, m?.uuid || ws.project!.id, code), where = await download(p.file, p.bytes)
         if (where) tell(where)

@@ -17,9 +17,9 @@ export interface Styled {
 export const PLAIN: Look = { color: null, bold: false, italic: false, magic: false }
 const FORMATS = { l: 'bold', o: 'italic', k: 'magic' } as const
 
-export function readCodes(raw: string): Styled {
+export function readCodes(raw: string, now = PLAIN): Styled {
   const looks: Look[] = []
-  let text = '', now = PLAIN
+  let text = ''
   for (let i = 0; i < raw.length; i++) {
     const code = raw[i] === '§' ? raw[i + 1]?.toLowerCase() : undefined
     if (code === undefined) {
@@ -63,6 +63,26 @@ export function retype(old: Styled, text: string, as: Look): Styled {
   while (a < Math.min(old.text.length, text.length) && old.text[a] === text[a]) a++
   while (b < Math.min(old.text.length, text.length) - a && old.text[old.text.length - 1 - b] === text[text.length - 1 - b]) b++
   return { text, looks: [...old.looks.slice(0, a), ...Array<Look>(text.length - a - b).fill(as), ...old.looks.slice(old.looks.length - b)] }
+}
+
+/**
+ * What a field has in it after something was typed, pasted or deleted in front of {@link caret}. Codes in the new part count, and only
+ * there: a "§" waits for the letter that is typed next, and does not take the one that stands behind it. {@link next} is how the next
+ * letter looks, when a code was typed for it.
+ */
+export function typeInto(old: Styled, text: string, caret: number, next: Look | null = null): Styled & { caret: number; next: Look | null } {
+  const tail = text.slice(caret), end = old.text.length - tail.length
+  let a = 0
+  while (a < Math.min(caret, end) && old.text[a] === text[a]) a++
+  if (a > 0 && a < caret && text[a - 1] === '§') a--
+  const as = next ?? old.looks[a - 1] ?? old.looks[0] ?? PLAIN
+  if (end < 0 || !old.text.endsWith(tail)) return { ...retype(old, text, as), caret, next: null }
+  const typed = text.slice(a, caret), put = readCodes(typed, as)
+  return {
+    text: old.text.slice(0, a) + put.text + tail, looks: [...old.looks.slice(0, a), ...put.looks, ...old.looks.slice(end)], caret: a + put.text.length,
+    // emptied: what comes next looks like what was there
+    next: !text ? old.looks[0] ?? null : typed.endsWith('§') ? as : /§[0-9a-z]$/i.test(typed) ? readCodes(`${typed}x`, as).looks.at(-1)! : null,
+  }
 }
 
 export const restyle = (s: Styled, from: number, to: number, change: Partial<Look>): Styled => ({ text: s.text, looks: s.looks.map((l, i) => (i >= from && i < to ? { ...l, ...change } : l)) })

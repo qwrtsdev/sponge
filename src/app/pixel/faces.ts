@@ -7,7 +7,7 @@ import { layoutText } from '../../core/ui/text.ts'
 export type Face = 'pixel' | 'noto' | 'own'
 
 let ownName = ''
-export const faces = (): [Face | 'file', string][] => [['pixel', tr('Minecraft, Makham')], ['noto', 'Noto Sans'], ...(ownName ? [['own', ownName] as [Face, string]] : []), ['file', tr('Font file…')]]
+export const faces = (): [Face | 'file', string][] => [['pixel', 'Minecraft, Makham'], ['noto', 'Noto Sans'], ...(ownName ? [['own', ownName] as [Face, string]] : []), ['file', tr('Font file…')]]
 /** Who made the letters. */
 export const makers = (face: Face): string => (face === 'pixel' ? tr('Letters by Idrees Hassan, Thai (Makham) by Salahuddin Benno') : face === 'noto' ? tr('Noto Sans by Google, Thai by Monotype and Cadson Demak, as in THLanguage Bedrock by MineGarp') : ownName)
 

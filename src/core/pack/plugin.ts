@@ -28,7 +28,7 @@ export async function pluginOf(engine: Engine, pack: string, id: string, code: s
   const name = nameOf(pack), files = new Map(Object.entries(await FILES[engine]!(name, OPENER[engine]!.exec(code)![1]!, code, id)))
   if (engine === 'php') return { file: `${name}.phar`, bytes: await phar(files) }
   const all = [...files].map(([path, s]): [string, Uint8Array] => [path, text(s)])
-  if (engine === 'js') return { file: `${name}.mcpack`, bytes: await zipFiles([...all, ['pack_icon.png', spongeIcon()]]) }
+  if (engine === 'js') return { file: `${name}-script.mcpack`, bytes: await zipFiles([...all, ['pack_icon.png', spongeIcon()]]) }
   if (engine === 'lse') return { file: `${name}.zip`, bytes: await zipFiles(all) }
   // Python installs a file only if this list has the sum of each one
   const info = `endstone_${name.toLowerCase()}-1.0.0`, sums = await Promise.all(all.map(async ([path, b]) => `${path},sha256=${btoa(String.fromCharCode(...(await sha(b)))).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')},${b.length}\n`))
@@ -48,7 +48,7 @@ const FILES: Partial<Record<Engine, (name: string, open: string, code: string, i
     return {
       'manifest.json': `${JSON.stringify({
         format_version: 2,
-        header: { name, description: 'Opens the menu with /menu', uuid: await uuid('header'), version: [1, 0, 0], min_engine_version: [1, 21, 100] },
+        header: { name: `${name}, script`, description: 'Opens the menu with /menu', uuid: await uuid('header'), version: [1, 0, 0], min_engine_version: [1, 21, 100] },
         modules: [{ type: 'script', language: 'javascript', entry: 'scripts/main.js', uuid: await uuid('script'), version: [1, 0, 0] }],
         dependencies: [{ module_name: '@minecraft/server', version: '2.1.0' }, { module_name: '@minecraft/server-ui', version: '2.0.0' }],
       }, null, 2)}\n`,

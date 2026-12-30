@@ -52,16 +52,14 @@ export function App({ settings }: { settings: () => void }) {
   const { side, mode } = viewing.use(), setSide = (on: boolean) => viewing.set({ side: on }), [problems, setProblems] = useState(false), [commands, setCommands] = useState(false), [deploying, setDeploying] = useState(false), [comparing, setComparing] = useState(false), [asking, setAsking] = useState(false), [theming, setTheming] = useState(false), [tagging, setTagging] = useState(false), [searching, setSearching] = useState(false), [page, setPage] = useState<string | null>(null)
   const [trying, setTrying] = useState(false), [dropping, setDropping] = useState(false)
   const active = w.active && pack.has(w.active) ? w.active : null, kind = active ? kindOf(active, pack.has) : null, title = manifestOf(pack)?.name || w.project!.name
-  const errors = w.checked.filter((f) => f.level === 'error').length, warnings = w.checked.filter((f) => f.level === 'warning').length, unsaved = pack.unsaved.size, forms = formsOf(pack)
+  const errors = w.checked.filter((f) => f.level === 'error').length, warnings = w.checked.filter((f) => f.level === 'warning').length, notes = w.checked.length - errors - warnings, unsaved = pack.unsaved.size, forms = formsOf(pack)
 
   useDiscord(page !== null || !ws.kept ? 'learn' : kind === 'texture' || kind === 'glyphs' ? 'draw' : kind === 'form' ? 'form' : active && (kind !== 'ui' || mode === 'code') ? 'code' : 'menu', title)
 
   const save = () => (ws.kept ? attempt(async () => {
-    ws.flushAll()
-    const paths = new Set(pack.unsaved)
     await ws.save()
     // it is saved all the same, but the game does not read such a file
-    const broken = ws.findings.find((f) => f.level === 'error' && f.at && paths.has(f.file) && /\.json$/i.test(f.file))
+    const broken = ws.findings.find((f) => f.level === 'error' && f.at && /\.json$/i.test(f.file))
     if (broken) tell(tr('Saved, but Minecraft cannot read {0}: {1}, line {2}', broken.file.split('/').pop()!, broken.message, lineOf(broken)), true, { label: tr('Show'), run: () => showFinding(broken) })
     else tell(tr('Saved'))
   }) : tell(tr('This is only practice, so nothing is saved')))
@@ -216,7 +214,7 @@ export function App({ settings }: { settings: () => void }) {
 
       <div className={`body ${side ? 'with-side' : ''}`}>
         <Edge of="side" open={side} onOpen={setSide} />
-        {side && <aside className="side"><Side split={kind === 'ui' && !active!.endsWith('_ui_defs.json')} /></aside>}
+        {side && <aside className="side"><Side split={kind === 'ui' && mode !== 'code' && !active!.endsWith('_ui_defs.json')} /></aside>}
         {side && <div className="beside" onClick={() => setSide(false)} />}
         {!active ? (
           <Empty />
@@ -240,7 +238,7 @@ export function App({ settings }: { settings: () => void }) {
       <footer className="bottom">
         <button type="button" className={errors ? 'bad' : ''} aria-expanded={problems} onClick={() => (setSearching(false), setProblems(!problems))}>
           <Icon name="problems" size={12} />
-          {errors || warnings ? tr(errors === 1 ? (warnings === 1 ? tr('{0} mistake, {1} warning') : tr('{0} mistake, {1} warnings')) : warnings === 1 ? tr('{0} mistakes, {1} warning') : tr('{0} mistakes, {1} warnings'), errors, warnings) : tr('No mistakes found')}
+          {errors || warnings ? tr(errors === 1 ? (warnings === 1 ? tr('{0} mistake, {1} warning') : tr('{0} mistake, {1} warnings')) : warnings === 1 ? tr('{0} mistakes, {1} warning') : tr('{0} mistakes, {1} warnings'), errors, warnings) : notes ? tr(notes === 1 ? tr('No mistakes, {0} note') : tr('No mistakes, {0} notes'), notes) : tr('No mistakes found')}
         </button>
         {w.game.state === 'loading' && <span className="num">{tr('Loading the game’s files, {0}%', Math.round((w.game.done / w.game.all) * 100))}</span>}
         {w.game.state === 'failed' && <button type="button" className="bad" onClick={() => void ws.loadGame()}>{tr('The game’s files did not load. Try again')}</button>}

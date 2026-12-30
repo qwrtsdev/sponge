@@ -425,6 +425,10 @@ dialog.news { width: min(620px, calc(100vw - 32px)); }
 dialog.new-picture { width: min(620px, calc(100vw - 32px)); }
 .new-picture form { display: grid; gap: 14px; }
 .new-picture form > * { margin: 0; }
+/* nothing moves away under the mouse */
+.new-picture .what { display: grid; align-content: start; gap: 14px; min-height: 282px; }
+.new-picture .what > p { margin: 0; }
+.new-picture .says { min-height: 40px; }
 .kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .kinds .card { background: var(--raised); }
 .kinds .card strong { margin-top: 6px; }
@@ -441,7 +445,7 @@ dialog.new-picture { width: min(620px, calc(100vw - 32px)); }
 .choices > div[data-at] { background: var(--sunken); }
 .choices > div[aria-selected='true'] { font-weight: 600; }
 .face { flex: none; }
-.bar .face { width: 128px; }
+.bar .face { width: 162px; }
 .licenses summary { padding: 5px 0; cursor: pointer; }
 .licenses pre { margin: 4px 0 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .legal button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
@@ -524,7 +528,8 @@ input.swatch-in-text { width: 14px; min-width: 0; height: 14px; min-height: 0; m
 .one-of > span { grid-area: 1 / 1; }
 .one-of > span[data-on='false'] { visibility: hidden; }
 /* one line, also while there are none yet */
-.swatches.one { min-height: 18px; max-height: 24px; overflow: hidden; }
+/* one row. The ring around the chosen one needs a little room */
+.swatches.one { min-height: 18px; max-height: 24px; margin: -3px; padding: 3px; overflow: hidden; box-sizing: content-box; }
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(18px, 1fr)); gap: 2px; }
 .swatch { position: relative; aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-radius: 2px; background: var(--c); box-shadow: inset 0 -2px 0 oklch(0 0 0 / 0.2), inset 0 0 0 1px var(--line); }
 .swatch[aria-pressed='true'] { outline: 2px solid var(--ink); outline-offset: 1px; z-index: 1; }

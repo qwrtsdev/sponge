@@ -167,10 +167,11 @@ export const OWN_PICTURES: readonly string[] = [...'archer back bedwars chest co
 export const urlOf = (name: string): string => `${SITE}kits/${name.replace(/^textures\/ui\/(icons\/)?/, '')}.png`
 /** Our pictures for examples come with the editor: those that are named, and those that a menu or piece has in it. */
 export async function fillPictures(pack: Pack, names: string[] = []): Promise<void> {
+  for (const [path, bytes] of await picturesOf(pack, names)) pack.write(path, bytes)
+}
+/** The pictures that the menus of a pack show and that it does not have. */
+export async function picturesOf(pack: Pack, names: string[] = []): Promise<[string, Uint8Array][]> {
   const inside = ['ui/menus.json', 'ui/pieces.json'].flatMap((f) => [...(pack.text(f) ?? '').matchAll(/"(textures\/ui\/art\/\w+)"/g)].map((m) => m[1]!))
   const pictures = new Set([...names, ...inside].filter((x) => /^textures\/ui\/(icons|art)\//.test(x)))
-  await Promise.all([...pictures].map(async (name) => {
-    const path = `${name}.png`
-    if (!pack.has(path)) pack.write(path, new Uint8Array(await (await fetch(urlOf(name))).arrayBuffer()))
-  }))
+  return Promise.all([...pictures].map((name) => [`${name}.png`, name] as const).filter(([path]) => !pack.has(path)).map(async ([path, name]): Promise<[string, Uint8Array]> => [path, new Uint8Array(await (await fetch(urlOf(name))).arrayBuffer())]))
 }

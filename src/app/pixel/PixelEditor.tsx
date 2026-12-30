@@ -558,6 +558,7 @@ function InGame({ doc, cell, path, onCell }: { doc: PixelDoc; cell: number; path
     if (pictures.length > free.length) tell(tr('The sheet is full. {0} did not fit', pictures.length - free.length))
   })
   /** Into the selected field if nothing is in it, otherwise into the next free one. */
+  useEffect(() => { if (ws.tagNext) (ws.tagNext = false), setTagging(true) }, [])
   const plate = (tag: Plate): string | null => {
     const n = used[cell] ? used.indexOf(false) : cell, top = tagTop(tag, size)
     if (n < 0 || top === null) return null

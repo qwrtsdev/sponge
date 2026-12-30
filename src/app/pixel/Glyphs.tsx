@@ -25,6 +25,7 @@ export function NewGlyphs({ onClose }: { onClose: () => void }) {
             onClose()
             void attempt(() => {
               pack.write(sheetPath(page), encodePng(newSheet(size, begin === 'letters')))
+              ws.tagNext = begin === 'tags'
               ws.open(sheetPath(page))
             })
           }}>{tr('Create')}</Button>

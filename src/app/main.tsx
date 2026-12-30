@@ -52,7 +52,7 @@ if (wanted) history.replaceState(null, '', location.pathname + location.hash)
 function Root() {
   const w = useWorkspace(), { attempt, ask, tell } = useVoice(), [open, setOpen] = useState(false), settings = () => setOpen(true)
   // whoever comes from the bridge wants to work on that pack
-  const [welcome, setWelcome] = useState(!address && !back && !wanted && (general.get().welcome || (onDesktop && !general.get().discordKnown))), [tour, setTour] = useState(0), [lesson, setLesson] = useState<{ slug: string; steps: Step[] } | null>(null)
+  const [welcome, setWelcome] = useState(!address && !back && !wanted && !sessionStorage.getItem('sponge:greeted') && (general.get().welcome || (onDesktop && !general.get().discordKnown))), [tour, setTour] = useState(0), [lesson, setLesson] = useState<{ slug: string; steps: Step[] } | null>(null)
   const before = useRef<Project | null>(null)
   const startTour = () => attempt(async () => {
     setWelcome(false)
@@ -139,7 +139,7 @@ function Root() {
     <>
       {w.pack ? <App settings={settings} /> : <Start settings={settings} />}
       {open && <Settings onClose={() => setOpen(false)} onTour={() => void startTour()} />}
-      {welcome && <Welcome onClose={() => setWelcome(false)} onTour={() => void startTour()} />}
+      {welcome && <Welcome onClose={() => (sessionStorage.setItem('sponge:greeted', '1'), setWelcome(false))} onTour={() => void startTour()} />}
       {!welcome && !tour && <AskGameFiles />}
       {lesson && w.pack && <Tour key={lesson.slug} lesson={lesson.slug} steps={lesson.steps} onClose={() => endLesson(lesson.slug)} />}
       {tour > 0 && w.pack && <Tour key={tour} onClose={() => void endTour()} />}

@@ -1,7 +1,7 @@
 start/sprites.png is made from Pixel Perfection Community Edition, https://github.com/Athemis/PixelPerfectionCE
 
 By Hugh "XSSheep" Rutland, the original creator, and StonePendant, freejusticehere, Stingraych, Nova_Wostra and lazerl0rd.
-Changes: 819 pictures of items and blocks were put into one file, and of animations only the first picture.
+Changes: 821 pictures of items and blocks were put into one file, and of animations only the first picture.
 
 License: Creative Commons Attribution-ShareAlike 4.0 International, https://creativecommons.org/licenses/by-sa/4.0/legalcode
 The same license counts for start/sprites.png. It comes without any warranty.

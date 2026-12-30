@@ -26,7 +26,7 @@ describe('A plugin that opens the menu', () => {
   })
   it('is an add-on for the server of Mojang, with the same numbers each time', async () => {
     const make = (id = NUMBER) => pluginOf('js', pack, id, flowCode([lobby, shop], lobby, 'js')), { file, bytes } = await make(), files = await read(bytes), manifest = JSON.parse(files.get('manifest.json')!)
-    expect([file, [...files.keys()].sort()]).toEqual(['TomsWurfelLobbyMenus.mcpack', ['manifest.json', 'pack_icon.png', 'scripts/main.js', 'scripts/menu.js']])
+    expect([file, [...files.keys()].sort()]).toEqual(['TomsWurfelLobbyMenus-script.mcpack', ['manifest.json', 'pack_icon.png', 'scripts/main.js', 'scripts/menu.js']])
     expect(manifest.header.uuid).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
     expect(new Set([NUMBER, manifest.header.uuid, manifest.modules[0].uuid]).size).toBe(3)
     expect((await read((await make()).bytes)).get('manifest.json')).toBe(files.get('manifest.json'))
