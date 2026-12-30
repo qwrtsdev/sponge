@@ -19,8 +19,8 @@ const POLICY = [
   "form-action 'none'",
 ].join('; ')
 
-/** The program for computers (desktop/) talks to its other half through this address. */
-const DESKTOP = ' ipc: http://ipc.localhost'
+/** The program for computers (desktop/) talks to its other half through the first two, and reads on GitHub what is new in a version. */
+const DESKTOP = ' ipc: http://ipc.localhost https://api.github.com'
 
 /** Adds the policy and a service worker that knows every file of the build, so that the editor opens without a network. */
 function finish(): Plugin {

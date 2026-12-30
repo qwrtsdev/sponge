@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { readNotes } from '../src/core/notes.ts'
 
@@ -13,4 +14,8 @@ it('reads the text of a release, without what is of no interest in the program',
 it('takes nothing but text and links to the web', () => {
   expect(readNotes('<img src=x onerror=alert(1)>\n[a](javascript:alert(1)) <b>b</b>')).toEqual([{ kind: 'text', bits: [{ text: 'a' }, { text: ') <b>b</b>' }] }])
   expect(readNotes('')).toEqual([])
+})
+it('the program may ask where the text is', () => {
+  const [, host] = /fetch\(`(https:\/\/[^/]+)/.exec(readFileSync('src/app/News.tsx', 'utf8'))!
+  expect(/const DESKTOP = '(.*)'/.exec(readFileSync('vite.config.ts', 'utf8'))![1]!.split(' ')).toContain(host)
 })
