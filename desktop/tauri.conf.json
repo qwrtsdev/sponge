@@ -12,7 +12,7 @@
   "app": { "windows": [], "security": { "csp": null } },
   "plugins": {
     "updater": {
-      "pubkey": "",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEUyN0E1NkU4NEI3OTA5MzgKUldRNENYbEw2Rlo2NHNWUUhLSXExN2V4UUZXbnFQdUNPTzBMdUs4enNRV21wSGdmUThEd1hGZEoK",
       "endpoints": ["https://github.com/qwrtsdev/sponge/releases/latest/download/latest.json"],
       "requireSignedVersion": true
     }
