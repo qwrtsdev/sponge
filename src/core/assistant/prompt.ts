@@ -182,7 +182,7 @@ ${ui ? '{\n  "price": { "type": "label", "text": "Free", "color": [0.4, 0.9, 0.4
 
 const links = (say: Say, forms: boolean, ui: boolean): string => [
   say('If you can open links, read what you need before you write something you are not sure about. For the server, take the one of my software.', 'ถ้าเปิดลิงก์ได้ ให้อ่านส่วนที่จำเป็นก่อนเขียนสิ่งที่ไม่แน่ใจ สำหรับเซิร์ฟเวอร์ ใช้ลิงก์ของซอฟต์แวร์ที่ใช้อยู่'),
-  `- ${say('The wiki of my editor: titles, numbers of buttons, code for servers', 'วิกิของโปรแกรมแก้ไข: ชื่อเมนู หมายเลขปุ่ม โค้ดเซิร์ฟเวอร์')}: https://spge.qwrts.dev/learn/`,
+  `- ${say('The wiki of my editor: titles, numbers of buttons, code for servers', 'วิกิของโปรแกรมแก้ไข: ชื่อเมนู หมายเลขปุ่ม โค้ดเซิร์ฟเวอร์')}: https://spge.qwrts.dev/wiki/`,
   ...(ui ? [
     `- JSON UI: https://wiki.bedrock.dev/json-ui/json-ui-intro , https://wiki.bedrock.dev/json-ui/json-ui-documentation`,
     `- ${say('How JSON UI really behaves, measured in the game', 'พฤติกรรมจริงของ JSON UI ที่วัดในเกม')}: https://wiki.mcbe.dev/en/`,

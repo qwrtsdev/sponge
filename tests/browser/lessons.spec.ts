@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { LESSONS } from '../../src/learn/lessons.ts'
+import { LESSONS } from '../../src/wiki/lessons.ts'
 
 type Any = Record<string, any>
 declare global { interface Window { ws: Any; stage: Any } }
@@ -29,7 +29,7 @@ for (const { slug, title } of LESSONS.flatMap((g) => g.lessons)) test(`the lesso
   // nearly every step says why Minecraft is like that
   expect(reasons.size).toBeGreaterThanOrEqual(2)
   // back to the list, where it is ticked off and gets its achievement
-  await expect(page).toHaveURL(/\/learn\/#lessons$/)
+  await expect(page).toHaveURL(/\/wiki\/#lessons$/)
   await expect(page.locator('.award')).toContainText(`Lesson done!${LESSONS.flatMap((g) => g.lessons).find((l) => l.slug === slug)!.award[0]}`)
   await expect(page.locator(`.lessons a[data-lesson=${slug}]`)).toHaveAttribute('data-done', '')
   expect(seen.size).toBeGreaterThan(2)
@@ -37,7 +37,7 @@ for (const { slug, title } of LESSONS.flatMap((g) => g.lessons)) test(`the lesso
 })
 
 test('a lesson goes on by itself, uses a pack of its own, and gets a check mark in the list', async ({ page }) => {
-  await page.goto('/learn/#lessons')
+  await page.goto('/wiki/#lessons')
   await page.getByRole('link', { name: /^Your first menu/ }).click()
   const tip = page.locator('.tip')
   await expect(tip.locator('h3')).toHaveText('Click a button')
@@ -78,7 +78,7 @@ test('a lesson goes on by itself, uses a pack of its own, and gets a check mark 
   })
   expect(await left()).toEqual([0, []])
   await tip.getByRole('button', { name: 'End lesson' }).click()
-  await expect(page).toHaveURL(/\/learn\/#lessons$/)
+  await expect(page).toHaveURL(/\/wiki\/#lessons$/)
   await expect(page.locator('.lessons a[data-lesson=first-menu]')).not.toHaveAttribute('data-done', '')
   await page.goto('/app/')
   await expect(page.locator('.kits .card').first()).toBeVisible()

@@ -7,7 +7,7 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import { once } from 'node:events'
 import { chromium, type CDPSession, type Page } from '@playwright/test'
-import { TH } from '../src/core/th.ts'
+import { TH } from '../src/i18n/th.ts'
 
 const SITE = process.env.SITE ?? 'http://localhost:5174', RATE = 30
 /** The recorded window and the finished picture, in pixels. */
@@ -88,7 +88,7 @@ class Film {
 
 /** Runs in the second page: puts window, landscape and pointer together. */
 const STUDIO = async ({ w, h, inner, W, H }: { w: number; h: number; inner: number; W: number; H: number }): Promise<void> => {
-  const { drawWorld } = (await import(/* @vite-ignore */ '/src/app/ui/background.ts' as string)) as { drawWorld: (w: number, h: number) => OffscreenCanvas }
+  const { drawWorld } = (await import(/* @vite-ignore */ '/src/editor/ui/background.ts' as string)) as { drawWorld: (w: number, h: number) => OffscreenCanvas }
   const canvas = document.createElement('canvas'), pen = canvas.getContext('2d')!, world = drawWorld(w / 4, h / 4), s = inner / W, left = (w - inner) / 2, top = (h - H * s) / 2
   canvas.width = w
   canvas.height = h
@@ -174,7 +174,7 @@ const FILMS: Record<string, (f: Film, say: (s: string) => string) => Promise<voi
     await p.waitForTimeout(600)
     const b = (await p.locator('.stage').boundingBox())!, z = Math.floor(Math.min((b.width - 28) / 480, (b.height - 28) / 270) * 4) / 4, crown: Spot = { x: b.x + b.width / 2, y: b.y + b.height / 2 + 8 * z }
 
-    await p.evaluate(() => import('/src/app/pixel/PixelEditor.tsx' as string)) // so that it opens at once
+    await p.evaluate(() => import('/src/editor/pixel/PixelEditor.tsx' as string)) // so that it opens at once
     f.look(crown, 2.2)
     await f.wait(1)
     // a double click on the crown opens it

@@ -16,7 +16,7 @@ use tauri::State;
 /// The application "Sponge" in Discord's Developer Portal. It is public. Its pictures are "sponge" and one for each sign.
 const APP: &str = "1587422571257929740";
 
-/// Sent by the editor, see src/app/discord.ts.
+/// Sent by the editor, see src/editor/discord.ts.
 #[derive(Deserialize)]
 pub struct Doing {
     details: String,

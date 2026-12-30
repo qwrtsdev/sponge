@@ -1,4 +1,4 @@
-import { tr } from '../../i18n.ts'
+import { tr } from '../../../i18n/tr.ts'
 import { createBitmap, parseHex, type Bitmap } from '../../pixel/image.ts'
 import { letter } from '../font.ts'
 

@@ -1,4 +1,4 @@
-import { tr } from '../i18n.ts'
+import { tr } from '../../i18n/tr.ts'
 import { cloneBitmap, createBitmap, cut, intersect, over, paste, type Bitmap, type Rect } from './image.ts'
 
 export interface Layer {

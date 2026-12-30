@@ -1,4 +1,4 @@
-import { tr } from './i18n.ts'
+import { tr } from '../i18n/tr.ts'
 import { insert, parse, pathAt, set, type Json, type JsonObject, type Path } from './json.ts'
 import { kindOf, type Pack } from './pack/pack.ts'
 import { BINDING_RECIPES } from './ui/data/recipes.ts'

@@ -1,5 +1,5 @@
 import { isFormFile, readForm, writeForm } from '../forms/form.ts'
-import { tr } from '../i18n.ts'
+import { tr } from '../../i18n/tr.ts'
 import { parse, remove, rename, set, stringify, type JsonObject } from '../json.ts'
 import type { Pack } from '../pack/pack.ts'
 import { isVanillaFile } from '../ui/data/vanilla.ts'

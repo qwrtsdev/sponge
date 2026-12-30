@@ -1,4 +1,4 @@
-import { tr } from '../i18n.ts'
+import { tr } from '../../i18n/tr.ts'
 import { createBitmap, type Bitmap } from '../pixel/image.ts'
 import { decodePng, decodeTga, encodePicture, isPng } from '../pixel/png.ts'
 import { parse, set, type Json, type JsonObject } from '../json.ts'

@@ -1,4 +1,4 @@
-import { tr } from './i18n.ts'
+import { tr } from '../i18n/tr.ts'
 import { createScanner, parseTree, type Node, type ParseError, printParseErrorCode } from 'jsonc-parser'
 
 /**

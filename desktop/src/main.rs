@@ -38,7 +38,7 @@ fn place(url: &Url) -> Place {
     if !inside(url) {
         return if matches!(url.scheme(), "https" | "http") { Place::Browser(url.to_string()) } else { Place::Nowhere };
     }
-    if ["/learn", "/th/learn"].iter().any(|p| url.path().starts_with(p)) {
+    if ["/wiki", "/th/wiki"].iter().any(|p| url.path().starts_with(p)) {
         return Place::Wiki;
     }
     if url.path().starts_with("/app") {
@@ -219,7 +219,7 @@ mod tests {
         assert_eq!(at("http://tauri.localhost/app/?lesson=data-forms"), Place::Lesson("data-forms".into()));
         // nobody writes a script into the editor this way
         assert_eq!(at("tauri://localhost/app/?lesson=a%27%29%3Balert(1)"), Place::Lesson("aalert1".into()));
-        for s in ["tauri://localhost/learn/#forms", "http://tauri.localhost/th/learn/?done=flow#lessons"] {
+        for s in ["tauri://localhost/wiki/#forms", "http://tauri.localhost/th/wiki/?done=flow#lessons"] {
             assert_eq!(at(s), Place::Wiki, "{s}");
         }
     }

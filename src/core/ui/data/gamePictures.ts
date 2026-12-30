@@ -1,4 +1,4 @@
-import { tr } from '../../i18n.ts'
+import { tr } from '../../../i18n/tr.ts'
 
 /**
  * Names of pictures that the game has, with words to find them by. Only names: the pictures belong to Mojang and load on the user's

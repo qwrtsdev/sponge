@@ -145,7 +145,7 @@ test('the text tool writes in Noto Sans and in a font file, and says who made th
   expect(noto).not.toBe(before)
   await box.locator('input').setInputFiles({ name: 'broken.ttf', mimeType: 'font/ttf', buffer: Buffer.from('no') })
   await expect(page.getByText('broken.ttf is not a font')).toBeVisible()
-  await box.locator('input').setInputFiles('src/app/fonts/game.otf')
+  await box.locator('input').setInputFiles('src/editor/fonts/game.otf')
   await expect(box.locator('select')).toHaveValue('own')
   await at(0.7)
   expect(await sum(page)).not.toBe(noto)

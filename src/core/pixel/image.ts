@@ -1,5 +1,5 @@
 /** Pictures as plain memory: RGBA, 8 bits each, never premultiplied, so colors under transparent pixels survive. */
-import { tr } from '../i18n.ts'
+import { tr } from '../../i18n/tr.ts'
 export interface Bitmap {
   readonly width: number
   readonly height: number

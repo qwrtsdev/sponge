@@ -1,4 +1,4 @@
-import { tr } from '../i18n.ts'
+import { tr } from '../../i18n/tr.ts'
 import { set, type Json, type JsonObject, type Path } from '../json.ts'
 import { dropping, setting, unread, type Finding, type Fix } from '../ui/check.ts'
 import { isObject } from '../ui/library.ts'

@@ -1,4 +1,4 @@
-import { tr } from '../../i18n.ts'
+import { tr } from '../../../i18n/tr.ts'
 import type { JsonObject } from '../../json.ts'
 
 /** Bindings that are needed again and again, ready to use. */

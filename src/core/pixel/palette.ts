@@ -1,4 +1,4 @@
-import { tr } from '../i18n.ts'
+import { tr } from '../../i18n/tr.ts'
 import { alpha, createBitmap, fromHsv, parseHex, rgba, toHex, toHsv, type Bitmap } from './image.ts'
 
 export interface Palette {

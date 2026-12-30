@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import react from '@vitejs/plugin-react'
 import type { Connect, Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
-import { learnPage, plainPage } from './src/learn/render.ts'
+import { inputs, pages } from './tools/pages.ts'
 
 /** What the finished page may do. A pack from a stranger must never be able to load a script or send something away. */
 const POLICY = [
@@ -72,39 +72,20 @@ function preview(): Plugin {
   }
 }
 
-/** Puts the texts of the wiki into its two pages. */
-function learn(): Plugin {
-  return {
-    name: 'sponge-learn',
-    transformIndexHtml: {
-      order: 'pre',
-      handler(html) {
-        const language = html.includes('lang="th" data-lang') ? 'th' : 'en'
-        if (html.includes('<!--text:')) return html.replace(/<!--text:([\w-]+)-->/, (_, name: string) => plainPage(readFileSync(`docs/${name}${language === 'th' ? '-th' : ''}.md`, 'utf8')))
-        if (!html.includes('<!--articles-->')) return
-        const { nav, articles } = learnPage(language, (l, slug) => readFileSync(`docs/learn/${l}/${slug}.md`, 'utf8'))
-        return html.replace('<!--nav-->', () => nav).replace('<!--articles-->', () => articles)
-      },
-    },
-    configureServer: (server) => void server.watcher.add('docs/learn').on('change', (f) => f.includes('docs/learn') && server.ws.send({ type: 'full-reload' })),
-  }
-}
-
 /** Web servers answer "/app" with "/app/", and "/th" too. Vite's own ones need to be told. */
 function folders(): Plugin {
-  const slash = (server: { middlewares: Connect.Server }) => void server.middlewares.use((request, response, next) => (/^\/(app|th|learn|th\/learn|privacy|th\/privacy|code-signing|th\/code-signing)(\?|$)/.test(request.url ?? '') ? void response.writeHead(302, { location: request.url!.replace(/^\/[\w/]+/, '$&/') }).end() : next()))
+  const slash = (server: { middlewares: Connect.Server }) => void server.middlewares.use((request, response, next) => (/^\/(app|th|(th\/)?(wiki|learn|privacy|code-signing))(\?|$)/.test(request.url ?? '') ? void response.writeHead(302, { location: request.url!.replace(/^\/[\w/]+/, '$&/') }).end() : next()))
   return { name: 'sponge-folders', configureServer: slash, configurePreviewServer: slash }
 }
 
 export default defineConfig(({ mode }) => ({
   // the one place for the number is package.json
   define: { 'import.meta.env.SPONGE_VERSION': JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version) },
-  plugins: [react(), folders(), learn(), preview(), finish()],
+  plugins: [react(), folders(), pages(), preview(), finish()],
   appType: 'mpa',
   base: './',
   build: {
-    // the program has the editor and the wiki. Its landing page is the one on the web
-    rolldownOptions: { input: [...(mode === 'desktop' ? [] : ['index.html', 'th/index.html', 'privacy/index.html', 'th/privacy/index.html', 'code-signing/index.html', 'th/code-signing/index.html']), 'app/index.html', 'learn/index.html', 'th/learn/index.html'] },
+    rolldownOptions: { input: inputs(mode === 'desktop') },
     ...(mode === 'desktop' ? { outDir: 'desktop/web' } : {}),
     target: 'es2024',
     // light-dark() stays as it is. The stand-in for older browsers knows only the colors of the whole page, and not of a dark bar on a light one

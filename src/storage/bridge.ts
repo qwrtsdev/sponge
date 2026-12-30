@@ -1,4 +1,4 @@
-import { tr } from '../core/i18n.ts'
+import { tr } from '../i18n/tr.ts'
 import { unzip } from '../core/pack/zip.ts'
 import type { Change, Store } from './store.ts'
 
@@ -11,7 +11,7 @@ export interface BridgeInfo {
 /** The bridge says that there is no such file. Everything else that goes wrong tells nothing about the file. */
 class Missing extends Error {}
 
-/** The other side of bridge/bridge.ts. {@link address} is "port.secret" from the page's address. */
+/** The other side of tools/bridge.ts. {@link address} is "port.secret" from the page's address. */
 export async function openBridge(address: string): Promise<Store & { info: BridgeInfo }> {
   const dot = address.indexOf('.'), port = Number(address.slice(0, dot)), token = address.slice(dot + 1)
   if (!Number.isInteger(port) || port < 1 || port > 65_535 || !token) throw new Error(tr('The address of the bridge is not complete'))

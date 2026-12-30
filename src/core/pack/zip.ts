@@ -1,4 +1,4 @@
-import { tr } from '../i18n.ts'
+import { tr } from '../../i18n/tr.ts'
 import { Unzip, UnzipInflate, zip, type AsyncZippable } from 'fflate'
 import { checkPath, type Files, type Pack } from './pack.ts'
 

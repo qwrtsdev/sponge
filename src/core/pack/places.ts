@@ -1,4 +1,4 @@
-import { tr } from '../i18n.ts'
+import { tr } from '../../i18n/tr.ts'
 import { checkPath, kindOf, type Content, type Pack } from './pack.ts'
 
 /** Files that the game finds by their name, and the folder where it looks. The empty one is the top of the pack. */

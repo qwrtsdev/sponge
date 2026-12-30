@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { expect, test } from 'vitest'
-import { sampleOf } from '../src/app/ui/scenes.ts'
+import { sampleOf } from '../src/editor/ui/scenes.ts'
 import { createPack } from '../src/core/pack/create.ts'
 import { cardText, FIELDS, fieldOf, roomIn, STATES, type Card } from '../src/core/templates/cards.ts'
 import { flowCode } from '../src/core/templates/flow.ts'
@@ -8,7 +8,7 @@ import { addMenu, takesCards, type LayoutId } from '../src/core/templates/menus.
 import { evaluate, parseExpr } from '../src/core/ui/expr.ts'
 import { Library } from '../src/core/ui/library.ts'
 import { builtinLibrary, openScreen, packSources } from '../src/core/ui/screen.ts'
-import { LAYOUT_NAMES, sceneFor } from '../src/app/start/kits.ts'
+import { LAYOUT_NAMES, sceneFor } from '../src/editor/start/kits.ts'
 import type { El } from '../src/core/ui/build.ts'
 
 const bytes = (s: string) => new TextEncoder().encode(s).length

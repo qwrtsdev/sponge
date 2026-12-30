@@ -1,4 +1,4 @@
-"""Makes src/app/fonts/form.woff2 from game.otf, for the preview of data-driven forms: every letter takes half a pixel less, a space is
+"""Makes src/editor/fonts/form.woff2 from game.otf, for the preview of data-driven forms: every letter takes half a pixel less, a space is
 three wide, and the j is as narrow as there. Both fonts have the SIL Open Font License 1.1, see public/licenses/game-font-OFL.txt.
 
     pip install fonttools brotli && python3 tools/form-font.py
@@ -10,7 +10,7 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 
-FONTS = Path(__file__).parent.parent / "src/app/fonts"
+FONTS = Path(__file__).parent.parent / "src/editor/fonts"
 K = 100  # the font has 18 units, two for each pixel. That is too few for a TrueType font
 old = TTFont(FONTS / "game.otf")
 names, chars, shapes = old.getGlyphOrder(), old.getBestCmap(), old.getGlyphSet()

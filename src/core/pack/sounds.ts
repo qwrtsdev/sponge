@@ -1,4 +1,4 @@
-import { tr } from '../i18n.ts'
+import { tr } from '../../i18n/tr.ts'
 import { nodeAt, parse, set, type Json, type JsonObject } from '../json.ts'
 import type { Pack } from './pack.ts'
 

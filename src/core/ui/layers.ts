@@ -1,4 +1,4 @@
-import { tr } from '../i18n.ts'
+import { tr } from '../../i18n/tr.ts'
 import type { Pack } from '../pack/pack.ts'
 import type { El } from './build.ts'
 import { ownValue, placeOfEl, setProps, type Edits } from './edit.ts'

@@ -1,4 +1,4 @@
-import { tr } from '../core/i18n.ts'
+import { tr } from '../i18n/tr.ts'
 import { parse, type JsonObject } from '../core/json.ts'
 import type { Pack } from '../core/pack/pack.ts'
 import { isVanillaFile } from '../core/ui/data/vanilla.ts'

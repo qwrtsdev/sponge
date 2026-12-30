@@ -1,4 +1,4 @@
-import { tr } from '../i18n.ts'
+import { tr } from '../../i18n/tr.ts'
 import { bare, type Json, type JsonObject, type Path } from '../json.ts'
 import { atRest, motionsIn, type Motion } from './animate.ts'
 import { evaluate, ExprError, parseExpr, str, truthy, type Value } from './expr.ts'

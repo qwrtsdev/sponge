@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { factsOf } from '../src/app/assistant/facts.ts'
-import { HUD, sceneFor } from '../src/app/start/kits.ts'
+import { factsOf } from '../src/editor/assistant/facts.ts'
+import { HUD, sceneFor } from '../src/editor/start/kits.ts'
 import { blocksIn, complain, planAnswer } from '../src/core/assistant/answer.ts'
 import { buildPrompt, requestIn, withRequest } from '../src/core/assistant/prompt.ts'
 import { addSamples } from '../src/core/forms/samples.ts'
@@ -98,7 +98,7 @@ describe('a prompt for an assistant', () => {
   it('names server software only in the links, and the request comes last', () => {
     const p = prompt(null, true, 'Make it blue')
     expect(p.slice(0, p.indexOf('# Read more'))).not.toMatch(/PowerNukkit|PocketMine|Geyser|Script API/)
-    expect(p.slice(p.indexOf('# Read more'))).toMatch(/spge\.qwrts\.dev\/learn[^]*wiki\.bedrock\.dev[^]*bedrock-samples[^]*intro-to-ddui/)
+    expect(p.slice(p.indexOf('# Read more'))).toMatch(/spge\.qwrts\.dev\/wiki[^]*wiki\.bedrock\.dev[^]*bedrock-samples[^]*intro-to-ddui/)
     expect(p.trimEnd().endsWith('# My request\nMake it blue')).toBe(true)
   })
   it('lets the assistant connect the pack with the server and sum it up', () => {

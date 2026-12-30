@@ -11,10 +11,15 @@ React and Vite for the page, plain TypeScript for everything else, no state libr
       templates/      ready-made menus and the code for the server
       assistant/      builds the prompt and reads the answer
     src/storage/    IndexedDB, folders, the bridge, the game's files
-    index.html      the landing page, with src/site/. Its menu is drawn by the same engine, without React
+    src/pages/      every page of the website, a folder is an address. tools/pages.ts makes the Thai ones under /th/ from the same files
+      index.html      the landing page
+      app/            the editor
+      wiki/           its texts are docs/wiki/<language>/<page>.md, put in while the page is built
+      privacy/, code-signing/   their texts are in docs
+    src/i18n/       tr.ts finds a text in the language of the person, th.ts is Thai for the editor, pages.th.ts for the pages
+    src/landing/    the code of the landing page. Its menu is drawn by the same engine, without React
       world.ts        the landscape (three.js), cave.ts the rock below it, blocks.ts the textures of both
-    app/index.html  the editor
-    src/app/        the editor's code
+    src/editor/     the editor's code
       App.tsx         the frame around all editors, kit.tsx the controls that they share
       workspace.ts    the open pack and everything derived from it, one object
       prefs.ts        choices of the person, shared by toolbar and settings
@@ -25,17 +30,16 @@ React and Vite for the page, plain TypeScript for everything else, no state libr
       pixel/          pixel editor, glyph sheets, recoloring
       assistant/      the prompt for an AI, and its answer
       wiki/           the wiki inside the editor, and the lessons
-    learn/, th/learn/  the wiki as pages. Its texts are docs/learn/<language>/<page>.md, put in while the page is built
-    src/learn/
+    src/wiki/       the wiki as pages
       topics.ts       the list of pages, and the ways of the overview
       render.ts       turns the texts into HTML
       explain.ts      what parts of a code do, and the steps below it
       code.ts         examples for each server, written by the same functions as in the editor
       live.ts         menus to play with
-    tools/          video.ts and readme-art.ts make the videos and pictures of the landing page and the README
-    bridge/         small local server for folders and deploying
+    tools/          bridge.ts is a small local server for folders and deploying, pages.ts gives the pages their addresses, and the rest
+                    makes pictures, videos and lists for the project
     desktop/        the program for Windows, macOS and Linux, see desktop.md. Its other half is src/storage/desktop.ts
-    tests/          Vitest for core and bridge, tests/browser for Playwright
+    tests/          Vitest for core and tools, tests/browser for Playwright
 
 ## From files to a picture
 
@@ -57,13 +61,13 @@ Dragging only repeats what changed. Measured on a laptop with the game's files l
 
 ## Languages
 
-`tr('Save')` in `src/core/i18n.ts` gives the text in the language of the person. The English text is the key, `src/core/th.ts` holds the Thai. `mix()` does the same for sentences with links in them. A test fails when a text has no Thai or a translation is no longer used. The landing page exists as a file per language, `index.html` and `th/index.html`.
+`tr('Save')` in `src/i18n/tr.ts` gives the text in the language of the person. The English text is the key, `src/i18n/th.ts` holds the Thai. `mix()` does the same for sentences with links in them. A test fails when a text has no Thai or a translation is no longer used. The pages of the website are written once, in English. The build makes a second one under `/th/` with the texts of `src/i18n/pages.th.ts`, so that each language has an address that can be sent and found.
 
 ## The wiki
 
-`src/learn/topics.ts` is the list of pages. Each has a text in `docs/learn/en` and `docs/learn/th`, and a test compares both: headings, tables, links. `{{properties}}` and other names in double braces become tables from the data that the editor itself uses, so they cannot differ. `{{support title boss}}` becomes the table of servers, from `src/learn/support.ts`; `{{support pack}}` says that every server will do.
+`src/wiki/topics.ts` is the list of pages. Each has a text in `docs/wiki/en` and `docs/wiki/th`, and a test compares both: headings, tables, links. `{{properties}}` and other names in double braces become tables from the data that the editor itself uses, so they cannot differ. `{{support title boss}}` becomes the table of servers, from `src/wiki/support.ts`; `{{support pack}}` says that every server will do.
 
-More of these: `{{code menu}}` is an example for all servers behind tabs, `{{code menu js}}` for one. `{{file bds/manifest.json}}` shows a file of `docs/learn/code`. The examples with real values, such as `{{code buy}}`, are parts of the files in `docs/learn/code/examples`, one file for each server, and `src/learn/explain.ts` has the steps below them. `{{shot flow}}` and `{{clip connect}}` are made by `tools/learn-media.ts`, the icons by `tools/learn-icons.ts`. `{{live menu}}` is a part of `live.ts`. A code block with the language `tree` becomes folders and files, a quote becomes a note, and `:geyser:` the logo of a server.
+More of these: `{{code menu}}` is an example for all servers behind tabs, `{{code menu js}}` for one. `{{file bds/manifest.json}}` shows a file of `docs/wiki/code`. The examples with real values, such as `{{code buy}}`, are parts of the files in `docs/wiki/code/examples`, one file for each server, and `src/wiki/explain.ts` has the steps below them. `{{shot flow}}` and `{{clip connect}}` are made by `tools/wiki-media.ts`, the icons by `tools/wiki-icons.ts`. `{{live menu}}` is a part of `live.ts`. A code block with the language `tree` becomes folders and files, a quote becomes a note, and `:geyser:` the logo of a server.
 
 ## Checks
 

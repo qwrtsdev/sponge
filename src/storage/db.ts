@@ -1,5 +1,5 @@
 /** A few tables in the browser's own database (IndexedDB). Nothing here ever leaves the device. */
-import { tr } from '../core/i18n.ts'
+import { tr } from '../i18n/tr.ts'
 const TABLES = ['projects', 'files', 'drafts', 'art'] as const
 type Table = (typeof TABLES)[number]
 

@@ -5,7 +5,7 @@ import { addMenu, markOf, PLACES, progressOf, withoutProgress, withProgress, typ
 import { cardText } from '../src/core/templates/cards.ts'
 import { addHud } from '../src/core/templates/parts.ts'
 import { askCode, ENGINES, formCode, serverCode, type Input } from '../src/core/templates/servers.ts'
-import { newScene, sampleOf, titleMarks } from '../src/app/ui/scenes.ts'
+import { newScene, sampleOf, titleMarks } from '../src/editor/ui/scenes.ts'
 import { checkPack } from '../src/core/ui/check.ts'
 import { isVanillaFile } from '../src/core/ui/data/vanilla.ts'
 import { Library } from '../src/core/ui/library.ts'

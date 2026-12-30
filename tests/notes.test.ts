@@ -16,6 +16,6 @@ it('takes nothing but text and links to the web', () => {
   expect(readNotes('')).toEqual([])
 })
 it('the program may ask where the text is', () => {
-  const [, host] = /fetch\(`(https:\/\/[^/]+)/.exec(readFileSync('src/app/News.tsx', 'utf8'))!
+  const [, host] = /fetch\(`(https:\/\/[^/]+)/.exec(readFileSync('src/editor/News.tsx', 'utf8'))!
   expect(/const DESKTOP = '(.*)'/.exec(readFileSync('vite.config.ts', 'utf8'))![1]!.split(' ')).toContain(host)
 })

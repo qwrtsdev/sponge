@@ -13,7 +13,7 @@
 import { chromium, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { rmSync, writeFileSync } from 'node:fs'
-import { TH } from '../src/core/th.ts'
+import { TH } from '../src/i18n/th.ts'
 
 const all = process.argv[2] !== 'links', SITE = process.env.SITE ?? 'http://localhost:5174', TO = 'docs/images'
 // the landscape needs the real graphics chip, otherwise it gets coarse

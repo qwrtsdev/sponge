@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, expect, it } from 'vitest'
-import { createBridge } from '../bridge/bridge.ts'
+import { createBridge } from '../tools/bridge.ts'
 import { unzip } from '../src/core/pack/zip.ts'
 
 let base: string, folder: string, server: Server, port: number

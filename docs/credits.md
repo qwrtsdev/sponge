@@ -26,6 +26,6 @@ The desktop app also contains [Tauri](https://tauri.app) and other Rust librarie
 
 What is known about JSON UI comes from the [Bedrock Wiki](https://wiki.bedrock.dev), the measurements in the [mcbe-dev wiki](https://github.com/mcbe-dev/wiki), [Microsoft's documentation](https://learn.microsoft.com/minecraft/creator/) and our own measurements. No code was taken from other editors.
 
-Icons in `public/kits/` and `public/learn/`, the menu art and the stand-ins for the game's pictures were made for this project.
+Icons in `public/kits/` and `public/wiki/`, the menu art and the stand-ins for the game's pictures were made for this project.
 
 Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft. Minecraft is a trademark of Microsoft.

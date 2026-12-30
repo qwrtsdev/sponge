@@ -1,4 +1,4 @@
-import { tr } from '../core/i18n.ts'
+import { tr } from '../i18n/tr.ts'
 import { decodePng, decodeTga, isPng } from '../core/pixel/png.ts'
 import type { Bitmap } from '../core/pixel/image.ts'
 import { VANILLA_FILES } from '../core/ui/data/vanilla.ts'

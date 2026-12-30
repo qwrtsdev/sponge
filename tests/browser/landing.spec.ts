@@ -177,12 +177,12 @@ test('the wiki shows one page at a time, finds words and keeps the page in the o
   await expect(page.locator('h1:visible')).toHaveText('Colors')
   await expect(page).toHaveTitle('Colors - Sponge')
   await page.getByRole('link', { name: 'ไทย' }).click()
-  await expect(page).toHaveURL(/\/th\/learn\/#colors$/)
+  await expect(page).toHaveURL(/\/th\/wiki\/#colors$/)
   await one()
   await expect(page.locator('h1:visible')).toHaveText('สี')
   // every page fits on a phone
   await page.setViewportSize({ width: 360, height: 740 })
-  for (const l of ['/learn/', '/th/learn/']) {
+  for (const l of ['/wiki/', '/th/wiki/']) {
     await page.goto(l)
     const wide = await page.evaluate(async () => {
       const out: string[] = []
@@ -200,7 +200,7 @@ test('the wiki shows one page at a time, finds words and keeps the page in the o
 
 test('the wiki finds with the keyboard, links to its parts, and knows where somebody stopped', async ({ page }) => {
   await page.setViewportSize({ width: 1300, height: 900 })
-  await page.goto('/learn/#cards')
+  await page.goto('/wiki/#cards')
   await page.keyboard.press('/')
   await page.keyboard.type('boss bar')
   const found = page.locator('#found a')
@@ -222,11 +222,11 @@ test('the wiki finds with the keyboard, links to its parts, and knows where some
   // at the end of the page the last part is marked, although it never reaches the top
   await page.locator('article:visible .toc').getByRole('link', { name: 'References' }).click()
   await expect(page.locator('article:visible .toc a[data-on]')).toHaveText('References')
-  await page.goto('/learn/')
+  await page.goto('/wiki/')
   await expect(page.locator('#again a')).toHaveText('Cards with many values')
   // on a phone the parts of the page stand below its first lines
   await page.setViewportSize({ width: 390, height: 800 })
-  await page.goto('/learn/#cards')
+  await page.goto('/wiki/#cards')
   await page.locator('article:visible .parts summary').click()
   await page.locator('article:visible .parts').getByRole('link', { name: 'Good to know' }).click()
   await expect(page).toHaveURL(/#cards\/good-to-know$/)
@@ -237,13 +237,13 @@ test('the wiki scrolls also with the pointer over a table or code, and code foll
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.setViewportSize({ width: 1300, height: 700 })
   for (const [slug, what] of [['menus', '.wideTable'], ['servers', '.support'], ['sounds', 'pre']] as const) {
-    await page.goto(`/learn/#${slug}`)
+    await page.goto(`/wiki/#${slug}`)
     await page.locator(`article:visible ${what}`).first().hover()
     const before = await page.evaluate(() => scrollY)
     await page.mouse.wheel(0, 300)
     await expect.poll(() => page.evaluate(() => scrollY), what).toBeGreaterThan(before + 200)
   }
-  await page.goto('/learn/#forms')
+  await page.goto('/wiki/#forms')
   const box = page.locator('article:visible .many').first()
   await expect(box.locator('pre:visible')).toContainText('ActionFormData')
   await box.getByLabel('Server software').selectOption('PocketMine')
@@ -258,7 +258,7 @@ test('the wiki scrolls also with the pointer over a table or code, and code foll
 
 test('code in the wiki explains itself, and a step shows its lines', async ({ page }) => {
   await page.setViewportSize({ width: 1300, height: 900 })
-  await page.goto('/learn/#powernukkitx/the-menu')
+  await page.goto('/wiki/#powernukkitx/the-menu')
   const box = page.locator('article:visible .walked').first(), note = page.getByRole('tooltip')
   await box.locator('.walk li').nth(1).hover()
   await expect(box.locator('.l[data-hot]')).toHaveCount(3)
@@ -272,13 +272,13 @@ test('code in the wiki explains itself, and a step shows its lines', async ({ pa
   await page.keyboard.press('Escape')
   await expect(note).toBeHidden()
   // a hard word in the text
-  await page.goto('/learn/#bds')
+  await page.goto('/wiki/#bds')
   await page.locator('article:visible p .ex', { hasText: 'behavior pack' }).first().focus()
   await expect(note).toContainText('Changes what happens in a world')
   // pages that were read are ticked off in the overview
-  await page.goto('/learn/#forms')
+  await page.goto('/wiki/#forms')
   await expect(page).toHaveTitle('How a server menu works - Sponge')
-  await page.goto('/learn/#home')
+  await page.goto('/wiki/#home')
   await expect(page.locator('.routes li[data-read]').filter({ hasText: 'How a server menu works' }).first()).toBeVisible()
 })
 
@@ -286,7 +286,7 @@ test('the wiki has menus to play with, drawn by the engine of the editor', async
   const wrong: string[] = []
   page.on('pageerror', (e) => wrong.push(e.message))
   await page.setViewportSize({ width: 1300, height: 900 })
-  await page.goto('/learn/#forms')
+  await page.goto('/wiki/#forms')
   const live = page.locator('article:visible .live')
   await live.scrollIntoViewIfNeeded()
   await expect(live.getByRole('status')).toContainText('The pack knows this mark')
@@ -297,17 +297,17 @@ test('the wiki has menus to play with, drawn by the engine of the editor', async
   await live.getByLabel('Title that the server sends').fill('Games')
   await expect(live.getByRole('status')).toContainText('No mark')
   for (const [slug, some] of [['form-kinds', 6], ['menus', 26], ['layout', 1], ['colors', 1], ['pictures', 1], ['screen', 1]] as const) {
-    await page.goto(`/learn/#${slug}`)
+    await page.goto(`/wiki/#${slug}`)
     const l = page.locator('article:visible .live')
     await l.scrollIntoViewIfNeeded()
     await expect(l).toHaveClass(/ready/)
     await expect(l.locator('canvas')).toHaveCount(some)
   }
-  await page.goto('/learn/#layout')
+  await page.goto('/wiki/#layout')
   await page.locator('article:visible .live').getByRole('button', { name: 'bottom_right' }).click()
   await expect(page.locator('article:visible .live pre')).toContainText('"anchor_from": "bottom_right"')
   // a film runs while it is seen, and stops at a click
-  await page.goto('/learn/#flow')
+  await page.goto('/wiki/#flow')
   const film = page.locator('article:visible .film')
   await film.scrollIntoViewIfNeeded()
   await expect(film).toHaveAttribute('data-on', '')
@@ -476,4 +476,13 @@ test('the page about privacy is there in both languages, one click from the land
   await expect(page.getByRole('main')).toContainText('certificate by SignPath Foundation')
   await page.goto('/privacy')
   await expect(page).toHaveURL(/\/privacy\/$/)
+})
+
+test('old links to the wiki still lead to the same page of it', async ({ page }) => {
+  await page.goto('/learn/#colors')
+  await expect(page).toHaveURL(/\/wiki\/#colors$/)
+  await expect(page.locator('#colors h1')).toBeVisible()
+  await page.goto('/th/learn/')
+  await expect(page).toHaveURL(/\/th\/wiki\/$/)
+  await expect(page.locator('html')).toHaveAttribute('lang', 'th')
 })

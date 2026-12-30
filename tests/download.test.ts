@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filesOf, systemOf } from '../src/site/download.ts'
+import { filesOf, systemOf } from '../src/landing/download.ts'
 
 describe('the download button', () => {
   it('knows the computer from what browsers really send', () => {

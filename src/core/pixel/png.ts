@@ -1,4 +1,4 @@
-import { tr } from '../i18n.ts'
+import { tr } from '../../i18n/tr.ts'
 import { unzlibSync, zlibSync } from 'fflate'
 import { bytesOf, createBitmap, type Bitmap } from './image.ts'
 

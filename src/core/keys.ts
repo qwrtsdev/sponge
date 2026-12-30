@@ -1,4 +1,4 @@
-import { tr } from './i18n.ts'
+import { tr } from '../i18n/tr.ts'
 
 /** All keys of the editor, for its settings and the wiki. */
 export const KEYS: [string, [string, string][]][] = [

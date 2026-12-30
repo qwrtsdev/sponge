@@ -1,5 +1,5 @@
 //! Two fingers on a touchpad. The web view of Linux makes the whole page bigger with them and tells it nothing. So the window takes
-//! them first and tells the editor, which zooms only what lies below the fingers, see src/app/pinch.ts.
+//! them first and tells the editor, which zooms only what lies below the fingers, see src/editor/pinch.ts.
 
 use std::cell::Cell;
 

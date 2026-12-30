@@ -1,4 +1,4 @@
-import { tr } from '../core/i18n.ts'
+import { tr } from '../i18n/tr.ts'
 import { describePack, manifestOf, Pack, renewIds, type Files } from '../core/pack/pack.ts'
 import { openBridge } from './bridge.ts'
 import { db } from './db.ts'

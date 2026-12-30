@@ -7,8 +7,8 @@ import { isVanillaFile } from '../src/core/ui/data/vanilla.ts'
 import { Library } from '../src/core/ui/library.ts'
 import { builtinLibrary, findEl, openScreen, packSources } from '../src/core/ui/screen.ts'
 import type { Pack } from '../src/core/pack/pack.ts'
-import { sceneFor } from '../src/app/start/kits.ts'
-import { sampleOf } from '../src/app/ui/scenes.ts'
+import { sceneFor } from '../src/editor/start/kits.ts'
+import { sampleOf } from '../src/editor/ui/scenes.ts'
 
 const open = (pack: Pack, root: string, title = '') => {
   const library = new Library(packSources(pack), builtinLibrary())

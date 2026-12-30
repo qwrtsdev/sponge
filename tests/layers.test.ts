@@ -8,8 +8,8 @@ import { drawList } from '../src/core/ui/paint.ts'
 import { builtinLibrary, openScreen, packSources, type Screen } from '../src/core/ui/screen.ts'
 import { addMenu, PLACES, type LayoutId } from '../src/core/templates/menus.ts'
 import { placeOfEl } from '../src/core/ui/edit.ts'
-import { sceneFor } from '../src/app/start/kits.ts'
-import { sampleOf } from '../src/app/ui/scenes.ts'
+import { sceneFor } from '../src/editor/start/kits.ts'
+import { sampleOf } from '../src/editor/ui/scenes.ts'
 
 const image = (layer?: number, more: object = {}) => ({ type: 'image', texture: 'textures/ui/White', size: [20, 20], ...(layer === undefined ? {} : { layer }), ...more })
 const named = (o: Record<string, object>) => Object.entries(o).map(([k, v]) => ({ [k]: v }))

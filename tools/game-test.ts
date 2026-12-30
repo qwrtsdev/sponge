@@ -6,10 +6,10 @@
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { zipSync, type Zippable } from 'fflate'
-import { sceneFor } from '../src/app/start/kits.ts'
+import { sceneFor } from '../src/editor/start/kits.ts'
 import { stringify, type Json, type JsonObject } from '../src/core/json.ts'
 import { createPack, spongeIcon } from '../src/core/pack/create.ts'
-import { played, sampleOf, type Scene } from '../src/app/ui/scenes.ts'
+import { played, sampleOf, type Scene } from '../src/editor/ui/scenes.ts'
 import { cardText } from '../src/core/templates/cards.ts'
 import { addTag, tagBitmap } from '../src/core/pixel/tags.ts'
 import { stackThem, tidyStacks } from '../src/core/ui/auto.ts'

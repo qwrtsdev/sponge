@@ -21,9 +21,9 @@ desktop/
   src/main.rs          the window, and which addresses open in the browser instead
   src/browser.rs       opens the browser, without the libraries of the AppImage
   src/folders.rs       reads and writes in the folders that were chosen, and nowhere else
-  src/discord.rs       the status on Discord. Its texts are in src/app/discord.ts
-  src/pinch.rs         two fingers on a touchpad, only for Linux. The other half is src/app/pinch.ts
-  src/updates.rs       finds and installs a newer version. The other half is src/app/updates.ts
+  src/discord.rs       the status on Discord. Its texts are in src/editor/discord.ts
+  src/pinch.rs         two fingers on a touchpad, only for Linux. The other half is src/editor/pinch.ts
+  src/updates.rs       finds and installs a newer version. The other half is src/editor/updates.ts
   signed.json          for the workflow: every file gets a signature
   icons/
   linux.Dockerfile     what it takes to build for Linux
@@ -97,7 +97,7 @@ The packages bring it in four sizes for the icon theme, and once more in `/usr/s
 
 ## Media on Linux
 
-The AppImage brings what plays sound and video, because the web view stops without it (`bundleMediaFramework`, and the `gstreamer1.0` packages in `linux.Dockerfile`). It has no H.264, so each video of the wiki is there as `.webm` too. The web view also reads videos only from memory, see `src/learn/main.ts`.
+The AppImage brings what plays sound and video, because the web view stops without it (`bundleMediaFramework`, and the `gstreamer1.0` packages in `linux.Dockerfile`). It has no H.264, so each video of the wiki is there as `.webm` too. The web view also reads videos only from memory, see `src/wiki/main.ts`.
 
 ## What to tell people
 

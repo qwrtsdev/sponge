@@ -2,7 +2,7 @@
  * The little language in bindings and variables: "(not (#form_button_text = ''))", "($width - 4)", "('%.3s' * #title_text)".
  * Parsed once per text and kept, because the same few expressions are evaluated for every element.
  */
-import { tr } from '../i18n.ts'
+import { tr } from '../../i18n/tr.ts'
 export type Value = string | number | boolean | undefined
 
 export type Expr =

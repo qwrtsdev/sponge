@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { isNewer, menusOf, ownFile, readOwn } from '../src/app/ui/found.ts'
+import { isNewer, menusOf, ownFile, readOwn } from '../src/editor/ui/found.ts'
 import { createPack } from '../src/core/pack/create.ts'
 import { renameEl } from '../src/core/ui/edit.ts'
 import { Library } from '../src/core/ui/library.ts'
 import { builtinLibrary, openScreen, packSources } from '../src/core/ui/screen.ts'
-import { sampleOf } from '../src/app/ui/scenes.ts'
+import { sampleOf } from '../src/editor/ui/scenes.ts'
 
 /** As people write it by hand: one window for all menus, a code in the title for each, and further codes that only choose a color. */
 const foreign = () => {
