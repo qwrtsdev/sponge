@@ -41,7 +41,7 @@ test('the landing page shows a live menu and leads to the editor', async ({ page
 test('the address works without the last slash, and nothing sticks out on a phone', async ({ page }) => {
   await page.goto('/app')
   await expect(page).toHaveURL(/\/app\/$/)
-  await expect(page.getByRole('button', { name: 'New blank pack' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'New pack' })).toBeVisible()
   await page.setViewportSize({ width: 360, height: 740 })
   await page.goto('/')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
@@ -104,7 +104,7 @@ test('the Thai page works the same and hands its language on to the editor', asy
   await page.mouse.click(b.x + b.width * 0.2, b.y + b.height * 0.42)
   await expect(page.locator('#heard')).toHaveText('เซิร์ฟเวอร์จะได้รับ: ปุ่ม 5')
   await page.getByRole('link', { name: 'เปิดตัวแก้ไข' }).first().click()
-  await expect(page.getByRole('button', { name: 'สร้างแพ็กเปล่า' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'สร้างแพ็กใหม่' })).toBeVisible()
 })
 
 test('the videos run only while they are seen, and stay paused when asked to', async ({ page }) => {

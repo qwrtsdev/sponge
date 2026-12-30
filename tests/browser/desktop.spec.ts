@@ -74,7 +74,7 @@ test('the program tells of a newer version, installs it, and can be told to wait
   // turned off, nobody is asked before the button is pressed
   await page.getByLabel('Look for updates').uncheck()
   await page.reload()
-  await expect(page.getByRole('button', { name: 'New blank pack' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'New pack' })).toBeVisible()
   await settings()
   expect(await page.evaluate(() => window.looked)).toBe(0)
   await page.evaluate(() => { window.newest = () => null })
@@ -149,6 +149,6 @@ test('nothing goes to Discord before the first window has told about it', async 
   await expect.poll(sent, { timeout: 9_000 }).toBe(1)
   // and it does not come again
   await page.reload()
-  await expect(page.getByRole('button', { name: 'New blank pack' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'New pack' })).toBeVisible()
   await expect(box).toHaveCount(0)
 })

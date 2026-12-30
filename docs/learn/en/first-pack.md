@@ -1,6 +1,6 @@
 A resource pack changes how Minecraft looks: menus, pictures, texts and sounds. It does not change how the game plays. That is the job of a server or a behavior pack.
 
-1. On the start screen, choose **New blank pack**, then **Blank menu**. To change something that is there already, choose a card such as **Server menus** instead.
+1. On the start screen, choose **New pack**, then **Blank menu**. To change something that is there already, choose a card such as **Server menus** instead.
 2. Draw a button, a text or a picture with the tools above the preview. Click it, and the panel on the right shows what it is made of. Drag it, or type other numbers.
 3. Click the name of the menu above the preview. There you write what a server would send: the title, the buttons and their pictures.
 4. Each menu is a page. In **Flow**, **Add menu** makes the next one, of [any kind](#form-kinds). Drag from the circle beside a button to the menu that it opens.

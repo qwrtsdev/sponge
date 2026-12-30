@@ -25,7 +25,7 @@ const picture = (p: Page, path = 'textures/items/sword.png') => p.evaluate(async
 test.beforeEach(async ({ page }) => {
   page.on('pageerror', (e) => { throw e })
   await page.goto('/app/')
-  await page.getByRole('button', { name: 'New blank pack' }).click()
+  await page.getByRole('button', { name: 'New pack' }).click()
   await page.getByRole('button', { name: 'Create pack', exact: true }).click()
   await page.waitForFunction(() => window.ws?.pack)
 })

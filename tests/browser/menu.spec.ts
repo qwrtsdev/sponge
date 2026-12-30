@@ -706,7 +706,7 @@ test('menus are connected on a table, and the code follows the arrows', async ({
 
 test('in a free menu buttons are drawn, copied and deleted, and keep their words', async ({ page }) => {
   await page.goto('/app/')
-  await page.getByRole('button', { name: 'New blank pack' }).click()
+  await page.getByRole('button', { name: 'New pack' }).click()
   await page.getByRole('button', { name: 'Create pack', exact: true }).click()
   await page.getByRole('button', { name: 'Menu or form…' }).click()
   await page.getByRole('dialog').getByRole('button', { name: /^Free menu/ }).click()
@@ -742,7 +742,7 @@ test('in a free menu buttons are drawn, copied and deleted, and keep their words
 
 test('a blank pack has nothing in it, and its menus begin empty, one page after the other', async ({ page }) => {
   await page.goto('/app/')
-  await page.getByRole('button', { name: 'New blank pack' }).click()
+  await page.getByRole('button', { name: 'New pack' }).click()
   await page.getByRole('button', { name: 'Create pack', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'This pack is empty' })).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -807,7 +807,7 @@ test('a copy of a free menu is a menu of its own, and one step back takes it awa
 
 test('pages are renamed, copied and deleted in the flow, and a button can make the next one', async ({ page }) => {
   await page.goto('/app/')
-  await page.getByRole('button', { name: 'New blank pack' }).click()
+  await page.getByRole('button', { name: 'New pack' }).click()
   await page.getByRole('button', { name: 'Create pack', exact: true }).click()
   await page.getByRole('button', { name: 'Menu or form…' }).click()
   await page.getByRole('dialog').getByRole('button', { name: /^Free menu/ }).click()
@@ -868,7 +868,7 @@ test('the preview shows the file that is opened, and comes back to the example f
   expect(slow).toBeLessThan(400)
   await page.evaluate(() => window.ws.close())
   // in an empty pack nothing else is there
-  await page.getByRole('button', { name: 'New blank pack' }).click()
+  await page.getByRole('button', { name: 'New pack' }).click()
   await page.getByRole('button', { name: 'Create pack', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'This pack is empty' })).toBeVisible()
   await page.getByRole('button', { name: 'New file' }).click()
@@ -956,7 +956,7 @@ test('a pack on the start page is renamed, copied and deleted, and a closed menu
 
 test('a new button gets a picture, and an empty pack has some to choose from', async ({ page }) => {
   await page.goto('/app/')
-  await page.getByRole('button', { name: 'New blank pack' }).click()
+  await page.getByRole('button', { name: 'New pack' }).click()
   await page.getByRole('button', { name: 'Create pack', exact: true }).click()
   await page.getByRole('button', { name: 'Blank menu' }).click()
   await page.waitForFunction(() => window.stage?.screen?.root)
@@ -1055,7 +1055,7 @@ test('a drawn picture asks at once which one it should be', async ({ page }) => 
 test('a button drawn into a blank menu that looks like Minecraft has that look', async ({ page }) => {
   await page.evaluate(() => localStorage.setItem('sponge:general', JSON.stringify({ ...JSON.parse(localStorage.getItem('sponge:general') ?? '{}'), welcome: false, style: 'minecraft' })))
   await page.goto('/app/')
-  await page.getByRole('button', { name: 'New blank pack' }).click()
+  await page.getByRole('button', { name: 'New pack' }).click()
   await page.getByRole('button', { name: 'Create pack', exact: true }).click()
   await page.getByRole('button', { name: 'Blank menu' }).click()
   await page.waitForFunction(() => window.stage?.screen?.root)
@@ -1297,7 +1297,7 @@ test('an element can be saved as my own component and put into another pack', as
   await expect(page.getByText('Saved in “My components”')).toBeVisible()
   // a new, empty pack
   await page.evaluate(() => window.ws.close())
-  await page.getByRole('button', { name: 'New blank pack' }).click()
+  await page.getByRole('button', { name: 'New pack' }).click()
   await page.getByRole('button', { name: 'Create pack' }).click()
   await expect(page.getByRole('heading', { name: 'This pack is empty' })).toBeVisible()
   await page.evaluate(() => {
@@ -1465,7 +1465,7 @@ test('menus can look like the game, and a picture of the game becomes my own', a
   await context.route('https://raw.githubusercontent.com/**', (r) => /button_borderless_light\.png$/.test(r.request().url()) ? r.fulfill({ body: Buffer.from(red, 'base64'), headers: { 'access-control-allow-origin': '*' } }) : /button_borderless_light\.json$/.test(r.request().url()) ? r.fulfill({ body: '{ "nineslice_size": 1, "base_size": [4, 4] }', headers: { 'access-control-allow-origin': '*' } }) : r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' } }))
   await page.evaluate(() => window.ws.close())
   // cards bring frames of their own, so this is a pack without them
-  await page.getByRole('button', { name: 'New blank pack' }).click()
+  await page.getByRole('button', { name: 'New pack' }).click()
   await page.getByRole('button', { name: 'Create pack' }).click()
   await page.getByRole('button', { name: 'Menu or form…' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Like Minecraft', exact: true }).click()
@@ -1646,7 +1646,7 @@ test('packs stand in rows of three, and the whole card lights up', async ({ page
   await page.setViewportSize({ width: 1700, height: 900 })
   for (let i = 0; i < 4; i++) {
     await page.goto('/app/')
-    await page.getByRole('button', { name: 'New blank pack' }).click()
+    await page.getByRole('button', { name: 'New pack' }).click()
     await page.getByRole('button', { name: 'Create pack', exact: true }).click()
     await expect(page.locator('.tree').first()).toContainText('manifest.json')
   }
@@ -1670,12 +1670,12 @@ test('only the right side of the start screen scrolls', async ({ page }) => {
   await page.setViewportSize({ width: 1000, height: 760 })
   await page.goto('/app/')
   await expect(page.locator('.kits .card')).toHaveCount(9)
-  const top = (name: string | RegExp) => page.getByText(name).first().boundingBox().then((b) => Math.round(b!.y)), before = [await top('Sponge'), await top('New blank pack'), await top('qwrtsdev')], card = await top('Shops and chests')
+  const top = (name: string | RegExp) => page.getByText(name).first().boundingBox().then((b) => Math.round(b!.y)), before = [await top('Sponge'), await top('New pack'), await top('qwrtsdev')], card = await top('Shops and chests')
   expect(before[2]).toBeLessThan(760)
   await page.mouse.move(700, 500)
   await page.mouse.wheel(0, 200)
   await expect.poll(() => top('Shops and chests')).toBeLessThan(card - 100)
-  expect([await top('Sponge'), await top('New blank pack'), await top('qwrtsdev')]).toEqual(before)
+  expect([await top('Sponge'), await top('New pack'), await top('qwrtsdev')]).toEqual(before)
   expect(await page.evaluate(() => document.scrollingElement!.scrollTop)).toBe(0)
   // the last card can be reached
   await page.mouse.wheel(0, 9999)
@@ -1972,7 +1972,7 @@ test('a frame of your own is drawn from settings and stands in the menu at once'
 test('the library keeps the forms of the game apart from the designs, and a form can get a design', async ({ page }) => {
   const box = page.getByRole('dialog', { name: 'New menu' }), scene = () => page.evaluate(() => { const s = window.ws.currentScene; return [s.kind, s.title, s.buttons.filter((b: Any) => b.text).length] }), paths = () => page.evaluate(() => window.ws.pack.paths() as string[])
   await page.goto('/app/')
-  await page.getByRole('button', { name: 'New blank pack' }).click()
+  await page.getByRole('button', { name: 'New pack' }).click()
   await page.getByRole('button', { name: 'Create pack', exact: true }).click()
   // every menu has a picture and what the server has to send
   await page.getByRole('button', { name: 'Menu or form…' }).click()
@@ -2012,7 +2012,7 @@ test('the library keeps the forms of the game apart from the designs, and a form
 
 test('a new pack takes its icon and the rest of the manifest, and the settings change them', async ({ page }) => {
   await page.goto('/app/')
-  await page.getByRole('button', { name: 'New blank pack' }).click()
+  await page.getByRole('button', { name: 'New pack' }).click()
   const box = page.getByRole('dialog')
   await box.getByText('More options').click()
   await box.getByLabel('Authors').fill('Alex, Sam')

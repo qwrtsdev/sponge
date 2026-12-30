@@ -5,7 +5,7 @@ Sponge runs in your browser or as an app on your computer. There is no account a
 | On the start page | Gives you |
 |---|---|
 | **Server menus** and the other cards | A pack with examples that work, ready to change |
-| **New blank pack** | A pack with nothing in it but its name and icon. Begin with a **Blank menu**, or choose one from the pictures |
+| **New pack** | A pack with nothing in it but its name and icon. Begin with a **Blank menu**, or choose one from the pictures |
 | **Open .mcpack or .zip** | A pack from a file. Sponge works on a copy |
 | **Open pack folder** | A folder on your computer. **Save** writes into it. The app can do that, and Chrome and Edge |
 

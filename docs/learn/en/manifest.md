@@ -2,7 +2,7 @@
 
 {{manifest}}
 
-You need not write it by hand. **New blank pack** has these values under **More options**, and later they are in the settings under **Pack**.
+You need not write it by hand. **New pack** has these values under **More options**, and later they are in the settings under **Pack**.
 
 ## The version
 

@@ -7,7 +7,7 @@ const pages = (p: Page) => p.evaluate(() => window.ws.scenes.map((s: Any) => [s.
 const key = async (p: Page, k: string) => (await p.locator('.stage').focus(), p.keyboard.press(k))
 const start = async (p: Page, name = 'Blue lobby') => {
   await p.goto('/app/')
-  await p.getByRole('button', { name: 'New blank pack' }).click()
+  await p.getByRole('button', { name: 'New pack' }).click()
   await p.keyboard.type(name)
   await p.getByRole('button', { name: 'Create pack', exact: true }).click()
   await p.waitForFunction(() => window.ws?.pack)

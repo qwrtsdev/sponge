@@ -18,7 +18,7 @@ const draw = async (p: Page, tool: string, from: [number, number], to: [number, 
 test.beforeEach(async ({ page }) => {
   page.on('pageerror', (e) => { throw e })
   await page.goto('/app/')
-  await page.getByRole('button', { name: 'New blank pack' }).click()
+  await page.getByRole('button', { name: 'New pack' }).click()
   await page.keyboard.type('Blue lobby')
   await page.getByRole('button', { name: 'Create pack', exact: true }).click()
   await page.getByRole('button', { name: 'Blank menu' }).click()
@@ -103,5 +103,5 @@ test('after a reload the pack is there again, and who leaves it sees the start',
   await expect.poll(() => page.evaluate(() => window.ws.pack && window.ws.scenes.map((s: Any) => s.buttons.length))).toEqual([1])
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.goto('/app/')
-  await expect(page.getByRole('button', { name: 'New blank pack' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'New pack' })).toBeVisible()
 })

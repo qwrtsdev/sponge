@@ -33,7 +33,7 @@ test('greets, shows around by doing, and stays away when asked to', async ({ pag
   await page.getByRole('button', { name: 'Finish' }).click()
   await expect(page.locator('.tour')).toHaveCount(0)
   // the example was only practice: it is gone, and not in the list of packs
-  await expect(page.getByRole('button', { name: 'New blank pack' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'New pack' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Your packs' })).toHaveCount(0)
 
   // comes back, now with the tour in second place, until it is told not to
@@ -41,7 +41,7 @@ test('greets, shows around by doing, and stays away when asked to', async ({ pag
   await hello.getByText('Don’t show this again').click()
   await hello.getByRole('button', { name: 'Start', exact: true }).click()
   await page.reload()
-  await expect(page.getByRole('button', { name: 'New blank pack' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'New pack' })).toBeVisible()
   await expect(hello).toHaveCount(0)
 })
 

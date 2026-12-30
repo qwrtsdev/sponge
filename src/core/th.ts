@@ -2219,7 +2219,7 @@ export const TH: Record<string, string> = {
   'Close Sponge?': 'ปิด Sponge ไหม',
   'Show on Discord what I am doing': 'แสดงบน Discord ว่ากำลังทำอะไร',
   'Privacy': 'ความเป็นส่วนตัว',
-  'New blank pack': 'สร้างแพ็กเปล่า',
+  'New pack': 'สร้างแพ็กใหม่',
   'Blank menu': 'เมนูเปล่า',
   'An empty window': 'หน้าต่างว่าง',
   'This pack is empty': 'แพ็กนี้ยังว่างอยู่',
